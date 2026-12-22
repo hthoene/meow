@@ -31,6 +31,13 @@ pub fn return_unused_memory() -> bool {
     system::return_unused_memory()
 }
 
+/// Lets the next program open its window in front of the others, although the user did not start it
+/// themselves. Only possible while a window of this process is in front. Returns whether the system
+/// agreed.
+pub fn give_up_foreground() -> bool {
+    system::give_up_foreground()
+}
+
 /// Lets the calling thread work only while nothing else needs the processor or the disk. Returns
 /// whether the system agreed.
 pub fn enter_background() -> bool {

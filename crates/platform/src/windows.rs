@@ -3,7 +3,10 @@ use std::path::PathBuf;
 use windows_sys::{
     Win32::{
         System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_MODE_BACKGROUND_BEGIN},
-        UI::Shell::SetCurrentProcessExplicitAppUserModelID,
+        UI::{
+            Shell::SetCurrentProcessExplicitAppUserModelID,
+            WindowsAndMessaging::{ASFW_ANY, AllowSetForegroundWindow},
+        },
     },
     w,
 };
@@ -26,6 +29,14 @@ pub(crate) fn identify() -> bool {
 /// Nothing to do: Chromium uses its own allocator here.
 pub(crate) fn return_unused_memory() -> bool {
     true
+}
+
+/// Allowed for every program, because the one that opens the window does not run yet. The next input of
+/// the user ends it.
+#[expect(unsafe_code, reason = "the standard library knows no windows")]
+pub(crate) fn give_up_foreground() -> bool {
+    // SAFETY: The call takes no pointers.
+    unsafe { AllowSetForegroundWindow(ASFW_ANY) != 0 }
 }
 
 #[expect(unsafe_code, reason = "the standard library cannot change priorities")]

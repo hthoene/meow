@@ -16,6 +16,11 @@ pub(crate) fn return_unused_memory() -> bool {
     true
 }
 
+/// Nothing to do: only Windows asks for this.
+pub(crate) fn give_up_foreground() -> bool {
+    true
+}
+
 #[expect(unsafe_code, reason = "the standard library cannot change priorities")]
 pub(crate) fn enter_background() -> bool {
     // SAFETY: The call takes no pointers and affects only the calling thread.

@@ -146,6 +146,10 @@ impl UpdateService for Updates {
 
     fn set_restart(&self, restart: bool) {
         self.restart.is_wanted.store(restart, Ordering::Relaxed);
+        // Has to happen now: once the windows are closed, another program is in front.
+        if restart && !meow_platform::give_up_foreground() {
+            info!("the window may open behind others after the restart");
+        }
     }
 }
 
