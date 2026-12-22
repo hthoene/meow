@@ -15,6 +15,7 @@ publish = false
 meow-addon-file = { path = "crates/addon-file" }
 meow-addon-runtime = { path = "crates/addon-runtime" }
 meow-core = { path = "crates/core" }
+meow-files = { path = "crates/files" }
 meow-engine-cef = { path = "crates/engine-cef" }
 meow-module-ad-blocking = { path = "modules/ad-blocking" }
 meow-module-api = { path = "crates/module-api" }
@@ -25,6 +26,10 @@ meow-platform = { path = "crates/platform" }
 meow-ui-protocol = { path = "crates/ui-protocol" }
 meow-updater = { path = "crates/updater" }
 
+# Protected profiles: hides the names of files. AES-SIV needs no random part, so names can be found.
+aes-siv = { version = "0.8.0", default-features = false, features = ["alloc", "zeroize"] }
+# Makes guessing the password of a profile expensive.
+argon2 = { version = "0.6.0", default-features = false, features = ["alloc", "zeroize"] }
 bidiff = "1.0.0"
 bipatch = "1.0.0"
 # The crate decides about the API, cef.toml about the build of CEF. Both crates have to stay equal.
@@ -44,8 +49,12 @@ psl = "2.1.282"
 libc = { version = "0.2.192", default-features = false }
 minisign = "0.11.0"
 minisign-verify = "0.3.2"
+# Reads the tables of programs. `wasmtime` contains it as well.
+object = { version = "0.40.0", default-features = false, features = ["elf", "pe", "read_core", "std"] }
 # Renders the drawings of the icon.
 resvg = { version = "0.51.0", default-features = false }
+# Encrypts protected profiles. `rustls` contains it as well.
+ring = "0.17.14"
 rustls = { version = "0.23.49", default-features = false, features = ["ring", "std", "tls12"] }
 ruzstd = "0.9.1"
 semver = { version = "1.0.28", features = ["serde"] }
@@ -71,12 +80,26 @@ tracing-subscriber = { version = "0.3.20", default-features = false, features = 
 url = "2.5.9"
 ureq = { version = "3.6.0", default-features = false, features = ["platform-verifier", "rustls-no-provider", "win-system-proxy"] }
 windows-sys = { version = "0.61.2", features = [
+  "Wdk_Foundation",
+  "Win32_Security",
+  "Win32_Storage_FileSystem",
   "Win32_System_Com",
+  "Win32_System_Diagnostics_Debug",
+  "Win32_System_ErrorReporting",
+  "Win32_System_IO",
+  "Win32_System_Kernel",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Memory",
+  "Win32_System_Registry",
+  "Win32_System_RestartManager",
   "Win32_System_Threading",
+  "Win32_System_WindowsProgramming",
   "Win32_UI_Shell",
   "Win32_UI_Shell_Common",
   "Win32_UI_WindowsAndMessaging",
 ] }
+# Overwrites keys and passwords in memory.
+zeroize = "1.9.0"
 zstd = { version = "0.14.5", default-features = false, features = ["zstdmt"] }
 
 [workspace.lints.cargo]
@@ -123,9 +146,14 @@ debug = "line-tables-only"
 [profile.dev.package."*"]
 debug = false
 
-# `cargo xtask release` compares and compresses hundreds of megabytes.
+# `cargo xtask release` compares and compresses hundreds of megabytes, and protected
+# profiles would open very slowly.
 [profile.dev.package]
+aes.opt-level = 3
+argon2.opt-level = 3
 bidiff.opt-level = 3
+blake2.opt-level = 3
+cmac.opt-level = 3
 divsufsort.opt-level = 3
 sacapart.opt-level = 3
 sha2.opt-level = 3

@@ -1,0 +1,200 @@
+use super::*;
+
+const PASSWORD: &str = "right";
+
+struct Profile {
+    folder: tempfile::TempDir,
+    protected: ProtectedFolder,
+}
+
+impl Profile {
+    fn new() -> Self {
+        let folder = tempfile::tempdir().unwrap();
+        let readable = folder.path().join("profiles/profile-1");
+        let protected = ProtectedFolder::new(readable, folder.path().join("protected/profile-1"));
+        Self { folder, protected }
+    }
+
+    fn readable(&self) -> Files {
+        Files::readable(self.protected.readable.clone())
+    }
+
+    fn fill(&self) {
+        fill(&self.readable());
+    }
+
+    /// Everything that is on the disk, including the names.
+    fn everything(&self) -> Vec<u8> {
+        let files = Files::readable(self.folder.path().to_owned());
+        let mut found = Vec::new();
+        collect(&files, Path::new(""), &mut found);
+        found
+            .iter()
+            .flat_map(|(path, content)| [path.as_bytes(), content].concat())
+            .collect()
+    }
+}
+
+fn fill(files: &Files) {
+    files.create_folder("Network/empty").unwrap();
+    files.write("History", &b"visited".repeat(3000)).unwrap();
+    files.write("Network/Cookies", b"secret").unwrap();
+    files.write("nothing", b"").unwrap();
+}
+
+fn collect(files: &Files, folder: &Path, found: &mut Vec<(String, Vec<u8>)>) {
+    for entry in files.entries(folder).unwrap() {
+        let path = folder.join(&entry.name);
+        let content = if entry.is_folder {
+            collect(files, &path, found);
+            Vec::new()
+        } else {
+            files.read(&path).unwrap()
+        };
+        found.push((path.display().to_string(), content));
+    }
+    found.sort();
+}
+
+fn contents(files: &Files) -> Vec<(String, Vec<u8>)> {
+    let mut found = Vec::new();
+    collect(files, Path::new(""), &mut found);
+    found
+}
+
+fn has(content: &[u8], text: &str) -> bool {
+    content
+        .windows(text.len())
+        .any(|part| part == text.as_bytes())
+}
+
+#[test]
+fn a_profile_can_be_protected_and_become_readable_again() {
+    let profile = Profile::new();
+    profile.fill();
+    let expected = contents(&profile.readable());
+    let progress = Progress::default();
+
+    profile.protected.protect(PASSWORD, &progress).unwrap();
+    assert_eq!(progress.percent(), 100);
+    let everything = profile.everything();
+    for text in ["visited", "secret", "History", "Cookies"] {
+        assert!(!has(&everything, text), "{text}");
+    }
+    // Whoever does not know about the password cannot write anything there.
+    assert!(profile.readable().create_folder("Network").is_err());
+
+    let wrong = profile.protected.unlock("wrong");
+    assert!(matches!(wrong, Err(PasswordError::Wrong)));
+    let files = profile.protected.unlock(PASSWORD).unwrap();
+    assert_eq!(contents(&files), expected);
+    files
+        .folder("Network")
+        .write("Cookies", b"changed")
+        .unwrap();
+    assert!(!has(&profile.everything(), "changed"));
+
+    drop(files);
+    let wrong = profile.protected.unprotect("wrong", &progress);
+    assert!(matches!(wrong, Err(PasswordError::Wrong)));
+    profile.protected.unprotect(PASSWORD, &progress).unwrap();
+    assert!(!profile.protected.exists());
+    assert_eq!(
+        profile.readable().read("Network/Cookies").unwrap(),
+        b"changed"
+    );
+    assert_eq!(contents(&profile.readable()).len(), expected.len());
+    assert_eq!(
+        fs::read_dir(profile.folder.path().join("protected"))
+            .unwrap()
+            .count(),
+        0
+    );
+}
+
+#[test]
+fn a_new_password_replaces_the_old_one() {
+    let profile = Profile::new();
+    fill(&profile.protected.create(PASSWORD).unwrap());
+    let wrong = profile.protected.change_password("wrong", "new");
+    assert!(matches!(wrong, Err(PasswordError::Wrong)));
+    profile.protected.change_password(PASSWORD, "new").unwrap();
+    assert!(profile.protected.unlock(PASSWORD).is_err());
+    let files = profile.protected.unlock("new").unwrap();
+    assert_eq!(files.read("Network/Cookies").unwrap(), b"secret");
+}
+
+/// What a crash left behind, and whether the profile is protected then.
+type Step = (fn(&ProtectedFolder), bool);
+
+/// After every step of each change.
+const CRASHES: [Step; 6] = [
+    // The readable profile was moved away.
+    (|_| {}, false),
+    // The encrypted one is incomplete.
+    (
+        |profile| {
+            profile.block_readable().unwrap();
+            drop(begin(&profile.new_folder(), PASSWORD).unwrap());
+        },
+        false,
+    ),
+    // The encrypted one counts, but the readable one is still there.
+    (
+        |profile| {
+            profile.block_readable().unwrap();
+            fill(&begin(&profile.protected, PASSWORD).unwrap());
+        },
+        true,
+    ),
+    // The encrypted one was moved away.
+    (
+        |profile| {
+            profile.block_readable().unwrap();
+            fs::remove_dir_all(profile.waiting_folder()).unwrap();
+            fill(&begin(&profile.old_folder(), PASSWORD).unwrap());
+        },
+        true,
+    ),
+    // The readable one is incomplete.
+    (
+        |profile| {
+            profile.block_readable().unwrap();
+            fs::remove_dir_all(profile.waiting_folder()).unwrap();
+            fill(&begin(&profile.old_folder(), PASSWORD).unwrap());
+            fs::create_dir(profile.new_folder()).unwrap();
+        },
+        true,
+    ),
+    // The readable one counts, but the encrypted one is still there.
+    (
+        |profile| {
+            profile.block_readable().unwrap();
+            fill(&begin(&profile.old_folder(), PASSWORD).unwrap());
+        },
+        false,
+    ),
+];
+
+#[test]
+fn a_crash_at_any_point_loses_nothing() {
+    for (index, (step, is_protected)) in CRASHES.into_iter().enumerate() {
+        let profile = Profile::new();
+        let folder = &profile.protected;
+        profile.fill();
+        create_parent(&folder.protected).unwrap();
+        fs::rename(&folder.readable, folder.waiting_folder()).unwrap();
+        step(folder);
+        folder.recover().unwrap();
+        assert_eq!(folder.exists(), is_protected, "{index}");
+        let files = if is_protected {
+            assert!(!has(&profile.everything(), "secret"));
+            profile.protected.unlock(PASSWORD).unwrap()
+        } else {
+            profile.readable()
+        };
+        assert_eq!(files.read("Network/Cookies").unwrap(), b"secret", "{index}");
+        let folders = fs::read_dir(profile.folder.path().join("protected")).unwrap();
+        assert_eq!(folders.count(), usize::from(is_protected), "{index}");
+    }
+}
