@@ -10,7 +10,7 @@ use meow_module_api::{
 use meow_ui_protocol::{ModuleButton, ModuleButtonChoice, TabId};
 use serde::{Deserialize, Serialize};
 
-use super::Modules;
+use super::{Modules, allowance::Kept};
 
 /// Which buttons the user wants to see, by module and command. Only what differs from the manifest.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -57,8 +57,8 @@ impl ButtonChoices {
 /// How the commands of a module look at the moment.
 #[derive(Default)]
 pub(super) struct CommandStates {
-    everywhere: HashMap<String, CommandState>,
-    in_tabs: HashMap<TabId, HashMap<String, CommandState>>,
+    everywhere: HashMap<String, (CommandState, Kept)>,
+    in_tabs: HashMap<TabId, HashMap<String, (CommandState, Kept)>>,
     language: String,
 }
 
@@ -67,7 +67,7 @@ impl CommandStates {
         language.clone_into(&mut self.language);
     }
 
-    fn set(&mut self, command: String, tab: Option<TabId>, state: Option<CommandState>) {
+    fn set(&mut self, command: String, tab: Option<TabId>, state: Option<(CommandState, Kept)>) {
         let states = match tab {
             Some(tab) => self.in_tabs.entry(tab).or_default(),
             None => &mut self.everywhere,
@@ -80,7 +80,8 @@ impl CommandStates {
 
     fn get(&self, command: &str, tab: Option<TabId>) -> Option<&CommandState> {
         let in_tab = tab.and_then(|tab| self.in_tabs.get(&tab)?.get(command));
-        in_tab.or_else(|| self.everywhere.get(command))
+        let state = in_tab.or_else(|| self.everywhere.get(command));
+        state.map(|(state, _)| state)
     }
 
     pub(super) fn language(&self) -> &str {
@@ -122,7 +123,7 @@ impl Modules {
         module: usize,
         command: String,
         tab: Option<TabId>,
-        state: Option<CommandState>,
+        state: Option<(CommandState, Kept)>,
     ) {
         if let Some(module) = self.running.get_mut(&module) {
             module.commands.set(command, tab, state);

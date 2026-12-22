@@ -3,10 +3,10 @@
 use cef::{
     Browser, BrowserSettings, CefString, Client, CommandHandler, ContextMenuHandler,
     DictionaryValue, DisplayHandler, DownloadHandler, DragHandler, DraggableRegion, Frame,
-    ImplClient, ImplDragHandler, ImplLifeSpanHandler, ImplWindow, JsdialogHandler, KeyboardHandler,
-    LifeSpanHandler, LoadHandler, PopupFeatures, ProcessId, ProcessMessage, RequestHandler,
-    WindowInfo, WindowOpenDisposition, WrapClient, WrapDragHandler, WrapLifeSpanHandler, rc::Rc,
-    wrap_client, wrap_drag_handler, wrap_life_span_handler,
+    ImplBrowser, ImplClient, ImplDragHandler, ImplLifeSpanHandler, ImplWindow, JsdialogHandler,
+    KeyboardHandler, LifeSpanHandler, LoadHandler, PopupFeatures, ProcessId, ProcessMessage,
+    RequestHandler, WindowInfo, WindowOpenDisposition, WrapClient, WrapDragHandler,
+    WrapLifeSpanHandler, rc::Rc, wrap_client, wrap_drag_handler, wrap_life_span_handler,
 };
 use meow_core::{ProfileId, TabId, WindowId};
 
@@ -15,6 +15,7 @@ use crate::{
     canvas,
     commands::{Commands, Keyboard},
     context_menu::ContextMenu,
+    deliveries,
     downloads::DownloadEvents,
     hooks::Hooks,
     interface,
@@ -116,6 +117,13 @@ wrap_client! {
             }
             if let Some((question, is_used)) = page_use::received(message.as_deref()) {
                 state::with(|state| state.receive_answer(question, is_used));
+                return 1;
+            }
+            let sender = browser.as_ref().map(|browser| browser.identifier());
+            if let (Some(browser), Some(number)) =
+                (sender, deliveries::confirmed(message.as_deref()))
+            {
+                state::with(|state| state.deliveries.borrow_mut().finish(browser, number));
                 return 1;
             }
             let received = bridge::received(frame.as_deref(), message.as_deref());

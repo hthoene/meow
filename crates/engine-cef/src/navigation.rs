@@ -315,12 +315,15 @@ wrap_request_handler! {
 
         fn on_render_process_terminated(
             &self,
-            _browser: Option<&mut Browser>,
+            browser: Option<&mut Browser>,
             status: TerminationStatus,
             code: i32,
             _description: Option<&CefString>,
         ) {
             warn!(role = ?self.role, status = ?status.as_ref(), code, "a page crashed");
+            if let Some(browser) = browser.map(|browser| browser.identifier()) {
+                state::with(|state| state.deliveries.borrow_mut().forget(browser));
+            }
         }
     }
 }

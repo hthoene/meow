@@ -8,7 +8,7 @@ use meow_ui_protocol::{Anchor, TabId, UiEvent};
 
 use super::Profile;
 use crate::{
-    Engine, WindowId,
+    Engine, Kept, WindowId,
     modules::{to_module, window_to_module},
 };
 
@@ -19,7 +19,7 @@ impl<E: Engine> Profile<E> {
         module: usize,
         command: String,
         tab: Option<TabId>,
-        state: Option<CommandState>,
+        state: Option<(CommandState, Kept)>,
     ) {
         if tab.is_none_or(|tab| self.window_of(tab).is_some()) {
             self.data

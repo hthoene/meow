@@ -48,7 +48,7 @@ pub use meow_ui_protocol::{
     UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings, UpdateStatus, WebsitePrivacy,
     WindowState,
 };
-pub use modules::{Additions, IsolatedScript, OwnFile, OwnPages, WebHooks};
+pub use modules::{Additions, IsolatedScript, Kept, OwnFile, OwnPages, WebHooks};
 pub use settings::{ApplicationSettings, Settings};
 pub use shortcut::{Key, KeyPress};
 pub use store::{Configuration, Store};

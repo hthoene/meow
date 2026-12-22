@@ -23,6 +23,7 @@ use crate::{
     CefEngine, Config,
     client::Role,
     context_menu::OpenMenu,
+    deliveries::Deliveries,
     downloads::Found,
     extensions,
     first_profile::FirstProfile,
@@ -56,6 +57,7 @@ pub(crate) struct State {
     pub(crate) kept_tabs: RefCell<Vec<Tab>>,
     /// Connections to tabs in which modules run scripts.
     pub(crate) inspectors: RefCell<HashMap<TabId, Inspector>>,
+    pub(crate) deliveries: RefCell<Deliveries>,
     /// Calls that Chromium only accepts from its own pages.
     pub(crate) calls: RefCell<Vec<hidden_page::Call>>,
     pub(crate) last_call: Cell<u32>,
@@ -87,6 +89,7 @@ pub(crate) fn prepare(config: Config) {
         tabs: RefCell::default(),
         kept_tabs: RefCell::default(),
         inspectors: RefCell::default(),
+        deliveries: RefCell::default(),
         calls: RefCell::default(),
         last_call: Cell::default(),
         send_opt_out: config.send_opt_out,
@@ -240,6 +243,7 @@ impl State {
             | Role::DownloadPage(_) => {}
         }
         self.end_downloads_of(browser);
+        self.deliveries.borrow_mut().forget(browser.identifier());
         self.open_browsers.set(self.open_browsers.get() - 1);
         self.quit_if_unused();
     }

@@ -14,13 +14,14 @@ use meow_module_api::{
 };
 use tracing::{error, warn};
 
-use super::{host::ModuleHost, mailbox::Task, running::Ending};
+use super::{allowance::Kept, host::ModuleHost, mailbox::Task, running::Ending};
 use crate::add_ons::ModuleSource;
 
 /// What reaches a module.
 pub(crate) enum Message {
     Start,
-    Event(Event),
+    /// With the part of the module's allowance that it takes until the module has dealt with it.
+    Event(Box<Event>, Kept),
     TimersChanged,
     Stop(StopReason),
 }
@@ -58,7 +59,7 @@ impl Worker {
                 Ok(Message::Start) => break,
                 Ok(Message::Stop(_)) | Err(_) => return,
                 // They already concern the state that the module finds when it starts.
-                Ok(Message::Event(_) | Message::TimersChanged) => {}
+                Ok(Message::Event(..) | Message::TimersChanged) => {}
             }
         }
         if let Some(previous) = previous {
@@ -75,9 +76,7 @@ impl Worker {
                 error!(module = %host.module, %failure, "the module has ended");
             }
             let _ = host.change_hooks(super::web_hooks::Hooks::clear);
-            host.shared
-                .mailbox
-                .post(Task::ModuleEnded { module: host.index });
+            host.post_kept(Task::ModuleEnded { module: host.index });
         }
     }
 }
@@ -118,11 +117,12 @@ fn handle_events(
 ) -> Result<(), Failure> {
     loop {
         let message = receive(host, inbox);
+        host.timers.hear();
         if let Some(reason) = stopped.get() {
             return runner.stop(*reason);
         }
         match message {
-            Some(Message::Event(event)) => deliver(&mut runner, host, &event)?,
+            Some(Message::Event(event, _kept)) => deliver(&mut runner, host, &event)?,
             Some(Message::Start | Message::TimersChanged) => {}
             Some(Message::Stop(reason)) => return runner.stop(reason),
             None => return runner.stop(StopReason::Shutdown),

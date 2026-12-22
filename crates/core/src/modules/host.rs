@@ -31,6 +31,7 @@ use meow_module_api::{
 use tracing::{debug, error, info, warn};
 
 use super::{
+    allowance::{Allowance, Kept},
     download_list::DownloadList,
     mailbox::{Mailbox, Task},
     options::ModuleOptions,
@@ -41,6 +42,7 @@ use super::{
     themes::ActiveTheme,
     timers::ModuleTimers,
     web_hooks::{Hooks, WebHooks, matches_any},
+    weight::Weight,
     worker::Message,
 };
 use crate::PageCommand;
@@ -93,6 +95,7 @@ pub(crate) struct ModuleHost {
     pub(crate) shown: Contributions,
     pub(crate) options: Arc<ModuleOptions>,
     pub(crate) storage: Arc<ModuleStorage>,
+    pub(crate) allowance: Allowance,
     pub(crate) timers: ModuleTimers,
     pub(crate) shared: Shared,
     pub(crate) inbox: Sender<Message>,
@@ -108,12 +111,26 @@ impl ModuleHost {
         changed.ok_or_else(|| Error::not_found("the module"))
     }
 
+    /// Asks the UI thread for something. `content_bytes` is the size of what the module wrote for it.
+    pub(super) fn post(&self, content_bytes: usize, task: Task) -> Result<()> {
+        let kept = self.allowance.pass(content_bytes)?;
+        self.shared.mailbox.post(task, kept);
+        Ok(())
+    }
+
+    /// The task itself carries what it takes, because that outlives it.
+    pub(super) fn post_kept(&self, task: Task) {
+        self.shared.mailbox.post(task, Kept::default());
+    }
+
     fn run_in_page(&self, tab: TabId, command: PageCommand) -> Result<()> {
         let tab = self.shared.tabs.resolve(tab)?;
-        self.shared.mailbox.post(Task::RunInPage {
+        let kept = self.allowance.pass(command.weight())?;
+        self.post_kept(Task::RunInPage {
             module: self.index,
             tab,
             command,
+            kept,
         });
         Ok(())
     }
@@ -199,8 +216,10 @@ impl Network for ModuleHost {
     }
 
     fn set_rules(&self, set: &str, rules: Vec<Rule>) -> Result<()> {
+        let weight = set.len() + rules.iter().map(Weight::weight).sum::<usize>();
+        let kept = self.allowance.keep(weight)?;
         // Long lists take a moment, in which requests must not wait.
-        let rules = RuleSet::new(rules)?;
+        let rules = RuleSet::new(rules, kept)?;
         self.change_hooks(|hooks| hooks.set_rules(set, rules))
     }
 }
@@ -214,17 +233,18 @@ impl Http for ModuleHost {
             return Err(no_access());
         }
         let id = FetchId::from_raw(self.next_id());
-        self.shared.mailbox.post(Task::Fetch {
+        let kept = self.allowance.pass(request.weight())?;
+        self.post_kept(Task::Fetch {
             module: self.index,
             id,
             request,
+            kept,
         });
         Ok(id)
     }
 
     fn cancel(&self, request: FetchId) -> Result<()> {
-        self.shared.mailbox.post(Task::CancelFetch(request));
-        Ok(())
+        self.post(0, Task::CancelFetch(request))
     }
 }
 
@@ -234,17 +254,17 @@ impl Pages for ModuleHost {
         if is_isolated && script.all_frames {
             return Err(Error::unsupported("an isolated script in frames"));
         }
-        self.change_hooks(|hooks| hooks.add_script(script))?;
-        self.shared.mailbox.post(Task::UpdatePageScripts);
-        Ok(())
+        let kept = self.allowance.keep(script.weight())?;
+        let is_limited = self.allowance.is_limited();
+        self.change_hooks(|hooks| hooks.add_script(script, kept, is_limited))??;
+        self.post(0, Task::UpdatePageScripts)
     }
 
     fn remove_script(&self, id: &str) -> Result<()> {
         if !self.change_hooks(|hooks| hooks.remove_script(id))? {
             return Err(Error::not_found("the script"));
         }
-        self.shared.mailbox.post(Task::UpdatePageScripts);
-        Ok(())
+        self.post(0, Task::UpdatePageScripts)
     }
 
     fn set_document_hook(&self, hook: Option<Arc<dyn DocumentHook>>) -> Result<()> {
@@ -280,19 +300,15 @@ impl Settings for ModuleHost {
     }
 
     fn set(&self, key: &str, value: SettingValue) -> Result<()> {
-        if self.options.set(key, value)? {
-            self.shared
-                .mailbox
-                .post(Task::SaveSettings { module: self.index });
+        if self.options.set_within_limit(key, value)? {
+            self.post(0, Task::SaveSettings { module: self.index })?;
         }
         Ok(())
     }
 
     fn reset(&self, key: &str) -> Result<()> {
         if self.options.reset(key)? {
-            self.shared
-                .mailbox
-                .post(Task::SaveSettings { module: self.index });
+            self.post(0, Task::SaveSettings { module: self.index })?;
         }
         Ok(())
     }
@@ -318,9 +334,12 @@ impl Storage for ModuleHost {
 
 impl Timers for ModuleHost {
     fn set(&self, name: &str, delay: Duration, repeat: bool) -> Result<()> {
-        self.timers.set(name, Instant::now(), delay, repeat);
+        let kept = self.allowance.keep(name.len())?;
+        self.timers.set(name, Instant::now(), delay, repeat, kept);
         // The module's thread may be waiting for a later one.
-        let _ = self.inbox.send(Message::TimersChanged);
+        if self.timers.announce() {
+            let _ = self.inbox.send(Message::TimersChanged);
+        }
         Ok(())
     }
 

@@ -9,16 +9,22 @@ use meow_module_api::{
 };
 use meow_ui_protocol::TabId;
 
-use super::{Modules, Running, web_hooks::matches_any};
+use super::{Modules, Running, allowance::Kept, web_hooks::matches_any};
 use crate::engine::{ClickTarget, MediaKind, MenuAction, MenuChoice, MenuEntry};
 
 impl Modules {
-    pub(crate) fn set_menu(&mut self, module: usize, command: String, items: Vec<MenuItem>) {
+    pub(crate) fn set_menu(
+        &mut self,
+        module: usize,
+        command: String,
+        items: Vec<MenuItem>,
+        kept: Kept,
+    ) {
         if let Some(module) = self.running.get_mut(&module) {
             if items.is_empty() {
                 module.menus.remove(&command);
             } else {
-                module.menus.insert(command, items);
+                module.menus.insert(command, (items, kept));
             }
         }
     }
@@ -64,7 +70,7 @@ impl Running {
             argument,
         };
         let action = match self.menus.get(&command.id) {
-            Some(items) => {
+            Some((items, _)) => {
                 let language = self.commands.language();
                 MenuAction::Open(submenu(items, manifest, language, &choice))
             }

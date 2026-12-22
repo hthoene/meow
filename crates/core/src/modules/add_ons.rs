@@ -6,7 +6,7 @@ use meow_module_api::{Manifest, StopReason};
 use meow_ui_protocol::{AddOn, AddOnState};
 use tracing::error;
 
-use super::{Modules, own_pages, storage::ModuleStorage, worker::Message};
+use super::{Allowance, Modules, own_pages, storage::ModuleStorage, worker::Message};
 use crate::{
     ProfileFolder, Settings,
     add_ons::{ModuleSource, StoredAddOn, StoredAddOnFile, describe_access, load},
@@ -57,6 +57,7 @@ impl Modules {
         let source = ModuleSource::AddOn {
             file: add_on.file.clone(),
             runner: self.runner,
+            allowance: Allowance::for_add_on(),
         };
         self.add(source, add_on.manifest.clone(), settings)
     }

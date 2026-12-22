@@ -47,8 +47,11 @@ impl ModuleHost {
 
     fn change_tab(&self, tab: TabId, action: TabAction) -> Result<()> {
         let tab = self.shared.tabs.resolve(tab)?;
-        self.shared.mailbox.post(Task::ChangeTab(tab, action));
-        Ok(())
+        let weight = match &action {
+            TabAction::Navigate(address) => address.len(),
+            _ => 0,
+        };
+        self.post(weight, Task::ChangeTab(tab, action))
     }
 
     /// Those that are still open, because tabs can close at any time.
@@ -78,7 +81,7 @@ impl Tabs for ModuleHost {
             ));
         }
         let (opened, id) = channel();
-        self.shared.mailbox.post(Task::OpenTab { tab, opened });
+        self.post(tab.url.len(), Task::OpenTab { tab, opened })?;
         Ok(to_module(wait_for(&id)?))
     }
 
@@ -153,18 +156,18 @@ impl Tabs for ModuleHost {
 
     fn gather(&self, tabs: &[TabId], name: &str) -> Result<()> {
         let name = Some(name).filter(|name| !name.is_empty());
-        self.shared.mailbox.post(Task::GatherTabs {
+        let task = Task::GatherTabs {
             tabs: self.resolve_open(tabs),
             name: name.map(|name| EntryName(name.to_owned())),
-        });
-        Ok(())
+        };
+        self.post(size_of_val(tabs) + name.map_or_default(str::len), task)
     }
 
     fn close_unused(&self, tabs: &[TabId], notice_minutes: u32) -> Result<()> {
-        self.shared.mailbox.post(Task::CloseUnused {
+        let task = Task::CloseUnused {
             tabs: self.resolve_open(tabs),
             notice_minutes,
-        });
-        Ok(())
+        };
+        self.post(size_of_val(tabs), task)
     }
 }

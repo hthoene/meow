@@ -14,7 +14,7 @@ use tracing::warn;
 
 use super::Profile;
 use crate::{
-    Engine, ModulePlace, NavigationStep, PageCommand, WindowId,
+    Engine, Kept, ModulePlace, NavigationStep, PageCommand, WindowId,
     modules::{
         TabAction, Task, from_protocol, no_access, to_module, window_from_module, window_to_module,
     },
@@ -49,14 +49,19 @@ impl<E: Engine> Profile<E> {
                     module,
                     tab,
                     command,
-                } => self.run_in_page(module, tab, command),
+                    kept,
+                } => self.run_in_page(module, tab, command, kept),
                 Task::UpdatePageScripts => self.engine().update_isolated_scripts(self.id()),
                 Task::SetCommandState {
                     module,
                     command,
                     tab,
                     state,
-                } => self.change_command_state(module, command, tab, state),
+                    kept,
+                } => {
+                    let state = state.map(|state| (state, kept));
+                    self.change_command_state(module, command, tab, state);
+                }
                 Task::ModuleEnded { module } => {
                     self.data.modules.remove_buttons(module);
                     self.engine().update_isolated_scripts(self.id());
@@ -67,10 +72,11 @@ impl<E: Engine> Profile<E> {
                     module,
                     id,
                     request,
+                    kept,
                 } => {
                     self.data.modules.expect_fetch(id, module);
                     let sites = self.data.modules.sites(module);
-                    self.engine().fetch(self.id(), id, request, sites);
+                    self.engine().fetch(self.id(), id, request, sites, kept);
                 }
                 Task::StartDownload { address, started } => {
                     self.start_download_for_module(address, started);
@@ -123,7 +129,7 @@ impl<E: Engine> Profile<E> {
         self.move_before(tab, before);
     }
 
-    fn run_in_page(&mut self, module: usize, tab: TabId, command: PageCommand) {
+    fn run_in_page(&mut self, module: usize, tab: TabId, command: PageCommand, kept: Kept) {
         let address = self.tab(tab).map(|tab| tab.shown.url.as_str());
         let is_allowed = address.is_some_and(|address| self.data.modules.may_see(module, address));
         let run = match &command {
@@ -143,7 +149,7 @@ impl<E: Engine> Profile<E> {
             }
         } else if let Some((id, _)) = self.data.modules.stored_values(module) {
             let sites = self.data.modules.sites(module);
-            self.engine().run_in_page(tab, &id, sites, command);
+            self.engine().run_in_page(tab, &id, sites, command, kept);
         }
     }
 

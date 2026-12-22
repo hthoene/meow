@@ -26,6 +26,7 @@ mod client;
 mod commands;
 mod context_menu;
 mod databases;
+mod deliveries;
 mod documents;
 mod downloads;
 mod engine;

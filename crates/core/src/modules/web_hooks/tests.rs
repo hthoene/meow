@@ -1,9 +1,11 @@
 use meow_module_api::{
     navigation::Threat,
     network::{HeaderChange, Headers},
+    pages::PageScript,
 };
 
 use super::*;
+use crate::modules::allowance::Kept;
 
 struct NoHeaders;
 
@@ -98,7 +100,7 @@ fn scripts_reach_only_the_pages_they_ask_for() {
         .style("p{color:red}")
         .script("1")
         .world(ScriptWorld::Page);
-    hooks.update(0, |hooks| hooks.add_script(script));
+    hooks.update(0, |hooks| hooks.add_script(script, Kept::default(), true));
 
     let count = |url: &str, main_frame| {
         let mut document = Document::new(url, "", meow_module_api::tabs::TabId::from_raw(1));

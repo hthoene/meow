@@ -1,6 +1,6 @@
 //! Pages of modules in tabs, and their panels below the toolbar.
 
-use std::sync::mpsc::Sender;
+use std::sync::{Arc, mpsc::Sender};
 
 use meow_module_api::ui::SurfaceId;
 use meow_ui_protocol::{Anchor, TabId, UiCommand, UiEvent};
@@ -34,16 +34,20 @@ impl<E: Engine> Profile<E> {
                 module,
                 command,
                 items,
-            } => self.data.modules.set_menu(module, command, items),
+                kept,
+            } => self.data.modules.set_menu(module, command, items, kept),
             Task::CloseSurface(ModulePlace::Tab(tab)) => self.engine().close_tab(tab),
             Task::CloseSurface(ModulePlace::Panel(window)) => self.engine().close_popup(window),
             Task::SendToPages {
                 module,
                 places,
                 message,
+                kept,
             } => {
+                let kept = Arc::new(kept);
                 for place in places {
-                    self.engine().send_to_module_page(place, &module, &message);
+                    self.engine()
+                        .send_to_module_page(place, &module, &message, kept.clone());
                 }
             }
             _ => {}
@@ -140,7 +144,8 @@ impl<E: Engine> Profile<E> {
     pub(super) fn show_appearance_to_modules(&self) {
         let message = json!({ "appearance": self.appearance() }).to_string();
         for (place, module) in self.data.modules.surfaces() {
-            self.engine().send_to_module_page(place, &module, &message);
+            self.engine()
+                .send_to_module_page(place, &module, &message, Arc::default());
         }
     }
 }

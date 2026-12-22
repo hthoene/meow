@@ -4,17 +4,22 @@ use std::{
     collections::HashMap,
     sync::{
         Arc, OnceLock,
+        atomic::{AtomicBool, Ordering},
         mpsc::{Receiver, Sender, channel},
     },
     thread,
     time::{Duration, Instant},
 };
 
-use meow_module_api::{EventKind, Grants, Manifest, Permission, StopReason, ui::MenuItem};
+use meow_module_api::{
+    Error, ErrorKind, Event, EventKind, Grants, Manifest, Permission, StopReason,
+    network::FetchResult, pages::ScriptResult, ui::MenuItem,
+};
 use tracing::{error, warn};
 
 use super::{
     Modules,
+    allowance::{Allowance, Kept},
     buttons::CommandStates,
     gaps::report_gaps,
     host::ModuleHost,
@@ -22,6 +27,7 @@ use super::{
     storage::ModuleStorage,
     timers::ModuleTimers,
     wait,
+    weight::Weight,
     worker::{Message, Worker},
 };
 use crate::{Settings, Sites, add_ons::ModuleSource};
@@ -36,13 +42,16 @@ pub(super) struct Running {
     pub(super) shown: Manifest,
     pub(super) commands: CommandStates,
     /// Entries that replace those of a command.
-    pub(super) menus: HashMap<String, Vec<MenuItem>>,
+    pub(super) menus: HashMap<String, (Vec<MenuItem>, Kept)>,
     /// Whether it broke down.
     pub(super) has_ended: bool,
     pub(super) options: Arc<ModuleOptions>,
     storage: Arc<ModuleStorage>,
     pub(super) sites: Sites,
     grants: Grants,
+    allowance: Allowance,
+    /// Whether an event was lost because too much was waiting.
+    has_missed: AtomicBool,
     stopped: Arc<OnceLock<StopReason>>,
     inbox: Sender<Message>,
     /// Closed once the module has started.
@@ -81,6 +90,12 @@ fn run(worker: Worker) -> Receiver<()> {
     ended
 }
 
+fn options(manifest: &Manifest, settings: &Settings, allowance: &Allowance) -> ModuleOptions {
+    let declared = manifest.contributes.settings.clone();
+    let values = settings.modules.get(&manifest.id).cloned();
+    ModuleOptions::new(declared, values.unwrap_or_default(), allowance)
+}
+
 impl Modules {
     /// Prepares a module, which starts with [`Message::Start`]. Returns its number.
     pub(super) fn add(
@@ -97,12 +112,10 @@ impl Modules {
         // Meow vouches for the modules it contains, and the user agreed to those of an add-on.
         let grants = Grants::new(manifest.permissions.iter().copied());
         let stopped = Arc::new(OnceLock::new());
-        let values = settings.modules.get(&manifest.id).cloned();
-        let options = Arc::new(ModuleOptions::new(
-            manifest.contributes.settings.clone(),
-            values.unwrap_or_default(),
-        ));
-        let storage = Arc::new(ModuleStorage::new(self.folder.folder(&manifest.id)));
+        let allowance = source.allowance();
+        let options = Arc::new(options(&manifest, settings, &allowance));
+        let folder = self.folder.folder(&manifest.id);
+        let storage = Arc::new(ModuleStorage::new(folder, allowance.clone()));
         let (inbox, messages) = channel();
         let (starting, started) = channel();
         self.shared.hooks.add(index, module.clone(), sites.clone());
@@ -115,6 +128,7 @@ impl Modules {
             shown: manifest.contributes.clone(),
             options: options.clone(),
             storage: storage.clone(),
+            allowance: allowance.clone(),
             timers: ModuleTimers::default(),
             shared: self.shared.clone(),
             inbox: inbox.clone(),
@@ -140,6 +154,8 @@ impl Modules {
             storage,
             sites,
             grants,
+            allowance,
+            has_missed: AtomicBool::new(false),
             stopped,
             inbox,
             starting: started,
@@ -201,6 +217,28 @@ impl Running {
         let _ = self.inbox.send(message);
     }
 
+    /// An event waits until the module has time for it. If too much waits already, it is lost, but the
+    /// module still learns that something it asked for has ended.
+    pub(super) fn tell(&self, event: Event) {
+        let (event, kept) = match self.allowance.pass(event.weight()) {
+            Ok(kept) => (event, kept),
+            Err(_) => match without_content(&event) {
+                Some(event) => (event, self.allowance.count(0)),
+                None => return self.report_missed(),
+            },
+        };
+        self.send(Message::Event(Box::new(event), kept));
+    }
+
+    fn report_missed(&self) {
+        if !self.has_missed.swap(true, Ordering::Relaxed) {
+            warn!(
+                module = self.manifest.id,
+                "too much waits for the module, so it misses events"
+            );
+        }
+    }
+
     pub(super) fn wants(&self, kind: EventKind) -> bool {
         self.manifest.events.contains(&kind)
     }
@@ -208,5 +246,21 @@ impl Running {
     pub(super) fn set_language(&mut self, language: &str) {
         self.shown = self.manifest.localized(language);
         self.commands.set_language(language);
+    }
+}
+
+/// The same answer as an error, if the event is one.
+fn without_content(event: &Event) -> Option<Event> {
+    let cause = Error::new(ErrorKind::LimitExceeded, "the answer is too large");
+    match event {
+        Event::FetchFinished(result) => Some(Event::FetchFinished(FetchResult::new(
+            result.id,
+            Err(cause),
+        ))),
+        Event::ScriptFinished(result) => Some(Event::ScriptFinished(ScriptResult::new(
+            result.id,
+            Err(cause),
+        ))),
+        _ => None,
     }
 }
