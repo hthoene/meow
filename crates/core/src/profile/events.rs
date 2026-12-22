@@ -40,11 +40,10 @@ impl<E: Engine> Profile<E> {
                 let place = ModulePlace::Panel(window);
                 self.data.modules.receive_from_page(place, &address, json);
             }
-            WindowEvent::Shortcut(key) => {
-                if let Some(shortcut) = key.shortcut() {
-                    self.shortcut(window, shortcut);
-                }
-            }
+            WindowEvent::Shortcut(key) => match key.shortcut() {
+                Some(shortcut) => self.shortcut(window, shortcut),
+                None => self.module_shortcut(window, key),
+            },
             WindowEvent::Changed(state) => {
                 let Some(position) = self.windows.iter().position(|known| known.id == window)
                 else {
@@ -80,6 +79,7 @@ impl<E: Engine> Profile<E> {
             TabEvent::Navigation(step) => self.tell_modules_navigation(tab, step),
             TabEvent::PageBlocked { address, warning } => self.warn(tab, address, warning),
             TabEvent::PageMessage { module, message } => self.receive_message(&module, message),
+            TabEvent::MenuChosen { choice, target } => self.choose_from_menu(tab, choice, target),
             TabEvent::ModulePageMessage { address, json } => {
                 let place = ModulePlace::Tab(tab);
                 self.data.modules.receive_from_page(place, &address, json);

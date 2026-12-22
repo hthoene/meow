@@ -21,9 +21,9 @@ mod window;
 
 pub use application::{Application, Environment, Preparation};
 pub use engine::{
-    Arguments, Engine, EngineEvent, EngineFolders, EventHandler, Insets, ModulePlace,
-    NavigationStep, NewProfile, NewTab, PageCommand, ProfileEvent, TabChange, TabEvent,
-    WindowContent, WindowEvent, WindowId,
+    Arguments, ClickTarget, Engine, EngineEvent, EngineFolders, EventHandler, Insets, MediaKind,
+    MenuAction, MenuChoice, MenuEntry, ModulePlace, NavigationStep, NewProfile, NewTab,
+    PageCommand, ProfileEvent, TabChange, TabEvent, WindowContent, WindowEvent, WindowId,
 };
 pub use extension::{Extension, ExtensionSource, ExtensionStatus, ManifestError};
 pub use folders::{Folders, ProfileFolder};

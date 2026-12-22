@@ -7,12 +7,17 @@ use meow_module_api::{
     ui::PageMessage,
 };
 
-use super::WindowId;
+use super::{ClickTarget, MenuChoice, MenuEntry, WindowId};
 use crate::{Extension, ExtensionId, KeyPress, ProfileId, TabId, WindowState};
 
 /// Receives the events of an [`Engine`](crate::Engine) on the UI thread.
 pub trait EventHandler {
     fn handle(&mut self, event: EngineEvent);
+    /// Whether a combination is a shortcut, so that the page must not get it. If so, a
+    /// [`WindowEvent::Shortcut`] follows.
+    fn uses_key(&self, window: WindowId, key: KeyPress) -> bool;
+    /// What modules add to the context menu that opens in a tab.
+    fn page_menu(&self, tab: TabId, target: &ClickTarget) -> Vec<MenuEntry>;
 }
 
 /// Something that happened in the engine.
@@ -75,7 +80,7 @@ pub enum WindowEvent {
         address: String,
         json: String,
     },
-    /// A key combination that is a shortcut of the browser.
+    /// A key combination that [`EventHandler::uses_key`] wants.
     Shortcut(KeyPress),
     Changed(WindowState),
     /// The user wants to close the window by other means than the interface.
@@ -103,6 +108,11 @@ pub enum TabEvent {
     PageMessage {
         module: String,
         message: PageMessage,
+    },
+    /// The user chose one of the entries from [`EventHandler::page_menu`].
+    MenuChosen {
+        choice: MenuChoice,
+        target: ClickTarget,
     },
     /// The own page of a module sent something to it.
     ModulePageMessage {
@@ -209,6 +219,7 @@ impl fmt::Debug for TabEvent {
             Self::Navigation(_) => "Navigation",
             Self::PageBlocked { .. } => "PageBlocked",
             Self::PageMessage { .. } => "PageMessage",
+            Self::MenuChosen { .. } => "MenuChosen",
             Self::ModulePageMessage { .. } => "ModulePageMessage",
         })
     }

@@ -10,10 +10,12 @@ mod host;
 mod host_tabs;
 mod host_ui;
 mod mailbox;
+mod menus;
 mod navigations;
 mod options;
 mod own_pages;
 mod rules;
+mod shortcuts;
 mod storage;
 mod surfaces;
 mod tab_list;
@@ -34,12 +36,13 @@ use std::{
 };
 
 use meow_module_api::{
-    ApiVersion, Event, EventKind, Manifest, ModuleEntry, StartMode, StopReason, feature,
+    Event, EventKind, Manifest, ModuleEntry, Permission, StartMode, StopReason,
     host::HostInfo,
     network::{FetchId, FetchResult},
     pages::{ScriptResult, ScriptRunId},
+    ui::MenuItem,
 };
-use meow_ui_protocol::{Appearance, ModuleSettings, Platform};
+use meow_ui_protocol::{Appearance, ModuleSettings};
 use tracing::{error, warn};
 
 #[cfg(test)]
@@ -54,9 +57,10 @@ pub(crate) use self::{
 };
 use self::{
     buttons::CommandStates,
-    gaps::report_gaps,
+    gaps::{describe_host, report_gaps},
     host::{ModuleHost, Shared},
     options::ModuleOptions,
+    shortcuts::ModuleShortcut,
     storage::ModuleStorage,
     timers::ModuleTimers,
     web_hooks::matches_any,
@@ -78,6 +82,7 @@ pub(crate) struct Modules {
     running: Vec<Running>,
     shared: Shared,
     own_pages: Arc<OwnPages>,
+    shortcuts: Vec<ModuleShortcut>,
     /// The language of the system.
     language: String,
     /// Which module waits for the result of a request.
@@ -90,6 +95,8 @@ struct Running {
     /// The manifest in the language of the interface.
     shown: Manifest,
     commands: CommandStates,
+    /// Entries that replace those of a command.
+    menus: HashMap<String, Vec<MenuItem>>,
     /// Whether it broke down.
     has_ended: bool,
     options: Arc<ModuleOptions>,
@@ -127,6 +134,10 @@ impl Modules {
         let mut modules = Self {
             running: Vec::new(),
             own_pages: Arc::new(OwnPages::new(fitting.clone(), shared.theme.clone())),
+            shortcuts: shortcuts::collect(
+                fitting.iter().map(|(_, manifest)| manifest),
+                environment.platform,
+            ),
             shared,
             language: environment.language.clone(),
             fetches: HashMap::new(),
@@ -195,6 +206,7 @@ impl Modules {
         self.running.push(Running {
             shown: manifest.clone(),
             commands: CommandStates::default(),
+            menus: HashMap::new(),
             has_ended: false,
             manifest,
             options,
@@ -272,6 +284,13 @@ impl Modules {
         modules.position(|module| module.manifest.id == id)
     }
 
+    /// Whether the module may know which page the user sees.
+    pub(crate) fn may_know(&self, module: usize, address: &str) -> bool {
+        let known = self.running.get(module);
+        let permissions = known.map_or_default(|module| &*module.manifest.permissions);
+        permissions.contains(&Permission::Tabs) || self.may_see(module, address)
+    }
+
     pub(crate) fn may_see(&self, module: usize, address: &str) -> bool {
         let module = self.running.get(module);
         module.is_some_and(|module| matches_any(&module.manifest.sites, address))
@@ -331,25 +350,6 @@ impl Modules {
             self.send(module, Event::ScriptFinished(result));
         }
     }
-}
-
-fn describe_host(environment: &Environment, settings: &Settings) -> HostInfo {
-    let platform = match environment.platform {
-        Platform::Windows => meow_module_api::host::Platform::Windows,
-        Platform::Linux => meow_module_api::host::Platform::Linux,
-        Platform::MacOs => meow_module_api::host::Platform::MacOs,
-    };
-    let language = settings.appearance.language.as_ref();
-    let features = [
-        feature::NAVIGATION_GUARD,
-        feature::REQUEST_FILTER,
-        feature::NETWORK_RULES,
-        feature::DOCUMENT_HOOK,
-        feature::STORAGE_DIRECTORY,
-    ];
-    HostInfo::new(ApiVersion::CURRENT, environment.version, platform)
-        .locale(language.unwrap_or(&environment.language).as_str())
-        .features(features.map(str::to_owned))
 }
 
 /// Gives the modules a moment to store what is left.

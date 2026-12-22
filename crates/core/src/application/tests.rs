@@ -3,6 +3,7 @@ mod external_extensions;
 mod fixture;
 mod guest;
 mod managing;
+mod module_commands;
 mod module_pages;
 mod profiles;
 mod updates;

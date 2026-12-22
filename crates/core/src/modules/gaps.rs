@@ -1,9 +1,11 @@
-//! What modules ask for and this Meow does not offer.
+//! What this Meow offers to modules, and what they ask for in vain.
 
-use meow_module_api::{Error, EventKind, Manifest};
+use meow_module_api::{ApiVersion, Error, EventKind, Manifest, feature, host::HostInfo};
+use meow_ui_protocol::Platform;
 use tracing::warn;
 
-use super::surfaces::can_open;
+use super::{menus::is_in_page, surfaces::can_open};
+use crate::{Environment, settings::Settings};
 
 /// The events that the browser sends to modules which ask for them.
 const SENT_EVENTS: [EventKind; 9] = [
@@ -17,6 +19,25 @@ const SENT_EVENTS: [EventKind; 9] = [
     EventKind::NavigationFailed,
     EventKind::ThemeChanged,
 ];
+
+pub(super) fn describe_host(environment: &Environment, settings: &Settings) -> HostInfo {
+    let platform = match environment.platform {
+        Platform::Windows => meow_module_api::host::Platform::Windows,
+        Platform::Linux => meow_module_api::host::Platform::Linux,
+        Platform::MacOs => meow_module_api::host::Platform::MacOs,
+    };
+    let language = settings.appearance.language.as_ref();
+    let features = [
+        feature::NAVIGATION_GUARD,
+        feature::REQUEST_FILTER,
+        feature::NETWORK_RULES,
+        feature::DOCUMENT_HOOK,
+        feature::STORAGE_DIRECTORY,
+    ];
+    HostInfo::new(ApiVersion::CURRENT, environment.version, platform)
+        .locale(language.unwrap_or(&environment.language).as_str())
+        .features(features.map(str::to_owned))
+}
 
 /// Tells the author of a module what this Meow does not do with it. Calls fail with an error, but
 /// declarations would just have no effect.
@@ -32,7 +53,10 @@ pub(super) fn report_gaps(manifest: &Manifest) {
     }
     let shown = &manifest.contributes;
     let parts = [
-        ("a menu entry", shown.menus.is_empty()),
+        (
+            "an entry in the main menu or in the menu of a tab",
+            shown.menus.iter().all(|entry| is_in_page(entry.location)),
+        ),
         (
             "a panel that is no popup",
             shown.panels.iter().all(can_open),

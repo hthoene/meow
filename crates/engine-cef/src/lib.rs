@@ -24,6 +24,7 @@ mod canvas;
 mod click;
 mod client;
 mod commands;
+mod context_menu;
 mod databases;
 mod documents;
 mod engine;

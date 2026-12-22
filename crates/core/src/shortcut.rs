@@ -1,5 +1,7 @@
 //! Key combinations that work everywhere in the window.
 
+use meow_module_api as api;
+
 /// A key that can be part of a shortcut.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Key {
@@ -13,16 +15,67 @@ pub enum Key {
     F4,
     F5,
     F6,
+    /// Any other key, by its name in the interface for modules.
+    Other(&'static str),
+}
+
+/// The names in the interface for modules. The other function keys follow from their number.
+const NAMES: [(&str, Key); 8] = [
+    ("Tab", Key::Tab),
+    ("Left", Key::Left),
+    ("Right", Key::Right),
+    ("PageUp", Key::PageUp),
+    ("PageDown", Key::PageDown),
+    ("F4", Key::F4),
+    ("F5", Key::F5),
+    ("F6", Key::F6),
+];
+
+const FUNCTION_KEYS: [&str; 24] = [
+    "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12", "F13", "F14", "F15",
+    "F16", "F17", "F18", "F19", "F20", "F21", "F22", "F23", "F24",
+];
+
+impl Key {
+    /// The key that modules know by this name.
+    pub fn from_name(name: &str) -> Option<Self> {
+        if let Some((_, key)) = NAMES.iter().find(|(known, _)| *known == name) {
+            return Some(*key);
+        }
+        let mut others = api::Shortcut::KEYS.iter().chain(&FUNCTION_KEYS);
+        if let Some(name) = others.find(|known| **known == name) {
+            return Some(Self::Other(name));
+        }
+        let mut characters = name.chars();
+        let character = characters.next()?;
+        characters
+            .next()
+            .is_none()
+            .then_some(Self::Character(character))
+    }
+
+    /// The function key with this number, counted from one.
+    pub fn function(number: usize) -> Option<Self> {
+        Self::from_name(FUNCTION_KEYS.get(number.checked_sub(1)?)?)
+    }
 }
 
 /// A pressed key together with the modifiers held down.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each one is a key of its own"
+)]
 pub struct KeyPress {
     pub key: Key,
     /// Ctrl, or Command on macOS.
     pub command: bool,
+    /// Ctrl on macOS. Always false elsewhere.
+    pub control: bool,
     pub shift: bool,
     pub alt: bool,
+    /// The right Alt key where it types characters. `alt` is also true then.
+    pub alt_graph: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -102,8 +155,10 @@ mod tests {
     const PLAIN: KeyPress = KeyPress {
         key: Key::F5,
         command: false,
+        control: false,
         shift: false,
         alt: false,
+        alt_graph: false,
     };
 
     #[test]

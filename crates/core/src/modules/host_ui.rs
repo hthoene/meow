@@ -20,15 +20,21 @@ use super::{
 use crate::ModulePlace;
 
 impl ModuleHost {
+    fn check_command(&self, command: &str) -> Result<()> {
+        let mut known = self.shown.commands.iter();
+        let is_known = known.any(|known| known.id == command);
+        is_known
+            .then_some(())
+            .ok_or_else(|| Error::not_found("the command"))
+    }
+
     fn change_command(
         &self,
         command: &str,
         tab: Option<protocol::TabId>,
         state: Option<CommandState>,
     ) -> Result<()> {
-        if !self.shown.commands.iter().any(|known| known.id == command) {
-            return Err(Error::not_found("the command"));
-        }
+        self.check_command(command)?;
         self.shared.mailbox.post(Task::SetCommandState {
             module: self.index,
             command: command.to_owned(),
@@ -69,8 +75,14 @@ impl Ui for ModuleHost {
         self.change_command(command, Some(tab), state)
     }
 
-    fn set_menu(&self, _command: &str, _items: Vec<MenuItem>) -> Result<()> {
-        Err(Error::unsupported("menus"))
+    fn set_menu(&self, command: &str, items: Vec<MenuItem>) -> Result<()> {
+        self.check_command(command)?;
+        self.shared.mailbox.post(Task::SetMenu {
+            module: self.index,
+            command: command.to_owned(),
+            items,
+        });
+        Ok(())
     }
 
     fn open_page(&self, path: &str) -> Result<TabId> {

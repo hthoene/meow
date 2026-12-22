@@ -83,27 +83,36 @@ impl CommandStates {
         in_tab.or_else(|| self.everywhere.get(command))
     }
 
-    /// The button of a command, unless the module hides it.
-    fn button(
+    pub(super) fn language(&self) -> &str {
+        &self.language
+    }
+
+    /// How a command looks, with title and icon in any case. None if the module hides it.
+    pub(super) fn look(
         &self,
         manifest: &Manifest,
         command: &Command,
         tab: Option<TabId>,
-    ) -> Option<ModuleButton> {
-        let state = self.get(&command.id, tab).cloned().unwrap_or_default();
-        let title = state.title.as_deref();
-        (!state.hidden).then(|| ModuleButton {
-            module: manifest.id.clone(),
-            command: command.id.clone(),
-            title: title.map_or_else(
-                || command.title.clone(),
-                |title| manifest.translate(&self.language, title),
-            ),
-            icon: state.icon.or_else(|| command.icon.clone()),
-            disabled: state.disabled,
-            checked: state.checked,
-            badge: state.badge,
-        })
+    ) -> Option<CommandState> {
+        let mut state = self.get(&command.id, tab).cloned().unwrap_or_default();
+        state.title = Some(state.title.map_or_else(
+            || command.title.clone(),
+            |title| manifest.translate(&self.language, &title),
+        ));
+        state.icon = state.icon.or_else(|| command.icon.clone());
+        (!state.hidden).then_some(state)
+    }
+}
+
+fn button(manifest: &Manifest, command: &Command, look: CommandState) -> ModuleButton {
+    ModuleButton {
+        module: manifest.id.clone(),
+        command: command.id.clone(),
+        title: look.title.unwrap_or_default(),
+        icon: look.icon,
+        disabled: look.disabled,
+        checked: look.checked,
+        badge: look.badge,
     }
 }
 
@@ -127,6 +136,13 @@ impl Modules {
         }
     }
 
+    /// Whether the user can trigger the command at the moment.
+    pub(crate) fn is_enabled(&self, module: usize, command: &str, tab: Option<TabId>) -> bool {
+        let state = self.running.get(module);
+        let state = state.and_then(|module| module.commands.get(command, tab));
+        state.is_none_or(|state| !state.disabled && !state.hidden)
+    }
+
     pub(crate) fn forget_tab(&mut self, tab: TabId) {
         for module in &mut self.running {
             module.commands.in_tabs.remove(&tab);
@@ -140,7 +156,10 @@ impl Modules {
             let manifest = &module.shown;
             declared(manifest)
                 .filter(|(button, _)| choices.is_shown(&manifest.id, button))
-                .filter_map(move |(_, command)| module.commands.button(manifest, command, tab))
+                .filter_map(move |(_, command)| {
+                    let look = module.commands.look(manifest, command, tab)?;
+                    Some(button(manifest, command, look))
+                })
         });
         buttons.collect()
     }

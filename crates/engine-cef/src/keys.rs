@@ -9,7 +9,7 @@ const COMMAND: cef_event_flags_t = if cfg!(target_os = "macos") {
     cef_event_flags_t::EVENTFLAG_CONTROL_DOWN
 };
 
-/// The key and its modifiers, if the event is the press of a key that shortcuts use.
+/// The key and its modifiers, if the event is the press of a key that shortcuts can use.
 pub(crate) fn pressed(event: &KeyEvent) -> Option<KeyPress> {
     if event.type_ != KeyEventType::RAWKEYDOWN {
         return None;
@@ -18,9 +18,11 @@ pub(crate) fn pressed(event: &KeyEvent) -> Option<KeyPress> {
     Some(KeyPress {
         key: key(event.windows_key_code)?,
         command: has(COMMAND),
+        control: cfg!(target_os = "macos") && has(cef_event_flags_t::EVENTFLAG_CONTROL_DOWN),
         shift: has(cef_event_flags_t::EVENTFLAG_SHIFT_DOWN),
         alt: has(cef_event_flags_t::EVENTFLAG_ALT_DOWN)
             || has(cef_event_flags_t::EVENTFLAG_ALTGR_DOWN),
+        alt_graph: has(cef_event_flags_t::EVENTFLAG_ALTGR_DOWN),
     })
 }
 
@@ -37,6 +39,26 @@ fn flag_bits(flag: cef_event_flags_t) -> u32 {
     u32::try_from(flag.0).unwrap_or_default()
 }
 
+/// Keys that only modules use. Those for characters are where an American keyboard has them.
+const OTHERS: [(i32, &str); 16] = [
+    (0x08, "Backspace"),
+    (0x0D, "Enter"),
+    (0x1B, "Escape"),
+    (0x20, "Space"),
+    (0x23, "End"),
+    (0x24, "Home"),
+    (0x26, "Up"),
+    (0x28, "Down"),
+    (0x2D, "Insert"),
+    (0x2E, "Delete"),
+    (0x6B, "Plus"),
+    (0xBB, "Plus"),
+    (0xBC, "Comma"),
+    (0xBD, "Minus"),
+    (0xBE, "Period"),
+    (0xBF, "Slash"),
+];
+
 fn key(code: i32) -> Option<Key> {
     Some(match code {
         0x09 => Key::Tab,
@@ -45,10 +67,11 @@ fn key(code: i32) -> Option<Key> {
         0x25 => Key::Left,
         0x27 => Key::Right,
         0x30..=0x39 | 0x41..=0x5A => Key::Character(char::from(u8::try_from(code).ok()?)),
-        0x73 => Key::F4,
-        0x74 => Key::F5,
-        0x75 => Key::F6,
-        _ => return None,
+        0x70..=0x87 => return Key::function(usize::try_from(code - 0x6F).ok()?),
+        _ => {
+            let (_, name) = OTHERS.iter().find(|(known, _)| *known == code)?;
+            Key::Other(name)
+        }
     })
 }
 
@@ -61,6 +84,8 @@ mod tests {
         assert_eq!(key(0x54), Some(Key::Character('T')));
         assert_eq!(key(0x31), Some(Key::Character('1')));
         assert_eq!(key(0x74), Some(Key::F5));
-        assert_eq!(key(0x0D), None);
+        assert_eq!(key(0x78), Key::from_name("F9"));
+        assert_eq!(key(0x0D), Key::from_name("Enter"));
+        assert_eq!(key(0x10), None);
     }
 }

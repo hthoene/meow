@@ -8,7 +8,7 @@ use std::{
 use meow_module_api::{
     network::{FetchId, FetchRequest},
     tabs::NewTab,
-    ui::{CommandState, SurfaceId},
+    ui::{CommandState, MenuItem, SurfaceId},
 };
 use meow_ui_protocol::{ColorMode, TabId};
 
@@ -64,6 +64,12 @@ pub(crate) enum Task {
         opened: Sender<bool>,
     },
     CloseSurface(ModulePlace),
+    /// Replaces the entries for a command in menus.
+    SetMenu {
+        module: usize,
+        command: String,
+        items: Vec<MenuItem>,
+    },
     SendToPages {
         module: Arc<str>,
         places: Vec<ModulePlace>,

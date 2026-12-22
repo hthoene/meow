@@ -17,8 +17,11 @@ use self::{
     updates::{abandons_restart, command_abandons_restart},
 };
 use crate::{
-    ApplicationSettings, Folders, Launch, ProfileId, Settings, Store, UpdateService, WindowId,
-    engine::{Engine, EngineEvent, EventHandler, ProfileEvent, WindowEvent},
+    ApplicationSettings, Folders, KeyPress, Launch, ProfileId, Settings, Store, TabId,
+    UpdateService, WindowId,
+    engine::{
+        ClickTarget, Engine, EngineEvent, EventHandler, MenuEntry, ProfileEvent, WindowEvent,
+    },
     launch::RequestedProfile,
     profile::{Profile, ProfileData},
     removal::Removal,
@@ -339,6 +342,19 @@ impl<E: Engine> EventHandler for Application<E> {
                 self.launch(Launch::from_arguments(arguments.0));
             }
         }
+    }
+
+    fn uses_key(&self, window: WindowId, key: KeyPress) -> bool {
+        let mut profiles = self.profiles.iter();
+        key.is_shortcut() || profiles.any(|profile| profile.uses_key(window, key))
+    }
+
+    fn page_menu(&self, tab: TabId, target: &ClickTarget) -> Vec<MenuEntry> {
+        let mut menus = self
+            .profiles
+            .iter()
+            .filter_map(|profile| profile.page_menu(tab, target));
+        menus.next().unwrap_or_default()
     }
 }
 
