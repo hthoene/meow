@@ -26,6 +26,9 @@
   min-inline-size: 0;
   overflow: auto hidden;
   scrollbar-width: none;
+
+  /* Covers the gaps between the tabs and their moves, so dragging one never moves the window. */
+  -webkit-app-region: no-drag;
 }
 
 .meow-tab {
@@ -42,10 +45,11 @@
   border-radius: var(--s2g-radius-md);
   color: var(--s2g-text-secondary);
   container: tab / inline-size;
-  -webkit-app-region: no-drag;
 
   @media (prefers-reduced-motion: no-preference) {
-    transition: background-color var(--s2g-motion-duration-fast) var(--s2g-motion-easing);
+    transition-property: background-color, translate;
+    transition-duration: var(--s2g-motion-duration-fast);
+    transition-timing-function: var(--s2g-motion-easing);
   }
 
   &:hover {
@@ -54,9 +58,19 @@
   }
 
   &:has(> [aria-selected='true']) {
+    /* Passes above the others when it moves. */
+    z-index: 1;
     border-color: var(--s2g-border);
     background: var(--s2g-surface-raised);
     color: var(--s2g-text);
+  }
+
+  &[data-dragged] {
+    z-index: 2;
+    border-color: var(--s2g-border-strong);
+    background: var(--s2g-surface-raised);
+    color: var(--s2g-text);
+    transition: none;
   }
 
   & > [role='tab'] {
@@ -86,7 +100,8 @@
   border-inline-start: var(--s2g-border-width) solid var(--s2g-border);
 }
 
-.meow-tab:is(:hover, :has(> [aria-selected='true'])) + .meow-tab::before {
+.meow-tab:is(:hover, :has(> [aria-selected='true'])) + .meow-tab::before,
+.meow-tabs[data-dragging] > .meow-tab::before {
   opacity: 0;
 }
 

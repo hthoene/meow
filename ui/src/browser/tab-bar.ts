@@ -1,25 +1,47 @@
 import { tabNavigationTarget } from '@slop2gether/theme/components/tabs.mjs';
 
-import { byId, setAttribute } from '../dom.ts';
+import { byId, setAttribute, setText } from '../dom.ts';
 import type { SendCommand } from '../host.ts';
-import type { BrowserState, TabId, TabPlacement } from '../protocol.ts';
-import { TabView } from './tab-view.ts';
+import { texts } from '../language.ts';
+import type { BrowserState, TabId, TabPlacement, UiEvent } from '../protocol.ts';
+import { TabDrag } from './tab-drag.ts';
+import { TabView, tabTitle } from './tab-view.ts';
 
-/** The row or list of tabs. Arrow keys move the focus, Enter switches, Delete closes. */
+/**
+ * The row or list of tabs. Arrow keys move the focus, or the tab together with Ctrl and Shift. Enter
+ * switches, Delete closes.
+ */
 export class TabBar {
   readonly #list = byId('tabs', HTMLElement);
   readonly #views = new Map<TabId, TabView>();
+  readonly #status = byId('tab-status', HTMLElement);
   readonly #send: SendCommand;
+  readonly #drag: TabDrag;
   #active: TabId | null = null;
   #placement: TabPlacement | null = null;
 
   constructor(send: SendCommand) {
     this.#send = send;
+    this.#drag = new TabDrag(this.#list, {
+      started: () => {
+        send({ type: 'focusInterface' });
+      },
+      dropped: (tab, before) => {
+        this.#move(tab, before);
+      },
+      ended: () => {
+        if (this.#active !== null) send({ type: 'activateTab', id: this.#active });
+      },
+    });
     byId('new-tab', HTMLButtonElement).addEventListener('click', () => {
       send({ type: 'newTab' });
     });
     this.#list.addEventListener('keydown', (event) => {
       if (!(event.target instanceof HTMLButtonElement)) return;
+      if (this.#moveWithKey(event)) {
+        event.preventDefault();
+        return;
+      }
       const target = tabNavigationTarget(event.target, event);
       if (!target) return;
       event.preventDefault();
@@ -41,24 +63,75 @@ export class TabBar {
     );
   }
 
-  render(state: BrowserState): void {
+  render(state: BrowserState, event: UiEvent): void {
+    const { tabs: placement } = state.appearance.layout;
+    this.#drag.setVertical(placement !== 'top');
+    const isMove = event.type === 'tabMoved';
+    if (isMove || (this.#drag.active && ['tabOpened', 'tabClosed'].includes(event.type))) {
+      this.#drag.glide(() => {
+        if (isMove && this.#drag.isDropped(this.#views.get(event.id)?.element)) this.#drag.finish();
+        this.#renderTabs(state, placement);
+        if (isMove) this.#reveal(this.#views.get(event.id)?.button);
+      });
+    } else {
+      this.#renderTabs(state, placement);
+      this.#drag.redraw();
+    }
+    if (isMove) this.#announce(state, event.index);
+  }
+
+  #renderTabs(state: BrowserState, placement: TabPlacement): void {
     const focusedIndex = this.#focusedIndex();
     this.#removeClosed(state);
     state.tabs.forEach((tab, index) => {
       const view = this.#views.get(tab.id) ?? this.#open(new TabView(tab, this.#send), tab.id);
-      const place = this.#list.children[index];
-      if (place !== view.element) this.#list.insertBefore(view.element, place ?? null);
+      this.#place(view.element, index);
       view.render(tab, tab.id === state.activeTab);
     });
-    const { tabs: placement } = state.appearance.layout;
     setAttribute(this.#list, 'aria-orientation', placement === 'top' ? 'horizontal' : 'vertical');
     const switched = this.#active !== state.activeTab || this.#placement !== placement;
     this.#placement = placement;
     this.#active = state.activeTab;
     const button = this.#activeButton();
-    if (switched) button?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (switched && !this.#drag.active) this.#reveal(button);
     if (focusedIndex >= 0 && this.#focusedIndex() < 0) this.#focusNear(focusedIndex);
     if (this.#focusedIndex() < 0) this.#setTabStop(button);
+  }
+
+  #place(tab: HTMLElement, index: number): void {
+    const place = this.#list.children[index] ?? null;
+    if (place === tab) return;
+    // Unlike inserting it again, a move keeps the focus and running animations.
+    if (tab.isConnected) this.#list.moveBefore(tab, place);
+    else this.#list.insertBefore(tab, place);
+  }
+
+  #reveal(button: HTMLButtonElement | undefined): void {
+    button?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
+  #announce({ tabs }: BrowserState, index: number): void {
+    const tab = tabs[index];
+    if (tab) setText(this.#status, texts().tabMoved(tabTitle(tab), index + 1, tabs.length));
+  }
+
+  /** Returns whether the key moves a tab, even if it is already at the end. */
+  #moveWithKey(event: KeyboardEvent): boolean {
+    if (!event.ctrlKey || !event.shiftKey || event.altKey || event.metaKey) return false;
+    const top = this.#placement === 'top';
+    const isBack = event.key === (top ? 'ArrowLeft' : 'ArrowUp');
+    if (!isBack && event.key !== (top ? 'ArrowRight' : 'ArrowDown')) return false;
+    const tab = this.#list.children[this.#focusedIndex()];
+    const neighbour = isBack ? tab?.previousElementSibling : tab?.nextElementSibling;
+    if (tab && neighbour) this.#move(tab, isBack ? neighbour : neighbour.nextElementSibling);
+    return true;
+  }
+
+  #move(tab: Element, before: Element | null): void {
+    const idOf = (element: Element | null): TabId | null =>
+      [...this.#views.values()].find((view) => view.element === element)?.id ?? null;
+    const id = idOf(tab);
+    if (id !== null) this.#send({ type: 'moveTab', id, before: idOf(before) });
   }
 
   #focusedIndex(): number {

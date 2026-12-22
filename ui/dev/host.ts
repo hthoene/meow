@@ -68,6 +68,9 @@ function run(command: UiCommand): void {
     case 'activateTab':
       activate(command.id);
       return;
+    case 'moveTab':
+      move(command.id, command.before);
+      return;
     case 'setAppearance':
       state.appearance = command.appearance;
       broadcast({ type: 'appearanceChanged', appearance: state.appearance });
@@ -127,6 +130,16 @@ function close(id: number): void {
   broadcast({ type: 'tabClosed', id });
   const next = state.tabs[index] ?? state.tabs.at(-1);
   if (state.activeTab === id && next) activate(next.id);
+}
+
+function move(id: number, before: number | null): void {
+  const index = state.tabs.findIndex((tab) => tab.id === id);
+  const [tab] = state.tabs.splice(index, 1);
+  if (!tab) return;
+  const target = state.tabs.findIndex((open) => open.id === before);
+  const place = before === null ? state.tabs.length : target < 0 ? index : target;
+  state.tabs.splice(place, 0, tab);
+  broadcast({ type: 'tabMoved', id, index: place });
 }
 
 function activate(id: number): void {

@@ -4,12 +4,12 @@
  * What the interface asks the core to do. Commands have no direct answer. Their effect comes
  * back as a [`UiEvent`](crate::UiEvent).
  */
-export type UiCommand = { "type": "ready" } | { "type": "resized", height: number, left: number, right: number, } | { "type": "newTab" } | { "type": "closeTab", id: TabId, } | { "type": "activateTab", id: TabId, } | { "type": "navigate", id: TabId, input: AddressInput, } | { "type": "back", id: TabId, } | { "type": "forward", id: TabId, } | { "type": "reload", id: TabId, } | { "type": "stop", id: TabId, } | { "type": "openSettings" } | { "type": "activateExtension", id: ExtensionId, anchor: Rect, } | { "type": "minimizeWindow" } | { "type": "toggleMaximizeWindow" } | { "type": "closeWindow" } | { "type": "setAppearance", appearance: Appearance, };
+export type UiCommand = { "type": "ready" } | { "type": "resized", height: number, left: number, right: number, } | { "type": "newTab" } | { "type": "closeTab", id: TabId, } | { "type": "activateTab", id: TabId, } | { "type": "moveTab", id: TabId, before: TabId | null, } | { "type": "focusInterface" } | { "type": "navigate", id: TabId, input: AddressInput, } | { "type": "back", id: TabId, } | { "type": "forward", id: TabId, } | { "type": "reload", id: TabId, } | { "type": "stop", id: TabId, } | { "type": "openSettings" } | { "type": "activateExtension", id: ExtensionId, anchor: Rect, } | { "type": "minimizeWindow" } | { "type": "toggleMaximizeWindow" } | { "type": "closeWindow" } | { "type": "setAppearance", appearance: Appearance, };
 
 /**
  * What the core reports to the interface.
  */
-export type UiEvent = { "type": "snapshot", state: BrowserState, } | { "type": "tabOpened", tab: Tab, index: number, } | { "type": "tabUpdated", tab: Tab, } | { "type": "tabClosed", id: TabId, } | { "type": "tabActivated", id: TabId, } | { "type": "windowChanged", window: WindowState, } | { "type": "extensionsChanged", extensions: Array<ExtensionAction>, } | { "type": "appearanceChanged", appearance: Appearance, } | { "type": "focusAddressBar" };
+export type UiEvent = { "type": "snapshot", state: BrowserState, } | { "type": "tabOpened", tab: Tab, index: number, } | { "type": "tabUpdated", tab: Tab, } | { "type": "tabClosed", id: TabId, } | { "type": "tabMoved", id: TabId, index: number, } | { "type": "tabActivated", id: TabId, } | { "type": "windowChanged", window: WindowState, } | { "type": "extensionsChanged", extensions: Array<ExtensionAction>, } | { "type": "appearanceChanged", appearance: Appearance, } | { "type": "focusAddressBar" };
 
 /**
  * Everything one window of the interface shows.

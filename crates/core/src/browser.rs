@@ -91,6 +91,12 @@ impl<E: Engine> Browser<E> {
             UiCommand::NewTab => self.open_empty_tab(),
             UiCommand::CloseTab { id } => self.engine.close_tab(id),
             UiCommand::ActivateTab { id } => self.activate(id),
+            UiCommand::MoveTab { id, before } => {
+                if let Some(index) = self.tabs.move_before(id, before) {
+                    self.report_move(id, index);
+                }
+            }
+            UiCommand::FocusInterface => self.engine.focus_interface(),
             UiCommand::Navigate { id, input } => {
                 if let Some(address) =
                     address::resolve(&input.0, &self.settings.get().search_address)
@@ -202,6 +208,17 @@ impl<E: Engine> Browser<E> {
         }
     }
 
+    fn move_active(&mut self, offset: isize) {
+        if let Some((id, index)) = self.tabs.move_active(offset) {
+            self.report_move(id, index);
+        }
+    }
+
+    fn report_move(&self, id: TabId, index: usize) {
+        let index = u32::try_from(index).unwrap_or(u32::MAX);
+        self.emit(&UiEvent::TabMoved { id, index });
+    }
+
     fn show_active(&self) {
         let Some(id) = self.tabs.active() else {
             return;
@@ -302,6 +319,8 @@ impl<E: Engine> Browser<E> {
             Shortcut::PreviousTab => self.tabs.relative_to_active(-1),
             Shortcut::TabAt(index) => tab_at(index),
             Shortcut::LastTab => self.tabs.all().last().map(|tab| tab.id),
+            Shortcut::MoveTabForward => return self.move_active(1),
+            Shortcut::MoveTabBack => return self.move_active(-1),
             Shortcut::NewTab => return self.open_empty_tab(),
             Shortcut::FocusAddressBar => return self.focus_address_bar(),
             Shortcut::CloseWindow => return self.close_window(),

@@ -57,6 +57,7 @@ fn check_directions(metadata: &Value) -> Vec<String> {
 fn may_use(from: &str, to: &str) -> bool {
     match from {
         "meow" => to != "xtask",
+        "xtask" => to == "meow-updater",
         "meow-core" => matches!(to, "meow-module-api" | "meow-ui-protocol"),
         "meow-engine-cef" | "meow-platform" => {
             matches!(to, "meow-core" | "meow-module-api" | "meow-ui-protocol")

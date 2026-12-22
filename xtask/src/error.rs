@@ -48,6 +48,10 @@ pub(crate) enum Error {
     Network(io::Error),
     #[error("Meow did not reach this: {0}")]
     Smoke(String),
+    #[error("the version in Cargo.toml is invalid")]
+    Version,
+    #[error(transparent)]
+    Updater(#[from] meow_updater::Error),
     #[error("not possible for {0}")]
     Target(String),
     #[error(transparent)]

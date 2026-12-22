@@ -11,5 +11,11 @@ publish.workspace = true
 [dependencies]
 sys-locale.workspace = true
 
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys.workspace = true
+
 [lints]
 workspace = true

@@ -1,10 +1,16 @@
 import { createIcon, setAttribute, setLabel, setText } from '../dom.ts';
 import type { SendCommand } from '../host.ts';
 import { texts } from '../language.ts';
-import type { Tab } from '../protocol.ts';
+import type { Tab, TabId } from '../protocol.ts';
+
+/** What a tab is called, also while its page has no title. */
+export function tabTitle({ title, url }: Tab): string {
+  return title || url || texts().newTab;
+}
 
 /** One tab in the tab bar with its close button. */
 export class TabView {
+  readonly id: TabId;
   readonly element = document.createElement('div');
   readonly button = document.createElement('button');
   readonly #title = document.createElement('span');
@@ -14,6 +20,7 @@ export class TabView {
 
   constructor(tab: Tab, send: SendCommand) {
     const { id } = tab;
+    this.id = id;
     this.element.className = 'meow-tab';
     this.element.role = 'presentation';
     this.#icon.className = 'meow-tab-icon';
@@ -45,7 +52,7 @@ export class TabView {
   }
 
   render(tab: Tab, active: boolean): void {
-    const title = tab.title || tab.url || texts().newTab;
+    const title = tabTitle(tab);
     setText(this.#title, title);
     setAttribute(this.button, 'title', title);
     setAttribute(this.button, 'aria-selected', String(active));
@@ -65,6 +72,8 @@ export class TabView {
     }
     const image = new Image();
     image.alt = '';
+    // Otherwise the image would be dragged instead of the tab.
+    image.draggable = false;
     image.src = address;
     image.addEventListener('error', () => {
       image.replaceWith(createIcon(symbol));

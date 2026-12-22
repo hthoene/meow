@@ -34,6 +34,8 @@ pub(crate) enum Shortcut {
     /// Counted from zero.
     TabAt(usize),
     LastTab,
+    MoveTabForward,
+    MoveTabBack,
     FocusAddressBar,
     Reload,
     Back,
@@ -52,6 +54,8 @@ impl KeyPress {
             (true, false, false) => self.command_shortcut(),
             (true, true, false) => match self.key {
                 Key::Tab => Some(Shortcut::PreviousTab),
+                Key::PageDown => Some(Shortcut::MoveTabForward),
+                Key::PageUp => Some(Shortcut::MoveTabBack),
                 Key::Character('W') => Some(Shortcut::CloseWindow),
                 _ => None,
             },

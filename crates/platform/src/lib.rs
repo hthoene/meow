@@ -19,6 +19,12 @@ pub fn language() -> Option<String> {
     sys_locale::get_locale()
 }
 
+/// Lets the calling thread work only while nothing else needs the processor or the disk. Returns
+/// whether the system agreed.
+pub fn enter_background() -> bool {
+    system::enter_background()
+}
+
 /// The path in an environment variable. Relative ones would depend on where Meow was started.
 fn folder(variable: &str) -> Option<PathBuf> {
     let path = PathBuf::from(std::env::var_os(variable)?);

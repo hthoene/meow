@@ -1,6 +1,7 @@
 //! Connects the parts of Meow.
 
 mod log;
+mod updates;
 
 use std::env;
 
@@ -22,13 +23,19 @@ fn config() -> Config {
         warn!("the system names no folder for data, using a temporary one");
     }
     let settings = data.join("settings.json");
+    let installed = updates::Installed::find();
     Config {
         profile: data.join("profile"),
         language: meow_platform::language().unwrap_or_else(|| "en-US".to_owned()),
         interface: INTERFACE,
         start: Box::new(move |engine| {
             let settings = SettingsStore::open(settings);
-            Box::new(Browser::start(engine, settings, platform(), &addresses()))
+            let updates = settings.get().updates.clone();
+            let browser = Box::new(Browser::start(engine, settings, platform(), &addresses()));
+            match installed {
+                Some(installed) => installed.watch(browser, updates),
+                None => browser,
+            }
         }),
     }
 }
