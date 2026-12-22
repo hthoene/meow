@@ -1,0 +1,12 @@
+[package]
+name = "meow-core"
+description = "Tabs, windows, sessions, settings and commands, independent of the engine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
