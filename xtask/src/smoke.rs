@@ -1,9 +1,9 @@
 //! Starts the bundled Meow and checks from outside that it works: the interface, pages, an
 //! extension with a background worker and a content script, an extension from another program, hidden
 //! tabs, and a clean end. Then checks profiles, guests, passwords, tabs, sleeping tabs, downloads, the
-//! colour of pages
-//! and the launcher.
+//! colour of pages, what an add-on must not do, and the launcher.
 
+mod add_on;
 mod canvas;
 mod downloads;
 mod external;
@@ -70,6 +70,7 @@ pub(crate) fn check(root: &Path, args: &[&str]) -> Result<(), Error> {
         .and_then(|()| downloads::check(&start, &address))
         .and_then(|()| sleep::check(&start, &address))
         .and_then(|()| canvas::check(&start, &address))
+        .and_then(|()| add_on::check(root, &start, &address))
         .and_then(|()| installed::check(root, &bundle, &start, &format!("{address}{NO_RELEASES}")));
     let removed = files::remove_folder(&data);
     result.and(removed)
@@ -238,6 +239,9 @@ fn answer(mut stream: TcpStream) -> std::io::Result<()> {
     } else {
         "200 OK"
     };
+    if path == add_on::HELD {
+        add_on::hold();
+    }
     let sets_cookie = path.starts_with(SET_COOKIE);
     let header = if sets_cookie {
         "Content-Type: text/html\r\nSet-Cookie: meow=1; Max-Age=86400\r\n"
