@@ -9,6 +9,7 @@ mod error;
 mod rules;
 mod runner;
 mod steps;
+mod theme;
 
 use std::{env, path::Path, process::ExitCode};
 
@@ -22,7 +23,9 @@ commands:
   check         fast checks, run before every push
   check full    everything, including doc tests and known vulnerabilities
   check host    only what depends on the operating system: Clippy and tests
-  rules         only the structure rules of CONVENTIONS.md";
+  rules         only the structure rules of CONVENTIONS.md
+  theme         updates the copy of the slop2gether theme in ui/vendor
+  theme check   only lists the used files that differ, with exit code 2 if there are any";
 
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
@@ -31,7 +34,7 @@ fn main() -> ExitCode {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("{error}");
-            ExitCode::FAILURE
+            error.exit_code()
         }
     }
 }
@@ -45,6 +48,8 @@ fn run(args: &[&str]) -> Result<(), Error> {
         ["check", "full"] => steps::check(root, Scope::Full),
         ["check", "host"] => steps::check(root, Scope::Host),
         ["rules"] => rules::check(root),
+        ["theme"] => theme::update(root),
+        ["theme", "check"] => theme::check(root),
         _ => Err(Error::Usage(USAGE)),
     }
 }

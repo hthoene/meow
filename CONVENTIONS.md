@@ -108,7 +108,8 @@ marked `#[deprecated]` and keeps working. Public enums and structs that may grow
 - `npm --prefix ui run dev` shows the interface in a browser with a stand-in for the core.
 - Colours, spacing, font sizes and radii come from the variables of the theme ✓. Raw colours are
   allowed only in `ui/src/theme`, which defines the modes and the colours users can configure ✓.
-- Copies of third-party files are kept unmodified in `ui/vendor`, with their license.
+- Copies of third-party files are kept unmodified in `ui/vendor`, with their license. Its
+  [README](ui/vendor/README.md) explains how to update the theme.
 - Everything works with the keyboard and has an accessible name.
 
 ## Tests
