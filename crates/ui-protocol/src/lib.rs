@@ -1,0 +1,17 @@
+//! Messages between the browser core and its interface.
+//!
+//! These types are the only definition of the contract. `ui/src/protocol.ts` is generated from
+//! them, and a test fails when the two differ. Run it with
+//! `MEOW_UPDATE_PROTOCOL=1` to write the file. Both directions carry one JSON object per message.
+
+mod appearance;
+mod command;
+mod event;
+mod state;
+#[cfg(test)]
+mod typescript;
+
+pub use appearance::{Appearance, ColorMode, Colors, HexColor, InvalidColor};
+pub use command::{Rect, UiCommand};
+pub use event::UiEvent;
+pub use state::{BrowserState, ExtensionAction, ExtensionId, Platform, Tab, TabId, WindowState};

@@ -1,0 +1,52 @@
+//! Keeps `ui/src/protocol.ts` identical to the Rust types.
+
+use std::{env, fs, path::Path};
+
+use ts_rs::{Config, TS};
+
+use crate::{
+    Appearance, BrowserState, ColorMode, Colors, ExtensionAction, ExtensionId, HexColor, Platform,
+    Rect, Tab, TabId, UiCommand, UiEvent, WindowState,
+};
+
+const HEADER: &str = "// Generated from crates/ui-protocol. Do not edit.\n";
+
+fn declare<T: TS>(config: &Config) -> String {
+    let docs = T::docs().unwrap_or_default();
+    format!("\n{docs}export {}\n", T::decl(config))
+}
+
+fn declarations() -> String {
+    let config = Config::default();
+    [
+        declare::<UiCommand>(&config),
+        declare::<UiEvent>(&config),
+        declare::<BrowserState>(&config),
+        declare::<Platform>(&config),
+        declare::<WindowState>(&config),
+        declare::<TabId>(&config),
+        declare::<Tab>(&config),
+        declare::<ExtensionId>(&config),
+        declare::<ExtensionAction>(&config),
+        declare::<Rect>(&config),
+        declare::<Appearance>(&config),
+        declare::<ColorMode>(&config),
+        declare::<Colors>(&config),
+        declare::<HexColor>(&config),
+    ]
+    .concat()
+}
+
+#[test]
+fn typescript_matches_the_rust_types() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ui/src/protocol.ts");
+    let expected = format!("{HEADER}{}", declarations());
+    if env::var_os("MEOW_UPDATE_PROTOCOL").is_some() {
+        fs::write(&path, &expected).unwrap();
+    }
+    let actual = fs::read_to_string(&path).unwrap().replace("\r\n", "\n");
+    assert!(
+        actual == expected,
+        "ui/src/protocol.ts is outdated, run this test with MEOW_UPDATE_PROTOCOL=1"
+    );
+}
