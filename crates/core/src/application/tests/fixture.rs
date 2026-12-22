@@ -8,7 +8,7 @@ use meow_module_api::{
     network::{FetchId, FetchRequest},
     settings::SettingKind,
 };
-use meow_ui_protocol::{ExtensionId, Rect};
+use meow_ui_protocol::{Anchor, ExtensionId};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
@@ -104,10 +104,10 @@ impl Engine for FakeEngine {
         let message = serde_json::from_str(message).unwrap();
         self.0.borrow_mut().messages.push((window, message));
     }
-    fn open_extension_popup(&self, _window: WindowId, extension: &ExtensionId, _anchor: Rect) {
+    fn open_extension_popup(&self, _window: WindowId, extension: &ExtensionId, _anchor: Anchor) {
         self.log(format!("popup {}", extension.0));
     }
-    fn open_menu(&self, window: WindowId, menu: Menu, _anchor: Rect) {
+    fn open_menu(&self, window: WindowId, menu: Menu, _anchor: Anchor) {
         self.log(format!("menu {menu:?} in {}", window.0));
     }
     fn close_popup(&self, window: WindowId) {

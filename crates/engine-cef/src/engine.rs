@@ -4,8 +4,8 @@ use cef::{
     Browser, CefString, ColorVariant, ImplBrowser, ImplFrame, ImplRequestContext, ImplWindow,
 };
 use meow_core::{
-    ConnectionPrivacy, Engine, EngineEvent, ExtensionId, Insets, Menu, NewProfile, PageCommand,
-    ProfileEvent, ProfileId, Rect, TabId, WebsitePrivacy, WindowContent, WindowId,
+    Anchor, ConnectionPrivacy, Engine, EngineEvent, ExtensionId, Insets, Menu, NewProfile,
+    PageCommand, ProfileEvent, ProfileId, TabId, WebsitePrivacy, WindowContent, WindowId,
 };
 use meow_module_api::network::{FetchId, FetchRequest};
 
@@ -172,13 +172,13 @@ impl Engine for CefEngine {
         self.with_window(window, |window| window.send_to_interface(message));
     }
 
-    fn open_extension_popup(&self, window: WindowId, extension: &ExtensionId, anchor: Rect) {
+    fn open_extension_popup(&self, window: WindowId, extension: &ExtensionId, anchor: Anchor) {
         self.with_window(window, |window| {
             popup::open_extension(&self.state, window, extension, anchor);
         });
     }
 
-    fn open_menu(&self, window: WindowId, menu: Menu, anchor: Rect) {
+    fn open_menu(&self, window: WindowId, menu: Menu, anchor: Anchor) {
         self.with_window(window, |window| popup::open_menu(window, menu, anchor));
     }
 

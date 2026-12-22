@@ -4,7 +4,10 @@
 //! ask which one is set. The window therefore starts with the manifest, a page every extension has,
 //! and moves on from there. Only then does it become visible.
 
-use std::cell::{Cell, RefCell};
+use std::{
+    cell::{Cell, RefCell},
+    time::{SystemTime, UNIX_EPOCH},
+};
 
 use cef::{
     Browser, CefString, Frame, ImplBrowser, ImplBrowserHost, ImplFrame, ImplPanel,
@@ -12,7 +15,7 @@ use cef::{
     Registration, RuntimeStyle, Size, View, Window, WindowDelegate, WrapWindowDelegate, rc::Rc,
     window_create_top_level, wrap_window_delegate,
 };
-use meow_core::{ExtensionId, Menu, WindowId};
+use meow_core::{Anchor, ExtensionId, Menu, WindowId};
 
 use crate::{
     client::Role,
@@ -53,18 +56,43 @@ chrome.tabs.query({ active: true, lastFocusedWindow: true })
 #[derive(Default)]
 pub(crate) struct Popup {
     pub(crate) window: RefCell<Option<Window>>,
-    anchor: Cell<Option<meow_core::Rect>>,
+    button: Cell<Option<meow_core::Rect>>,
+    /// The first page, which tells the popups of the buttons apart.
+    address: RefCell<String>,
+    /// When the popup closed because it lost the focus, in milliseconds since 1970.
+    lost_focus_at: Cell<Option<f64>>,
     is_loaded: Cell<bool>,
     size: Cell<Option<(i32, i32)>>,
     /// CEF reports to the observer as long as this exists.
     pub(crate) click_observer: Cell<Option<Registration>>,
 }
 
+impl Popup {
+    /// Whether a click on the button of the popup at `address` is meant to close it. Mostly it is
+    /// closed by then, because the window takes the focus back when the mouse goes down. On some
+    /// systems the click arrives first.
+    fn is_dismissed_by(&self, address: &str, pressed_at: Option<f64>) -> bool {
+        let lost_focus_at = self.lost_focus_at.get();
+        let is_same = *self.address.borrow() == address;
+        pressed_at.is_some_and(|pressed_at| {
+            is_same && (self.is_open() || lost_focus_at.is_some_and(|at| at >= pressed_at))
+        })
+    }
+
+    fn is_open(&self) -> bool {
+        let window = self.window.borrow();
+        self.is_loaded.get()
+            && window
+                .as_ref()
+                .is_some_and(|window| window.is_closed() == 0)
+    }
+}
+
 pub(crate) fn open_extension(
     state: &State,
     window: &BrowserWindow,
     extension: &ExtensionId,
-    anchor: meow_core::Rect,
+    anchor: Anchor,
 ) {
     // Extensions ask for the tab that had the focus last, which can be one of another window.
     let active = window.active.get().and_then(|tab| state.tab_window(tab));
@@ -75,16 +103,22 @@ pub(crate) fn open_extension(
     open(window, Role::ExtensionPopup(window.id), &address, anchor);
 }
 
-pub(crate) fn open_menu(window: &BrowserWindow, menu: Menu, anchor: meow_core::Rect) {
+pub(crate) fn open_menu(window: &BrowserWindow, menu: Menu, anchor: Anchor) {
     let page = interface::menu_page(menu);
     open(window, Role::Menu(window.id), page, anchor);
 }
 
-fn open(window: &BrowserWindow, role: Role, address: &str, anchor: meow_core::Rect) {
+fn open(window: &BrowserWindow, role: Role, address: &str, anchor: Anchor) {
+    let is_dismissed = window.popup.is_dismissed_by(address, anchor.pressed_at);
     close(window);
+    if is_dismissed {
+        return;
+    }
     let view = tab::create_view(&window.profile, role, address, RuntimeStyle::ALLOY);
     if let Some(view) = view {
-        window.popup.anchor.set(Some(anchor));
+        window.popup.button.set(Some(anchor.button));
+        window.popup.address.replace(address.to_owned());
+        window.popup.lost_focus_at.set(None);
         let mut popup = PopupWindow::new(window.id, View::from(&view));
         window_create_top_level(Some(&mut popup));
     }
@@ -153,16 +187,22 @@ pub(crate) fn show(window: &BrowserWindow) {
 
 /// Right-aligned below the icon, but always inside the window.
 fn bounds(window: &BrowserWindow, size: &Size) -> Option<Rect> {
-    let anchor = window.popup.anchor.get()?;
+    let button = window.popup.button.get()?;
     let window = window.native()?.client_area_bounds_in_screen();
-    let x = tab::pixels(anchor.x + anchor.width) - size.width;
+    let x = tab::pixels(button.x + button.width) - size.width;
     let limit = (window.width - size.width).max(0);
     Some(Rect {
         x: window.x + x.clamp(0, limit),
-        y: window.y + tab::pixels(anchor.y + anchor.height),
+        y: window.y + tab::pixels(button.y + button.height),
         width: size.width,
         height: size.height,
     })
+}
+
+/// The clock of the interface.
+fn milliseconds_since_1970() -> f64 {
+    let elapsed = SystemTime::now().duration_since(UNIX_EPOCH);
+    elapsed.unwrap_or_default().as_secs_f64() * 1000.0
 }
 
 wrap_window_delegate! {
@@ -224,15 +264,38 @@ wrap_window_delegate! {
 
         fn on_window_activation_changed(&self, window: Option<&mut Window>, active: i32) {
             // An older popup may still report this while the next one opens.
-            let is_current = window.is_some_and(|window| {
-                let owner = state::with(|state| state.window(self.owner)).flatten();
-                let popup = owner.and_then(|owner| owner.popup.window.borrow().clone());
-                popup.is_some_and(|popup| popup.is_same(Some(&mut View::from(&*window))) != 0)
+            let owner = state::with(|state| state.window(self.owner)).flatten();
+            let current = owner.filter(|owner| {
+                let popup = owner.popup.window.borrow().clone();
+                popup.zip(window).is_some_and(|(popup, window)| {
+                    popup.is_same(Some(&mut View::from(&*window))) != 0
+                })
             });
-            if active == 0 && is_current {
+            if let Some(owner) = current.filter(|_| active == 0) {
+                owner.popup.lost_focus_at.set(Some(milliseconds_since_1970()));
                 post(Job::ClosePopup(self.owner));
             }
             post(Job::ReportWindow(self.owner));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn click_that_took_the_focus_from_a_menu_only_closes_it() {
+        let popup = Popup::default();
+        popup.address.replace("meow://ui/menu.html".to_owned());
+        assert!(!popup.is_dismissed_by("meow://ui/menu.html", Some(1000.0)));
+
+        popup.lost_focus_at.set(Some(1000.4));
+        assert!(popup.is_dismissed_by("meow://ui/menu.html", Some(1000.0)));
+        // A click beside the menu closed it before, or another button was pressed.
+        assert!(!popup.is_dismissed_by("meow://ui/menu.html", Some(1200.0)));
+        assert!(!popup.is_dismissed_by("meow://ui/other.html", Some(1000.0)));
+        // The keyboard always opens it.
+        assert!(!popup.is_dismissed_by("meow://ui/menu.html", None));
     }
 }

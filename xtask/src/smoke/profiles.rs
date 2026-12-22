@@ -92,7 +92,7 @@ fn windows_with(start: &Start<'_>, condition: &str) -> Option<usize> {
 
 /// Chooses the second profile in the menu of the only window.
 fn open_with_menu(start: &Start<'_>) -> Result<(), Error> {
-    let anchor = json!({ "x": 400, "y": 40, "width": 30, "height": 30 });
+    let anchor = json!({ "button": { "x": 400, "y": 40, "width": 30, "height": 30 } });
     send(
         start,
         &json!({ "type": "openMenu", "menu": "profiles", "anchor": anchor }),

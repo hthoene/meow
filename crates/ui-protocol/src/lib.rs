@@ -20,7 +20,7 @@ mod warning;
 pub use appearance::{
     AddressBarWidth, Appearance, ColorMode, Colors, HexColor, InvalidColor, Layout, TabPlacement,
 };
-pub use command::{AddressInput, Menu, Rect, SettingsPlace, UiCommand};
+pub use command::{AddressInput, Anchor, Menu, Rect, SettingsPlace, UiCommand};
 pub use event::UiEvent;
 pub use extension::{
     ExtensionAccess, ExtensionAction, ExtensionId, ExtensionPermission, ExtensionSettings,

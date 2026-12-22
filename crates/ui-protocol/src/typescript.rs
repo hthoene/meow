@@ -5,7 +5,7 @@ use std::{env, fs, path::Path};
 use ts_rs::{Config, TS};
 
 use crate::{
-    AddressBarWidth, AddressInput, Appearance, BrowserState, ColorMode, Colors, DnsServer,
+    AddressBarWidth, AddressInput, Anchor, Appearance, BrowserState, ColorMode, Colors, DnsServer,
     ExtensionAccess, ExtensionAction, ExtensionId, ExtensionPermission, ExtensionSettings,
     ExternalExtension, FirstProfile, HexColor, HttpsMode, Layout, Menu, ModuleSetting,
     ModuleSettings, PageAddress, Platform, Privacy, ProfileButton, ProfileChoice, ProfileEntry,
@@ -40,6 +40,7 @@ fn declarations() -> String {
         declare::<ExtensionSettings>(&config),
         declare::<AddressInput>(&config),
         declare::<Rect>(&config),
+        declare::<Anchor>(&config),
         declare::<Menu>(&config),
         declare::<Appearance>(&config),
         declare::<ColorMode>(&config),
