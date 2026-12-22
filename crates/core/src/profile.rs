@@ -6,6 +6,7 @@ mod modules;
 mod settings_page;
 mod shortcuts;
 mod tabs;
+mod warnings;
 
 use std::rc::Rc;
 
@@ -14,7 +15,7 @@ use meow_ui_protocol::{
 };
 use tracing::error;
 
-use self::external_extensions::ExtensionChanges;
+use self::{external_extensions::ExtensionChanges, warnings::Warnings};
 use crate::{
     Environment, Extension, ProfileFolder, ProfileId, Settings, Store, WindowId, address,
     application::Shared,
@@ -72,6 +73,7 @@ pub(crate) struct Profile<E: Engine> {
     navigations: Navigations,
     extensions: Vec<Extension>,
     extension_changes: ExtensionChanges,
+    warnings: Warnings,
     /// The one that was used last comes first.
     windows: Vec<Window>,
     /// Addresses of the windows that open as soon as the engine is ready, or none if it is.
@@ -95,6 +97,7 @@ impl<E: Engine> Profile<E> {
             navigations: Navigations::default(),
             extensions: Vec::new(),
             extension_changes: ExtensionChanges::default(),
+            warnings: Warnings::default(),
             windows: Vec::new(),
             requested: Some(Vec::new()),
         }
@@ -232,6 +235,9 @@ impl<E: Engine> Profile<E> {
                 self.set_module_setting(&module, &key, value);
             }
             UiCommand::ResetModuleSettings { module } => self.reset_module_settings(&module),
+            UiCommand::DescribeWarning { id } => self.describe_warning(window, id),
+            UiCommand::LeaveWarning { id } => self.leave_warning(id),
+            UiCommand::IgnoreWarning { id } => self.ignore_warning(window, id),
             UiCommand::SetPrivacy { privacy } => self.set_privacy(privacy.websites),
         }
     }
@@ -252,6 +258,7 @@ impl<E: Engine> Profile<E> {
             appearance: settings.appearance.clone(),
             modules: self.describe_modules(),
             privacy: self.privacy(),
+            has_safe_browsing: self.shared.environment.has_safe_browsing,
         };
         self.emit(window, &UiEvent::Snapshot { state });
     }

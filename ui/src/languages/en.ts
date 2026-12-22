@@ -62,6 +62,27 @@ export const en = {
       showNotifications: 'show notifications',
     },
   },
+
+  dangerousWebsite: 'Dangerous website',
+  threats: {
+    phishing:
+      'This website is known for phishing. It probably imitates another one to steal passwords, card details or money. Meow has not loaded anything from it.',
+    malware:
+      'This website is known for spreading malicious programs. Meow has not loaded anything from it.',
+    harmful:
+      'This website is known for phishing, malware or fraud. Meow has not loaded anything from it.',
+  },
+  warningSource: (list: string) =>
+    list ? `Found in the list “${list}”` : 'Found in one of your own lists',
+  leaveWarning: 'Go back',
+  continueAnyway: 'Continue anyway',
+  continueDuration: (minutes: number | null) => {
+    if (minutes === null)
+      return 'If you continue, Meow does not warn you about this website again until you restart it.';
+    const duration = minutes % 60 === 0 ? count(minutes / 60, 'hour') : count(minutes, 'minute');
+    return `If you continue, Meow does not warn you about this website again for ${duration}.`;
+  },
+
   settings: 'Settings',
   categories: 'Categories of settings',
 
@@ -144,7 +165,9 @@ export const en = {
   localAddressesHint: 'Websites could otherwise find it out through WebRTC, made for video calls.',
   safeBrowsing: 'Google Safe Browsing',
   safeBrowsingHint:
-    'Gives no protection at the moment, because Google does not give its lists to Meow. When on, Meow still asks Google for them regularly. If you download a program, Google also gets details such as its address, the websites that led to it and its checksum.',
+    'Warns about dangerous websites with lists from Google. Google sees your IP address and, if a website looks suspicious, part of a checksum, but not its address. Behind a proxy, it also learns where you download programs.',
+  safeBrowsingUnavailable:
+    'Not available, because this build of Meow has no key from Google for it. Meow sends nothing to Google for it. The lists under “Dangerous websites” work without it.',
   secureDns: 'Encrypted DNS',
   secureDnsHint:
     'Your network cannot read which websites you look up. Automatic keeps your usual server.',
@@ -175,3 +198,7 @@ export const en = {
   decrease: (setting: string) => `Decrease ${setting}`,
   increase: (setting: string) => `Increase ${setting}`,
 };
+
+function count(value: number, unit: string): string {
+  return `${String(value)} ${unit}${value === 1 ? '' : 's'}`;
+}

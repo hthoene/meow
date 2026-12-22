@@ -71,4 +71,6 @@ pub struct BrowserState {
     /// Modules that have settings.
     pub modules: Vec<ModuleSettings>,
     pub privacy: Privacy,
+    /// Whether this Meow was built with a key for Google Safe Browsing. Without one it stays off.
+    pub has_safe_browsing: bool,
 }

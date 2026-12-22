@@ -1,0 +1,22 @@
+[package]
+name = "meow-module-lists"
+description = "Keeps public lists current for the modules that work with them"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+meow-module-api.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+meow-module-api = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

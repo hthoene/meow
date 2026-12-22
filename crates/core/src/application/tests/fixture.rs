@@ -182,6 +182,7 @@ impl Fixture {
             language: "en-US".to_owned(),
             version: "0.0.0",
             modules: &[Silent::ENTRY],
+            has_safe_browsing: false,
         };
         let arguments = arguments.iter().map(|argument| (*argument).to_owned());
         let preparation = Preparation::new(environment, Launch::from_arguments(arguments));

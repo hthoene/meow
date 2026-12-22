@@ -17,6 +17,8 @@ meow-core = { path = "crates/core" }
 meow-engine-cef = { path = "crates/engine-cef" }
 meow-module-ad-blocking = { path = "modules/ad-blocking" }
 meow-module-api = { path = "crates/module-api" }
+meow-module-dangerous-websites = { path = "modules/dangerous-websites" }
+meow-module-lists = { path = "crates/module-lists" }
 meow-platform = { path = "crates/platform" }
 meow-ui-protocol = { path = "crates/ui-protocol" }
 meow-updater = { path = "crates/updater" }

@@ -25,7 +25,7 @@ pub(crate) fn compile(storage: &dyn Storage, options: &Options) -> Result<Engine
         let FileKind::Rules { trusted } = file.kind else {
             continue;
         };
-        if let Some(text) = store::content(storage, &file.id)? {
+        if let Some(text) = store::text(storage, &file.id)? {
             let mut parsing = ParseOptions::default();
             if trusted {
                 parsing.permissions = TRUSTED;
@@ -53,7 +53,7 @@ fn prepare(engine: &mut Engine, storage: &dyn Storage, options: &Options) -> Res
     let read = |pinned: &catalog::PinnedFile| {
         let used = options.files.iter().any(|file| file.id == pinned.id);
         if used {
-            store::content(storage, pinned.id)
+            store::text(storage, pinned.id)
         } else {
             Ok(None)
         }

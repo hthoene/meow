@@ -1541,6 +1541,7 @@ dependencies = [
  "meow-engine-cef",
  "meow-module-ad-blocking",
  "meow-module-api",
+ "meow-module-dangerous-websites",
  "meow-platform",
  "meow-updater",
  "tempfile",
@@ -1594,10 +1595,9 @@ dependencies = [
  "adblock",
  "base64",
  "meow-module-api",
+ "meow-module-lists",
  "serde",
  "serde_json",
- "sha2 0.11.3",
- "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -1606,6 +1606,26 @@ version = "1.0.0"
 dependencies = [
  "serde",
  "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "meow-module-dangerous-websites"
+version = "0.1.0"
+dependencies = [
+ "meow-module-api",
+ "meow-module-lists",
+ "sha2 0.11.3",
+]
+
+[[package]]
+name = "meow-module-lists"
+version = "0.1.0"
+dependencies = [
+ "meow-module-api",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
  "thiserror 2.0.21",
 ]
 

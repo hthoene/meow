@@ -61,6 +61,27 @@ export const de: Texts = {
       showNotifications: 'Benachrichtigungen zeigen',
     },
   },
+
+  dangerousWebsite: 'Gefährliche Website',
+  threats: {
+    phishing:
+      'Diese Website ist für Phishing bekannt. Wahrscheinlich ahmt sie eine andere nach, um Passwörter, Kartendaten oder Geld zu stehlen. Meow hat nichts von ihr geladen.',
+    malware:
+      'Diese Website ist dafür bekannt, Schadsoftware zu verbreiten. Meow hat nichts von ihr geladen.',
+    harmful:
+      'Diese Website ist für Phishing, Schadsoftware oder Betrug bekannt. Meow hat nichts von ihr geladen.',
+  },
+  warningSource: (list) =>
+    list ? `Gefunden in der Liste „${list}“` : 'Gefunden in einer deiner eigenen Listen',
+  leaveWarning: 'Zurück',
+  continueAnyway: 'Trotzdem fortfahren',
+  continueDuration: (minutes) => {
+    if (minutes === null)
+      return 'Wenn du fortfährst, warnt Meow erst nach einem Neustart wieder vor dieser Website.';
+    const duration = minutes % 60 === 0 ? count(minutes / 60, 'Stunde') : count(minutes, 'Minute');
+    return `Wenn du fortfährst, warnt Meow ${duration} lang nicht mehr vor dieser Website.`;
+  },
+
   settings: 'Einstellungen',
   categories: 'Kategorien der Einstellungen',
 
@@ -147,7 +168,9 @@ export const de: Texts = {
     'Websites könnten sie sonst über WebRTC herausfinden, die Technik für Videoanrufe.',
   safeBrowsing: 'Google Safe Browsing',
   safeBrowsingHint:
-    'Bietet derzeit keinen Schutz, weil Google Meow die Listen nicht gibt. Eingeschaltet fragt Meow trotzdem regelmäßig bei Google danach. Lädst du ein Programm herunter, erfährt Google außerdem Angaben wie dessen Adresse, die Websites auf dem Weg dorthin und die Prüfsumme.',
+    'Warnt mit Listen von Google vor gefährlichen Websites. Google sieht deine IP-Adresse und bei einem Verdacht einen Teil einer Prüfsumme, aber nicht die Adresse der Website. Hinter einem Proxy erfährt Google auch, woher du Programme herunterlädst.',
+  safeBrowsingUnavailable:
+    'Nicht verfügbar, weil diese Version von Meow keinen Schlüssel von Google dafür hat. Meow sendet dafür nichts an Google. Die Listen unter „Gefährliche Websites“ funktionieren auch ohne.',
   secureDns: 'Verschlüsseltes DNS',
   secureDnsHint:
     'Dein Netzwerk kann nicht mitlesen, welche Websites du suchst. „Automatisch“ behält deinen bisherigen Server.',
@@ -179,3 +202,7 @@ export const de: Texts = {
   decrease: (setting) => `${setting} verringern`,
   increase: (setting) => `${setting} erhöhen`,
 };
+
+function count(value: number, unit: string): string {
+  return `${String(value)} ${unit}${value === 1 ? '' : 'n'}`;
+}

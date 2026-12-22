@@ -1,4 +1,4 @@
-//! Serves the files of the interface as `meow://ui` and `meow://settings`.
+//! Serves the files of the interface as `meow://ui`, `meow://settings` and `meow://warning`.
 
 use std::path::Path;
 
@@ -15,7 +15,11 @@ use crate::{client::Role, tab, window::BrowserWindow};
 
 pub(crate) const SCHEME: &str = "meow";
 const MAIN_PAGE: &str = "meow://ui/index.html";
-const SETTINGS: &str = "meow://settings/";
+/// The pages that a tab can show, with their file.
+const PAGES: [(&str, &str); 2] = [
+    ("meow://settings/", "settings.html"),
+    ("meow://warning/", "warning.html"),
+];
 
 /// Works like `https` for the pages themselves, but web pages cannot link to them or embed them.
 pub(crate) const SCHEME_OPTIONS: i32 = cef_scheme_options_t::CEF_SCHEME_OPTION_STANDARD as i32
@@ -74,14 +78,15 @@ wrap_scheme_handler_factory! {
 
 fn find(files: Files, address: &str) -> Option<(&'static str, &'static [u8])> {
     let address = address.split(['?', '#']).next()?;
-    let path = if address == SETTINGS {
-        "settings.html"
-    } else {
-        address
-            .strip_prefix(SCHEME)?
-            .strip_prefix("://")?
-            .split_once('/')?
-            .1
+    let path = match PAGES.iter().find(|(page, _)| *page == address) {
+        Some((_, file)) => file,
+        None => {
+            address
+                .strip_prefix(SCHEME)?
+                .strip_prefix("://")?
+                .split_once('/')?
+                .1
+        }
     };
     files.iter().copied().find(|(name, _)| *name == path)
 }
@@ -109,11 +114,13 @@ mod tests {
             ("index.html", b"a"),
             ("settings.html", b"b"),
             ("x.css", b"c"),
+            ("warning.html", b"d"),
         ];
         let content = |address: &str| find(FILES, address).map(|(_, content)| content);
         assert_eq!(content("meow://ui/index.html?x#y"), Some(b"a".as_slice()));
         assert_eq!(content("meow://settings/"), Some(b"b".as_slice()));
         assert_eq!(content("meow://settings/x.css"), Some(b"c".as_slice()));
+        assert_eq!(content("meow://warning/?1"), Some(b"d".as_slice()));
         assert_eq!(content("meow://ui/../secret"), None);
         assert_eq!(content("https://ui/index.html"), None);
     }

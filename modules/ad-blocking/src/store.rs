@@ -1,80 +1,24 @@
-//! The files and the compiled rules on disk.
+//! The compiled rules on disk.
 
 use std::fmt::Write;
 
 use meow_module_api::{
     Result,
-    storage::{Scan, Storage, StorageChange},
+    storage::{Storage, StorageChange},
 };
-use serde::{Deserialize, Serialize};
+use meow_module_lists::{hex_digest, record};
 
-use crate::{
-    check::hex_digest,
-    options::{FileKind, Options},
-};
+use crate::options::{FileKind, Options};
 
-const RECORD: &str = "record/";
-const CONTENT: &str = "content/";
 const COMPILED: &str = "compiled";
 const COMPILED_FROM: &str = "compiled-from";
 /// Changes when the same files lead to other compiled rules.
 const COMPILER: u32 = 1;
 
-/// What is known about a stored file.
-#[derive(Clone, Default, Serialize, Deserialize)]
-#[serde(default)]
-pub(crate) struct Record {
-    /// Identifies the version towards the server.
-    pub(crate) etag: Option<String>,
-    /// Seconds since 1970 when it was last found to be current.
-    pub(crate) checked_at: u64,
-    /// Seconds since 1970 when this version arrived.
-    pub(crate) changed_at: u64,
-    /// Identifies the content.
-    pub(crate) digest: String,
-    /// Number of rules, 0 for other files.
-    pub(crate) rules: usize,
-}
-
-pub(crate) fn record(storage: &dyn Storage, id: &str) -> Result<Option<Record>> {
-    let stored = storage.get(&format!("{RECORD}{id}"))?;
-    Ok(stored.and_then(|json| serde_json::from_slice(&json).ok()))
-}
-
-/// Replaces a file and its record together, or only the record.
-pub(crate) fn save(
-    storage: &dyn Storage,
-    id: &str,
-    record: &Record,
-    content: Option<&[u8]>,
-) -> Result<()> {
-    let json = serde_json::to_vec(record).unwrap_or_default();
-    let mut changes = vec![set(format!("{RECORD}{id}"), json)];
-    changes.extend(content.map(|content| set(format!("{CONTENT}{id}"), content.to_owned())));
-    storage.apply(changes)
-}
-
-pub(crate) fn content(storage: &dyn Storage, id: &str) -> Result<Option<String>> {
-    let stored = storage.get(&format!("{CONTENT}{id}"))?;
+/// The text of a file, if it has arrived.
+pub(crate) fn text(storage: &dyn Storage, id: &str) -> Result<Option<String>> {
+    let stored = meow_module_lists::content(storage, id)?;
     Ok(stored.and_then(|content| String::from_utf8(content).ok()))
-}
-
-/// Deletes all files whose name `is_known` does not confirm.
-pub(crate) fn forget_unknown(storage: &dyn Storage, is_known: impl Fn(&str) -> bool) -> Result<()> {
-    let mut changes = Vec::new();
-    for (key, _) in storage.scan(Scan::new().prefix(RECORD))? {
-        let id = key.strip_prefix(RECORD).unwrap_or_default();
-        if !is_known(id) {
-            changes.push(StorageChange::Remove {
-                key: format!("{CONTENT}{id}"),
-            });
-            changes.push(StorageChange::Remove { key });
-        }
-    }
-    if changes.is_empty() {
-        return Ok(());
-    }
-    storage.apply(changes)
 }
 
 /// Identifies the exact input of the compiled rules. `None` if there are no rules at all.

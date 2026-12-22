@@ -1,6 +1,6 @@
 import { byId } from '../dom.ts';
 import type { SendCommand } from '../host.ts';
-import { texts } from '../language.ts';
+import { setTextName, texts } from '../language.ts';
 import type { HttpsMode, Privacy, SecureDns } from '../protocol.ts';
 import { CheckedField } from './checked-field.ts';
 import { Choice } from './choice.ts';
@@ -64,9 +64,20 @@ export class PrivacySection {
     });
   }
 
+  /** Without a key for it, Google Safe Browsing cannot be turned on. */
+  showSafeBrowsing(isAvailable: boolean): void {
+    const input = this.#switches.get('safeBrowsing');
+    if (!input) return;
+    input.disabled = !isAvailable;
+    setTextName(
+      byId('safeBrowsing-hint', HTMLElement),
+      isAvailable ? 'safeBrowsingHint' : 'safeBrowsingUnavailable',
+    );
+  }
+
   show(privacy: Privacy): void {
     this.#privacy = privacy;
-    for (const [key, input] of this.#switches) input.checked = privacy[key];
+    for (const [key, input] of this.#switches) input.checked = privacy[key] && !input.disabled;
     this.#https.show(privacy.https);
     this.#secureDns.show(privacy.secureDns);
     this.#cookieExceptions.show(privacy.cookieExceptions.join('\n'));

@@ -9,6 +9,7 @@ import type {
   UiEvent,
 } from '../src/protocol.ts';
 import { createState, createTab, openTab } from './sample.ts';
+import { createWarning, isAboutWarning, pageOf, warningUrl } from './warnings.ts';
 
 declare global {
   interface Window {
@@ -22,6 +23,7 @@ const bar = document.querySelector<HTMLIFrameElement>('#bar');
 const page = document.querySelector<HTMLIFrameElement>('#page');
 const channels = new Map<Window, HostChannel>();
 const state: BrowserState = createState(options);
+const warning = createWarning(options);
 
 window.connectMeow = (frame) => {
   const channel: HostChannel = {
@@ -38,6 +40,7 @@ window.connectMeow = (frame) => {
   return channel;
 };
 if (bar) bar.src = 'index.html';
+if (warning) openWarning(warningUrl(warning));
 showPage();
 
 function post(channel: HostChannel, event: UiEvent): void {
@@ -49,7 +52,7 @@ function post(channel: HostChannel, event: UiEvent): void {
 function updateTitle(): void {
   const tab = state.tabs.find((open) => open.id === state.activeTab);
   const title = page?.contentDocument?.title;
-  if (!tab?.url.startsWith('meow:') || !title || !page.src.endsWith('settings.html')) return;
+  if (!tab?.url.startsWith('meow:') || !title || !page.src.endsWith(pageOf(tab.url))) return;
   if (tab.title !== title) update(tab, { title });
 }
 
@@ -58,6 +61,10 @@ function broadcast(event: UiEvent): void {
 }
 
 function run(command: UiCommand): void {
+  if (isAboutWarning(command)) {
+    answerWarning(command.type);
+    return;
+  }
   switch (command.type) {
     case 'resized':
       resize(command);
@@ -111,6 +118,20 @@ function run(command: UiCommand): void {
     default:
       if ('id' in command && typeof command.id === 'number') runOnTab(command.id, command);
   }
+}
+
+function openWarning(url: string): void {
+  const tab = createTab('', url);
+  openTab(state, tab);
+  state.activeTab = tab.id;
+}
+
+function answerWarning(type: UiCommand['type']): void {
+  if (!warning) return;
+  if (type === 'describeWarning') broadcast({ type: 'warning', warning });
+  if (type === 'leaveWarning' && state.activeTab !== null) close(state.activeTab);
+  if (type === 'ignoreWarning')
+    broadcast({ type: 'warningIgnored', id: warning.id, address: 'page.html' });
 }
 
 function switchExtension(id: string, enabled: boolean): void {
@@ -199,5 +220,5 @@ function activate(id: number): void {
 
 function showPage(): void {
   const url = state.tabs.find((tab) => tab.id === state.activeTab)?.url;
-  if (page) page.src = url?.startsWith('meow:') ? 'settings.html' : 'page.html';
+  if (page) page.src = url?.startsWith('meow:') ? pageOf(url) : 'page.html';
 }

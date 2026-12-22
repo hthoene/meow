@@ -28,6 +28,8 @@ pub struct Config {
     pub language: String,
     /// Tells websites not to share or sell data. Chromium reads it only while it starts.
     pub send_opt_out: bool,
+    /// Gives access to the lists of Google Safe Browsing, which stays off without one.
+    pub google_key: Option<&'static str>,
     /// The files of the interface by path, for example `index.html`.
     pub interface: &'static [(&'static str, &'static [u8])],
     pub icon: Icon,

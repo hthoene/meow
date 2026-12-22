@@ -150,6 +150,7 @@ impl<E: Engine> Profile<E> {
         let was_active = window.tabs.active() == Some(tab);
         window.tabs.remove(tab);
         let (is_empty, closing) = (window.tabs.all().is_empty(), window.closing);
+        self.warnings.forget(tab);
         self.tell_modules_closed(id, tab, closing);
         self.emit(id, &UiEvent::TabClosed { id: tab });
         if is_empty {

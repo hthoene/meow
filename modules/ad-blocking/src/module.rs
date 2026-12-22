@@ -1,25 +1,21 @@
 //! Connects the parts and reacts to the browser.
 
-use std::{
-    sync::Arc,
-    time::{SystemTime, UNIX_EPOCH},
-};
+use std::sync::Arc;
 
 use adblock::Engine;
 use meow_module_api::{
     Context, Error, Event, LogLevel, Module, Result, StartReason, pages::ScriptRun,
     settings::SettingValue, ui::CommandInvocation,
 };
+use meow_module_lists::{Scope, Sites, Updates, forget_unknown, now, site_of};
 
 use crate::{
     catalog::{LISTS, PAGE_SCRIPTS, REPLACEMENTS},
     compile, manifest,
-    options::Options,
+    options::{File, Options},
     page_messages::{PageMessages, host_of},
     protection::Protection,
-    sites::{Sites, site_of},
     store,
-    updates::{Scope, Updates},
 };
 
 const UPDATE_TIMER: &str = "update";
@@ -28,7 +24,7 @@ const UPDATE_TIMER: &str = "update";
 #[derive(Default)]
 pub(crate) struct AdBlocking {
     protection: Arc<Protection>,
-    updates: Updates,
+    updates: Updates<File>,
     page_messages: PageMessages,
     options: Option<Options>,
 }
@@ -87,7 +83,7 @@ impl Module for AdBlocking {
 impl AdBlocking {
     /// Makes the settings effective.
     fn apply(&mut self, context: &Context, options: Options) -> Result<()> {
-        self.updates.keep_only(context, &options);
+        self.updates.keep_only(context, &options.files);
         let is_active = options.is_active();
         if is_active {
             self.configure(context, &options)?;
@@ -139,7 +135,9 @@ impl AdBlocking {
         let Some(options) = self.options.as_ref().filter(|options| options.is_active()) else {
             return Ok(());
         };
-        self.updates.start(context, options, scope, now())?;
+        let interval = options.update_interval;
+        self.updates
+            .start(context, &options.files, interval, scope, now())?;
         self.schedule(context)
     }
 
@@ -159,9 +157,10 @@ impl AdBlocking {
         let Some(options) = self.options.as_ref().filter(|options| options.is_active()) else {
             return Ok(());
         };
+        let interval = options.update_interval;
         let delay = self
             .updates
-            .next_check(context.storage()?, options, now())?;
+            .next_check(context.storage()?, &options.files, interval, now())?;
         context.timers()?.set(UPDATE_TIMER, delay, false)
     }
 
@@ -224,12 +223,5 @@ fn forget_unused_files(context: &Context, options: &Options) -> Result<()> {
         .chain([PAGE_SCRIPTS.id, REPLACEMENTS.id])
         .chain(options.files.iter().map(|file| &*file.id))
         .collect();
-    store::forget_unknown(context.storage()?, |id| known.contains(&id))
-}
-
-/// Seconds since 1970.
-fn now() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |time| time.as_secs())
+    forget_unknown(context.storage()?, |id| known.contains(&id))
 }

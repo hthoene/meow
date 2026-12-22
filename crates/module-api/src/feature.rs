@@ -10,6 +10,9 @@ pub const NETWORK_RULES: &str = "network.rules";
 /// The module can set a [`RequestFilter`](crate::network::RequestFilter).
 pub const REQUEST_FILTER: &str = "network.filter";
 
+/// The module can set a [`NavigationGuard`](crate::navigation::NavigationGuard).
+pub const NAVIGATION_GUARD: &str = "network.navigation-guard";
+
 /// The module can set a [`DocumentHook`](crate::pages::DocumentHook).
 pub const DOCUMENT_HOOK: &str = "pages.document-hook";
 

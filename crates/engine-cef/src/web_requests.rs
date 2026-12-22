@@ -46,7 +46,12 @@ pub(crate) fn handler(
         ));
     }
     let shows_websites = matches!(role, Role::Tab(_) | Role::Chrome);
-    if !shows_websites || !hooks.get()?.filters_requests() {
+    if !shows_websites {
+        return None;
+    }
+    let used = hooks.get()?;
+    let is_guarded = opens_page(request) && used.guards_navigation();
+    if !is_guarded && !used.filters_requests() {
         return None;
     }
     let source = Source::new(role, browser, frame, request, &initiator);
@@ -164,6 +169,14 @@ fn kind(kind: ResourceType) -> ResourceKind {
     }
 }
 
+/// Whether a page in a tab or frame loads, which includes pages that Chromium loads in advance.
+fn opens_page(request: &Request) -> bool {
+    matches!(
+        kind(request.resource_type()),
+        ResourceKind::Document | ResourceKind::Frame
+    ) || request.resource_type() == ResourceType::PREFETCH
+}
+
 struct RequestHeaders<'a>(&'a Request);
 
 impl Headers for RequestHeaders<'_> {
@@ -242,6 +255,14 @@ wrap_resource_request_handler! {
             let (Some(source), Some(hooks), Some(request)) = (&self.source, self.hooks.get(), request) else {
                 return ReturnValue::CONTINUE;
             };
+            // Chromium asks about pages that it loads in advance only when they open.
+            if opens_page(request) {
+                let address = CefString::from(&request.url()).to_string();
+                let is_main = source.kind != ResourceKind::Frame;
+                if self.hooks.warning(&address, is_main).is_some() {
+                    return ReturnValue::CANCEL;
+                }
+            }
             match source.describe(request, |request| hooks.on_request(request)) {
                 RequestAction::Block => return ReturnValue::CANCEL,
                 RequestAction::Respond(resource) => {

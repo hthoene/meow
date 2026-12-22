@@ -23,6 +23,8 @@ pub struct Environment {
     pub version: &'static str,
     /// The modules that are part of this Meow.
     pub modules: &'static [ModuleEntry],
+    /// Whether the engine has a key for Google Safe Browsing.
+    pub has_safe_browsing: bool,
 }
 
 /// What can already happen while the engine starts.

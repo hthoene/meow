@@ -7,9 +7,9 @@ use ts_rs::{Config, TS};
 use crate::{
     AddressBarWidth, AddressInput, Appearance, BrowserState, ColorMode, Colors, DnsServer,
     ExtensionAccess, ExtensionAction, ExtensionId, ExtensionPermission, ExtensionSettings,
-    ExternalExtension, HexColor, HttpsMode, Layout, ModuleSetting, ModuleSettings, Platform,
-    Privacy, Rect, SecureDns, SettingControl, SettingOption, SettingValue, Site, Tab, TabId,
-    TabPlacement, UiCommand, UiEvent, WindowState,
+    ExternalExtension, HexColor, HttpsMode, Layout, ModuleSetting, ModuleSettings, PageAddress,
+    Platform, Privacy, Rect, SecureDns, SettingControl, SettingOption, SettingValue, Site, Tab,
+    TabId, TabPlacement, Threat, UiCommand, UiEvent, Warning, WarningId, WindowState,
 };
 
 const HEADER: &str = "// Generated from crates/ui-protocol. Do not edit.\n";
@@ -54,6 +54,10 @@ fn declarations() -> String {
         declare::<HttpsMode>(&config),
         declare::<SecureDns>(&config),
         declare::<DnsServer>(&config),
+        declare::<Warning>(&config),
+        declare::<WarningId>(&config),
+        declare::<Threat>(&config),
+        declare::<PageAddress>(&config),
     ]
     .concat()
 }

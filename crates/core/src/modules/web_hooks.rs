@@ -1,13 +1,15 @@
 //! What modules do to web pages, in the form the threads of the engine use it.
 
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, HashMap},
     sync::{Arc, PoisonError, RwLock},
+    time::{Duration, Instant},
 };
 
 use meow_module_api::{
     UrlPattern,
     host::Guarded,
+    navigation::{NavigationGuard, Visit, Warning},
     network::{Request, RequestAction, RequestFilter, ResourceKind, Response, ResponseAction},
     pages::{Document, DocumentHook, PageScript, RunAt, ScriptWorld},
 };
@@ -20,6 +22,9 @@ use tracing::error;
 #[derive(Default)]
 pub struct WebHooks {
     modules: RwLock<Arc<Vec<Hooks>>>,
+    /// The websites that the user opens in spite of a warning, and until when. Only in memory, so that
+    /// nothing on the disk tells about them.
+    continued: RwLock<HashMap<String, Option<Instant>>>,
 }
 
 impl std::fmt::Debug for WebHooks {
@@ -35,6 +40,7 @@ pub(crate) struct Hooks {
     sites: Arc<[UrlPattern]>,
     filter: Option<Arc<Guarded<dyn RequestFilter>>>,
     wants_responses: bool,
+    guard: Option<Arc<Guarded<dyn NavigationGuard>>>,
     document_hook: Option<Arc<Guarded<dyn DocumentHook>>>,
     scripts: BTreeMap<String, Arc<StoredScript>>,
 }
@@ -68,6 +74,41 @@ pub struct IsolatedScript {
 }
 
 impl WebHooks {
+    /// The warning that has to appear instead of a page, unless the user has already seen it.
+    pub fn on_navigation(&self, visit: &Visit<'_>) -> Option<Warning> {
+        let modules = self.modules();
+        let mut concerned = modules.iter().filter(|hooks| hooks.may_see(visit.url));
+        concerned.find_map(|hooks| {
+            let guard = hooks.guard.as_ref()?;
+            let warning = hooks.watch(guard, |guard| guard.check(visit))?;
+            (!self.is_continued(&warning.site)).then_some(warning)
+        })
+    }
+
+    /// Whether pages have to be shown to [`Self::on_navigation`].
+    pub fn guards_navigation(&self) -> bool {
+        self.modules().iter().any(|hooks| hooks.guard.is_some())
+    }
+
+    /// Lets the website of a warning open from now on.
+    pub(crate) fn continue_to(&self, site: String, duration: Option<Duration>) {
+        let end = duration.and_then(|duration| Instant::now().checked_add(duration));
+        let mut continued = self
+            .continued
+            .write()
+            .unwrap_or_else(PoisonError::into_inner);
+        continued.insert(site, end);
+    }
+
+    fn is_continued(&self, site: &str) -> bool {
+        let continued = self
+            .continued
+            .read()
+            .unwrap_or_else(PoisonError::into_inner);
+        let end = continued.get(site);
+        end.is_some_and(|end| end.is_none_or(|end| Instant::now() < end))
+    }
+
     /// Whether requests have to be shown to [`Self::on_request`].
     pub fn filters_requests(&self) -> bool {
         self.modules().iter().any(|hooks| hooks.filter.is_some())
@@ -176,6 +217,7 @@ impl WebHooks {
                 sites,
                 filter: None,
                 wants_responses: false,
+                guard: None,
                 document_hook: None,
                 scripts: BTreeMap::new(),
             });
@@ -215,6 +257,10 @@ impl Hooks {
         self.wants_responses = filter.is_some_and(|filter| filter.wants_responses());
     }
 
+    pub(crate) fn set_guard(&mut self, guard: Option<Arc<dyn NavigationGuard>>) {
+        self.guard = guard.map(|guard| Arc::new(Guarded::new(guard)));
+    }
+
     pub(crate) fn set_document_hook(&mut self, hook: Option<Arc<dyn DocumentHook>>) {
         self.document_hook = hook.map(|hook| Arc::new(Guarded::new(hook)));
     }
@@ -237,6 +283,7 @@ impl Hooks {
     /// Undoes everything, because the module has ended.
     pub(crate) fn clear(&mut self) {
         self.set_filter(None);
+        self.guard = None;
         self.document_hook = None;
         self.scripts.clear();
     }

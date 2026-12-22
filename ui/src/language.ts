@@ -57,6 +57,12 @@ export function applyLanguage(configured: string | null): boolean {
   return true;
 }
 
+/** Names another text for an element and shows it, also after the language changes. */
+export function setTextName(element: HTMLElement, name: keyof Texts): void {
+  element.dataset['text'] = name;
+  setText(element, plainText(texts(), name));
+}
+
 /** Returns a text by the name used in a page. A wrong name is a programming error. */
 export function plainText(from: Texts, name: string): string {
   const text = Object.entries(from).find(([key]) => key === name)?.[1];

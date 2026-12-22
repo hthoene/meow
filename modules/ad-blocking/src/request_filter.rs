@@ -10,8 +10,7 @@ use meow_module_api::{
     },
     pages::Resource,
 };
-
-use crate::sites::Sites;
+use meow_module_lists::Sites;
 
 pub(crate) struct Filter {
     engine: Arc<Engine>,

@@ -2,13 +2,18 @@
 
 use std::time::Duration;
 
-use meow_module_api::{Context, settings::SettingValue};
+use meow_module_api::{Context, network::FetchResponse, settings::SettingValue};
+use meow_module_lists::{
+    Accepted, ListFile, Rejection, check_entries, check_pinned, check_text, hex_digest,
+};
 
 use crate::{
     catalog::{self, FilterList, LISTS, PinnedFile, Purpose},
-    check::hex_digest,
     manifest,
 };
+
+/// How the names of lists begin that the user added.
+const CUSTOM: &str = "custom-";
 
 /// How a file is checked and used.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -25,6 +30,51 @@ pub(crate) struct File {
     pub(crate) id: String,
     pub(crate) url: String,
     pub(crate) kind: FileKind,
+}
+
+impl ListFile for File {
+    fn id(&self) -> &str {
+        &self.id
+    }
+
+    fn address(&self) -> &str {
+        &self.url
+    }
+
+    fn log_name(&self) -> &str {
+        if self.id.starts_with(CUSTOM) {
+            "an own list"
+        } else {
+            &self.id
+        }
+    }
+
+    fn is_pinned(&self) -> bool {
+        matches!(self.kind, FileKind::Pinned { .. })
+    }
+
+    fn accept<'a>(
+        &self,
+        response: &'a FetchResponse,
+        previous: usize,
+    ) -> Result<Accepted<'a>, Rejection> {
+        let entries = match self.kind {
+            FileKind::Rules { .. } => {
+                check_entries(rules(check_text(response)?).count(), previous)?
+            }
+            FileKind::Pinned { sha256 } => check_pinned(response, sha256).map(|()| 0)?,
+        };
+        Ok(Accepted {
+            content: response.body.as_slice().into(),
+            entries,
+        })
+    }
+}
+
+fn rules(text: &str) -> impl Iterator<Item = &str> {
+    text.lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty() && !line.starts_with(['!', '[']))
 }
 
 #[derive(Clone, PartialEq, Eq)]
@@ -100,7 +150,7 @@ fn files(context: &Context) -> Vec<File> {
 fn custom_file(url: &str) -> Option<File> {
     let url = url.trim();
     url.starts_with("https://").then(|| File {
-        id: format!("custom-{}", hex_digest(url.as_bytes())),
+        id: format!("{CUSTOM}{}", hex_digest(url.as_bytes())),
         url: url.to_owned(),
         kind: FileKind::Rules { trusted: false },
     })
@@ -136,4 +186,26 @@ fn value(context: &Context, key: &str) -> Option<SettingValue> {
     declared
         .find(|setting| setting.key == key)
         .map(|setting| setting.kind.default_value())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn comments_are_no_rules() {
+        let list = File {
+            id: "list".to_owned(),
+            url: String::new(),
+            kind: FileKind::Rules { trusted: false },
+        };
+        let count = |body: &str| {
+            let response = FetchResponse::new(200u16).body(body);
+            list.accept(&response, 0).map(|accepted| accepted.entries)
+        };
+
+        let text = "[Adblock Plus 2.0]\n! Title: A\n||ads.example^\n\n##.ad\n";
+        assert_eq!(count(text), Ok(2));
+        assert_eq!(count("! Title: empty\n"), Err(Rejection::NotAList));
+    }
 }

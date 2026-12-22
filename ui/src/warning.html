@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en" data-s2g-theme="keynote" data-mode="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'"
+    />
+    <title>Meow</title>
+    <link rel="stylesheet" href="warning.css" />
+    <script type="module" src="warning.js"></script>
+  </head>
+  <body>
+    <main id="warning" class="meow-warning" aria-labelledby="title" hidden>
+      <svg class="meow-warning-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 4.5 3.5 19h17zM12 10v4m0 2.4v.1" />
+      </svg>
+      <div class="meow-warning-text">
+        <h1
+          id="title"
+          class="s2g-typography"
+          data-variant="title"
+          data-text="dangerousWebsite"
+        ></h1>
+        <p id="site" class="s2g-typography meow-warning-site" dir="ltr"></p>
+        <p id="reason" class="s2g-typography"></p>
+        <p id="source" class="s2g-typography" data-variant="caption"></p>
+      </div>
+      <div class="meow-warning-actions">
+        <button
+          id="leave"
+          class="s2g-button"
+          type="button"
+          data-variant="primary"
+          data-text="leaveWarning"
+        ></button>
+        <button
+          id="continue"
+          class="s2g-button"
+          type="button"
+          aria-describedby="duration"
+          data-text="continueAnyway"
+        ></button>
+      </div>
+      <p id="duration" class="s2g-typography" data-variant="caption"></p>
+    </main>
+  </body>
+</html>

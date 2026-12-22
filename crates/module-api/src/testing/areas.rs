@@ -6,6 +6,7 @@ use super::TestHost;
 use crate::{
     downloads::{DownloadId, DownloadInfo, Downloads, NewDownload},
     error::{Error, Result},
+    navigation::NavigationGuard,
     network::{FetchId, FetchRequest, Http, Network, RequestFilter, Rule},
     notifications::{Notification, Notifications},
     pages::{DocumentHook, PageScript, Pages, ScriptRun, ScriptRunId, StyleId},
@@ -27,6 +28,15 @@ impl Network for TestHost {
     fn set_rules(&self, set: &str, rules: Vec<Rule>) -> Result<()> {
         self.note(format_args!("network.set_rules {set} {}", rules.len()));
         self.state().rules.insert(set.to_owned(), rules);
+        Ok(())
+    }
+
+    fn set_navigation_guard(&self, guard: Option<Arc<dyn NavigationGuard>>) -> Result<()> {
+        self.note(format_args!(
+            "network.set_navigation_guard {}",
+            guard.is_some()
+        ));
+        self.state().navigation_guard = guard;
         Ok(())
     }
 }

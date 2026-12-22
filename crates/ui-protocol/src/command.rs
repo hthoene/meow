@@ -2,7 +2,7 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{Appearance, ExtensionId, ExtensionSettings, Privacy, SettingValue, TabId};
+use crate::{Appearance, ExtensionId, ExtensionSettings, Privacy, SettingValue, TabId, WarningId};
 
 /// What someone typed into the address bar. `Debug` hides it to keep it out of logs.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -119,6 +119,18 @@ pub enum UiCommand {
     /// Returns all settings of a module to their defaults.
     ResetModuleSettings {
         module: String,
+    },
+    /// Asks for a [`Warning`](crate::Warning).
+    DescribeWarning {
+        id: WarningId,
+    },
+    /// Leaves the page with a warning, as the user should.
+    LeaveWarning {
+        id: WarningId,
+    },
+    /// Opens the website despite the warning.
+    IgnoreWarning {
+        id: WarningId,
     },
     /// Replaces the privacy settings, like [`UiCommand::SetAppearance`].
     SetPrivacy {

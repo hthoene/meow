@@ -69,6 +69,7 @@ fn a_module_runs_until_it_panics_and_then_leaves_nothing_behind() {
         platform: Platform::Linux,
         language: "en-US".to_owned(),
         version: "0.0.0",
+        has_safe_browsing: false,
         modules: &[ENTRY],
     };
     let modules = Modules::start(&environment, folder.path(), &Settings::default());

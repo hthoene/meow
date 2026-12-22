@@ -8,6 +8,12 @@ export function tabTitle({ title, url }: Tab): string {
   return title || url || texts().newTab;
 }
 
+/** The symbol of a tab whose website has no icon. */
+function symbolOf(url: string): string {
+  if (url.startsWith('meow://warning/')) return 'warning';
+  return url.startsWith('meow:') ? 'settings' : 'globe';
+}
+
 /** One tab in the tab bar with its close button. */
 export class TabView {
   readonly id: TabId;
@@ -58,7 +64,7 @@ export class TabView {
     setAttribute(this.button, 'aria-selected', String(active));
     setAttribute(this.button, 'aria-busy', String(tab.loading));
     setLabel(this.#close, texts().closeTab(title));
-    this.#renderIcon(tab.icon, tab.url.startsWith('meow:') ? 'settings' : 'globe');
+    this.#renderIcon(tab.icon, symbolOf(tab.url));
   }
 
   /** Shows the site icon, or a symbol while there is none. */
