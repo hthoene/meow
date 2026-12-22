@@ -5,10 +5,12 @@ use std::mem::take;
 use cef::{
     Browser, CefString, CefStringList, DisplayHandler, Frame, ImplBrowser, ImplBrowserHost,
     ImplDisplayHandler, ImplFrame, ImplLoadHandler, ImplRequest, ImplRequestHandler, LoadHandler,
-    Request, RequestHandler, Size, WindowOpenDisposition, WrapDisplayHandler, WrapLoadHandler,
-    WrapRequestHandler, rc::Rc, wrap_display_handler, wrap_load_handler, wrap_request_handler,
+    Request, RequestHandler, Size, TerminationStatus, WindowOpenDisposition, WrapDisplayHandler,
+    WrapLoadHandler, WrapRequestHandler, rc::Rc, wrap_display_handler, wrap_load_handler,
+    wrap_request_handler,
 };
 use meow_core::{EngineEvent, TabChange, TabId};
+use tracing::warn;
 
 use crate::{
     click,
@@ -166,6 +168,16 @@ wrap_request_handler! {
             let foreground = is_foreground(disposition);
             state::with(|state| state.emit(EngineEvent::TabRequested { address, foreground }));
             1
+        }
+
+        fn on_render_process_terminated(
+            &self,
+            _browser: Option<&mut Browser>,
+            status: TerminationStatus,
+            code: i32,
+            _description: Option<&CefString>,
+        ) {
+            warn!(role = ?self.role, status = ?status.as_ref(), code, "a page crashed");
         }
     }
 }

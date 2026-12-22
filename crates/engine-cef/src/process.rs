@@ -7,6 +7,7 @@ use cef::{
     get_exit_code, initialize, run_message_loop, shutdown, sys,
 };
 use meow_core::EventHandler;
+use tracing::info;
 
 use crate::{CefEngine, EngineError, app::MeowApp, state};
 
@@ -192,6 +193,7 @@ fn run_browser(
         // A running Meow took over, which is a success.
         let handed_over = sys::cef_resultcode_t::CEF_RESULT_CODE_NORMAL_EXIT_PROCESS_NOTIFIED;
         return if code == handed_over as i32 {
+            info!("a running Meow took over");
             Ok(0)
         } else {
             Err(EngineError::Start(code))
@@ -200,6 +202,8 @@ fn run_browser(
     run_message_loop();
     state::clear();
     shutdown();
+    // Missing in the log after a crash.
+    info!("ended");
     Ok(0)
 }
 

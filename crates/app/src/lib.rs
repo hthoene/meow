@@ -1,10 +1,12 @@
 //! Connects the parts of Meow.
 
+mod log;
+
 use std::env;
 
 use meow_core::{Browser, Platform, SettingsStore};
 use meow_engine_cef::{Config, entry_point};
-use tracing::{Level, warn};
+use tracing::warn;
 
 /// The files of `ui/dist` by name.
 const INTERFACE: &[(&str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/interface.rs"));
@@ -12,18 +14,13 @@ const INTERFACE: &[(&str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/interfac
 entry_point!(config);
 
 fn config() -> Config {
-    tracing_subscriber::fmt()
-        .with_writer(std::io::stderr)
-        .with_max_level(if cfg!(debug_assertions) {
-            Level::DEBUG
-        } else {
-            Level::WARN
-        })
-        .init();
-    let data = meow_platform::data_folder().unwrap_or_else(|| {
+    let named = meow_platform::data_folder();
+    let is_named = named.is_some();
+    let data = named.unwrap_or_else(|| env::temp_dir().join("meow"));
+    log::start(&data);
+    if !is_named {
         warn!("the system names no folder for data, using a temporary one");
-        env::temp_dir().join("meow")
-    });
+    }
     let settings = data.join("settings.json");
     Config {
         profile: data.join("profile"),
