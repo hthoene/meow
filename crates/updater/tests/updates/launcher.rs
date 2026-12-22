@@ -5,6 +5,7 @@ use std::{
     io::Write,
     path::Path,
     process::{Command, Stdio},
+    sync::{PoisonError, RwLock},
     thread,
     time::{Duration, Instant},
 };
@@ -19,6 +20,10 @@ const NEW: Version = Version::new(1, 1, 0);
 
 /// What the copy does when it is started as a browser.
 const BEHAVIOUR: &str = "behaviour";
+
+/// Written to while programs are copied, read while one is started. A process that starts meanwhile
+/// would briefly inherit the open copy, and Linux does not run a program that is open for writing.
+static PROGRAMS: RwLock<()> = RwLock::new(());
 
 /// Not a test of its own: this is what the copies of this program run.
 #[test]
@@ -54,6 +59,7 @@ fn install(behaviour_of_new: &str) -> (TempDir, Installation) {
         &NEW,
         &[(BEHAVIOUR, behaviour_of_new.as_bytes())],
     );
+    let _copying = PROGRAMS.write().unwrap_or_else(PoisonError::into_inner);
     for version in [OLD, NEW] {
         fs::copy(env::current_exe().unwrap(), installation.browser(&version)).unwrap();
     }
@@ -68,7 +74,10 @@ fn run_launcher(installation: &Installation, args: &[&str]) -> bool {
         .args(args)
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    launcher.status().unwrap().success()
+    let starting = PROGRAMS.read().unwrap_or_else(PoisonError::into_inner);
+    let mut launcher = launcher.spawn().unwrap();
+    drop(starting);
+    launcher.wait().unwrap().success()
 }
 
 fn start(installation: &Installation) {
