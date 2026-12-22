@@ -23,6 +23,8 @@ const DANGEROUS: &str = if cfg!(windows) {
     "planner.deb"
 };
 const IS_WAITING: &str = "document.querySelector('#downloads[data-attention]') !== null";
+const HAS_ENDED: &str =
+    "document.querySelector('#downloads:not([data-attention]) progress[hidden]') !== null";
 /// The newest download is the first one, and its last button keeps the file.
 const KEEP: &str = "[...document.querySelectorAll('#list > :first-child button')].at(-1)";
 
@@ -58,6 +60,11 @@ pub(super) fn check(start: &Start<'_>, address: &str) -> Result<(), Error> {
         }
         keep(&start)?;
         wait_for_file(&folder, DANGEROUS)?;
+        // Windows still examines the complete file, and until then Meow asks before it ends.
+        wait("the end of the downloads", || {
+            let interface = target(&start, INTERFACE)?;
+            (evaluate(start.devtools, &interface, HAS_ENDED)? == true).then_some(())
+        })?;
         send(&start, &json!({ "type": "closeWindow" }))?;
         wait_for_end(meow)
     })
