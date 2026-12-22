@@ -61,6 +61,19 @@ fn manifest() -> Manifest {
         .contributes(Contributions::new().settings(settings))
 }
 
+/// A clipboard that nobody uses.
+pub(crate) struct NoClipboard;
+
+impl meow_module_api::system::Clipboard for NoClipboard {
+    fn read_text(&self) -> Result<Option<String>> {
+        Ok(None)
+    }
+
+    fn write_text(&self, _text: &str) -> Result<()> {
+        Ok(())
+    }
+}
+
 const ENTRY: ModuleEntry = ModuleEntry::new(manifest, || Box::new(Probe));
 
 #[test]
@@ -73,6 +86,7 @@ fn a_module_runs_until_it_panics_and_then_leaves_nothing_behind() {
         version: "0.0.0",
         has_safe_browsing: false,
         modules: &[ENTRY],
+        clipboard: Arc::new(NoClipboard),
     };
     let modules = Modules::start(&environment, folder.path(), &Settings::default());
     modules.wait_for_start();

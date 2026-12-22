@@ -1,6 +1,7 @@
 //! What modules do to web pages, in the form the threads of the engine use it.
 
 use std::{
+    cell::LazyCell,
     collections::{BTreeMap, HashMap},
     sync::{Arc, PoisonError, RwLock},
     time::{Duration, Instant},
@@ -14,6 +15,8 @@ use meow_module_api::{
     pages::{Document, DocumentHook, PageScript, RunAt, ScriptWorld},
 };
 use tracing::error;
+
+use super::rules::{RequestAddress, RuleSet, Rules};
 
 /// The filters, hooks and page scripts of all modules.
 ///
@@ -40,6 +43,7 @@ pub(crate) struct Hooks {
     sites: Arc<[UrlPattern]>,
     filter: Option<Arc<Guarded<dyn RequestFilter>>>,
     wants_responses: bool,
+    rules: Rules,
     guard: Option<Arc<Guarded<dyn NavigationGuard>>>,
     document_hook: Option<Arc<Guarded<dyn DocumentHook>>>,
     scripts: BTreeMap<String, Arc<StoredScript>>,
@@ -111,22 +115,30 @@ impl WebHooks {
 
     /// Whether requests have to be shown to [`Self::on_request`].
     pub fn filters_requests(&self) -> bool {
-        self.modules().iter().any(|hooks| hooks.filter.is_some())
+        let modules = self.modules();
+        let mut modules = modules.iter();
+        modules.any(|hooks| hooks.filter.is_some() || !hooks.rules.is_empty())
     }
 
     /// Whether responses have to be shown to [`Self::on_response`].
     pub fn filters_responses(&self) -> bool {
-        self.modules().iter().any(|hooks| hooks.wants_responses)
+        let modules = self.modules();
+        let mut modules = modules.iter();
+        modules.any(|hooks| hooks.wants_responses || hooks.rules.change_responses())
     }
 
     /// The decision of all modules about a request.
     pub fn on_request(&self, request: &Request<'_>) -> RequestAction {
         let page = page_address(request);
+        let address = LazyCell::new(|| RequestAddress::new(request.url));
         let mut decision = RequestAction::Allow;
         for hooks in self.modules().iter().filter(|hooks| hooks.may_see(page)) {
             if let Some(filter) = &hooks.filter {
                 let action = hooks.watch(filter, |filter| filter.on_request(request));
                 decision = stronger(decision, action);
+            }
+            if !hooks.rules.is_empty() {
+                decision = stronger(decision, hooks.rules.on_request(request, &address));
             }
         }
         decision
@@ -135,15 +147,19 @@ impl WebHooks {
     /// The decision of all modules about a response.
     pub fn on_response(&self, response: &Response<'_>) -> ResponseAction {
         let page = page_address(response.request);
+        let address = LazyCell::new(|| RequestAddress::new(response.request.url));
         let mut changes = Vec::new();
         for hooks in self.modules().iter().filter(|hooks| hooks.may_see(page)) {
-            let Some(filter) = hooks.filter.as_ref().filter(|_| hooks.wants_responses) else {
-                continue;
-            };
-            match hooks.watch(filter, |filter| filter.on_response(response)) {
-                ResponseAction::Block => return ResponseAction::Block,
-                ResponseAction::ModifyHeaders(more) => changes.extend(more),
+            let filter = hooks.filter.as_ref().filter(|_| hooks.wants_responses);
+            let action =
+                filter.map(|filter| hooks.watch(filter, |filter| filter.on_response(response)));
+            match action {
+                Some(ResponseAction::Block) => return ResponseAction::Block,
+                Some(ResponseAction::ModifyHeaders(more)) => changes.extend(more),
                 _ => {}
+            }
+            if hooks.rules.change_responses() {
+                changes.extend(hooks.rules.on_response(response.request, &address));
             }
         }
         if changes.is_empty() {
@@ -217,6 +233,7 @@ impl WebHooks {
                 sites,
                 filter: None,
                 wants_responses: false,
+                rules: Rules::default(),
                 guard: None,
                 document_hook: None,
                 scripts: BTreeMap::new(),
@@ -257,6 +274,10 @@ impl Hooks {
         self.wants_responses = filter.is_some_and(|filter| filter.wants_responses());
     }
 
+    pub(crate) fn set_rules(&mut self, name: &str, rules: RuleSet) {
+        self.rules.set(name, rules);
+    }
+
     pub(crate) fn set_guard(&mut self, guard: Option<Arc<dyn NavigationGuard>>) {
         self.guard = guard.map(|guard| Arc::new(Guarded::new(guard)));
     }
@@ -283,6 +304,7 @@ impl Hooks {
     /// Undoes everything, because the module has ended.
     pub(crate) fn clear(&mut self) {
         self.set_filter(None);
+        self.rules = Rules::default();
         self.guard = None;
         self.document_hook = None;
         self.scripts.clear();

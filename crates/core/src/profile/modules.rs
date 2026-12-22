@@ -65,6 +65,11 @@ impl<E: Engine> Profile<E> {
                     self.engine().fetch(self.id(), id, request);
                 }
                 Task::CancelFetch(id) => self.engine().cancel_fetch(self.id(), id),
+                Task::SetColorMode(mode) => {
+                    let mut appearance = self.appearance().clone();
+                    appearance.mode = mode;
+                    self.set_appearance(appearance);
+                }
             }
         }
         self.update_all_module_buttons();

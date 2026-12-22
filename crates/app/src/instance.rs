@@ -84,6 +84,8 @@ fn report(cause: &io::Error) {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Arc;
+
     use meow_core::{Folders, Platform};
 
     use super::*;
@@ -98,6 +100,7 @@ mod tests {
                 language: "en-US".to_owned(),
                 version: "0.0.0",
                 modules: &[],
+                clipboard: Arc::new(meow_platform::Clipboard::default()),
                 has_safe_browsing: false,
             };
             Instance::new(data.path(), environment, Launch::default())

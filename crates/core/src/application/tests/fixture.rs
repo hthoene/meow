@@ -1,6 +1,6 @@
 //! A browser with an engine that only writes down what it is asked for.
 
-use std::{cell::RefCell, mem::take, rc::Rc};
+use std::{cell::RefCell, mem::take, rc::Rc, sync::Arc};
 
 use meow_module_api::{
     ApiVersion, Manifest, Module, ModuleEntry,
@@ -16,7 +16,7 @@ use crate::{
     Application, ConnectionPrivacy, Engine, EngineEvent, Environment, EventHandler, Folders,
     Insets, Key, KeyPress, Launch, Menu, NewProfile, PageCommand, Platform, Preparation,
     ProfileEvent, ProfileId, TabEvent, TabId, UpdateService, UpdateSettings, UpdateStatus,
-    WebsitePrivacy, WindowContent, WindowEvent, WindowId, WindowState,
+    WebsitePrivacy, WindowContent, WindowEvent, WindowId, WindowState, modules::NoClipboard,
 };
 
 /// Records what the browser asks for.
@@ -234,6 +234,7 @@ impl Fixture {
             language: "en-US".to_owned(),
             version: "0.0.0",
             modules,
+            clipboard: Arc::new(NoClipboard),
             has_safe_browsing: false,
         };
         let arguments = arguments.iter().map(|argument| (*argument).to_owned());

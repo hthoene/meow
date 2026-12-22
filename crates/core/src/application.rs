@@ -5,9 +5,9 @@ mod guest;
 mod profiles;
 mod updates;
 
-use std::{cell::RefCell, rc::Rc};
+use std::{cell::RefCell, rc::Rc, sync::Arc};
 
-use meow_module_api::ModuleEntry;
+use meow_module_api::{ModuleEntry, system::Clipboard};
 use meow_ui_protocol::{ConnectionPrivacy, Platform, Privacy, Profiles, UiCommand};
 use tracing::{debug, warn};
 
@@ -25,7 +25,7 @@ use crate::{
 };
 
 /// What stays the same while Meow runs.
-#[derive(Debug)]
+#[expect(missing_debug_implementations, reason = "the clipboard has none")]
 pub struct Environment {
     pub folders: Folders,
     pub platform: Platform,
@@ -34,6 +34,8 @@ pub struct Environment {
     pub version: &'static str,
     /// The modules that are part of this Meow.
     pub modules: &'static [ModuleEntry],
+    /// Asked on the threads of modules, because another program may answer slowly.
+    pub clipboard: Arc<dyn Clipboard + Send + Sync>,
     /// Whether the engine has a key for Google Safe Browsing.
     pub has_safe_browsing: bool,
 }

@@ -21,8 +21,9 @@ use meow_module_api::{
     pages::{DocumentHook, PageScript, Pages, ScriptRun, ScriptRunId, ScriptWorld, StyleId},
     settings::{SettingValue, Settings},
     storage::{Scan, Storage, StorageChange},
-    system::Timers,
+    system::{Clipboard, Timers},
     tabs::{TabId, Tabs},
+    theme::Themes,
     ui::Ui,
 };
 use tracing::{debug, error, info, warn};
@@ -30,8 +31,10 @@ use tracing::{debug, error, info, warn};
 use super::{
     mailbox::{Mailbox, Task},
     options::ModuleOptions,
+    rules::RuleSet,
     storage::ModuleStorage,
     tab_list::TabList,
+    themes::ActiveTheme,
     timers::ModuleTimers,
     web_hooks::{Hooks, WebHooks, matches_any},
     worker::Message,
@@ -39,12 +42,27 @@ use super::{
 use crate::PageCommand;
 
 /// What all modules share.
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub(crate) struct Shared {
     pub(crate) hooks: Arc<WebHooks>,
     pub(crate) mailbox: Arc<Mailbox>,
     pub(crate) tabs: Arc<TabList>,
+    pub(crate) theme: Arc<ActiveTheme>,
+    clipboard: Arc<dyn Clipboard + Send + Sync>,
     last_id: Arc<AtomicU64>,
+}
+
+impl Shared {
+    pub(crate) fn new(clipboard: Arc<dyn Clipboard + Send + Sync>) -> Self {
+        Self {
+            hooks: Arc::default(),
+            mailbox: Arc::default(),
+            tabs: Arc::default(),
+            theme: Arc::default(),
+            clipboard,
+            last_id: Arc::default(),
+        }
+    }
 }
 
 pub(crate) struct ModuleHost {
@@ -135,6 +153,14 @@ impl Host for ModuleHost {
     fn timers(&self) -> Result<&dyn Timers> {
         Ok(self)
     }
+
+    fn themes(&self) -> Result<&dyn Themes> {
+        Ok(self)
+    }
+
+    fn clipboard(&self) -> Result<&dyn Clipboard> {
+        Ok(&*self.shared.clipboard)
+    }
 }
 
 impl Network for ModuleHost {
@@ -146,8 +172,10 @@ impl Network for ModuleHost {
         self.change_hooks(|hooks| hooks.set_guard(guard))
     }
 
-    fn set_rules(&self, _set: &str, _rules: Vec<Rule>) -> Result<()> {
-        Err(Error::unsupported("filtering with rules"))
+    fn set_rules(&self, set: &str, rules: Vec<Rule>) -> Result<()> {
+        // Long lists take a moment, in which requests must not wait.
+        let rules = RuleSet::new(rules)?;
+        self.change_hooks(|hooks| hooks.set_rules(set, rules))
     }
 }
 

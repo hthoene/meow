@@ -33,6 +33,8 @@ editpe = { version = "0.2.4", default-features = false, features = ["std"] }
 ico = "0.6.0"
 # Matches requests and page elements against filter lists. Maintained by Brave for its browser.
 adblock = { version = "0.14.0", default-features = false, features = ["embedded-domain-resolver", "full-regex-handling"] }
+# The clipboard of every system. Only its text, so without the crates for images.
+arboard = { version = "3.7.0", default-features = false }
 # `adblock` exchanges replacement files in this encoding.
 base64 = "0.23.0"
 # Knows which domains belong together, to tell requests to other sites. `adblock` contains it as well.

@@ -4,7 +4,7 @@ mod instance;
 mod log;
 mod updates;
 
-use std::env;
+use std::{env, sync::Arc};
 
 use instance::Instance;
 use meow_core::{Application, Environment, Folders, Launch, Platform};
@@ -53,6 +53,7 @@ fn config() -> Config {
         language: language.clone(),
         version: env!("CARGO_PKG_VERSION"),
         modules: MODULES,
+        clipboard: Arc::new(meow_platform::Clipboard::default()),
         has_safe_browsing: google_key.is_some(),
     };
     let arguments = env::args_os().skip(1);
