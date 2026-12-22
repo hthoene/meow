@@ -50,7 +50,7 @@ pub(crate) fn run(folder: &Path, program: &str, args: &[&str]) -> Result<String,
     run_with(folder, program, args, None)
 }
 
-fn run_with(
+pub(crate) fn run_with(
     folder: &Path,
     program: &str,
     args: &[&str],

@@ -1,0 +1,22 @@
+name: Load
+description: Brings back what an earlier job has kept with the action "store"
+
+inputs:
+  name:
+    required: true
+  key:
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: ${{ inputs.name }}
+        path: ${{ runner.temp }}/loaded
+    - shell: bash
+      env:
+        KEY: ${{ inputs.key }}
+        NAME: ${{ inputs.name }}
+      run: |
+        openssl enc -d -aes-256-ctr -pbkdf2 -pass env:KEY -in "$RUNNER_TEMP/loaded/$NAME" | tar -xf -

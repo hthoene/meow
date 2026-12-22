@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::{branding, cef, cef::Target, error::Error, files, runner};
+use crate::{branding, cef, cef::Target, error::Error, files, runner, update_keys};
 
 /// Files of CEF that only matter for building.
 const BUILD_FILES: [&str; 10] = [
@@ -88,7 +88,9 @@ fn build(root: &Path, target: &Target, profile: Profile) -> Result<PathBuf, Erro
             "release"
         }
     };
-    runner::run(root, "cargo", &args)?;
+    let keys = update_keys::load(root)?;
+    let env = keys.as_deref().map(|keys| ("MEOW_UPDATE_KEYS", keys));
+    runner::run_with(root, "cargo", &args, env)?;
     let mut folder = root.join("target");
     if !is_host {
         folder.push(target.triple);

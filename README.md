@@ -30,6 +30,12 @@ libxkbcommon0 libxcomposite1 libxdamage1 libxrandr2 libgbm1 libasound2 libpango-
 `cargo xtask package` builds the installer for Windows. This needs Windows with
 [Inno Setup 6](https://jrsoftware.org/isinfo.php). The workflow "Package" does the same on GitHub.
 
+## Release
+
+Raise `version` in `Cargo.toml`, bring that commit to `main` and push the tag `v<version>`. The workflow
+"Release" builds and signs everything and publishes it as a beta. It describes the secrets it uses.
+Started by hand on `dev`, it does the same with throwaway keys and publishes nothing.
+
 ## Contribute
 
 Read [CONVENTIONS.md](CONVENTIONS.md) first. It describes the structure, the rules and the checks.

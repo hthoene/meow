@@ -16,6 +16,7 @@ bidiff.workspace = true
 editpe.workspace = true
 ico.workspace = true
 meow-updater.workspace = true
+minisign.workspace = true
 public-api.workspace = true
 resvg.workspace = true
 serde.workspace = true

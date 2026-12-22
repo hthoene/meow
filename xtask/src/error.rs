@@ -56,6 +56,12 @@ pub(crate) enum Error {
     Branding { path: PathBuf, cause: String },
     #[error("the version in Cargo.toml is invalid")]
     Version,
+    #[error("MEOW_UPDATE_SECRET_KEY is not set")]
+    NoUpdateKey,
+    #[error("cannot sign the release: {0}")]
+    Signature(#[from] minisign::PError),
+    #[error("{} does not fit its description", .0.display())]
+    Archive(PathBuf),
     #[error(transparent)]
     Updater(#[from] meow_updater::Error),
     #[error("not possible for {0}")]

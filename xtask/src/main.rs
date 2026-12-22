@@ -19,6 +19,7 @@ mod runner;
 mod smoke;
 mod steps;
 mod theme;
+mod update_keys;
 
 use std::{env, path::Path, process::ExitCode};
 
@@ -41,11 +42,12 @@ commands:
   cef update    writes the newest build of the same branch into cef.toml
   bundle [release] [target]
                 builds a folder with Meow that is ready to start
-  package [target]
-                builds a release for Windows and its installer
-  release <target> [folder of an older version]
+  package [program | installer] [target]
+                builds a release for Windows and its installer, or only one of them. Signs both if
+                MEOW_SIGN_SCRIPT names a script like packaging/windows/sign.ps1
+  release <target> <channel> [folder with the files of an older release]...
                 turns the package into the files that updates are loaded from, with patches for
-                those who have the older version
+                those who have an older version. Signs them with MEOW_UPDATE_SECRET_KEY
   smoke [args]  starts a bundle with these arguments and checks pages, extensions and the launcher
   icon          renders the drawings in packaging/icon after a change
   theme         updates the copy of the slop2gether theme in ui/vendor
@@ -81,11 +83,11 @@ fn run(args: &[&str]) -> Result<(), Error> {
         ["cef", target] => cef::load(root, Target::find(target)?).map(drop),
         ["bundle", "release", target @ ..] => bundle(root, target, Profile::Release),
         ["bundle", target @ ..] => bundle(root, target, Profile::Debug),
-        ["package"] => package::create(root, Target::host()?),
-        ["package", target] => package::create(root, Target::find(target)?),
-        ["release", target] => release::create(root, Target::find(target)?, None),
-        ["release", target, older] => {
-            release::create(root, Target::find(target)?, Some(Path::new(older)))
+        ["package", "program", target @ ..] => package::create_program(root, find(target)?),
+        ["package", "installer", target @ ..] => package::create_installer(root, find(target)?),
+        ["package", target @ ..] => package::create(root, find(target)?),
+        ["release", target, channel, older @ ..] => {
+            release::create(root, Target::find(target)?, channel, older)
         }
         ["smoke", args @ ..] => smoke::check(root, args),
         ["icon"] => icon::update(root),
@@ -98,11 +100,16 @@ fn run(args: &[&str]) -> Result<(), Error> {
 }
 
 fn bundle(root: &Path, target: &[&str], profile: Profile) -> Result<(), Error> {
-    let target = match target {
-        [] => Target::host()?,
-        [target] => Target::find(target)?,
-        _ => return Err(Error::Usage(USAGE)),
-    };
-    println!("{}", bundle::create(root, target, profile)?.display());
+    let folder = bundle::create(root, find(target)?, profile)?;
+    println!("{}", folder.display());
     Ok(())
+}
+
+/// The target of a command, which is this system unless one is named.
+fn find(target: &[&str]) -> Result<&'static Target, Error> {
+    match target {
+        [] => Target::host(),
+        [target] => Target::find(target),
+        _ => Err(Error::Usage(USAGE)),
+    }
 }

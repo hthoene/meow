@@ -125,7 +125,8 @@ pub struct SignedRelease {
 }
 
 impl SignedRelease {
-    pub(crate) fn verify(&self, keys: &TrustedKeys) -> Result<Release, Error> {
+    /// Returns the description if one of the keys has signed it.
+    pub fn verify(&self, keys: &TrustedKeys) -> Result<Release, Error> {
         let signature =
             Signature::decode(&self.signature).map_err(|_error| Error::UntrustedRelease)?;
         let trusted = keys.0.iter().any(|key| {
