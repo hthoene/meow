@@ -4,6 +4,7 @@ import { byId } from '../dom.ts';
  * The navigation between the categories of the settings, of which one is visible at a time. Every
  * section of the page is a category. The ID of the section is its address, as in
  * `meow://settings/#privacy`, and for Meow's own ones also the name of the text in the navigation.
+ * A part after a slash belongs to the category.
  */
 export class Categories {
   readonly #container = byId('categories', HTMLElement);
@@ -48,7 +49,7 @@ export class Categories {
   /** Shows the category in the address, or the first one if there is none with this name. */
   #show(): HTMLElement {
     const sections = [...this.#links.keys()];
-    const id = location.hash.slice(1);
+    const id = location.hash.slice(1).split('/')[0];
     const current = sections.find((section) => section.id === id) ?? sections[0];
     if (!current) throw new Error('The page has no categories');
     for (const [section, link] of this.#links) {

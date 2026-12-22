@@ -1,0 +1,98 @@
+:where([data-s2g-theme='keynote'], [data-s2g-theme='daylight']) .s2g-avatar {
+  --s2g-avatar-diameter: var(--s2g-avatar-size, var(--s2g-space-10));
+
+  box-sizing: border-box;
+  flex: none;
+  inline-size: var(--s2g-avatar-diameter);
+  block-size: var(--s2g-avatar-diameter);
+  overflow: hidden;
+  border-radius: var(--s2g-avatar-radius, var(--s2g-radius-pill));
+  background: var(--s2g-avatar-background, var(--s2g-surface-sunken));
+  color: var(--s2g-avatar-color, var(--s2g-text));
+  box-shadow: inset 0 0 0 var(--s2g-border-width) var(--s2g-border);
+  font-size: calc(var(--s2g-avatar-diameter) * 0.375);
+  font-weight: var(--s2g-weight-semibold);
+  letter-spacing: -0.02em;
+  line-height: 1;
+  white-space: nowrap;
+  vertical-align: middle;
+
+  &:not([hidden]) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  & > img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  &[data-availability] {
+    --_s2g-mark: var(--s2g-surface);
+
+    position: relative;
+    overflow: visible;
+
+    & > img {
+      border-radius: inherit;
+    }
+
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      inset-inline-end: 0;
+      inset-block-end: 0;
+      inline-size: 37.5%;
+      aspect-ratio: 1;
+    }
+
+    &::before {
+      border-radius: var(--s2g-radius-pill);
+      background: var(--_s2g-status);
+      box-shadow: 0 0 0 var(--s2g-focus-width) var(--_s2g-mark);
+    }
+
+    &::after {
+      background: var(--_s2g-mark);
+    }
+  }
+
+  &[data-availability='available'] {
+    --_s2g-status: var(--s2g-success);
+
+    &::after {
+      clip-path: polygon(15% 50%, 26% 39%, 42% 55%, 74% 23%, 85% 34%, 42% 77%);
+    }
+  }
+
+  &[data-availability='away'] {
+    --_s2g-status: var(--s2g-attention-text);
+
+    &::after {
+      clip-path: polygon(42% 16%, 58% 16%, 58% 47%, 80% 60%, 72% 74%, 42% 56%);
+    }
+  }
+
+  &[data-availability='busy'] {
+    --_s2g-status: var(--s2g-danger);
+
+    &::after {
+      clip-path: inset(42% 18% round var(--s2g-radius-pill));
+    }
+  }
+
+  @media (forced-colors: active) {
+    &[data-availability] {
+      --_s2g-status: CanvasText;
+      --_s2g-mark: Canvas;
+
+      &::before,
+      &::after {
+        forced-color-adjust: none;
+      }
+    }
+  }
+}

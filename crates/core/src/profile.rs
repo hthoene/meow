@@ -11,7 +11,7 @@ mod warnings;
 use std::rc::Rc;
 
 use meow_ui_protocol::{
-    BrowserState, HttpsMode, Privacy, TabId, UiCommand, UiEvent, WebsitePrivacy,
+    Appearance, BrowserState, HttpsMode, Privacy, TabId, UiCommand, UiEvent, WebsitePrivacy,
 };
 use tracing::error;
 
@@ -19,7 +19,7 @@ use self::{external_extensions::ExtensionChanges, warnings::Warnings};
 use crate::{
     Environment, Extension, ProfileFolder, ProfileId, Settings, Store, WindowId, address,
     application::Shared,
-    engine::{Engine, EngineFolders, NewProfile},
+    engine::{Engine, EngineFolders, NewProfile, WindowContent},
     modules::{Modules, Navigations},
     window::Window,
 };
@@ -65,6 +65,11 @@ impl ProfileData {
     pub(crate) fn is_temporary(&self) -> bool {
         self.folder.is_temporary()
     }
+
+    pub(crate) fn set_appearance(&mut self, appearance: Appearance) {
+        self.settings
+            .update(|settings| settings.appearance = appearance);
+    }
 }
 
 pub(crate) struct Profile<E: Engine> {
@@ -78,6 +83,7 @@ pub(crate) struct Profile<E: Engine> {
     windows: Vec<Window>,
     /// Addresses of the windows that open as soon as the engine is ready, or none if it is.
     requested: Option<Vec<Vec<String>>>,
+    is_deleted: bool,
 }
 
 impl<E: Engine> Profile<E> {
@@ -100,6 +106,7 @@ impl<E: Engine> Profile<E> {
             warnings: Warnings::default(),
             windows: Vec::new(),
             requested: Some(Vec::new()),
+            is_deleted: false,
         }
     }
 
@@ -109,6 +116,25 @@ impl<E: Engine> Profile<E> {
 
     pub(crate) fn is_temporary(&self) -> bool {
         self.data.is_temporary()
+    }
+
+    pub(crate) fn appearance(&self) -> &Appearance {
+        &self.data.settings.get().appearance
+    }
+
+    /// Whether the user deleted the profile while it was open. Its windows are about to close.
+    pub(crate) fn is_deleted(&self) -> bool {
+        self.is_deleted
+    }
+
+    /// Closes all windows. The data can be removed once they are gone.
+    pub(crate) fn delete(&mut self) {
+        self.is_deleted = true;
+        self.requested = None;
+        for window in &mut self.windows {
+            window.closing = true;
+            self.shared.engine.discard_window(window.id);
+        }
     }
 
     /// Whether the last window has closed.
@@ -164,7 +190,7 @@ impl<E: Engine> Profile<E> {
             requested.push(addresses);
             return;
         }
-        let window = self.engine().open_window(self.id());
+        let window = self.engine().open_window(self.id(), WindowContent::Browser);
         self.windows.insert(0, Window::new(window));
         if addresses.is_empty() {
             self.open_new_tab_page(window);
@@ -218,7 +244,8 @@ impl<E: Engine> Profile<E> {
             UiCommand::Forward { id } => engine.go_forward(id),
             UiCommand::Reload { id } => engine.reload(id),
             UiCommand::Stop { id } => engine.stop(id),
-            UiCommand::OpenSettings => self.open_settings(window),
+            UiCommand::OpenSettings { place } => self.open_settings(window, place),
+            UiCommand::OpenProfileMenu { anchor } => engine.open_profile_menu(window, anchor),
             UiCommand::ActivateExtension { id, anchor } => {
                 engine.open_extension_popup(window, &id, anchor);
             }
@@ -235,10 +262,16 @@ impl<E: Engine> Profile<E> {
                 self.set_module_setting(&module, &key, value);
             }
             UiCommand::ResetModuleSettings { module } => self.reset_module_settings(&module),
+            // The application handles these, because they concern other profiles as well.
+            UiCommand::SetPrivacy { .. }
+            | UiCommand::SwitchProfile { .. }
+            | UiCommand::CreateProfile { .. }
+            | UiCommand::ChangeProfile { .. }
+            | UiCommand::DeleteProfile { .. }
+            | UiCommand::SetProfileOptions { .. } => {}
             UiCommand::DescribeWarning { id } => self.describe_warning(window, id),
             UiCommand::LeaveWarning { id } => self.leave_warning(id),
             UiCommand::IgnoreWarning { id } => self.ignore_warning(window, id),
-            UiCommand::SetPrivacy { privacy } => self.set_privacy(privacy.websites),
         }
     }
 
@@ -258,9 +291,15 @@ impl<E: Engine> Profile<E> {
             appearance: settings.appearance.clone(),
             modules: self.describe_modules(),
             privacy: self.privacy(),
+            profiles: self.shared.profiles(self.id()),
             has_safe_browsing: self.shared.environment.has_safe_browsing,
         };
-        self.emit(window, &UiEvent::Snapshot { state });
+        self.emit(
+            window,
+            &UiEvent::Snapshot {
+                state: Box::new(state),
+            },
+        );
     }
 
     fn privacy(&self) -> Privacy {
@@ -281,6 +320,11 @@ impl<E: Engine> Profile<E> {
     pub(crate) fn show_privacy(&self) {
         let privacy = self.privacy();
         self.emit_to_all(&UiEvent::PrivacyChanged { privacy });
+    }
+
+    pub(crate) fn show_profiles(&self) {
+        let profiles = self.shared.profiles(self.id());
+        self.emit_to_all(&UiEvent::ProfilesChanged { profiles });
     }
 
     fn close_window(&mut self, id: WindowId) {

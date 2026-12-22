@@ -6,6 +6,7 @@ import { AddressBar } from './address-bar.ts';
 import { ExtensionBar } from './extension-bar.ts';
 import { ExtensionQuestions } from './extension-questions.ts';
 import { BarLayout } from './layout.ts';
+import { ProfileButton } from './profile-button.ts';
 import { SideEdge } from './side-edge.ts';
 import { applyEvent } from './state.ts';
 import { TabBar } from './tab-bar.ts';
@@ -24,6 +25,7 @@ const parts = [
   new Toolbar(send),
   addressBar,
   new ExtensionBar(send),
+  new ProfileButton(send),
   new ExtensionQuestions(send),
   new WindowControls(send),
 ];

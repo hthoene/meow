@@ -10,6 +10,7 @@ mod event;
 mod extension;
 mod module;
 mod privacy;
+mod profile;
 mod state;
 #[cfg(test)]
 mod typescript;
@@ -18,7 +19,7 @@ mod warning;
 pub use appearance::{
     AddressBarWidth, Appearance, ColorMode, Colors, HexColor, InvalidColor, Layout, TabPlacement,
 };
-pub use command::{AddressInput, Rect, UiCommand};
+pub use command::{AddressInput, Rect, SettingsPlace, UiCommand};
 pub use event::UiEvent;
 pub use extension::{
     ExtensionAccess, ExtensionAction, ExtensionId, ExtensionPermission, ExtensionSettings,
@@ -28,6 +29,10 @@ pub use module::{ModuleSetting, ModuleSettings, SettingControl, SettingOption, S
 pub use privacy::{
     ConnectionPrivacy, DnsServer, HttpsMode, InvalidDnsServer, InvalidSite, Privacy, SecureDns,
     Site, WebsitePrivacy,
+};
+pub use profile::{
+    FirstProfile, ProfileButton, ProfileChoice, ProfileEntry, ProfileId, ProfileLook, ProfileName,
+    ProfileOptions, ProfileSymbol, Profiles,
 };
 pub use state::{BrowserState, Platform, Tab, TabId, WindowState};
 pub use warning::{PageAddress, Threat, Warning, WarningId};

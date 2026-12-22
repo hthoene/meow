@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use cef::{Browser, ImplBrowser, ImplView, ImplWindow, Window};
-use meow_core::{ProfileId, TabId, WindowEvent, WindowId, WindowState};
+use meow_core::{ProfileId, TabId, WindowContent, WindowEvent, WindowId, WindowState};
 
 use super::State;
 use crate::{
@@ -15,11 +15,11 @@ use crate::{
 
 impl State {
     /// Creates a hidden window together with the interface.
-    pub(crate) fn open_window(&self, profile: ProfileId) -> WindowId {
+    pub(crate) fn open_window(&self, profile: ProfileId, content: WindowContent) -> WindowId {
         let id = WindowId(self.last_window_id.get() + 1);
         self.last_window_id.set(id.0);
         if let Some(profile) = self.profile(profile) {
-            let window = Rc::new(BrowserWindow::new(id, profile));
+            let window = Rc::new(BrowserWindow::new(id, profile, content));
             self.windows.borrow_mut().push(window);
             window::create(id);
         }
@@ -41,7 +41,9 @@ impl State {
     /// The window a browser belongs to. Those of Chrome belong to none.
     pub(crate) fn window_of_role(&self, role: Role) -> Option<Rc<BrowserWindow>> {
         match role {
-            Role::Interface(window) | Role::ExtensionPopup(window) => self.window(window),
+            Role::Interface(window) | Role::ExtensionPopup(window) | Role::ProfileMenu(window) => {
+                self.window(window)
+            }
             Role::Tab(tab) => self.window_of(tab),
             Role::ExtensionChange(_) | Role::Chrome => None,
         }
@@ -75,13 +77,14 @@ impl State {
         }
     }
 
-    /// Asks all pages to close. The window follows once none is left.
-    pub(crate) fn close_window(&self, window: &BrowserWindow) {
+    /// Closes all pages, which may ask the user to stay unless `force` is set. The window follows
+    /// once none is left.
+    pub(crate) fn close_window(&self, window: &BrowserWindow, force: bool) {
         popup::close(window);
         self.cancel_questions(window.id);
         let tabs = self.tabs_of(window.id);
         for tab in &tabs {
-            self.close_tab(*tab);
+            self.close_tab(*tab, force);
         }
         if let Some(window) = window.native().filter(|_| tabs.is_empty()) {
             window.close();

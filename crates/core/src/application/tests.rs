@@ -1,5 +1,6 @@
 mod external_extensions;
 mod fixture;
+mod managing;
 mod profiles;
 mod warnings;
 
@@ -170,11 +171,14 @@ fn only_real_changes_reach_the_interface() {
 fn settings_open_once() {
     let mut fixture = Fixture::new();
     fixture.send(&json!({"type": "openSettings"}));
-    assert_eq!(fixture.calls(), ["open meow://settings/ in 1", "show 2"]);
+    assert_eq!(
+        fixture.calls(),
+        ["close popup in 1", "open meow://settings/ in 1", "show 2"]
+    );
     let address = "meow://settings/#privacy".to_owned();
     fixture.tab(2, TabEvent::Changed(TabChange::Address(address)));
     fixture.send(&json!({"type": "openSettings"}));
-    assert_eq!(fixture.calls(), ["show 2"]);
+    assert_eq!(fixture.calls(), ["close popup in 1", "show 2"]);
 }
 
 #[test]

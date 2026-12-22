@@ -2,7 +2,10 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{Appearance, ExtensionId, ExtensionSettings, Privacy, SettingValue, TabId, WarningId};
+use crate::{
+    Appearance, ExtensionId, ExtensionSettings, Privacy, ProfileId, ProfileLook, ProfileOptions,
+    SettingValue, TabId, WarningId,
+};
 
 /// What someone typed into the address bar. `Debug` hides it to keep it out of logs.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -23,6 +26,19 @@ pub struct Rect {
     pub y: f64,
     pub width: f64,
     pub height: f64,
+}
+
+/// Where the page with the settings opens.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub enum SettingsPlace {
+    /// Where it is, or at the beginning.
+    #[default]
+    Anywhere,
+    Profiles,
+    /// The form for a new profile.
+    NewProfile,
 }
 
 /// What the interface asks the core to do. Commands have no direct answer. Their effect comes
@@ -83,7 +99,10 @@ pub enum UiCommand {
     Stop {
         id: TabId,
     },
-    OpenSettings,
+    OpenSettings {
+        #[serde(default)]
+        place: SettingsPlace,
+    },
     /// Opens the popup of an extension below its icon.
     ActivateExtension {
         id: ExtensionId,
@@ -135,5 +154,30 @@ pub enum UiCommand {
     /// Replaces the privacy settings, like [`UiCommand::SetAppearance`].
     SetPrivacy {
         privacy: Privacy,
+    },
+    /// Opens the menu with the profiles below `anchor`.
+    OpenProfileMenu {
+        anchor: Rect,
+    },
+    /// Brings the last window of a profile to the front, or opens one.
+    SwitchProfile {
+        id: ProfileId,
+    },
+    /// Creates a profile and opens a window for it.
+    CreateProfile {
+        look: ProfileLook,
+    },
+    ChangeProfile {
+        id: ProfileId,
+        look: ProfileLook,
+    },
+    /// Closes the windows of a profile without asking their pages and removes all of its data. The
+    /// interface has asked the user before. The last profile always stays.
+    DeleteProfile {
+        id: ProfileId,
+    },
+    /// Replaces the options for profiles, like [`UiCommand::SetAppearance`].
+    SetProfileOptions {
+        options: ProfileOptions,
     },
 }

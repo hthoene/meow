@@ -1,6 +1,6 @@
 //! What the keyboard shortcuts do.
 
-use meow_ui_protocol::TabId;
+use meow_ui_protocol::{TabId, UiEvent};
 
 use super::Profile;
 use crate::{Engine, WindowId, shortcut::Shortcut};
@@ -23,6 +23,7 @@ impl<E: Engine> Profile<E> {
             Shortcut::NewTab => return self.open_empty_tab(id),
             Shortcut::NewWindow => return self.open_window(Vec::new()),
             Shortcut::FocusAddressBar => return self.focus_address_bar(id),
+            Shortcut::ProfileMenu => return self.emit(id, &UiEvent::ProfileMenuRequested),
             Shortcut::CloseWindow => return self.close_window(id),
             Shortcut::CloseTab => return self.on_active(active, Engine::close_tab),
             Shortcut::Reload => return self.on_active(active, Engine::reload),

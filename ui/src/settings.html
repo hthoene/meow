@@ -123,6 +123,33 @@
           </div>
         </section>
 
+        <section id="profiles" class="meow-group" aria-labelledby="profiles-title">
+          <div class="meow-group-head">
+            <div class="meow-head-text">
+              <h2
+                id="profiles-title"
+                class="s2g-typography"
+                data-variant="heading"
+                data-text="profiles"
+              ></h2>
+              <p class="s2g-typography" data-variant="caption" data-text="profilesIntroduction"></p>
+            </div>
+            <button
+              id="new-profile"
+              class="s2g-button"
+              type="button"
+              data-text="newProfile"
+            ></button>
+          </div>
+          <div
+            id="profile-list"
+            class="meow-rows"
+            role="list"
+            aria-labelledby="profiles-title"
+          ></div>
+          <div id="profile-options" class="meow-rows"></div>
+        </section>
+
         <section id="privacy" class="meow-group" aria-labelledby="privacy-title">
           <div>
             <h2
@@ -195,6 +222,93 @@
         </section>
       </div>
     </main>
+
+    <dialog
+      id="profile-dialog"
+      class="s2g-dialog"
+      closedby="any"
+      aria-labelledby="profile-dialog-title"
+    >
+      <form id="profile-form" class="s2g-dialog-form">
+        <h2 id="profile-dialog-title" class="s2g-dialog-title"></h2>
+        <div class="meow-profile-name">
+          <div id="profile-preview" class="meow-profile-preview"></div>
+          <div class="s2g-form-field">
+            <label for="profile-name" data-text="profileName"></label>
+            <input
+              id="profile-name"
+              class="s2g-text-field"
+              type="text"
+              maxlength="40"
+              autocomplete="off"
+              aria-describedby="profile-name-hint"
+            />
+            <div
+              id="profile-name-hint"
+              class="s2g-form-field-hint"
+              data-text="profileNameHint"
+            ></div>
+          </div>
+        </div>
+        <div class="s2g-dialog-field">
+          <div id="profile-symbols-title" class="meow-row-label" data-text="profileMark"></div>
+          <div
+            id="profile-symbols"
+            class="s2g-segmented-control meow-pictures"
+            role="radiogroup"
+            aria-labelledby="profile-symbols-title"
+          ></div>
+        </div>
+        <div class="s2g-dialog-field">
+          <div id="profile-colors-title" class="meow-row-label" data-text="profileColor"></div>
+          <div
+            id="profile-colors"
+            class="s2g-segmented-control meow-pictures"
+            role="radiogroup"
+            aria-labelledby="profile-colors-title"
+          ></div>
+        </div>
+        <div id="profile-own-color" class="meow-rows" hidden></div>
+        <div class="s2g-dialog-actions">
+          <button id="profile-cancel" class="s2g-button" type="button" data-text="cancel"></button>
+          <button
+            id="profile-accept"
+            class="s2g-button"
+            type="submit"
+            data-variant="primary"
+          ></button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog
+      id="delete-dialog"
+      class="s2g-dialog"
+      role="alertdialog"
+      closedby="any"
+      aria-labelledby="delete-title"
+      aria-describedby="delete-loss delete-warning"
+    >
+      <h2 id="delete-title" class="s2g-dialog-title"></h2>
+      <p id="delete-loss" class="s2g-dialog-description" data-text="deleteLoss"></p>
+      <p id="delete-warning" class="s2g-dialog-description" data-text="deleteWarning"></p>
+      <div class="s2g-dialog-actions">
+        <button
+          id="delete-cancel"
+          class="s2g-button"
+          type="button"
+          data-text="cancel"
+          autofocus
+        ></button>
+        <button
+          id="delete-accept"
+          class="s2g-button"
+          type="button"
+          data-variant="destructive"
+          data-text="deleteForever"
+        ></button>
+      </div>
+    </dialog>
 
     <template id="color-field">
       <div class="s2g-setting-row">

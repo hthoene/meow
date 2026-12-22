@@ -13,7 +13,8 @@
   color: var(--s2g-text);
   font-weight: var(--s2g-weight-medium);
   white-space: normal;
-  overflow-wrap: anywhere;
+  /* Unlike anywhere, this keeps whole words when a row or grid shrinks the button. */
+  overflow-wrap: break-word;
   text-wrap: balance;
   cursor: pointer;
 

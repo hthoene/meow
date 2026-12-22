@@ -7,8 +7,8 @@ use meow_module_api::{
     ui::PageMessage,
 };
 
-use super::{ProfileId, WindowId};
-use crate::{Extension, ExtensionId, KeyPress, TabId, WindowState};
+use super::WindowId;
+use crate::{Extension, ExtensionId, KeyPress, ProfileId, TabId, WindowState};
 
 /// Receives the events of an [`Engine`](crate::Engine) on the UI thread.
 pub trait EventHandler {

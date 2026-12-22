@@ -42,6 +42,7 @@ pub(crate) enum Shortcut {
     Back,
     Forward,
     CloseWindow,
+    ProfileMenu,
 }
 
 impl KeyPress {
@@ -58,6 +59,7 @@ impl KeyPress {
                 Key::PageDown => Some(Shortcut::MoveTabForward),
                 Key::PageUp => Some(Shortcut::MoveTabBack),
                 Key::Character('W') => Some(Shortcut::CloseWindow),
+                Key::Character('M') => Some(Shortcut::ProfileMenu),
                 _ => None,
             },
             (false, false, true) => match self.key {

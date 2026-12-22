@@ -15,7 +15,7 @@ use tempfile::TempDir;
 use crate::{
     Application, ConnectionPrivacy, Engine, EngineEvent, Environment, EventHandler, Folders,
     Insets, Key, KeyPress, Launch, NewProfile, PageCommand, Platform, Preparation, ProfileEvent,
-    ProfileId, TabEvent, TabId, WebsitePrivacy, WindowEvent, WindowId, WindowState,
+    ProfileId, TabEvent, TabId, WebsitePrivacy, WindowContent, WindowEvent, WindowId, WindowState,
 };
 
 /// Records what the browser asks for.
@@ -63,8 +63,11 @@ impl Engine for FakeEngine {
     }
     fn cancel_fetch(&self, _profile: ProfileId, _id: FetchId) {}
 
-    fn open_window(&self, profile: ProfileId) -> WindowId {
-        self.log(format!("open window in {}", profile.0));
+    fn open_window(&self, profile: ProfileId, content: WindowContent) -> WindowId {
+        self.log(match content {
+            WindowContent::Browser => format!("open window in {}", profile.0),
+            WindowContent::ProfileChoice => "ask for a profile".to_owned(),
+        });
         let mut log = self.0.borrow_mut();
         log.last_window += 1;
         WindowId(log.last_window)
@@ -84,6 +87,9 @@ impl Engine for FakeEngine {
     fn close_window(&self, window: WindowId) {
         self.log(format!("close window {}", window.0));
     }
+    fn discard_window(&self, window: WindowId) {
+        self.log(format!("discard window {}", window.0));
+    }
     fn set_page_insets(&self, _window: WindowId, insets: Insets) {
         self.log(format!("top {}", insets.top));
     }
@@ -96,6 +102,12 @@ impl Engine for FakeEngine {
     }
     fn open_extension_popup(&self, _window: WindowId, extension: &ExtensionId, _anchor: Rect) {
         self.log(format!("popup {}", extension.0));
+    }
+    fn open_profile_menu(&self, window: WindowId, _anchor: Rect) {
+        self.log(format!("profile menu in {}", window.0));
+    }
+    fn close_popup(&self, window: WindowId) {
+        self.log(format!("close popup in {}", window.0));
     }
     fn remove_extension(&self, _window: WindowId, extension: &ExtensionId) {
         self.log(format!("remove {}", extension.0));

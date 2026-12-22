@@ -25,7 +25,7 @@ export class Toolbar {
     onTab(this.#forward, () => 'forward');
     onTab(this.#reload, () => (this.#loading ? 'stop' : 'reload'));
     byId('settings', HTMLButtonElement).addEventListener('click', () => {
-      send({ type: 'openSettings' });
+      send({ type: 'openSettings', place: 'anywhere' });
     });
   }
 

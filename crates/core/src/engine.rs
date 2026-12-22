@@ -8,13 +8,12 @@ use meow_module_api::{
     network::{FetchId, FetchRequest},
     pages::{ScriptRun, ScriptRunId, StyleId},
 };
-use serde::{Deserialize, Serialize};
 
 pub use self::event::{
     Arguments, EngineEvent, EventHandler, NavigationStep, NewTab, ProfileEvent, TabChange,
     TabEvent, WindowEvent,
 };
-use crate::{ConnectionPrivacy, ExtensionId, Rect, TabId, WebHooks, WebsitePrivacy};
+use crate::{ConnectionPrivacy, ExtensionId, ProfileId, Rect, TabId, WebHooks, WebsitePrivacy};
 
 /// Shows web pages and the interface. All methods are called on the UI thread and return at once.
 /// Results arrive as an [`EngineEvent`], never from inside the call.
@@ -44,7 +43,7 @@ pub trait Engine {
     fn cancel_fetch(&self, profile: ProfileId, id: FetchId);
 
     /// Creates a hidden window together with the interface.
-    fn open_window(&self, profile: ProfileId) -> WindowId;
+    fn open_window(&self, profile: ProfileId, content: WindowContent) -> WindowId;
     /// Shows the window for the first time.
     fn show_window(&self, window: WindowId);
     /// Brings a visible window to the front.
@@ -53,6 +52,8 @@ pub trait Engine {
     fn toggle_maximize_window(&self, window: WindowId);
     /// Closes every tab and then the window. It is gone once [`WindowEvent::Closed`] arrives.
     fn close_window(&self, window: WindowId);
+    /// Like [`Engine::close_window`], but no page can keep its tab open.
+    fn discard_window(&self, window: WindowId);
     /// Reserves space at the edges of the window for the interface. Pages use the rest.
     fn set_page_insets(&self, window: WindowId, insets: Insets);
     /// Gives the interface the keyboard focus.
@@ -61,6 +62,10 @@ pub trait Engine {
     fn send_to_interface(&self, window: WindowId, message: &str);
     /// Opens the popup of an extension below `anchor`, a place in the interface.
     fn open_extension_popup(&self, window: WindowId, extension: &ExtensionId, anchor: Rect);
+    /// Opens the page of the interface with the menu for profiles below `anchor`.
+    fn open_profile_menu(&self, window: WindowId, anchor: Rect);
+    /// Closes the popup of an extension or the menu for profiles, if one is open.
+    fn close_popup(&self, window: WindowId);
     /// Like [`Engine::set_extension_enabled`], but the engine first asks the user in this window to
     /// confirm it. Nothing happens if the user does not.
     fn remove_extension(&self, window: WindowId, extension: &ExtensionId);
@@ -81,13 +86,13 @@ pub trait Engine {
     fn run_in_page(&self, tab: TabId, module: &str, command: PageCommand);
 }
 
-/// Identifies a profile. The number of a stored one never changes and is never used again.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub struct ProfileId(pub u32);
-
-impl ProfileId {
-    /// The profile everyone starts with.
-    pub const FIRST: Self = Self(1);
+/// What the interface shows in a new window.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WindowContent {
+    /// Tabs, the address bar and pages.
+    Browser,
+    /// The question for the first profile, in a small window without tabs.
+    ProfileChoice,
 }
 
 /// Identifies a window for as long as the browser runs.

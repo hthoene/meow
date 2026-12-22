@@ -1,16 +1,21 @@
 //! Owns all open profiles and decides which one gets what.
 
+mod chooser;
+mod profiles;
+
 use std::{cell::RefCell, rc::Rc};
 
 use meow_module_api::ModuleEntry;
-use meow_ui_protocol::{ConnectionPrivacy, Platform, Privacy, UiCommand};
+use meow_ui_protocol::{ConnectionPrivacy, Platform, Privacy, Profiles, UiCommand};
 use tracing::{debug, warn};
 
+use self::chooser::Chooser;
 use crate::{
     ApplicationSettings, Folders, Launch, ProfileId, Store, WindowId,
-    engine::{Engine, EngineEvent, EventHandler, WindowEvent},
+    engine::{Engine, EngineEvent, EventHandler, ProfileEvent, WindowEvent},
     launch::RequestedProfile,
     profile::{Profile, ProfileData},
+    removal::Removal,
 };
 
 /// What stays the same while Meow runs.
@@ -33,7 +38,9 @@ pub struct Preparation {
     environment: Environment,
     settings: Store<ApplicationSettings>,
     launch: Launch,
-    first: ProfileData,
+    /// None if the user has to choose the profile.
+    first: Option<ProfileData>,
+    removals: Vec<Removal>,
 }
 
 impl Preparation {
@@ -41,25 +48,40 @@ impl Preparation {
     /// at a time.
     pub fn new(environment: Environment, launch: Launch) -> Self {
         environment.folders.clean_up();
-        let settings = Store::<ApplicationSettings>::open(environment.folders.application());
-        let first = match existing(launch.profile, settings.get()) {
-            Some(RequestedProfile::Temporary) => {
-                ProfileData::temporary(FIRST_TEMPORARY, &environment)
-            }
-            Some(RequestedProfile::Stored(id)) => ProfileData::stored(id, &environment),
-            None => ProfileData::stored(settings.get().first_profile(), &environment),
-        };
+        let mut settings = Store::<ApplicationSettings>::open(environment.folders.application());
+        let removals = remove_deleted(&mut settings, &environment.folders);
+        let requested = launch.profile;
+        let requested = requested.filter(|profile| profile.exists(settings.get()));
+        let first = settings.get().first_profile();
+        let first = requested.or(first.map(RequestedProfile::Stored));
+        let first = first.map(|first| match first {
+            RequestedProfile::Temporary => ProfileData::temporary(FIRST_TEMPORARY, &environment),
+            RequestedProfile::Stored(id) => ProfileData::stored(id, &environment),
+        });
         Self {
             environment,
             settings,
             launch,
             first,
+            removals,
         }
     }
 
     pub fn settings(&self) -> &ApplicationSettings {
         self.settings.get()
     }
+}
+
+/// Continues what an earlier run could not finish.
+fn remove_deleted(settings: &mut Store<ApplicationSettings>, folders: &Folders) -> Vec<Removal> {
+    let has_data = |id: &ProfileId| folders.profile(*id).exists();
+    let deleted = &settings.get().deleted_profiles;
+    if !deleted.iter().all(has_data) {
+        settings.update(|settings| settings.deleted_profiles.retain(has_data));
+    }
+    let deleted = settings.get().deleted_profiles.iter();
+    let removals = deleted.filter_map(|id| folders.profile(*id).remove());
+    removals.collect()
 }
 
 /// Temporary profiles count down from here, so they never meet stored ones.
@@ -76,6 +98,17 @@ impl<E> Shared<E> {
     pub(crate) fn connections(&self) -> ConnectionPrivacy {
         self.settings.borrow().get().connections.clone()
     }
+
+    /// All profiles for a window that belongs to `current`.
+    pub(crate) fn profiles(&self, current: ProfileId) -> Profiles {
+        let settings = self.settings.borrow();
+        let settings = settings.get();
+        Profiles {
+            current: settings.has_profile(current).then_some(current),
+            all: settings.profiles.clone(),
+            options: settings.profile_options.clone(),
+        }
+    }
 }
 
 /// The running browser. It lives on the UI thread.
@@ -87,7 +120,11 @@ pub struct Application<E: Engine> {
     shared: Rc<Shared<E>>,
     /// The one that was used last comes first.
     profiles: Vec<Profile<E>>,
+    /// Open until the user has chosen the first profile.
+    chooser: Option<Chooser<E>>,
     next_temporary: ProfileId,
+    /// Deleted profiles whose folders are being removed.
+    removals: Vec<Removal>,
 }
 
 impl<E: Engine> Application<E> {
@@ -98,6 +135,7 @@ impl<E: Engine> Application<E> {
             settings,
             launch,
             first,
+            removals,
         } = preparation;
         engine.set_connection_privacy(&settings.get().connections);
         let mut application = Self {
@@ -107,12 +145,18 @@ impl<E: Engine> Application<E> {
                 settings: RefCell::new(settings),
             }),
             profiles: Vec::new(),
+            chooser: None,
             next_temporary: FIRST_TEMPORARY,
+            removals,
         };
-        if first.is_temporary() {
-            application.next_temporary.0 -= 1;
+        if let Some(first) = first {
+            if first.is_temporary() {
+                application.next_temporary.0 -= 1;
+            }
+            application.add(first, launch.addresses);
+        } else {
+            application.ask(launch.addresses);
         }
-        application.add(first, launch.addresses);
         application
     }
 
@@ -122,38 +166,17 @@ impl<E: Engine> Application<E> {
         self.profiles.insert(0, profile);
     }
 
-    /// Opens addresses where the user expects them, or only shows what is open.
-    fn launch(&mut self, launch: Launch) {
-        let requested = existing(launch.profile, self.shared.settings.borrow().get());
-        let environment = &self.shared.environment;
-        let (position, new) = match requested {
-            Some(RequestedProfile::Stored(id)) => (
-                self.profiles.iter().position(|profile| profile.id() == id),
-                Some(id),
-            ),
-            Some(RequestedProfile::Temporary) => {
-                let mut profiles = self.profiles.iter();
-                (profiles.position(Profile::is_temporary), None)
-            }
-            None => ((!self.profiles.is_empty()).then_some(0), Some(self.first())),
-        };
-        if let Some(profile) = position.and_then(|position| self.profiles.get_mut(position)) {
-            profile.launch(launch.addresses);
-        } else if let Some(id) = new {
-            let data = ProfileData::stored(id, environment);
-            self.add(data, launch.addresses);
-        } else {
-            let data = ProfileData::temporary(self.next_temporary, environment);
-            self.next_temporary.0 -= 1;
-            self.add(data, launch.addresses);
-        }
-    }
-
-    fn first(&self) -> ProfileId {
-        self.shared.settings.borrow().get().first_profile()
-    }
-
     fn window_event(&mut self, window: WindowId, event: WindowEvent) {
+        if let Some(chooser) = &mut self.chooser
+            && chooser.is_window(window)
+        {
+            let chosen = chooser.window_event(event);
+            self.chooser.take_if(|chooser| chooser.is_closed());
+            if let Some((id, addresses)) = chosen {
+                self.choose(id, addresses);
+            }
+            return;
+        }
         let mut profiles = self.profiles.iter();
         let Some(mut position) = profiles.position(|profile| profile.has_window(window)) else {
             return;
@@ -162,28 +185,47 @@ impl<E: Engine> Application<E> {
             self.use_profile(position);
             position = 0;
         }
-        let Some(profile) = self.profiles.get_mut(position) else {
-            return;
-        };
-        match event {
-            WindowEvent::InterfaceMessage(message) => match serde_json::from_str(&message) {
-                Ok(UiCommand::SetPrivacy { privacy }) => self.set_privacy(position, privacy),
-                Ok(command) => profile.command(window, command),
-                Err(_) => warn!("ignored an unknown message of the interface"),
-            },
-            event => profile.window_event(window, event),
+        if let WindowEvent::InterfaceMessage(message) = event {
+            if let Ok(command) = serde_json::from_str(&message) {
+                self.command(position, window, command);
+            } else {
+                warn!("ignored an unknown message of the interface");
+            }
+        } else if let Some(profile) = self.profiles.get_mut(position) {
+            profile.window_event(window, event);
         }
-        self.profiles.retain(|profile| !profile.is_over());
+        self.remove_closed();
+    }
+
+    /// Does what concerns more than the profile at `position`, and leaves the rest to it.
+    fn command(&mut self, position: usize, window: WindowId, command: UiCommand) {
+        match command {
+            UiCommand::SetPrivacy { privacy } => self.set_privacy(position, privacy),
+            UiCommand::SwitchProfile { id } => {
+                // The menu must not take the focus back from the other window.
+                self.shared.engine.close_popup(window);
+                self.switch_profile(id);
+            }
+            UiCommand::CreateProfile { look } => self.create_profile(position, look),
+            UiCommand::ChangeProfile { id, look } => self.change_profile(id, look),
+            UiCommand::DeleteProfile { id } => self.delete_profile(id),
+            UiCommand::SetProfileOptions { options } => self.set_profile_options(options),
+            command => {
+                if let Some(profile) = self.profiles.get_mut(position) {
+                    profile.command(window, command);
+                }
+            }
+        }
     }
 
     /// The profile gets links from other programs from now on, and is the first one next time.
     fn use_profile(&mut self, position: usize) {
         let profile = self.profiles.remove(position);
         let id = profile.id();
-        let is_temporary = profile.is_temporary();
         self.profiles.insert(0, profile);
         let mut settings = self.shared.settings.borrow_mut();
-        if !is_temporary && settings.get().last_profile != id {
+        // Not for temporary and deleted ones.
+        if settings.get().has_profile(id) && settings.get().last_profile != id {
             settings.update(|settings| settings.last_profile = id);
         }
     }
@@ -207,20 +249,6 @@ impl<E: Engine> Application<E> {
     }
 }
 
-/// The requested profile, unless it is not known any more.
-fn existing(
-    requested: Option<RequestedProfile>,
-    settings: &ApplicationSettings,
-) -> Option<RequestedProfile> {
-    if let Some(RequestedProfile::Stored(id)) = requested
-        && !settings.has_profile(id)
-    {
-        warn!("the requested profile does not exist");
-        return None;
-    }
-    requested
-}
-
 impl<E: Engine> EventHandler for Application<E> {
     fn handle(&mut self, event: EngineEvent) {
         debug!(?event);
@@ -233,6 +261,14 @@ impl<E: Engine> EventHandler for Application<E> {
                 }
             }
             EngineEvent::Profile { profile, event } => {
+                if let Some(chooser) = &mut self.chooser
+                    && chooser.id() == profile
+                {
+                    if event == ProfileEvent::Ready {
+                        chooser.ready();
+                    }
+                    return;
+                }
                 let mut profiles = self.profiles.iter_mut();
                 if let Some(profile) = profiles.find(|known| known.id() == profile) {
                     profile.profile_event(event);

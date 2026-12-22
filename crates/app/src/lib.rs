@@ -45,6 +45,7 @@ fn config() -> Config {
     let language = meow_platform::language().unwrap_or_else(|| "en-US".to_owned());
     let folders = Folders::new(data.clone());
     let profiles = folders.profiles();
+    let used_folders = folders.clone();
     let google_key = GOOGLE_KEY.filter(|key| !key.is_empty());
     let environment = Environment {
         folders,
@@ -74,6 +75,7 @@ fn config() -> Config {
                 None => Box::new(application),
             }
         }),
+        after_end: Box::new(move || used_folders.remove_deleted_profiles()),
     }
 }
 

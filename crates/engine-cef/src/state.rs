@@ -150,7 +150,10 @@ impl State {
                 let scripts = hooks.get().map_or_default(WebHooks::isolated_scripts);
                 self.inspect(tab, browser, &scripts);
             }
-            Role::Interface(_) | Role::ExtensionPopup(_) | Role::ExtensionChange(_) => {}
+            Role::Interface(_)
+            | Role::ExtensionPopup(_)
+            | Role::ProfileMenu(_)
+            | Role::ExtensionChange(_) => {}
         }
     }
 
@@ -186,7 +189,10 @@ impl State {
                 }
             }
             Role::Tab(id) => self.forget_tab(id),
-            Role::Interface(_) | Role::ExtensionPopup(_) | Role::ExtensionChange(_) => {}
+            Role::Interface(_)
+            | Role::ExtensionPopup(_)
+            | Role::ProfileMenu(_)
+            | Role::ExtensionChange(_) => {}
         }
         self.open_browsers.set(self.open_browsers.get() - 1);
         self.quit_if_unused();
@@ -215,9 +221,9 @@ impl State {
         self.emit_for_tab(id, TabEvent::Closed);
     }
 
-    pub(crate) fn close_tab(&self, id: TabId) {
+    pub(crate) fn close_tab(&self, id: TabId, force: bool) {
         if let Some(browser) = self.tab_browser(id) {
-            close_browser(&browser, false);
+            close_browser(&browser, force);
         }
     }
 

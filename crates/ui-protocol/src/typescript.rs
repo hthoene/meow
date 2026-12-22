@@ -7,9 +7,11 @@ use ts_rs::{Config, TS};
 use crate::{
     AddressBarWidth, AddressInput, Appearance, BrowserState, ColorMode, Colors, DnsServer,
     ExtensionAccess, ExtensionAction, ExtensionId, ExtensionPermission, ExtensionSettings,
-    ExternalExtension, HexColor, HttpsMode, Layout, ModuleSetting, ModuleSettings, PageAddress,
-    Platform, Privacy, Rect, SecureDns, SettingControl, SettingOption, SettingValue, Site, Tab,
-    TabId, TabPlacement, Threat, UiCommand, UiEvent, Warning, WarningId, WindowState,
+    ExternalExtension, FirstProfile, HexColor, HttpsMode, Layout, ModuleSetting, ModuleSettings,
+    PageAddress, Platform, Privacy, ProfileButton, ProfileChoice, ProfileEntry, ProfileId,
+    ProfileLook, ProfileName, ProfileOptions, ProfileSymbol, Profiles, Rect, SecureDns,
+    SettingControl, SettingOption, SettingValue, SettingsPlace, Site, Tab, TabId, TabPlacement,
+    Threat, UiCommand, UiEvent, Warning, WarningId, WindowState,
 };
 
 const HEADER: &str = "// Generated from crates/ui-protocol. Do not edit.\n";
@@ -49,6 +51,17 @@ fn declarations() -> String {
         declare::<SettingControl>(&config),
         declare::<SettingOption>(&config),
         declare::<SettingValue>(&config),
+        declare::<ProfileId>(&config),
+        declare::<ProfileName>(&config),
+        declare::<ProfileSymbol>(&config),
+        declare::<ProfileLook>(&config),
+        declare::<ProfileEntry>(&config),
+        declare::<FirstProfile>(&config),
+        declare::<ProfileButton>(&config),
+        declare::<ProfileOptions>(&config),
+        declare::<Profiles>(&config),
+        declare::<ProfileChoice>(&config),
+        declare::<SettingsPlace>(&config),
         declare::<Privacy>(&config),
         declare::<Site>(&config),
         declare::<HttpsMode>(&config),

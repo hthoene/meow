@@ -34,6 +34,7 @@ mod icon;
 mod inspector;
 mod interface;
 mod keys;
+mod local_state;
 mod manage;
 mod navigation;
 mod page_code;
@@ -52,4 +53,4 @@ pub use engine::CefEngine;
 pub use error::EngineError;
 #[doc(hidden)]
 pub use process::entry;
-pub use process::{Config, Icon, StartBrowser};
+pub use process::{AfterEnd, Config, Icon, StartBrowser};

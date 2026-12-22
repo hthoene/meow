@@ -75,16 +75,16 @@ impl<T: Configuration> Store<T> {
         }
     }
 
-    pub(crate) fn update(&mut self, change: impl FnOnce(&mut T)) {
+    /// Returns what `change` returns.
+    pub(crate) fn update<R>(&mut self, change: impl FnOnce(&mut T) -> R) -> R {
         let before = self.current.clone();
-        change(&mut self.current);
+        let result = change(&mut self.current);
         if record_changes(&mut self.choices, &before, &self.current).is_err() {
             error!("cannot store the changed settings");
-            return;
-        }
-        if let Some(writer) = &self.writer {
+        } else if let Some(writer) = &self.writer {
             writer.save(self.choices.clone());
         }
+        result
     }
 }
 

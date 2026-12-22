@@ -7,6 +7,8 @@ import type {
   Layout,
   ModuleSetting,
   ModuleSettings,
+  ProfileEntry,
+  Profiles,
   Tab,
 } from '../src/protocol.ts';
 
@@ -38,7 +40,7 @@ export function openTab(state: BrowserState, tab: Tab): void {
   state.tabs.push(tab);
 }
 
-/** Reads options such as `?tabs=30&mode=pitchBlack&platform=macOs&side=left&address=centered&external=2&safeBrowsing&language=de`. */
+/** Reads options such as `?tabs=30&mode=pitchBlack&platform=macOs&side=left&address=centered&external=2&safeBrowsing&profiles=3&language=de`. */
 export function createState(options: URLSearchParams): BrowserState {
   const count = Number(options.get('tabs') ?? '4');
   const tabs = Array.from({ length: count }, (_, index) => {
@@ -70,6 +72,7 @@ export function createState(options: URLSearchParams): BrowserState {
       checkSpelling: true,
       detectNetworkSignIn: false,
     },
+    profiles: createProfiles(Number(options.get('profiles') ?? '1')),
     hasSafeBrowsing: options.has('safeBrowsing'),
     appearance: {
       mode: (options.get('mode') ?? 'dark') as Appearance['mode'],
@@ -84,6 +87,19 @@ export function createState(options: URLSearchParams): BrowserState {
         centeredAddressWidth: null,
       },
     },
+  };
+}
+
+function createProfiles(count: number): Profiles {
+  const all: ProfileEntry[] = [
+    { id: 1, look: { name: '', symbol: null, color: null } },
+    { id: 2, look: { name: 'Work', symbol: 'briefcase', color: '#86d3cb' } },
+    { id: 3, look: { name: 'Night trains', symbol: null, color: null } },
+  ];
+  return {
+    current: 1,
+    all: all.slice(0, count),
+    options: { first: { type: 'last' }, button: 'automatic' },
   };
 }
 

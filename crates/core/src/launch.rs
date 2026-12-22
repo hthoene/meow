@@ -1,6 +1,8 @@
 //! What the user wants when they start Meow, also while it is already running.
 
-use crate::ProfileId;
+use tracing::warn;
+
+use crate::{ApplicationSettings, ProfileId};
 
 const PROFILE: &str = "--profile=";
 const TEMPORARY: &str = "temporary";
@@ -22,6 +24,18 @@ pub(crate) enum RequestedProfile {
     Stored(ProfileId),
     /// One that forgets everything in the end.
     Temporary,
+}
+
+impl RequestedProfile {
+    pub(crate) fn exists(self, settings: &ApplicationSettings) -> bool {
+        match self {
+            Self::Stored(id) if !settings.has_profile(id) => {
+                warn!("the requested profile does not exist");
+                false
+            }
+            _ => true,
+        }
+    }
 }
 
 impl Launch {

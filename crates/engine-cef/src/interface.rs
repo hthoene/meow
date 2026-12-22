@@ -9,12 +9,15 @@ use cef::{
     sys::cef_scheme_options_t, wrap_scheme_handler_factory,
     wrapper::stream_resource_handler::StreamResourceHandler,
 };
+use meow_core::WindowContent;
 use tracing::error;
 
 use crate::{client::Role, tab, window::BrowserWindow};
 
 pub(crate) const SCHEME: &str = "meow";
 const MAIN_PAGE: &str = "meow://ui/index.html";
+const PROFILE_CHOICE: &str = "meow://ui/profile-choice.html";
+pub(crate) const PROFILE_MENU: &str = "meow://ui/profile-menu.html";
 /// The pages that a tab can show, with their file.
 const PAGES: [(&str, &str); 2] = [
     ("meow://settings/", "settings.html"),
@@ -47,10 +50,14 @@ pub(crate) fn serve(context: &RequestContext, files: Files) {
     }
 }
 
-/// The view with the tab bar and the address bar. It fills the main part of a window.
+/// The view that fills the main part of a window, mostly with the tab bar and the address bar.
 pub(crate) fn create_view(window: &BrowserWindow) -> Option<BrowserView> {
     let role = Role::Interface(window.id);
-    tab::create_view(&window.profile, role, MAIN_PAGE, RuntimeStyle::ALLOY)
+    let page = match window.content {
+        WindowContent::Browser => MAIN_PAGE,
+        WindowContent::ProfileChoice => PROFILE_CHOICE,
+    };
+    tab::create_view(&window.profile, role, page, RuntimeStyle::ALLOY)
 }
 
 wrap_scheme_handler_factory! {

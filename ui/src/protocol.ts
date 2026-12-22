@@ -4,12 +4,12 @@
  * What the interface asks the core to do. Commands have no direct answer. Their effect comes
  * back as a [`UiEvent`](crate::UiEvent).
  */
-export type UiCommand = { "type": "ready" } | { "type": "resized", height: number, left: number, right: number, } | { "type": "newTab" } | { "type": "closeTab", id: TabId, } | { "type": "activateTab", id: TabId, } | { "type": "moveTab", id: TabId, before: TabId | null, } | { "type": "focusInterface" } | { "type": "navigate", id: TabId, input: AddressInput, } | { "type": "back", id: TabId, } | { "type": "forward", id: TabId, } | { "type": "reload", id: TabId, } | { "type": "stop", id: TabId, } | { "type": "openSettings" } | { "type": "activateExtension", id: ExtensionId, anchor: Rect, } | { "type": "setExtensionEnabled", id: ExtensionId, enabled: boolean, } | { "type": "removeExtension", id: ExtensionId, } | { "type": "setExtensionSettings", settings: ExtensionSettings, } | { "type": "minimizeWindow" } | { "type": "toggleMaximizeWindow" } | { "type": "closeWindow" } | { "type": "setAppearance", appearance: Appearance, } | { "type": "setModuleSetting", module: string, key: string, value: SettingValue, } | { "type": "resetModuleSettings", module: string, } | { "type": "describeWarning", id: WarningId, } | { "type": "leaveWarning", id: WarningId, } | { "type": "ignoreWarning", id: WarningId, } | { "type": "setPrivacy", privacy: Privacy, };
+export type UiCommand = { "type": "ready" } | { "type": "resized", height: number, left: number, right: number, } | { "type": "newTab" } | { "type": "closeTab", id: TabId, } | { "type": "activateTab", id: TabId, } | { "type": "moveTab", id: TabId, before: TabId | null, } | { "type": "focusInterface" } | { "type": "navigate", id: TabId, input: AddressInput, } | { "type": "back", id: TabId, } | { "type": "forward", id: TabId, } | { "type": "reload", id: TabId, } | { "type": "stop", id: TabId, } | { "type": "openSettings", place: SettingsPlace, } | { "type": "activateExtension", id: ExtensionId, anchor: Rect, } | { "type": "setExtensionEnabled", id: ExtensionId, enabled: boolean, } | { "type": "removeExtension", id: ExtensionId, } | { "type": "setExtensionSettings", settings: ExtensionSettings, } | { "type": "minimizeWindow" } | { "type": "toggleMaximizeWindow" } | { "type": "closeWindow" } | { "type": "setAppearance", appearance: Appearance, } | { "type": "setModuleSetting", module: string, key: string, value: SettingValue, } | { "type": "resetModuleSettings", module: string, } | { "type": "describeWarning", id: WarningId, } | { "type": "leaveWarning", id: WarningId, } | { "type": "ignoreWarning", id: WarningId, } | { "type": "setPrivacy", privacy: Privacy, } | { "type": "openProfileMenu", anchor: Rect, } | { "type": "switchProfile", id: ProfileId, } | { "type": "createProfile", look: ProfileLook, } | { "type": "changeProfile", id: ProfileId, look: ProfileLook, } | { "type": "deleteProfile", id: ProfileId, } | { "type": "setProfileOptions", options: ProfileOptions, };
 
 /**
  * What the core reports to the interface.
  */
-export type UiEvent = { "type": "snapshot", state: BrowserState, } | { "type": "tabOpened", tab: Tab, index: number, } | { "type": "tabUpdated", tab: Tab, } | { "type": "tabClosed", id: TabId, } | { "type": "tabMoved", id: TabId, index: number, } | { "type": "tabActivated", id: TabId, } | { "type": "windowChanged", window: WindowState, } | { "type": "extensionsChanged", extensions: Array<ExtensionAction>, } | { "type": "externalExtensionsChanged", extensions: Array<ExternalExtension>, } | { "type": "extensionSettingsChanged", settings: ExtensionSettings, } | { "type": "appearanceChanged", appearance: Appearance, } | { "type": "modulesChanged", modules: Array<ModuleSettings>, } | { "type": "privacyChanged", privacy: Privacy, } | { "type": "warning", warning: Warning, } | { "type": "warningIgnored", id: WarningId, address: PageAddress, } | { "type": "focusAddressBar" };
+export type UiEvent = { "type": "snapshot", state: BrowserState, } | { "type": "tabOpened", tab: Tab, index: number, } | { "type": "tabUpdated", tab: Tab, } | { "type": "tabClosed", id: TabId, } | { "type": "tabMoved", id: TabId, index: number, } | { "type": "tabActivated", id: TabId, } | { "type": "windowChanged", window: WindowState, } | { "type": "extensionsChanged", extensions: Array<ExtensionAction>, } | { "type": "externalExtensionsChanged", extensions: Array<ExternalExtension>, } | { "type": "extensionSettingsChanged", settings: ExtensionSettings, } | { "type": "appearanceChanged", appearance: Appearance, } | { "type": "modulesChanged", modules: Array<ModuleSettings>, } | { "type": "privacyChanged", privacy: Privacy, } | { "type": "profilesChanged", profiles: Profiles, } | { "type": "profileChoice", choice: ProfileChoice, } | { "type": "profileMenuRequested" } | { "type": "warning", warning: Warning, } | { "type": "warningIgnored", id: WarningId, address: PageAddress, } | { "type": "focusAddressBar" };
 
 /**
  * Everything one window of the interface shows.
@@ -22,7 +22,7 @@ tabs: Array<Tab>, activeTab: TabId | null, extensions: Array<ExtensionAction>, e
 /**
  * Modules that have settings.
  */
-modules: Array<ModuleSettings>, privacy: Privacy, 
+modules: Array<ModuleSettings>, privacy: Privacy, profiles: Profiles, 
 /**
  * Whether this Meow was built with a key for Google Safe Browsing. Without one it stays off.
  */
@@ -198,6 +198,78 @@ export type SettingOption = { value: string, title: string, };
  * The value of a setting. `Debug` hides it, because it can name websites of the user.
  */
 export type SettingValue = boolean | number | string | Array<string>;
+
+/**
+ * Identifies a profile. The number of a stored one never changes and is never used again.
+ */
+export type ProfileId = number;
+
+/**
+ * What the user calls a profile. Empty as long as they chose no name, then the interface uses the
+ * number. `Debug` hides it to keep it out of logs.
+ */
+export type ProfileName = string;
+
+/**
+ * A picture that tells profiles apart.
+ */
+export type ProfileSymbol = "briefcase" | "house" | "book" | "bag" | "gamepad" | "heart" | "star" | "cat";
+
+/**
+ * How the user recognises a profile. This is also the stored form, so new fields need a default.
+ */
+export type ProfileLook = { name: ProfileName, 
+/**
+ * `None` shows the first letter of the name.
+ */
+symbol: ProfileSymbol | null, 
+/**
+ * `None` keeps the colours of the interface.
+ */
+color: HexColor | null, };
+
+/**
+ * A stored profile.
+ */
+export type ProfileEntry = { id: ProfileId, look: ProfileLook, };
+
+/**
+ * Which profile opens when Meow starts.
+ */
+export type FirstProfile = { "type": "last" } | { "type": "fixed", id: ProfileId, } | { "type": "ask" };
+
+/**
+ * When the toolbar has a button for the profile.
+ */
+export type ProfileButton = "automatic" | "always" | "never";
+
+/**
+ * What the user configured about profiles in general. This is also the stored form.
+ */
+export type ProfileOptions = { first: FirstProfile, button: ProfileButton, };
+
+/**
+ * All profiles, as one window sees them.
+ */
+export type Profiles = { 
+/**
+ * The profile of the window, or none if it is a temporary one.
+ */
+current: ProfileId | null, all: Array<ProfileEntry>, options: ProfileOptions, };
+
+/**
+ * What the window shows in which the user chooses the first profile.
+ */
+export type ProfileChoice = { profiles: Array<ProfileEntry>, 
+/**
+ * The profile that was used last.
+ */
+suggested: ProfileId, appearance: Appearance, };
+
+/**
+ * Where the page with the settings opens.
+ */
+export type SettingsPlace = "anywhere" | "profiles" | "newProfile";
 
 /**
  * The privacy settings as the interface shows them. They are stored in two places, because Chromium
