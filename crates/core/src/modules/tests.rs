@@ -32,7 +32,9 @@ impl Module for Probe {
 
     fn on_event(&mut self, context: &Context, event: &Event) -> Result<()> {
         let text = match event {
-            Event::TimerFired(name) => format!("timer {name}, ui {}", context.ui().is_ok()),
+            Event::TimerFired(name) => {
+                format!("timer {name}, windows {}", context.windows().is_ok())
+            }
             Event::SettingChanged(change) => format!("setting {}", change.key),
             _ => break_down(),
         };
@@ -95,7 +97,7 @@ fn a_module_runs_until_it_panics_and_then_leaves_nothing_behind() {
     assert!(running.recv().is_err());
     assert_eq!(
         *RECEIVED.lock().unwrap(),
-        ["timer soon, ui false", "setting size"]
+        ["timer soon, windows false", "setting size"]
     );
     assert!(!modules.hooks().filters_requests());
 }

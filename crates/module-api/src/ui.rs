@@ -1,7 +1,7 @@
 //! Commands, menus, own surfaces and suggestions while the module runs.
 
 use crate::{
-    error::Result,
+    error::{Error, Result},
     tabs::{TabId, WindowId},
 };
 
@@ -61,7 +61,7 @@ record! {
     #[derive(Default)]
     pub struct CommandState {
         ;
-        /// Label, the declared one by default.
+        /// Label, the declared one by default. Shown in the user's language if the manifest translates it.
         title: Option<String>,
         /// Icon, the declared one by default.
         icon: Option<String>,
@@ -79,7 +79,7 @@ record! {
 record! {
     /// An entry of a menu that the module fills while it runs.
     pub struct MenuItem {
-        /// Label shown to the user.
+        /// Label. Shown in the user's language if the manifest translates it.
         title: String,
         /// Reported as [`CommandInvocation::argument`] when the user chooses it.
         argument: String,
@@ -170,6 +170,19 @@ record! {
 pub trait Ui {
     /// Changes how a command looks.
     fn set_command_state(&self, command: &str, state: CommandState) -> Result<()>;
+
+    /// Changes how a command looks while this tab is the visible one of its window, such as a button that
+    /// depends on the website. It replaces the state from [`Self::set_command_state`] completely until it is
+    /// taken back with `None` or the tab closes. It stays when the tab shows another page.
+    fn set_tab_command_state(
+        &self,
+        command: &str,
+        tab: TabId,
+        state: Option<CommandState>,
+    ) -> Result<()> {
+        let _ = (command, tab, state);
+        Err(Error::unsupported("the state of a command in one tab"))
+    }
 
     /// Turns a command's menu entries into a submenu with these items. An empty list turns them back.
     fn set_menu(&self, command: &str, items: Vec<MenuItem>) -> Result<()>;

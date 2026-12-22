@@ -56,7 +56,9 @@ impl Worker {
         if let Err(failure) = ended {
             error!(module = %host.module, %failure, "the module has ended");
             let _ = host.change_hooks(super::web_hooks::Hooks::clear);
-            host.shared.mailbox.post(Task::UpdatePageScripts);
+            host.shared
+                .mailbox
+                .post(Task::ModuleEnded { module: host.index });
         }
     }
 }

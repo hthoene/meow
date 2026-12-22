@@ -194,15 +194,25 @@ pub(super) struct Fixture {
 impl Fixture {
     /// A visible window with one tab.
     pub(super) fn new() -> Self {
-        let mut fixture = Self::hidden(&[]);
+        Self::with_modules(&[Silent::ENTRY])
+    }
+
+    /// A window whose interface is not drawn yet.
+    pub(super) fn hidden(arguments: &[&str]) -> Self {
+        Self::hidden_with(arguments, &[Silent::ENTRY])
+    }
+
+    /// A visible window with one tab and these modules.
+    pub(super) fn with_modules(modules: &'static [ModuleEntry]) -> Self {
+        let mut fixture = Self::hidden_with(&[], modules);
         fixture.draw(1);
         fixture.take();
         fixture
     }
 
-    /// A window whose interface is not drawn yet.
-    pub(super) fn hidden(arguments: &[&str]) -> Self {
-        let mut fixture = Self::start(Rc::new(tempfile::tempdir().unwrap()), arguments);
+    fn hidden_with(arguments: &[&str], modules: &'static [ModuleEntry]) -> Self {
+        let folder = Rc::new(tempfile::tempdir().unwrap());
+        let mut fixture = Self::start_with(folder, arguments, modules);
         let profile = fixture.engine.0.borrow().profiles[0].id;
         fixture.ready(profile);
         fixture
@@ -210,12 +220,20 @@ impl Fixture {
 
     /// Meow with this data folder, before the engine is ready.
     pub(super) fn start(folder: Rc<TempDir>, arguments: &[&str]) -> Self {
+        Self::start_with(folder, arguments, &[Silent::ENTRY])
+    }
+
+    fn start_with(
+        folder: Rc<TempDir>,
+        arguments: &[&str],
+        modules: &'static [ModuleEntry],
+    ) -> Self {
         let environment = Environment {
             folders: Folders::new(folder.path().to_owned()),
             platform: Platform::Linux,
             language: "en-US".to_owned(),
             version: "0.0.0",
-            modules: &[Silent::ENTRY],
+            modules,
             has_safe_browsing: false,
         };
         let arguments = arguments.iter().map(|argument| (*argument).to_owned());

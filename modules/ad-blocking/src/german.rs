@@ -16,8 +16,16 @@ const TEXTS: &[(&str, &str)] = &[
         "Blockiert Werbung und Tracker auf Websites.",
     ),
     (
-        "Block or allow ads on this website",
-        "Werbung auf dieser Website blockieren oder erlauben",
+        "Block or allow ads on the current website",
+        "Werbung auf der aktuellen Website blockieren oder erlauben",
+    ),
+    (
+        "Ads are blocked. Click to allow them on this website.",
+        "Werbung wird blockiert. Klicken, um sie auf dieser Website zu erlauben.",
+    ),
+    (
+        "Ads are allowed on this website. Click to block them.",
+        "Werbung ist auf dieser Website erlaubt. Klicken, um sie zu blockieren.",
     ),
     (
         "Update filter lists now",

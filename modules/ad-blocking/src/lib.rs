@@ -4,6 +4,7 @@
 //! The rules come from public filter lists. They are downloaded while Meow runs and are not part of it,
 //! because their licenses differ from Meow's. Every list is kept until a newer one has arrived completely.
 
+mod button;
 mod catalog;
 mod compile;
 mod german;

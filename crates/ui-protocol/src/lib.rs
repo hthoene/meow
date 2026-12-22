@@ -26,7 +26,10 @@ pub use extension::{
     ExtensionAccess, ExtensionAction, ExtensionId, ExtensionPermission, ExtensionSettings,
     ExternalExtension,
 };
-pub use module::{ModuleSetting, ModuleSettings, SettingControl, SettingOption, SettingValue};
+pub use module::{
+    ModuleButton, ModuleButtonChoice, ModuleSetting, ModuleSettings, SettingControl, SettingOption,
+    SettingValue,
+};
 pub use privacy::{
     ConnectionPrivacy, DnsServer, HttpsMode, InvalidDnsServer, InvalidSite, Privacy, SecureDns,
     Site, WebsitePrivacy,

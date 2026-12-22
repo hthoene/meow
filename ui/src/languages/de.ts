@@ -27,6 +27,7 @@ export const de: Texts = {
   address: 'Suchen oder Adresse eingeben',
   notSecure: 'Nicht sicher',
   extensions: 'Erweiterungen',
+  moduleButtons: 'Funktionen',
   addedByProgram: 'wurde von einem anderen Programm auf diesem Computer hinzugefügt.',
   enable: 'Einschalten',
   keepOff: 'Aus lassen',
@@ -294,6 +295,7 @@ export const de: Texts = {
   speedLimit: 'Tempolimit für Downloads',
   speedLimitHint: 'Lässt den Rest deiner Verbindung für Websites frei. 0 heißt kein Limit.',
 
+  buttonInToolbar: 'Knopf in der Symbolleiste',
   resetSettings: 'Einstellungen zurücksetzen',
   undoReset: 'Zurücksetzen rückgängig machen',
   oneEntryPerLine: 'Eine Angabe pro Zeile',

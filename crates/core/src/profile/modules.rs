@@ -9,7 +9,7 @@ use meow_module_api::{
     tabs::{NewTab, TabInfo},
     ui::PageMessage,
 };
-use meow_ui_protocol::{ModuleSettings, SettingValue, Tab, TabId, UiEvent};
+use meow_ui_protocol::{ModuleSettings, SettingValue, Tab, TabId, UiCommand, UiEvent};
 use tracing::warn;
 
 use super::Profile;
@@ -45,6 +45,16 @@ impl<E: Engine> Profile<E> {
                     command,
                 } => self.run_in_page(module, tab, command),
                 Task::UpdatePageScripts => self.engine().update_isolated_scripts(self.id()),
+                Task::SetCommandState {
+                    module,
+                    command,
+                    tab,
+                    state,
+                } => self.change_command_state(module, command, tab, state),
+                Task::ModuleEnded { module } => {
+                    self.data.modules.remove_buttons(module);
+                    self.engine().update_isolated_scripts(self.id());
+                }
                 Task::SaveSettings { module } => self.save_module_settings(module),
                 Task::Fetch {
                     module,
@@ -57,6 +67,7 @@ impl<E: Engine> Profile<E> {
                 Task::CancelFetch(id) => self.engine().cancel_fetch(self.id(), id),
             }
         }
+        self.update_all_module_buttons();
     }
 
     /// Without a window, the module gets no answer and with that an error.
@@ -129,8 +140,8 @@ impl<E: Engine> Profile<E> {
     }
 
     pub(super) fn describe_modules(&self) -> Vec<ModuleSettings> {
-        let language = self.data.settings.get().appearance.language.as_deref();
-        self.data.modules.describe(language)
+        let choices = &self.data.settings.get().module_buttons;
+        self.data.modules.describe(choices)
     }
 
     pub(super) fn show_modules(&self) {
@@ -138,16 +149,35 @@ impl<E: Engine> Profile<E> {
         self.emit_to_all(&UiEvent::ModulesChanged { modules });
     }
 
-    pub(super) fn set_module_setting(&mut self, module: &str, key: &str, value: SettingValue) {
-        self.change_options(module, &[key.to_owned()], Some(value));
+    /// What the user does with modules.
+    pub(super) fn module_command(&mut self, window: WindowId, command: UiCommand) {
+        match command {
+            UiCommand::SetModuleSetting { module, key, value } => {
+                self.change_options(&module, &[key], Some(value));
+            }
+            UiCommand::ResetModuleSettings { module } => self.reset_module_settings(&module),
+            UiCommand::PressModuleButton { module, command } => {
+                self.press_module_button(window, &module, &command);
+            }
+            UiCommand::ShowModuleButton {
+                module,
+                command,
+                shown,
+            } => self.show_module_button(&module, &command, shown),
+            _ => {}
+        }
     }
 
-    pub(super) fn reset_module_settings(&mut self, module: &str) {
+    fn reset_module_settings(&mut self, module: &str) {
         let index = self.data.modules.find(module);
         let options = index.and_then(|module| self.data.modules.options(module));
         let keys: Vec<_> = options.map_or_else(Vec::new, |options| {
             options.keys().map(str::to_owned).collect()
         });
+        self.data
+            .settings
+            .update(|settings| settings.module_buttons.reset(module));
+        self.update_all_module_buttons();
         self.change_options(module, &keys, None);
     }
 
@@ -238,6 +268,7 @@ impl<E: Engine> Profile<E> {
 
     pub(super) fn tell_modules_closed(&mut self, window: WindowId, tab: TabId, closing: bool) {
         self.data.modules.tabs().remove(tab);
+        self.data.modules.forget_tab(tab);
         self.navigations.forget(tab);
         let closing = Closing::new(window_to_module(window))
             .tab(to_module(tab))
@@ -253,7 +284,7 @@ impl<E: Engine> Profile<E> {
         }
     }
 
-    fn tab(&self, id: TabId) -> Option<&Tab> {
+    pub(super) fn tab(&self, id: TabId) -> Option<&Tab> {
         self.window(self.window_of(id)?)?.tabs.get(id)
     }
 

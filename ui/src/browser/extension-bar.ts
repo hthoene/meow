@@ -1,7 +1,8 @@
-import { byId, createIcon, setLabel } from '../dom.ts';
+import { byId, createIcon } from '../dom.ts';
 import type { SendCommand } from '../host.ts';
 import type { BrowserState, ExtensionAction } from '../protocol.ts';
 import { onMenuClick } from './anchor.ts';
+import { createToolButton } from './tool-button.ts';
 
 /** The icons of the installed extensions. */
 export class ExtensionBar {
@@ -24,20 +25,9 @@ export class ExtensionBar {
   }
 
   #createButton(extension: ExtensionAction): HTMLButtonElement {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'meow-tool';
+    const button = createToolButton(extension, createExtensionIcon(extension.icon));
     button.dataset['extension'] = extension.id;
     button.disabled = !extension.enabled;
-    const { title, badge } = extension;
-    setLabel(button, badge ? `${title} (${badge})` : title);
-    button.append(createExtensionIcon(extension.icon));
-    if (badge) {
-      const label = document.createElement('span');
-      label.className = 'meow-badge';
-      label.textContent = badge;
-      button.append(label);
-    }
     onMenuClick(button, (anchor) => {
       this.#send({ type: 'activateExtension', id: extension.id, anchor });
     });

@@ -8,6 +8,7 @@ use std::{
 use meow_module_api::{
     network::{FetchId, FetchRequest},
     tabs::NewTab,
+    ui::CommandState,
 };
 use meow_ui_protocol::TabId;
 
@@ -27,6 +28,17 @@ pub(crate) enum Task {
     },
     /// The scripts that belong into every page are different now.
     UpdatePageScripts,
+    /// Changes how a command looks, everywhere or in one tab. In a tab, none takes that back.
+    SetCommandState {
+        module: usize,
+        command: String,
+        tab: Option<TabId>,
+        state: Option<CommandState>,
+    },
+    /// The module broke down and does nothing any more.
+    ModuleEnded {
+        module: usize,
+    },
     /// The module changed its own settings.
     SaveSettings {
         module: usize,

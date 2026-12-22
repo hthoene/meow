@@ -23,6 +23,7 @@ use meow_module_api::{
     storage::{Scan, Storage, StorageChange},
     system::Timers,
     tabs::{TabId, Tabs},
+    ui::Ui,
 };
 use tracing::{debug, error, info, warn};
 
@@ -52,6 +53,8 @@ pub(crate) struct ModuleHost {
     pub(crate) index: usize,
     pub(crate) module: Arc<str>,
     pub(crate) sites: Arc<[UrlPattern]>,
+    /// The names of its commands.
+    pub(crate) commands: Vec<String>,
     pub(crate) options: Arc<ModuleOptions>,
     pub(crate) storage: ModuleStorage,
     pub(crate) timers: ModuleTimers,
@@ -114,6 +117,10 @@ impl Host for ModuleHost {
     }
 
     fn pages(&self) -> Result<&dyn Pages> {
+        Ok(self)
+    }
+
+    fn ui(&self) -> Result<&dyn Ui> {
         Ok(self)
     }
 

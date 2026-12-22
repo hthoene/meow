@@ -2,6 +2,33 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
+/// A button of a module in the toolbar, as it looks for the visible tab.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct ModuleButton {
+    pub module: String,
+    pub command: String,
+    pub title: String,
+    /// The name of an icon of the interface.
+    pub icon: Option<String>,
+    pub disabled: bool,
+    /// Shown as switched on.
+    pub checked: bool,
+    pub badge: String,
+}
+
+/// Whether the user wants to see a button of a module.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct ModuleButtonChoice {
+    pub command: String,
+    pub title: String,
+    pub shown: bool,
+    pub default: bool,
+}
+
 /// The settings of a module, with texts in the language of the interface.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
@@ -11,6 +38,7 @@ pub struct ModuleSettings {
     pub name: String,
     pub description: String,
     pub settings: Vec<ModuleSetting>,
+    pub buttons: Vec<ModuleButtonChoice>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

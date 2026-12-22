@@ -36,6 +36,8 @@ interface ui {
     }
 
     set-command-state: func(command: string, state: command-state) -> result<_, error>;
+    /// Replaces the state while this tab is visible, until it is taken back with none or the tab closes.
+    set-tab-command-state: func(command: string, tab: tab-id, state: option<command-state>) -> result<_, error>;
     set-menu: func(command: string, items: list<menu-item>) -> result<_, error>;
     open-page: func(path: string) -> result<tab-id, error>;
     open-panel: func(panel: string, window: option<window-id>) -> result<surface-id, error>;

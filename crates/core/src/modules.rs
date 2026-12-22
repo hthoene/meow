@@ -4,8 +4,10 @@
 //! messages there and never waits for an answer. The places where a module is asked directly, pages
 //! that open, requests and new documents, are in [`WebHooks`].
 
+mod buttons;
 mod host;
 mod host_tabs;
+mod host_ui;
 mod mailbox;
 mod navigations;
 mod options;
@@ -37,6 +39,7 @@ use tracing::{error, warn};
 
 pub use self::web_hooks::{Additions, IsolatedScript, WebHooks};
 pub(crate) use self::{
+    buttons::ButtonChoices,
     host::no_access,
     mailbox::{TabAction, Task},
     navigations::Navigations,
@@ -44,6 +47,7 @@ pub(crate) use self::{
     tab_list::{to_module, window_from_module, window_to_module},
 };
 use self::{
+    buttons::CommandStates,
     host::{ModuleHost, Shared},
     options::ModuleOptions,
     storage::ModuleStorage,
@@ -74,6 +78,7 @@ const SENT_EVENTS: [EventKind; 8] = [
 pub(crate) struct Modules {
     running: Vec<Running>,
     shared: Shared,
+    /// The language of the system.
     language: String,
     /// Which module waits for the result of a request.
     fetches: HashMap<FetchId, usize>,
@@ -82,6 +87,11 @@ pub(crate) struct Modules {
 
 struct Running {
     manifest: Manifest,
+    /// The manifest in the language of the interface.
+    shown: Manifest,
+    commands: CommandStates,
+    /// Whether it broke down.
+    has_ended: bool,
     options: Arc<ModuleOptions>,
     inbox: Sender<Message>,
     /// Closed once the module has started.
@@ -106,7 +116,11 @@ impl Modules {
                 Platform::MacOs => meow_module_api::host::Platform::MacOs,
             },
         )
-        .locale(language.unwrap_or_else(|| environment.language.clone()))
+        .locale(
+            language
+                .clone()
+                .unwrap_or_else(|| environment.language.clone()),
+        )
         .features(
             [
                 feature::NAVIGATION_GUARD,
@@ -133,6 +147,7 @@ impl Modules {
             let folder = folder.join(&manifest.id);
             modules.add(*entry, manifest, &info, folder, values.unwrap_or_default());
         }
+        modules.set_language(language.as_deref());
         for module in &modules.running {
             if module.manifest.start == StartMode::BeforePages {
                 module.send(Message::Start);
@@ -160,11 +175,13 @@ impl Modules {
         let (starting, started) = channel();
         let (running, ended) = channel::<()>();
         self.shared.hooks.add(module.clone(), sites.clone());
+        let commands = manifest.contributes.commands.iter();
         let host = ModuleHost {
             info: info.clone(),
             index: self.running.len(),
             module,
             sites,
+            commands: commands.map(|command| command.id.clone()).collect(),
             options: options.clone(),
             storage: ModuleStorage::new(folder),
             timers: ModuleTimers::default(),
@@ -186,6 +203,9 @@ impl Modules {
             error!(module = manifest.id, kind = ?cause.kind(), "cannot start the module");
         }
         self.running.push(Running {
+            shown: manifest.clone(),
+            commands: CommandStates::default(),
+            has_ended: false,
             manifest,
             options,
             inbox,
@@ -271,13 +291,23 @@ impl Modules {
         Some((module.manifest.id.clone(), module.options.changed_values()))
     }
 
-    /// The settings of all modules for the interface. `language` is none for the one of the system.
-    pub(crate) fn describe(&self, language: Option<&str>) -> Vec<ModuleSettings> {
+    /// The language of the interface, or none for the one of the system.
+    pub(crate) fn set_language(&mut self, language: Option<&str>) {
         let language = language.unwrap_or(&self.language);
-        let modules = self.running.iter();
+        for module in &mut self.running {
+            module.shown = module.manifest.localized(language);
+            module.commands.set_language(language);
+        }
+    }
+
+    /// The settings of all modules for the interface.
+    pub(crate) fn describe(&self, choices: &ButtonChoices) -> Vec<ModuleSettings> {
+        let modules = self.running.iter().map(|module| {
+            let buttons = choices.describe(&module.shown);
+            module.options.describe(module.shown.clone(), buttons)
+        });
         modules
-            .filter(|module| !module.manifest.contributes.settings.is_empty())
-            .map(|module| module.options.describe(module.manifest.localized(language)))
+            .filter(|module| !module.settings.is_empty() || !module.buttons.is_empty())
             .collect()
     }
 
@@ -351,9 +381,11 @@ fn report_gaps(manifest: &Manifest) {
     }
     let shown = &manifest.contributes;
     let parts = [
-        ("a command", shown.commands.is_empty()),
         ("a menu entry", shown.menus.is_empty()),
-        ("a toolbar button", shown.toolbar.is_empty()),
+        (
+            "a panel of a toolbar button",
+            shown.toolbar.iter().all(|button| button.panel.is_none()),
+        ),
         ("an own page", shown.pages.is_empty()),
         ("a panel", shown.panels.is_empty()),
         ("a source of suggestions", !shown.suggestions),

@@ -127,15 +127,17 @@ impl<E: Engine> Profile<E> {
         self.emit(window, &UiEvent::TabMoved { id: tab, index });
     }
 
-    fn show_active(&self, id: WindowId) {
+    fn show_active(&mut self, id: WindowId) {
         let Some(window) = self.window(id) else {
             return;
         };
+        let is_shown = window.shown;
         let Some(tab) = window.tabs.active() else {
             return;
         };
         self.emit(id, &UiEvent::TabActivated { id: tab });
-        if window.shown {
+        self.update_module_buttons(id);
+        if is_shown {
             self.engine().show_tab(tab);
         }
     }

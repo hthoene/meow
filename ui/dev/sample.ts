@@ -63,6 +63,17 @@ export function createState(options: URLSearchParams): BrowserState {
     extensions: createExtensions(),
     externalExtensions: createExternalExtensions(Number(options.get('external') ?? '0')),
     extensionSettings: { askAboutExternal: true },
+    moduleButtons: [
+      {
+        module: 'sample',
+        command: 'press',
+        title: 'Sample button',
+        icon: 'shield',
+        disabled: false,
+        checked: false,
+        badge: '',
+      },
+    ],
     modules: createModules(),
     privacy: {
       blockThirdPartyCookies: true,
@@ -167,6 +178,7 @@ function createModules(): ModuleSettings[] {
         setting('hours', 'Hours', { type: 'integer', min: 1, max: 720 }, 24, 'Details'),
         setting('websites', 'Websites', { type: 'list' }, [], 'Details'),
       ],
+      buttons: [{ command: 'press', title: 'Sample button', shown: true, default: true }],
     },
   ];
 }

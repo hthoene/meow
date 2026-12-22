@@ -1,6 +1,6 @@
 //! One window of a profile.
 
-use meow_ui_protocol::WindowState;
+use meow_ui_protocol::{ModuleButton, WindowState};
 
 use crate::{WindowId, tabs::Tabs};
 
@@ -12,6 +12,8 @@ pub(crate) struct Window {
     /// Addresses for more tabs until the window is shown, and whether each one becomes active. On
     /// Windows, the interface stays blank if a second tab exists before that.
     pub(crate) waiting: Vec<(String, bool)>,
+    /// The buttons of modules that the interface shows.
+    pub(crate) buttons: Vec<ModuleButton>,
     /// Whether the user wants the window to close, not only its tabs.
     pub(crate) closing: bool,
 }
@@ -27,6 +29,7 @@ impl Window {
             },
             shown: false,
             waiting: Vec::new(),
+            buttons: Vec::new(),
             closing: false,
         }
     }

@@ -15,7 +15,7 @@ use meow_module_api::{
         FetchResponse, FetchResult, Request, RequestAction, ResourceKind, Response, ResponseAction,
     },
     pages::Injection,
-    tabs::TabId,
+    tabs::{Navigation, NavigationId, TabId},
     ui::{CommandInvocation, PageMessage},
 };
 use support::browser::{ADS, Browser, EASYLIST, NoHeaders, host_of};
@@ -259,22 +259,44 @@ fn names_a_page_uses_get_the_styles_for_them() {
 #[test]
 fn a_website_can_be_allowed_from_the_page() {
     let mut browser = Browser::new();
+    let tab = browser.host.add_tab("https://www.news.example/a");
     let toggle = || {
         CommandInvocation::new("toggle-site")
             .page_url("https://www.news.example/a".to_owned())
-            .tab(TabId::from_raw(1))
+            .tab(tab)
     };
 
     browser.command(toggle());
     assert!(!browser.blocks("www.news.example", AD));
     assert!(
         browser
-            .last_call("pages.run_script")
-            .ends_with("location.reload()")
+            .last_call("tabs.reload")
+            .starts_with(&format!("tabs.reload {tab}"))
     );
 
     browser.command(toggle());
     assert!(browser.blocks("www.news.example", AD));
+}
+
+#[test]
+fn the_button_shows_the_state_of_the_website_and_no_other_page() {
+    let mut browser = Browser::new();
+    let tab = browser.host.add_tab("meow://settings/");
+    let look = |browser: &Browser| browser.last_call("ui.set_tab_command_state");
+    let open = |browser: &mut Browser, url: &str| {
+        let navigation = Navigation::new(NavigationId::from_raw(1), tab, url);
+        browser.deliver(&Event::NavigationCommitted(navigation));
+        look(browser)
+    };
+
+    let shown = open(&mut browser, "https://www.news.example/a");
+    assert!(shown.contains("Ads are blocked") && shown.ends_with(" shield"));
+    browser.set("allowed-sites", vec!["news.example".to_owned()]);
+    let shown = open(&mut browser, "https://www.news.example/a");
+    assert!(shown.contains("Ads are allowed") && shown.ends_with(" shield-off"));
+    assert!(open(&mut browser, "meow://settings/").ends_with(" none"));
+    browser.set("enabled", false);
+    assert!(open(&mut browser, "https://www.news.example/a").ends_with(" none"));
 }
 
 #[test]
