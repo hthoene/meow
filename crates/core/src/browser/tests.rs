@@ -94,11 +94,15 @@ impl Fixture {
     }
 
     fn hidden() -> Self {
+        Self::hidden_with(&[])
+    }
+
+    fn hidden_with(addresses: &[String]) -> Self {
         let engine = FakeEngine::default();
         let settings = SettingsStore::open(
             env::temp_dir().join(format!("meow-browser-{}/settings.json", process::id())),
         );
-        let browser = Browser::start(engine.clone(), settings, Platform::Linux, &[]);
+        let browser = Browser::start(engine.clone(), settings, Platform::Linux, addresses);
         Self { browser, engine }
     }
 
@@ -119,10 +123,7 @@ impl Fixture {
     /// Everything the browser did since the last call.
     fn take(&self) -> (Vec<String>, Vec<Value>) {
         let mut log = self.engine.0.borrow_mut();
-        (
-            std::mem::take(&mut log.calls),
-            std::mem::take(&mut log.messages),
-        )
+        (take(&mut log.calls), take(&mut log.messages))
     }
 
     fn calls(&self) -> Vec<String> {
@@ -147,6 +148,19 @@ fn the_window_appears_when_the_interface_is_drawn() {
     );
     fixture.send(&json!({"type": "resized", "height": 60}));
     assert_eq!(fixture.calls(), ["top 60"]);
+}
+
+#[test]
+fn only_the_first_tab_exists_before_the_window_is_shown() {
+    let addresses = ["https://a.example/", "https://b.example/"].map(str::to_owned);
+    let mut fixture = Fixture::hidden_with(&addresses);
+    assert_eq!(fixture.calls(), ["open https://a.example/"]);
+    fixture.send(&json!({"type": "resized", "height": 80}));
+    let calls = fixture.calls();
+    let position = |call: &str| calls.iter().position(|known| known == call);
+    let shown = position("show window").unwrap();
+    assert!(position("open https://b.example/").is_some_and(|opened| opened > shown));
+    assert_eq!(position("show 2"), None);
 }
 
 #[test]

@@ -1,5 +1,7 @@
 //! Connects the interface, the tabs and the engine.
 
+use std::mem::take;
+
 use meow_ui_protocol::{
     Appearance, BrowserState, Platform, TabId, UiCommand, UiEvent, WindowState,
 };
@@ -28,12 +30,16 @@ pub struct Browser<E> {
     window: WindowState,
     extensions: Vec<Extension>,
     shown: bool,
+    /// Addresses for more tabs until the window is shown, and whether each one becomes active. On
+    /// Windows, the interface stays blank if a second tab exists before that.
+    waiting: Vec<(String, bool)>,
     /// Whether the user wants the window to close, not only its tabs.
     closing: bool,
 }
 
 impl<E: Engine> Browser<E> {
-    /// Opens the addresses, or an empty tab. The window appears as soon as the interface is ready.
+    /// Opens the addresses, or an empty tab. The first one is active. The window appears as soon as
+    /// the interface is ready.
     pub fn start(
         engine: E,
         settings: SettingsStore,
@@ -51,14 +57,18 @@ impl<E: Engine> Browser<E> {
             },
             extensions: Vec::new(),
             shown: false,
+            waiting: Vec::new(),
             closing: false,
         };
         browser.engine.set_dark(browser.settings.get().is_dark());
-        for address in addresses {
-            browser.open(address, None);
-        }
-        if addresses.is_empty() {
-            browser.open_new_tab_page();
+        match addresses {
+            [] => browser.open_new_tab_page(),
+            [first, others @ ..] => {
+                browser.open(first, None);
+                for address in others {
+                    browser.open_in(address, None, false);
+                }
+            }
         }
         browser
     }
@@ -133,6 +143,9 @@ impl<E: Engine> Browser<E> {
             self.engine.show_tab(active);
             self.focus_address_bar_if_empty(active);
         }
+        for (address, foreground) in take(&mut self.waiting) {
+            self.open_in(&address, None, foreground);
+        }
     }
 
     fn open_empty_tab(&mut self) {
@@ -150,6 +163,10 @@ impl<E: Engine> Browser<E> {
     }
 
     fn open_in(&mut self, address: &str, opener: Option<TabId>, foreground: bool) {
+        if !self.shown && self.tabs.active().is_some() {
+            self.waiting.push((address.to_owned(), foreground));
+            return;
+        }
         let id = self.engine.open_tab(address);
         self.add(id, opener, foreground);
     }
