@@ -71,7 +71,7 @@ pub use self::{
     web_hooks::{Additions, IsolatedScript, WebHooks},
 };
 use crate::{
-    Environment, ProfileFolder, Settings,
+    Environment, ProfileFolder, Settings, Sites,
     add_ons::{AddOnRunner, ModuleSource},
 };
 
@@ -240,6 +240,12 @@ impl Modules {
         let known = self.running.get(&module);
         let permissions = known.map_or_default(|module| &*module.manifest.permissions);
         permissions.contains(&Permission::Tabs) || self.may_see(module, address)
+    }
+
+    /// The websites that a module may work on.
+    pub(crate) fn sites(&self, module: usize) -> Sites {
+        let module = self.running.get(&module);
+        module.map_or_else(Sites::default, |module| module.sites.clone())
     }
 
     pub(crate) fn may_see(&self, module: usize, address: &str) -> bool {

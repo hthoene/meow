@@ -108,7 +108,7 @@ fn additions(hooks: &Hooks, tab: TabId, frame: &Frame, address: &str) -> Vec<u8>
         .into_bytes()
 }
 
-fn main_frame_address(frame: &Frame) -> String {
+pub(crate) fn main_frame_address(frame: &Frame) -> String {
     let mut current = frame.clone();
     while let Some(parent) = current.parent() {
         current = parent;

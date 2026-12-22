@@ -6,7 +6,7 @@ use cef::{
 use meow_core::{
     Anchor, ConnectionPrivacy, DownloadId, DownloadRequest, DownloadSettings, Engine, EngineEvent,
     ExtensionId, Insets, Menu, ModulePlace, NewProfile, PageCommand, ProfileEvent, ProfileId,
-    TabId, WebsitePrivacy, WindowContent, WindowId,
+    Sites, TabId, WebsitePrivacy, WindowContent, WindowId,
 };
 use meow_module_api::network::{FetchId, FetchRequest};
 
@@ -119,8 +119,8 @@ impl Engine for CefEngine {
         self.state.change_extension(profile, extension, change);
     }
 
-    fn fetch(&self, profile: ProfileId, id: FetchId, request: FetchRequest) {
-        self.state.fetch(profile, id, request);
+    fn fetch(&self, profile: ProfileId, id: FetchId, request: FetchRequest, sites: Sites) {
+        self.state.fetch(profile, id, request, sites);
     }
 
     fn cancel_fetch(&self, profile: ProfileId, id: FetchId) {
@@ -290,7 +290,7 @@ impl Engine for CefEngine {
         self.state.download(tab, address);
     }
 
-    fn run_in_page(&self, tab: TabId, module: &str, command: PageCommand) {
-        self.state.run_in_page(tab, module, command);
+    fn run_in_page(&self, tab: TabId, module: &str, sites: Sites, command: PageCommand) {
+        self.state.run_in_page(tab, module, &sites, command);
     }
 }

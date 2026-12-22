@@ -13,7 +13,7 @@ use cef::{
 };
 use meow_core::{IsolatedScript, PageCommand, ProfileEvent, TabId};
 use meow_module_api::{
-    Error, ErrorKind,
+    Error, ErrorKind, UrlPattern,
     pages::{ScriptResult, ScriptRunId, ScriptWorld},
 };
 use serde_json::{Value, json};
@@ -284,15 +284,23 @@ impl State {
         }
     }
 
-    pub(crate) fn run_in_page(&self, tab: TabId, module: &str, command: PageCommand) {
+    pub(crate) fn run_in_page(
+        &self,
+        tab: TabId,
+        module: &str,
+        sites: &[UrlPattern],
+        command: PageCommand,
+    ) {
         let Some(browser) = self.tab_browser(tab) else {
             return;
         };
         self.connect_inspector(tab, &browser);
+        // Chromium keeps the code back while the tab is on its way to another page, and runs it there.
+        let guard = page_code::guard(sites);
         let (text, run) = match command {
             PageCommand::Run { id, run } if run.world == ScriptWorld::Page => {
                 let code = Code {
-                    text: run.script,
+                    text: guard + &run.script,
                     run: Some(id),
                 };
                 self.with_inspector(tab, |inspector| inspector.evaluate(&code, None));
@@ -303,6 +311,7 @@ impl State {
             PageCommand::RemoveStyle(id) => (page_code::remove_style(id), None),
             PageCommand::Message(json) => (page_code::receive(&json), None),
         };
+        let text = guard + &text;
         let code = Code { text, run };
         self.with_inspector(tab, |inspector| inspector.evaluate_isolated(module, code));
     }

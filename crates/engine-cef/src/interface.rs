@@ -50,6 +50,21 @@ pub(crate) fn is_interface(address: &str) -> bool {
     host(address).is_some_and(|host| HOSTS.contains(&host))
 }
 
+pub(crate) fn is_module_page(address: &str) -> bool {
+    is_own_address(address) && !is_interface(address)
+}
+
+/// Whether the page of a module may lead to this address. Any address can carry data away, which only
+/// add-ons with the permission for that may do. So a website needs a click, and nothing else is possible,
+/// because a page without an own address would not be recognised any more.
+pub(crate) fn may_follow(address: &str, is_clicked: bool) -> bool {
+    is_own_address(address) || (is_clicked && is_website(address))
+}
+
+pub(crate) fn is_website(address: &str) -> bool {
+    address.starts_with("https://") || address.starts_with("http://")
+}
+
 /// The part after the scheme, which names the module for pages of modules.
 pub(crate) fn host(address: &str) -> Option<&str> {
     let address = address.strip_prefix(SCHEME)?.strip_prefix("://")?;
@@ -178,5 +193,16 @@ mod tests {
         assert!(is_interface("meow://settings/#privacy"));
         assert!(!is_interface("meow://shelf/index?meow://ui/"));
         assert!(!is_interface("meow://ui.shelf/"));
+        assert!(is_module_page("meow://ui.shelf/"));
+        assert!(!is_module_page("https://example.org/"));
+    }
+
+    #[test]
+    fn pages_of_modules_lead_to_websites_only_with_a_click() {
+        assert!(may_follow("meow://shelf/index", false));
+        assert!(!may_follow("https://example.org/?data", false));
+        assert!(may_follow("https://example.org/", true));
+        assert!(!may_follow("about:blank", true));
+        assert!(!may_follow("blob:meow://shelf/1", true));
     }
 }

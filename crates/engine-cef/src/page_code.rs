@@ -48,6 +48,27 @@ globalThis.meow ??= (() => {
   });
 })();";
 
+/// Keeps the error of [`guard`] out of the console, where it would appear for almost every page.
+const QUIETLY: &str = " document.addEventListener.call(window, 'error', \
+    (event) => event.preventDefault(), { once: true });";
+
+/// Ends a script before it does anything, unless the page belongs to one of these websites.
+///
+/// It has to come first in the script. Behind it, brackets in the code of a module could close whatever is
+/// around them. Functions of that code exist before the first line runs, so no global name may be used here
+/// except for those that nothing can replace: `location`, `document` and `window`.
+pub(crate) fn guard(sites: &[UrlPattern]) -> String {
+    guard_with(sites, "")
+}
+
+fn guard_with(sites: &[UrlPattern], last_words: &str) -> String {
+    let sites = expressions(sites);
+    format!(
+        "if (!{sites}.some((site) => location.href.split('#', 1)[0].match(site))) \
+         {{{last_words} throw 'This page is not for the module'; }}\n"
+    )
+}
+
 /// The script, delayed until the page is as far as it wants.
 pub(crate) fn scheduled(script: &str, run_at: RunAt) -> Cow<'_, str> {
     let wait = match run_at {
@@ -70,16 +91,17 @@ pub(crate) fn scheduled(script: &str, run_at: RunAt) -> Cow<'_, str> {
 /// The code for every page. It decides itself whether the page is one for the script.
 pub(crate) fn isolated(script: &IsolatedScript) -> String {
     let [sites, matches] = &script.matches;
-    let (sites, matches) = (expressions(sites), expressions(matches));
+    let guard = guard_with(sites, QUIETLY);
+    let matches = expressions(matches);
     let excludes = expressions(&script.excludes);
     let channel = CHANNEL.replace("MODULE", &text(&script.module));
     let code = scheduled(&script.script, script.run_at);
     format!(
-        "(() => {{\n\
+        "{guard}(() => {{\n\
          if (window !== window.top) return;\n\
          const address = location.href.split('#', 1)[0];\n\
          const matches = (list) => list.some((pattern) => new RegExp(pattern).test(address));\n\
-         if (!matches({sites}) || !matches({matches}) || matches({excludes})) return;\n\
+         if (!matches({matches}) || matches({excludes})) return;\n\
          {channel}\n\
          (() => {{\n{code}\n}})();\n\
          }})();"
@@ -153,6 +175,28 @@ fn escape(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn nothing_in_a_script_comes_before_the_check_of_the_website() {
+        let script = IsolatedScript {
+            module: "probe".into(),
+            script: "};})();})();})(); escaped(); (() => {(() => {(() => {const run = () => {"
+                .into(),
+            run_at: RunAt::DocumentEnd,
+            matches: [
+                ["https://a.b/*".parse().unwrap()].into(),
+                [UrlPattern::all()].into(),
+            ],
+            excludes: [].into(),
+        };
+        let code = isolated(&script);
+        let first = code.lines().next().unwrap();
+        assert!(
+            first.starts_with(r#"if (!["^https://a\\.b(:\\d+)?/.*$"].some("#),
+            "{first}"
+        );
+        assert!(first.ends_with("throw 'This page is not for the module'; }"));
+    }
 
     #[test]
     fn patterns_become_expressions() {

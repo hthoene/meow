@@ -14,7 +14,7 @@ use cef::{
     wrap_render_process_handler, wrap_v8_handler,
 };
 
-use crate::{documents::Documents, interface, page_use};
+use crate::{documents::Documents, interface, page_scheme, page_use};
 
 const MESSAGE: &str = "meow";
 const SEND: &str = "send";
@@ -33,8 +33,13 @@ wrap_render_process_handler! {
             frame: Option<&mut Frame>,
             context: Option<&mut V8Context>,
         ) {
-            if let (Some(frame), Some(context)) = (frame, context)
-                && frame.is_main() != 0
+            let (Some(frame), Some(context)) = (frame, context) else {
+                return;
+            };
+            if interface::is_module_page(&page_scheme::main_frame_address(frame)) {
+                remove_connections(context);
+            }
+            if frame.is_main() != 0
                 && interface::is_own_address(&address(frame))
             {
                 add_channel(context);
@@ -70,6 +75,15 @@ fn address(frame: &Frame) -> String {
 
 fn is_interface(frame: &Frame) -> bool {
     frame.is_main() != 0 && interface::is_interface(&address(frame))
+}
+
+/// No content security policy covers WebRTC, so pages of modules and the frames in them do without it.
+fn remove_connections(context: &V8Context) {
+    if let Some(global) = context.global() {
+        for name in ["RTCPeerConnection", "webkitRTCPeerConnection"] {
+            global.delete_value_bykey(Some(&CefString::from(name)));
+        }
+    }
 }
 
 fn add_channel(context: &V8Context) {

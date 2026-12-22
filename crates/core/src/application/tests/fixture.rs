@@ -22,9 +22,9 @@ use tempfile::TempDir;
 use crate::{
     Application, ConnectionPrivacy, DownloadId, DownloadRequest, DownloadSettings, Engine,
     EngineEvent, Environment, EventHandler, Folders, Insets, Key, KeyPress, Launch, Menu,
-    ModulePlace, NewProfile, PageCommand, Platform, Preparation, ProfileEvent, ProfileId, TabEvent,
-    TabId, UpdateService, UpdateSettings, UpdateStatus, WebsitePrivacy, WindowContent, WindowEvent,
-    WindowId, WindowState, add_ons::testing::TestRunner, file_opener::NoFiles,
+    ModulePlace, NewProfile, PageCommand, Platform, Preparation, ProfileEvent, ProfileId, Sites,
+    TabEvent, TabId, UpdateService, UpdateSettings, UpdateStatus, WebsitePrivacy, WindowContent,
+    WindowEvent, WindowId, WindowState, add_ons::testing::TestRunner, file_opener::NoFiles,
     modules::NoClipboard,
 };
 
@@ -81,7 +81,7 @@ impl Engine for FakeEngine {
     fn set_extension_enabled(&self, _profile: ProfileId, extension: &ExtensionId, enabled: bool) {
         self.log(format!("enable {} {enabled}", extension.0));
     }
-    fn fetch(&self, profile: ProfileId, _id: FetchId, request: FetchRequest) {
+    fn fetch(&self, profile: ProfileId, _id: FetchId, request: FetchRequest, _sites: Sites) {
         self.log(format!("fetch {} in {}", request.url, profile.0));
     }
     fn cancel_fetch(&self, _profile: ProfileId, _id: FetchId) {}
@@ -192,7 +192,7 @@ impl Engine for FakeEngine {
     fn download(&self, tab: TabId, address: &str) {
         self.log(format!("download {address} in {}", tab.0));
     }
-    fn run_in_page(&self, tab: TabId, module: &str, _command: PageCommand) {
+    fn run_in_page(&self, tab: TabId, module: &str, _sites: Sites, _command: PageCommand) {
         self.log(format!("run in {} for {module}", tab.0));
     }
 }

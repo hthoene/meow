@@ -69,7 +69,8 @@ impl<E: Engine> Profile<E> {
                     request,
                 } => {
                     self.data.modules.expect_fetch(id, module);
-                    self.engine().fetch(self.id(), id, request);
+                    let sites = self.data.modules.sites(module);
+                    self.engine().fetch(self.id(), id, request, sites);
                 }
                 Task::StartDownload { address, started } => {
                     self.start_download_for_module(address, started);
@@ -141,7 +142,8 @@ impl<E: Engine> Profile<E> {
                 warn!("ignored a change of a page that the module has no access to");
             }
         } else if let Some((id, _)) = self.data.modules.stored_values(module) {
-            self.engine().run_in_page(tab, &id, command);
+            let sites = self.data.modules.sites(module);
+            self.engine().run_in_page(tab, &id, sites, command);
         }
     }
 
