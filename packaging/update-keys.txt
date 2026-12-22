@@ -1,0 +1,5 @@
+# Public minisign keys, one per line. Meow installs an update only if one of them has signed it, and
+# does not look for updates as long as there is none. packaging/new-update-key.ps1 creates a pair.
+#
+# To replace a key, add the new one and keep signing with the old one until every installation knows
+# both.

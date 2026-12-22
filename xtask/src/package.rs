@@ -22,7 +22,20 @@ const LAUNCHER: &str = "meow-launcher.exe";
 /// Where the setup program of Inno Setup puts its compiler.
 const COMPILER: &str = r"C:\Program Files (x86)\Inno Setup 6\ISCC.exe";
 
+/// A signed `meow.exe` only starts if the two libraries it loads have the same signature. That part of
+/// CEF knows no exception for its own `chrome_elf.dll`.
+const SIGNED: [&str; 4] = ["meow.exe", "meow.dll", "chrome_elf.dll", LAUNCHER];
+/// Names a PowerShell script that signs the files it is given. Without it, nothing is signed.
+const SIGN_SCRIPT: &str = "MEOW_SIGN_SCRIPT";
+
 pub(crate) fn create(root: &Path, target: &Target) -> Result<(), Error> {
+    create_program(root, target)?;
+    create_installer(root, target)
+}
+
+/// Builds everything that gets installed. It is not complete until the installer is created, so that
+/// signing can happen on another computer.
+pub(crate) fn create_program(root: &Path, target: &Target) -> Result<(), Error> {
     if !target.is_windows() {
         return Err(Error::Target(target.triple.to_owned()));
     }
@@ -30,19 +43,36 @@ pub(crate) fn create(root: &Path, target: &Target) -> Result<(), Error> {
     let launcher = build_launcher(root, target)?;
     branding::apply(root, &launcher, LAUNCHER, "Meow Launcher")?;
 
-    let version = version()?;
     let installed = installed(root, target);
     files::remove_folder(&installed)?;
-    let installation = Installation::at(&installed);
-    let folder = installation.version_folder(&version);
+    let folder = Installation::at(&installed).version_folder(&version()?);
     files::create_folder(&installed.join("versions"))?;
     files::rename(&bundle, &folder)?;
     files::copy(&launcher, &folder.join(LAUNCHER))?;
-    files::copy(&launcher, &installed.join("meow.exe"))?;
-    installation.complete(&version, &checksums(&folder)?)?;
-
     println!("{}", folder.display());
-    build_installer(root, target, &installed, &version)
+    Ok(())
+}
+
+/// Signs the programs if possible, completes the installation and packs it into the installer.
+pub(crate) fn create_installer(root: &Path, target: &Target) -> Result<(), Error> {
+    let version = version()?;
+    let installed = installed(root, target);
+    let installation = Installation::at(&installed);
+    let folder = installation.version_folder(&version);
+    let sign_script = env::var(SIGN_SCRIPT)
+        .ok()
+        .filter(|script| !script.is_empty());
+    // The checksums below have to be those of the signed files.
+    if let Some(script) = &sign_script {
+        let programs = SIGNED.map(|name| folder.join(name));
+        let programs = programs.each_ref().map(|path| path.to_string_lossy());
+        let mut args = vec!["-NoProfile", "-File", script];
+        args.extend(programs.iter().map(AsRef::as_ref));
+        print!("{}", runner::run(root, "pwsh", &args)?);
+    }
+    files::copy(&folder.join(LAUNCHER), &installed.join("meow.exe"))?;
+    installation.complete(&version, &checksums(&folder)?)?;
+    build_installer(root, target, &installed, &version, sign_script.as_deref())
 }
 
 /// All parts of Meow share the version of the workspace.
@@ -73,6 +103,7 @@ fn build_installer(
     target: &Target,
     installed: &Path,
     version: &Version,
+    sign_script: Option<&str>,
 ) -> Result<(), Error> {
     if !cfg!(windows) {
         println!("Only Windows can build the installer. The folder is ready to use.");
@@ -85,17 +116,21 @@ fn build_installer(
         "x64compatible"
     };
     let output = installed.with_file_name("installer");
-    let args = [
+    let mut args = vec![
         "/Qp".to_owned(),
         format!("/DVersion={version}"),
         format!("/DCopyright={COPYRIGHT}"),
         format!("/DArchitecture={architecture}"),
         format!("/DSource={}", installed.display()),
         format!("/O{}", output.display()),
-        root.join("packaging/windows/meow.iss")
-            .display()
-            .to_string(),
     ];
+    if let Some(script) = sign_script {
+        // Inno Setup signs the uninstaller before it packs it, and then the installer.
+        args.push(format!("/Ssign=pwsh.exe -NoProfile -File $q{script}$q $f"));
+        args.push("/DSign".to_owned());
+    }
+    let script = root.join("packaging/windows/meow.iss");
+    args.push(script.display().to_string());
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     runner::run(root, &compiler, &args)?;
     println!("{}", output.display());

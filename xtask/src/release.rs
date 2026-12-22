@@ -1,15 +1,21 @@
 //! Turns a version into the files that updates are loaded from: an archive with every file and with
-//! patches for an older version, and an unsigned description of it.
+//! patches for older versions, and a signed description of it.
 
 use std::{
+    collections::HashMap,
+    env,
     fs::{self, File},
-    io::{self, Seek, Write},
-    path::Path,
+    io::{self, Cursor, Seek, Write},
+    path::{Path, PathBuf},
 };
 
-use meow_updater::{Digest, Download, Installation, InstalledFiles, Patch, Release, ReleaseFile};
+use meow_updater::{
+    Digest, Download, Installation, Patch, Release, ReleaseFile, SignedRelease, TrustedKeys,
+};
+use minisign::{PublicKey, SecretKeyBox};
+use serde::{Serialize, de::DeserializeOwned};
 
-use crate::{cef::Target, error::Error, files, package};
+use crate::{cef::Target, error::Error, files, package, update_keys};
 
 const LEVEL: i32 = 19;
 /// Everyone who updates needs this much memory.
@@ -20,7 +26,13 @@ const MIN_PATCHED_BYTES: u64 = 256 * 1024;
 /// The list of files describes a version and is not part of it.
 const LIST: &str = "files.json";
 
-pub(crate) fn create(root: &Path, target: &Target, older: Option<&Path>) -> Result<(), Error> {
+/// `older` are folders with what this has created for versions that people still have.
+pub(crate) fn create(
+    root: &Path,
+    target: &Target,
+    channel: &str,
+    older: &[&str],
+) -> Result<(), Error> {
     let version = package::version()?;
     let folder = Installation::at(&package::installed(root, target)).version_folder(&version);
     let target = target.name();
@@ -28,49 +40,100 @@ pub(crate) fn create(root: &Path, target: &Target, older: Option<&Path>) -> Resu
     files::remove_folder(&output)?;
     files::create_folder(&output)?;
 
+    let older: Vec<_> = older
+        .iter()
+        .map(|folder| Older::read(Path::new(folder), &target))
+        .collect::<Result<_, _>>()?;
     let name = format!("meow-{version}-{target}.bin");
     let path = output.join(&name);
     let mut archive = Archive {
         file: File::create(&path).map_err(Error::file(&path))?,
         path: &path,
     };
-    let older = Older::read(older)?;
     let mut described = Vec::new();
     for (file, digest) in package::checksums(&folder)? {
         if file != LIST {
             described.push(archive.add(&folder, file, digest, &older)?);
         }
     }
-    // The channel is chosen when the description is signed.
-    let release = Release::new(
-        "unsigned",
-        &target,
-        version.clone(),
-        &format!("v{version}/{name}"),
-        described,
-    );
-    let description = output.join(format!("{target}.json"));
-    let text = serde_json::to_string(&release).map_err(|source| Error::Json {
-        origin: "the release".to_owned(),
-        source,
-    })?;
-    files::write(&description, &text)?;
+    let archive = format!("v{version}/{name}");
+    let release = Release::new(channel, &target, version, &archive, described);
+    let signed = sign(root, &release)?;
+    files::write(&output.join(format!("{target}.json")), to_json(&signed)?)?;
     println!("{}", output.display());
     Ok(())
 }
 
-/// The version that patches start from.
-struct Older<'a> {
-    folder: &'a Path,
-    files: InstalledFiles,
+/// Also makes sure that the versions built from this source accept the signature.
+fn sign(root: &Path, release: &Release) -> Result<SignedRelease, Error> {
+    let secret = env::var("MEOW_UPDATE_SECRET_KEY").unwrap_or_default();
+    // The first line of a key file is a comment. Both ways to copy the key are fine.
+    let secret = secret.lines().last().ok_or(Error::NoUpdateKey)?;
+    let secret = SecretKeyBox::from_string(&format!("untrusted comment: key\n{secret}\n"))?
+        .into_unencrypted_secret_key()?;
+    let public = PublicKey::from_secret_key(&secret)?;
+    let release = to_json(release)?;
+    let content = Cursor::new(&release);
+    let signature = minisign::sign(Some(&public), &secret, content, None, None)?.into_string();
+    let signed = SignedRelease { release, signature };
+    let trusted = update_keys::load(root)?.unwrap_or_default();
+    signed.verify(&TrustedKeys::parse(&trusted)?)?;
+    Ok(signed)
 }
 
-impl<'a> Older<'a> {
-    fn read(folder: Option<&'a Path>) -> Result<Self, Error> {
+fn to_json(value: &impl Serialize) -> Result<String, Error> {
+    serde_json::to_string(value).map_err(invalid_json("the release"))
+}
+
+fn from_json<T: DeserializeOwned>(path: &Path, text: &str) -> Result<T, Error> {
+    serde_json::from_str(text).map_err(invalid_json(&path.to_string_lossy()))
+}
+
+fn invalid_json(origin: &str) -> impl FnOnce(serde_json::Error) -> Error {
+    move |source| Error::Json {
+        origin: origin.to_owned(),
+        source,
+    }
+}
+
+/// A published version that patches start from.
+struct Older {
+    path: PathBuf,
+    archive: Vec<u8>,
+    files: HashMap<String, ReleaseFile>,
+}
+
+impl Older {
+    fn read(folder: &Path, target: &str) -> Result<Self, Error> {
+        let description = folder.join(format!("{target}.json"));
+        let signed: SignedRelease = from_json(&description, &files::read(&description)?)?;
+        let release: Release = from_json(&description, &signed.release)?;
+        let name = release.archive.rsplit('/').next().unwrap_or_default();
+        let path = folder.join(name);
         Ok(Self {
-            folder: folder.unwrap_or(Path::new("")),
-            files: folder.map_or_else(|| Ok(InstalledFiles::new()), package::checksums)?,
+            archive: read(&path)?,
+            path,
+            files: release
+                .files
+                .into_iter()
+                .map(|file| (file.path.clone(), file))
+                .collect(),
         })
+    }
+
+    fn content(&self, file: &ReleaseFile) -> Result<Vec<u8>, Error> {
+        let Download {
+            offset_bytes,
+            size_bytes,
+            ..
+        } = file.download;
+        let start = usize::try_from(offset_bytes).ok();
+        let size = usize::try_from(size_bytes).ok();
+        let part = start
+            .zip(size)
+            .and_then(|(start, size)| self.archive.get(start..)?.get(..size))
+            .ok_or_else(|| Error::Archive(self.path.clone()))?;
+        zstd::decode_all(part).map_err(Error::file(&self.path))
     }
 }
 
@@ -85,23 +148,25 @@ impl Archive<'_> {
         folder: &Path,
         file: String,
         digest: Digest,
-        older: &Older<'_>,
+        older: &[Older],
     ) -> Result<ReleaseFile, Error> {
         let content = read(&folder.join(&file))?;
         let size_bytes = content.len() as u64;
         let mut patches = Vec::new();
-        if let Some(from) = older.files.get(&file)
-            && *from != digest
-            && size_bytes >= MIN_PATCHED_BYTES
-        {
-            let old = read(&older.folder.join(&file))?;
+        for older in older {
+            let Some(old) = older.files.get(&file) else {
+                continue;
+            };
+            let from = old.sha256;
+            let is_known = from == digest || patches.iter().any(|patch: &Patch| patch.from == from);
+            if is_known || size_bytes < MIN_PATCHED_BYTES {
+                continue;
+            }
+            let old = older.content(old)?;
             let download = self.append(|output| {
                 bidiff::simple_diff(&old, &content, output).map_err(io::Error::other)
             })?;
-            patches.push(Patch {
-                from: *from,
-                download,
-            });
+            patches.push(Patch { from, download });
         }
         let program = Path::new(&file).extension();
         Ok(ReleaseFile {

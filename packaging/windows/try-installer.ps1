@@ -1,5 +1,6 @@
-# Installs Meow, starts it twice, checks that it answers and uninstalls it again.
-param([Parameter(Mandatory)][string]$Installer)
+# Installs Meow, starts it twice, checks that it answers and uninstalls it again. -Signed also checks
+# that everything from Meow has a valid signature.
+param([Parameter(Mandatory)][string]$Installer, [switch]$Signed)
 $ErrorActionPreference = 'Stop'
 
 $folder = Join-Path ([IO.Path]::GetTempPath()) "meow-$PID"
@@ -23,6 +24,14 @@ function Get-Browser {
 Invoke-Program $Installer '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=$folder"
 $size = (Get-ChildItem $folder -Recurse | Measure-Object Length -Sum).Sum
 "Installer: {0:N0} MB, installed: {1:N0} MB" -f ((Get-Item $Installer).Length / 1MB), ($size / 1MB)
+
+if ($Signed) {
+    $programs = $Installer, $launcher, "$folder\unins000.exe", "$folder\versions\*\meow*.exe",
+        "$folder\versions\*\meow.dll", "$folder\versions\*\chrome_elf.dll"
+    $signatures = Get-Item $programs | Get-AuthenticodeSignature
+    $signatures | Format-Table Status, Path
+    if ($signatures.Count -ne 7 -or $signatures.Status -ne 'Valid') { throw 'not completely signed' }
+}
 
 foreach ($start in 1..2) {
     Invoke-Program $launcher '--remote-debugging-port=9333', 'about:blank'

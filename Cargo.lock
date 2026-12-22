@@ -3390,6 +3390,7 @@ dependencies = [
  "editpe",
  "ico",
  "meow-updater",
+ "minisign",
  "public-api",
  "resvg",
  "serde",

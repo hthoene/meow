@@ -35,6 +35,9 @@ LZMAUseSeparateProcess=yes
 LZMANumBlockThreads=2
 ; The code below asks to close Meow. It also covers versions that were installed by updates.
 CloseApplications=no
+#ifdef Sign
+SignTool=sign
+#endif
 
 [Languages]
 Name: "en"; MessagesFile: "compiler:Default.isl"
