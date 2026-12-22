@@ -10,7 +10,7 @@ use cef::{
 use meow_core::{TabId, WindowId};
 
 use crate::{
-    bridge,
+    bridge, canvas,
     commands::{Commands, Keyboard},
     hooks::Hooks,
     navigation::{Display, Load, Requests, is_foreground},
@@ -76,6 +76,12 @@ wrap_client! {
             _source: ProcessId,
             message: Option<&mut ProcessMessage>,
         ) -> i32 {
+            if let Some(canvas) = canvas::received(frame.as_deref(), message.as_deref()) {
+                if let Role::Tab(tab) = self.role {
+                    state::with(|state| state.set_canvas(tab, canvas));
+                }
+                return 1;
+            }
             let text = bridge::received(frame.as_deref(), message.as_deref());
             let handled = text.is_some();
             if let (Some(text), Some(browser)) = (text, browser) {

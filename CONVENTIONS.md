@@ -12,7 +12,7 @@ where every warning is an error. The others are part of every review.
 | `cargo xtask check host` | Clippy and tests only, for the systems that CI checks besides Linux |
 |                          | `clippy` or `tests` behind it runs just that one                    |
 | `cargo xtask rules`      | Only the rules of this file that no existing tool knows             |
-| `cargo xtask smoke`      | Extensions, profiles and an installed Meow, in CI on Windows        |
+| `cargo xtask smoke`      | Extensions, profiles, page colours, installed Meow, CI on Windows   |
 
 The checks need [rustup](https://rustup.rs), Node.js 22.18 or later,
 [gitleaks](https://github.com/gitleaks/gitleaks) and
