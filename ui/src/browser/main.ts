@@ -4,6 +4,7 @@ import { applyLanguage } from '../language.ts';
 import type { BrowserState, UiEvent } from '../protocol.ts';
 import { AddressBar } from './address-bar.ts';
 import { ExtensionBar } from './extension-bar.ts';
+import { ExtensionQuestions } from './extension-questions.ts';
 import { BarLayout } from './layout.ts';
 import { SideEdge } from './side-edge.ts';
 import { applyEvent } from './state.ts';
@@ -23,6 +24,7 @@ const parts = [
   new Toolbar(send),
   addressBar,
   new ExtensionBar(send),
+  new ExtensionQuestions(send),
   new WindowControls(send),
 ];
 send({ type: 'ready' });

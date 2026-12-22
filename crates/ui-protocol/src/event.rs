@@ -1,7 +1,8 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Appearance, BrowserState, ExtensionAction, ModuleSettings, Privacy, Tab, TabId, WindowState,
+    Appearance, BrowserState, ExtensionAction, ExtensionSettings, ExternalExtension,
+    ModuleSettings, Privacy, Tab, TabId, WindowState,
 };
 
 /// What the core reports to the interface.
@@ -37,6 +38,12 @@ pub enum UiEvent {
     },
     ExtensionsChanged {
         extensions: Vec<ExtensionAction>,
+    },
+    ExternalExtensionsChanged {
+        extensions: Vec<ExternalExtension>,
+    },
+    ExtensionSettingsChanged {
+        settings: ExtensionSettings,
     },
     AppearanceChanged {
         appearance: Appearance,

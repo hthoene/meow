@@ -4,12 +4,12 @@
  * What the interface asks the core to do. Commands have no direct answer. Their effect comes
  * back as a [`UiEvent`](crate::UiEvent).
  */
-export type UiCommand = { "type": "ready" } | { "type": "resized", height: number, left: number, right: number, } | { "type": "newTab" } | { "type": "closeTab", id: TabId, } | { "type": "activateTab", id: TabId, } | { "type": "moveTab", id: TabId, before: TabId | null, } | { "type": "focusInterface" } | { "type": "navigate", id: TabId, input: AddressInput, } | { "type": "back", id: TabId, } | { "type": "forward", id: TabId, } | { "type": "reload", id: TabId, } | { "type": "stop", id: TabId, } | { "type": "openSettings" } | { "type": "activateExtension", id: ExtensionId, anchor: Rect, } | { "type": "minimizeWindow" } | { "type": "toggleMaximizeWindow" } | { "type": "closeWindow" } | { "type": "setAppearance", appearance: Appearance, } | { "type": "setModuleSetting", module: string, key: string, value: SettingValue, } | { "type": "resetModuleSettings", module: string, } | { "type": "setPrivacy", privacy: Privacy, };
+export type UiCommand = { "type": "ready" } | { "type": "resized", height: number, left: number, right: number, } | { "type": "newTab" } | { "type": "closeTab", id: TabId, } | { "type": "activateTab", id: TabId, } | { "type": "moveTab", id: TabId, before: TabId | null, } | { "type": "focusInterface" } | { "type": "navigate", id: TabId, input: AddressInput, } | { "type": "back", id: TabId, } | { "type": "forward", id: TabId, } | { "type": "reload", id: TabId, } | { "type": "stop", id: TabId, } | { "type": "openSettings" } | { "type": "activateExtension", id: ExtensionId, anchor: Rect, } | { "type": "setExtensionEnabled", id: ExtensionId, enabled: boolean, } | { "type": "removeExtension", id: ExtensionId, } | { "type": "setExtensionSettings", settings: ExtensionSettings, } | { "type": "minimizeWindow" } | { "type": "toggleMaximizeWindow" } | { "type": "closeWindow" } | { "type": "setAppearance", appearance: Appearance, } | { "type": "setModuleSetting", module: string, key: string, value: SettingValue, } | { "type": "resetModuleSettings", module: string, } | { "type": "setPrivacy", privacy: Privacy, };
 
 /**
  * What the core reports to the interface.
  */
-export type UiEvent = { "type": "snapshot", state: BrowserState, } | { "type": "tabOpened", tab: Tab, index: number, } | { "type": "tabUpdated", tab: Tab, } | { "type": "tabClosed", id: TabId, } | { "type": "tabMoved", id: TabId, index: number, } | { "type": "tabActivated", id: TabId, } | { "type": "windowChanged", window: WindowState, } | { "type": "extensionsChanged", extensions: Array<ExtensionAction>, } | { "type": "appearanceChanged", appearance: Appearance, } | { "type": "modulesChanged", modules: Array<ModuleSettings>, } | { "type": "privacyChanged", privacy: Privacy, } | { "type": "focusAddressBar" };
+export type UiEvent = { "type": "snapshot", state: BrowserState, } | { "type": "tabOpened", tab: Tab, index: number, } | { "type": "tabUpdated", tab: Tab, } | { "type": "tabClosed", id: TabId, } | { "type": "tabMoved", id: TabId, index: number, } | { "type": "tabActivated", id: TabId, } | { "type": "windowChanged", window: WindowState, } | { "type": "extensionsChanged", extensions: Array<ExtensionAction>, } | { "type": "externalExtensionsChanged", extensions: Array<ExternalExtension>, } | { "type": "extensionSettingsChanged", settings: ExtensionSettings, } | { "type": "appearanceChanged", appearance: Appearance, } | { "type": "modulesChanged", modules: Array<ModuleSettings>, } | { "type": "privacyChanged", privacy: Privacy, } | { "type": "focusAddressBar" };
 
 /**
  * Everything one window of the interface shows.
@@ -18,7 +18,7 @@ export type BrowserState = { platform: Platform, window: WindowState,
 /**
  * In the order of the tab bar.
  */
-tabs: Array<Tab>, activeTab: TabId | null, extensions: Array<ExtensionAction>, appearance: Appearance, 
+tabs: Array<Tab>, activeTab: TabId | null, extensions: Array<ExtensionAction>, externalExtensions: Array<ExternalExtension>, extensionSettings: ExtensionSettings, appearance: Appearance, 
 /**
  * Modules that have settings.
  */
@@ -55,15 +55,67 @@ icon: string | null, loading: boolean, canGoBack: boolean, canGoForward: boolean
  */
 export type ExtensionId = string;
 
+/**
+ * The icon of an extension in the toolbar.
+ */
 export type ExtensionAction = { id: ExtensionId, title: string, 
 /**
- * A `data:` or `meow:` address, like [`Tab::icon`].
+ * A `data:` or `meow:` address, like [`Tab::icon`](crate::Tab::icon).
  */
 icon: string | null, 
 /**
  * A few characters shown on the icon. Empty for none.
  */
 badge: string, enabled: boolean, };
+
+/**
+ * An extension that another program on the computer added.
+ */
+export type ExternalExtension = { id: ExtensionId, name: string, 
+/**
+ * A `data:` address.
+ */
+icon: string | null, access: ExtensionAccess, enabled: boolean, 
+/**
+ * The user has not decided yet, and Meow is configured to ask.
+ */
+isQuestion: boolean, 
+/**
+ * The last decision of the user could not be carried out.
+ */
+hasFailed: boolean, };
+
+/**
+ * What an extension may read and change.
+ */
+export type ExtensionAccess = { 
+/**
+ * Includes [`ExtensionAccess::sites`], which is empty then.
+ */
+allSites: boolean, 
+/**
+ * Hosts, where `*.example.org` includes the subdomains.
+ */
+sites: Array<string>, permissions: Array<ExtensionPermission>, 
+/**
+ * Chrome's names of permissions that Meow does not know.
+ */
+other: Array<string>, };
+
+/**
+ * Something that an extension may do besides changing websites. The most sensitive come first.
+ */
+export type ExtensionPermission = "debugPages" | "controlNetwork" | "manageExtensions" | "talkToPrograms" | "answerPasskeys" | "captureScreen" | "readHistory" | "readClipboard" | "writeClipboard" | "readLocation" | "changePrivacy" | "manageDownloads" | "manageBookmarks" | "readEmailAddress" | "blockContent" | "showNotifications";
+
+/**
+ * How Meow treats extensions. This is also the stored form, so new fields need a default.
+ */
+export type ExtensionSettings = { 
+/**
+ * Asks whether to use an extension that another program added. It stays off in any case until
+ * the user switches it on.
+ */
+askAboutExternal: boolean, };
 
 /**
  * What someone typed into the address bar. `Debug` hides it to keep it out of logs.

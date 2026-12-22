@@ -24,7 +24,7 @@ use crate::{
     client::Role,
     extensions,
     inspector::Inspector,
-    interface, popup,
+    interface, manage, popup,
     process::{Icon, StartBrowser},
     tab::Tab,
     web_requests, window,
@@ -52,6 +52,9 @@ pub(crate) struct State {
     pub(crate) inspectors: RefCell<HashMap<TabId, Inspector>>,
     /// Running requests of modules.
     pub(crate) fetches: RefCell<HashMap<FetchId, Urlrequest>>,
+    /// Changes of extensions that are being made.
+    pub(crate) changes: RefCell<Vec<manage::Running>>,
+    pub(crate) last_change: Cell<u32>,
     pub(crate) send_opt_out: bool,
     profile: PathBuf,
     interface_files: interface::Files,
@@ -85,6 +88,8 @@ pub(crate) fn prepare(config: Config) {
         click_observer: RefCell::default(),
         inspectors: RefCell::default(),
         fetches: RefCell::default(),
+        changes: RefCell::default(),
+        last_change: Cell::default(),
         send_opt_out: config.send_opt_out,
         profile: config.profile,
         interface_files: config.interface,
@@ -213,7 +218,7 @@ impl State {
                 let scripts = hooks.map_or_default(meow_core::WebHooks::isolated_scripts);
                 self.inspect(tab, browser, &scripts);
             }
-            Role::Interface | Role::ExtensionPopup => {}
+            Role::Interface | Role::ExtensionPopup | Role::ExtensionChange(_) => {}
         }
     }
 
@@ -236,7 +241,7 @@ impl State {
         match role {
             Role::Chrome => self.chrome_windows.borrow_mut().retain(other),
             Role::Tab(id) => self.forget_tab(id),
-            Role::Interface | Role::ExtensionPopup => {}
+            Role::Interface | Role::ExtensionPopup | Role::ExtensionChange(_) => {}
         }
         self.open_browsers.set(self.open_browsers.get() - 1);
         if self.open_browsers.get() == 0 {
@@ -263,6 +268,7 @@ impl State {
     /// Asks all pages to close. The window follows once none is left.
     pub(crate) fn close_window(&self) {
         popup::close(self);
+        self.abandon_changes();
         for browser in self.chrome_windows.borrow().clone() {
             close_browser(&browser, true);
         }
@@ -334,6 +340,8 @@ pub(crate) enum Job {
     FindExtensions,
     ReportExtensions(Vec<Extension>),
     TakeOverNewTab(Browser),
+    FinishChange(u32, manage::Outcome),
+    ExpireChange(u32),
     /// Reports what happened on another thread.
     Emit(Arc<dyn Fn() -> EngineEvent>),
 }
@@ -369,6 +377,8 @@ wrap_task! {
                     extensions::find(&state.profile);
                 }
                 Job::TakeOverNewTab(browser) => state.take_over_new_tab(browser),
+                Job::FinishChange(number, outcome) => state.finish_change(*number, *outcome),
+                Job::ExpireChange(number) => state.expire_change(*number),
                 Job::Emit(event) => state.emit(event()),
                 Job::ReportExtensions(extensions) => {
                     state.emit(EngineEvent::ExtensionsChanged(extensions.clone()));

@@ -7,6 +7,7 @@
 //! - Every tab is a frameless window of its own. It belongs to the main window and lies exactly on
 //!   the area for the page. Only the active one is visible.
 //! - The popup of an extension is a third kind of window that closes when it loses the focus.
+//! - A window that never appears lets Meow switch extensions on and off, see `manage`.
 #![expect(
     clippy::transmute_ptr_to_ptr,
     reason = "comes from the macros of the cef crate that implement its interfaces"
@@ -28,6 +29,7 @@ mod icon;
 mod inspector;
 mod interface;
 mod keys;
+mod manage;
 mod navigation;
 mod page_code;
 mod page_scheme;

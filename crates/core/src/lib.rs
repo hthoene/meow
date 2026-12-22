@@ -16,7 +16,7 @@ pub use browser::Browser;
 pub use engine::{
     Engine, EngineEvent, EventHandler, Insets, NavigationStep, NewTab, PageCommand, TabChange,
 };
-pub use extension::{Extension, ManifestError};
+pub use extension::{Extension, ExtensionSource, ExtensionStatus, ManifestError};
 pub use meow_ui_protocol::{
     ExtensionId, HttpsMode, Platform, Privacy, Rect, SecureDns, Site, TabId, WindowState,
 };

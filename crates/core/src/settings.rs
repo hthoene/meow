@@ -8,7 +8,7 @@ use std::{
     thread::{self, JoinHandle},
 };
 
-use meow_ui_protocol::{Appearance, ColorMode, Privacy};
+use meow_ui_protocol::{Appearance, ColorMode, ExtensionSettings, Privacy};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use tracing::{error, warn};
@@ -33,6 +33,9 @@ pub struct Settings {
     pub(crate) modules: BTreeMap<String, Values>,
     pub updates: UpdateSettings,
     pub privacy: Privacy,
+    pub extensions: ExtensionSettings,
+    /// Whether the user wants to use an extension from another program, by its identifier.
+    pub(crate) extension_decisions: BTreeMap<String, bool>,
 }
 
 /// How Meow gets new versions.
@@ -81,6 +84,8 @@ impl Default for Settings {
             modules: BTreeMap::new(),
             updates: UpdateSettings::default(),
             privacy: Privacy::default(),
+            extensions: ExtensionSettings::default(),
+            extension_decisions: BTreeMap::new(),
         }
     }
 }

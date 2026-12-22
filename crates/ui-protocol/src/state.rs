@@ -2,17 +2,14 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{Appearance, ModuleSettings, Privacy};
+use crate::{
+    Appearance, ExtensionAction, ExtensionSettings, ExternalExtension, ModuleSettings, Privacy,
+};
 
 /// Identifies a tab for as long as the browser runs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct TabId(pub u32);
-
-/// The identifier Chrome gives an extension.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[cfg_attr(test, derive(ts_rs::TS))]
-pub struct ExtensionId(pub String);
 
 /// One tab. `Debug` hides what the user visits to keep it out of logs.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -38,19 +35,6 @@ impl fmt::Debug for Tab {
             .field("loading", &self.loading)
             .finish_non_exhaustive()
     }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(test, derive(ts_rs::TS))]
-#[serde(rename_all = "camelCase")]
-pub struct ExtensionAction {
-    pub id: ExtensionId,
-    pub title: String,
-    /// A `data:` or `meow:` address, like [`Tab::icon`].
-    pub icon: Option<String>,
-    /// A few characters shown on the icon. Empty for none.
-    pub badge: String,
-    pub enabled: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -81,6 +65,8 @@ pub struct BrowserState {
     pub tabs: Vec<Tab>,
     pub active_tab: Option<TabId>,
     pub extensions: Vec<ExtensionAction>,
+    pub external_extensions: Vec<ExternalExtension>,
+    pub extension_settings: ExtensionSettings,
     pub appearance: Appearance,
     /// Modules that have settings.
     pub modules: Vec<ModuleSettings>,

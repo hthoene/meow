@@ -8,6 +8,7 @@ export class BarLayout {
   readonly #bar = byId('bar', HTMLElement);
   readonly #tabRow = byId('tab-row', HTMLElement);
   readonly #toolRow = byId('tool-row', HTMLElement);
+  readonly #questions = byId('extension-questions', HTMLElement);
   readonly #toolEnd = byId('tool-end', HTMLElement);
   readonly #controls = byId('window-controls', HTMLElement);
   readonly #send: SendCommand;
@@ -41,7 +42,8 @@ export class BarLayout {
     const observer = new ResizeObserver(() => {
       this.#report();
     });
-    for (const part of [this.#bar, this.#tabRow, this.#toolRow]) observer.observe(part);
+    const parts = [this.#bar, this.#tabRow, this.#toolRow, this.#questions];
+    for (const part of parts) observer.observe(part);
   }
 
   /** Keeps the order of the document, and with it of the Tab key, equal to what is visible. */
@@ -57,7 +59,8 @@ export class BarLayout {
 
   #report(): void {
     const side = this.#placement !== 'top';
-    const { height } = (side ? this.#toolRow : this.#bar).getBoundingClientRect();
+    const heightOf = (part: HTMLElement) => part.getBoundingClientRect().height;
+    const height = side ? heightOf(this.#toolRow) + heightOf(this.#questions) : heightOf(this.#bar);
     const width = side ? this.#tabRow.getBoundingClientRect().width : 0;
     const left = this.#placement === 'left' ? width : 0;
     const right = this.#placement === 'right' ? width : 0;

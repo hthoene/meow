@@ -8,7 +8,7 @@ use cef::{
     PreferenceObserver, Registration, WrapPreferenceObserver, rc::Rc,
     request_context_get_global_context, wrap_preference_observer, write_json,
 };
-use meow_core::{Extension, ExtensionId};
+use meow_core::{Extension, ExtensionId, ExtensionSource, ExtensionStatus};
 use serde_json::{Map, Value};
 use tracing::warn;
 
@@ -22,6 +22,11 @@ const PREFERENCE: &str = "extensions.settings";
 const SETTLE_MILLISECONDS: i64 = 200;
 /// Parts of Chrome itself, see `ManifestLocation` in Chromium.
 const BUILT_IN_LOCATIONS: [u64; 2] = [5, 10];
+/// Added by other programs: through a file, the registry of Windows, or one of them with an address
+/// to download it from. Extensions of an administrator have other numbers.
+const EXTERNAL_LOCATIONS: [u64; 3] = [2, 3, 6];
+/// Chromium waits for the user, see `DisableReason` there.
+const WAITS_FOR_USER: u64 = 1 << 13;
 
 /// Reports the extensions now and after every change, for as long as the result exists.
 pub(crate) fn watch() -> Option<Registration> {
@@ -58,34 +63,55 @@ pub(crate) fn find(profile: &Path) {
         let entries: Map<String, Value> = serde_json::from_str(&list).unwrap_or_default();
         let extensions = entries
             .iter()
-            .filter(|(_, entry)| is_active(entry))
-            .filter_map(|(id, entry)| load(id, &folder.join(entry.get("path")?.as_str()?)))
+            .filter_map(|(id, entry)| {
+                let folder = folder.join(entry.get("path")?.as_str()?);
+                load(id, status(entry)?, &folder)
+            })
             .collect();
         post(Job::ReportExtensions(extensions));
     });
 }
 
-fn is_active(entry: &Value) -> bool {
-    let number = |name: &str| entry.get(name).and_then(Value::as_u64);
-    let built_in = number("location").is_some_and(|place| BUILT_IN_LOCATIONS.contains(&place));
-    let disabled = entry
-        .get("disable_reasons")
-        .is_some_and(|reasons| match reasons {
-            Value::Array(reasons) => !reasons.is_empty(),
-            reasons => reasons.as_u64() != Some(0),
-        });
-    !built_in && !disabled
+/// Reads an entry of Chrome's list. Returns none for parts of Chrome itself.
+fn status(entry: &Value) -> Option<ExtensionStatus> {
+    let location = entry.get("location").and_then(Value::as_u64);
+    if location.is_some_and(|place| BUILT_IN_LOCATIONS.contains(&place)) {
+        return None;
+    }
+    // Older versions of Chrome add the reasons up to one number.
+    let reasons: Vec<u64> = match entry.get("disable_reasons") {
+        Some(Value::Array(reasons)) => reasons.iter().filter_map(Value::as_u64).collect(),
+        Some(reasons) => reasons
+            .as_u64()
+            .filter(|sum| *sum != 0)
+            .into_iter()
+            .collect(),
+        None => Vec::new(),
+    };
+    let source = if location.is_some_and(|place| EXTERNAL_LOCATIONS.contains(&place)) {
+        // Chromium also sets this after it gave up asking, but then the reason stays.
+        let is_acknowledged = entry.get("ack_external") == Some(&Value::Bool(true));
+        let waits = reasons.iter().any(|reason| reason & WAITS_FOR_USER != 0);
+        ExtensionSource::Program {
+            is_confirmed: is_acknowledged && !waits,
+        }
+    } else {
+        ExtensionSource::User
+    };
+    Some(ExtensionStatus {
+        is_enabled: reasons.is_empty(),
+        source,
+    })
 }
 
-fn load(id: &str, folder: &Path) -> Option<Extension> {
+fn load(id: &str, status: ExtensionStatus, folder: &Path) -> Option<Extension> {
     let read = |path: &str| fs::read(folder.join(path.trim_start_matches('/'))).ok();
     let id = ExtensionId(id.to_owned());
     let address = |path: &str, content: &[u8]| icon::data_address(mime_type(path), content);
-    let extension = Extension::from_manifest(id, &read("manifest.json")?, read, address);
-    extension.unwrap_or_else(|cause| {
-        warn!(%cause, "ignored an extension");
-        None
-    })
+    let extension = Extension::from_manifest(id, status, &read("manifest.json")?, read, address);
+    extension
+        .inspect_err(|cause| warn!(%cause, "ignored an extension"))
+        .ok()
 }
 
 fn mime_type(path: &str) -> &'static str {
@@ -102,14 +128,32 @@ fn mime_type(path: &str) -> &'static str {
 mod tests {
     use serde_json::json;
 
-    use super::is_active;
+    use super::*;
+
+    fn is_enabled(entry: &Value) -> bool {
+        status(entry).unwrap().is_enabled
+    }
 
     #[test]
-    fn disabled_and_built_in_extensions_are_left_out() {
-        assert!(is_active(&json!({"location": 1})));
-        assert!(is_active(&json!({"location": 4, "disable_reasons": []})));
-        assert!(!is_active(&json!({"location": 1, "disable_reasons": [1]})));
-        assert!(!is_active(&json!({"location": 1, "disable_reasons": 1})));
-        assert!(!is_active(&json!({"location": 5})));
+    fn disabled_extensions_are_recognized_and_built_in_ones_left_out() {
+        assert!(is_enabled(&json!({"location": 1})));
+        assert!(is_enabled(&json!({"location": 4, "disable_reasons": []})));
+        assert!(!is_enabled(&json!({"location": 1, "disable_reasons": [1]})));
+        assert!(!is_enabled(&json!({"location": 1, "disable_reasons": 1})));
+        assert!(status(&json!({"location": 5})).is_none());
+    }
+
+    #[test]
+    fn extensions_of_other_programs_count_as_confirmed_once_the_user_switched_them_on() {
+        let source = |entry: Value| status(&entry).unwrap().source;
+        let program = |is_confirmed| ExtensionSource::Program { is_confirmed };
+        assert_eq!(source(json!({"location": 1})), ExtensionSource::User);
+        assert_eq!(source(json!({"location": 6})), program(false));
+        let waiting = json!({"location": 3, "disable_reasons": [8192], "ack_external": true});
+        assert_eq!(source(waiting), program(false));
+        let used = json!({"location": 3, "disable_reasons": [], "ack_external": true});
+        assert_eq!(source(used), program(true));
+        let switched_off = json!({"location": 3, "disable_reasons": [1], "ack_external": true});
+        assert_eq!(source(switched_off), program(true));
     }
 }

@@ -12,9 +12,12 @@ use crate::{
     tabs::Tabs,
 };
 
+mod external_extensions;
 mod modules;
 mod settings_page;
 mod shortcuts;
+
+use external_extensions::ExtensionChanges;
 
 const EMPTY_PAGE: &str = "about:blank";
 
@@ -32,6 +35,7 @@ pub struct Browser<E> {
     tabs: Tabs,
     window: WindowState,
     extensions: Vec<Extension>,
+    extension_changes: ExtensionChanges,
     shown: bool,
     /// Addresses for more tabs until the window is shown, and whether each one becomes active. On
     /// Windows, the interface stays blank if a second tab exists before that.
@@ -62,6 +66,7 @@ impl<E: Engine> Browser<E> {
                 focused: true,
             },
             extensions: Vec::new(),
+            extension_changes: ExtensionChanges::default(),
             shown: false,
             waiting: Vec::new(),
             closing: false,
@@ -123,6 +128,11 @@ impl<E: Engine> Browser<E> {
             UiCommand::ActivateExtension { id, anchor } => {
                 self.engine.open_extension_popup(&id, anchor);
             }
+            UiCommand::SetExtensionEnabled { id, enabled } => {
+                self.set_extension_enabled(id, enabled);
+            }
+            UiCommand::RemoveExtension { id } => self.remove_extension(&id),
+            UiCommand::SetExtensionSettings { settings } => self.set_extension_settings(settings),
             UiCommand::MinimizeWindow => self.engine.minimize_window(),
             UiCommand::ToggleMaximizeWindow => self.engine.toggle_maximize_window(),
             UiCommand::CloseWindow => self.close_window(),
@@ -141,7 +151,9 @@ impl<E: Engine> Browser<E> {
             window: self.window,
             tabs: self.tabs.all().to_vec(),
             active_tab: self.tabs.active(),
-            extensions: self.extensions.iter().map(Extension::to_action).collect(),
+            extensions: self.extension_actions(),
+            external_extensions: self.external_extensions(),
+            extension_settings: self.settings.get().extensions.clone(),
             appearance: self.settings.get().appearance.clone(),
             modules: self.describe_modules(),
             privacy: self.settings.get().privacy.clone(),
@@ -340,11 +352,8 @@ impl<E: Engine> EventHandler for Browser<E> {
                     self.emit(&UiEvent::WindowChanged { window });
                 }
             }
-            EngineEvent::ExtensionsChanged(extensions) => {
-                self.extensions = extensions;
-                let extensions = self.extensions.iter().map(Extension::to_action).collect();
-                self.emit(&UiEvent::ExtensionsChanged { extensions });
-            }
+            EngineEvent::ExtensionsChanged(extensions) => self.change_extensions(extensions),
+            EngineEvent::ExtensionChangeFailed(id) => self.report_failed_extension(id),
             EngineEvent::Shortcut(key) => {
                 if let Some(shortcut) = key.shortcut() {
                     self.shortcut(shortcut);
