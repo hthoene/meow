@@ -5,11 +5,16 @@ mod updates;
 use std::env;
 
 use meow_core::{Browser, Platform, SettingsStore};
-use meow_engine_cef::{Config, entry_point};
+use meow_engine_cef::{Config, Icon, entry_point};
 use tracing::{Level, warn};
 
 /// The files of `ui/dist` by name.
 const INTERFACE: &[(&str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/interface.rs"));
+
+const ICON: Icon = [
+    include_bytes!("../../../packaging/icon/meow-16.png"),
+    include_bytes!("../../../packaging/icon/meow-128.png"),
+];
 
 entry_point!(config);
 
@@ -33,6 +38,7 @@ fn config() -> Config {
         language: meow_platform::language().unwrap_or_else(|| "en-US".to_owned()),
         send_opt_out: settings.get().privacy.send_opt_out,
         interface: INTERFACE,
+        icon: ICON,
         start: Box::new(move |engine| {
             let updates = settings.get().updates.clone();
             let browser = Box::new(Browser::start(engine, settings, platform(), &addresses()));

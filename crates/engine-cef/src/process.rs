@@ -10,6 +10,12 @@ use meow_core::EventHandler;
 
 use crate::{CefEngine, EngineError, app::MeowApp, state};
 
+/// The icon of windows on Linux, as PNG files with 16 and 128 pixels.
+pub type Icon = [&'static [u8]; 2];
+
+/// The number of the icon in Meow's program for Windows, which the packaging puts there.
+const PROGRAM_ICON: i32 = 1;
+
 /// Creates the browser once the engine is ready.
 pub type StartBrowser = Box<dyn FnOnce(CefEngine) -> Box<dyn EventHandler>>;
 
@@ -23,6 +29,7 @@ pub struct Config {
     pub send_opt_out: bool,
     /// The files of the interface by path, for example `index.html`.
     pub interface: &'static [(&'static str, &'static [u8])],
+    pub icon: Icon,
     pub start: StartBrowser,
 }
 
@@ -174,6 +181,7 @@ fn run_browser(
         cache_path: CefString::from(&*profile),
         locale: CefString::from(&*config.language),
         accept_language_list: CefString::from(&*accepted_languages(&config.language)),
+        chrome_app_icon_id: PROGRAM_ICON,
         // The log of Chromium contains addresses.
         log_severity: if cfg!(debug_assertions) {
             cef::LogSeverity::WARNING

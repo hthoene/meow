@@ -11,6 +11,7 @@ use std::{
 use meow_updater::{Digest, Installation, InstalledFiles, Version};
 
 use crate::{
+    branding::{self, COPYRIGHT},
     bundle::{self, Profile},
     cef::Target,
     error::Error,
@@ -27,6 +28,7 @@ pub(crate) fn create(root: &Path, target: &Target) -> Result<(), Error> {
     }
     let bundle = bundle::create(root, target, Profile::Release)?;
     let launcher = build_launcher(root, target)?;
+    branding::apply(root, &launcher, LAUNCHER, "Meow Launcher")?;
 
     let version = version()?;
     let installed = installed(root, target);
@@ -86,6 +88,7 @@ fn build_installer(
     let args = [
         "/Qp".to_owned(),
         format!("/DVersion={version}"),
+        format!("/DCopyright={COPYRIGHT}"),
         format!("/DArchitecture={architecture}"),
         format!("/DSource={}", installed.display()),
         format!("/O{}", output.display()),
