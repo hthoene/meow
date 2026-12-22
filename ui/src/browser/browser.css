@@ -1,6 +1,8 @@
 @import url('../theme/appearance.css');
+@import url('@slop2gether/theme/components/button.css');
 @import url('./tab-bar.css');
 @import url('./tool-bar.css');
+@import url('./extension-questions.css');
 @import url('./side-tabs.css');
 
 /* Sizes that shape the look of the bar. */
@@ -12,6 +14,7 @@
   --drag-space: 3rem;
   --mac-buttons-width: calc(2 * var(--s2g-space-10));
   --side-gap: 0.125rem;
+  --question-icon-size: 2rem;
 }
 
 html {

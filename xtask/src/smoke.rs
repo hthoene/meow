@@ -1,8 +1,10 @@
 //! Starts the bundled Meow and checks from outside that it works: the interface, pages, an
-//! extension with a background worker and a content script, hidden tabs, and a clean end. Then checks
-//! the launcher.
+//! extension with a background worker and a content script, an extension from another program, hidden
+//! tabs, and a clean end. Then checks the launcher.
 
+mod external;
 mod installed;
+mod page;
 
 use std::{
     env,
@@ -36,6 +38,7 @@ pub(crate) fn check(root: &Path, args: &[&str]) -> Result<(), Error> {
         .join("meow")
         .with_extension(env::consts::EXE_EXTENSION);
     let extension = root.join("xtask/fixtures/extension");
+    let _entry = external::Entry::create(root, &data)?;
     let mut meow = Command::new(&program)
         .args(args)
         .arg(format!("--remote-debugging-port={devtools}"))
@@ -82,6 +85,7 @@ fn drive(meow: &mut Child, devtools: u16) -> Result<(), Error> {
             expected.iter().all(found).then_some(())
         },
     )?;
+    external::check(devtools)?;
     for (name, _, title) in &expected[1..] {
         wait(name, || {
             let targets = targets(devtools);

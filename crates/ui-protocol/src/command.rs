@@ -2,7 +2,7 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{Appearance, ExtensionId, Privacy, SettingValue, TabId};
+use crate::{Appearance, ExtensionId, ExtensionSettings, Privacy, SettingValue, TabId};
 
 /// What someone typed into the address bar. `Debug` hides it to keep it out of logs.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -88,6 +88,20 @@ pub enum UiCommand {
     ActivateExtension {
         id: ExtensionId,
         anchor: Rect,
+    },
+    /// Switches an extension on or off that another program added, which also answers the question
+    /// about it.
+    SetExtensionEnabled {
+        id: ExtensionId,
+        enabled: bool,
+    },
+    /// Removes such an extension after the user confirmed it to the engine.
+    RemoveExtension {
+        id: ExtensionId,
+    },
+    /// Replaces the settings for extensions, like [`UiCommand::SetAppearance`].
+    SetExtensionSettings {
+        settings: ExtensionSettings,
     },
     MinimizeWindow,
     ToggleMaximizeWindow,

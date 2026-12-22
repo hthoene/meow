@@ -29,6 +29,7 @@ import { Categories } from './categories.ts';
 import { contrastRatio } from './color.ts';
 import { Choice } from './choice.ts';
 import { ColorField } from './color-field.ts';
+import { ExtensionSection } from './extension-section.ts';
 import { ModuleSection } from './module-section.ts';
 import { accentPresets } from './palette.ts';
 import { PrivacySection } from './privacy-section.ts';
@@ -52,6 +53,7 @@ const send = connectHost(receive);
 const fields = new Map(COLOR_NAMES.map((name) => [name, createField(name)]));
 byId('colors', HTMLElement).append(...[...fields.values()].map((field) => field.element));
 const privacy = new PrivacySection(send);
+const extensions = new ExtensionSection(send);
 const mode = new Choice<ColorMode>('mode', (value) => {
   if (appearance) change({ ...appearance, mode: value });
   showFields();
@@ -85,6 +87,14 @@ function receive(event: UiEvent): void {
     showModules(event.modules);
     return;
   }
+  if (event.type === 'externalExtensionsChanged') {
+    extensions.show(event.extensions);
+    return;
+  }
+  if (event.type === 'extensionSettingsChanged') {
+    extensions.showSettings(event.settings);
+    return;
+  }
   const isSnapshot = event.type === 'snapshot';
   if (!isSnapshot && event.type !== 'appearanceChanged' && event.type !== 'privacyChanged') return;
   // While someone edits here, this page is ahead of what the browser reports back.
@@ -97,7 +107,11 @@ function receive(event: UiEvent): void {
   appearance = isSnapshot ? event.state.appearance : event.appearance;
   showAppearance(appearance);
   showFields();
-  if (isSnapshot) showModules(event.state.modules);
+  if (isSnapshot) {
+    extensions.showSettings(event.state.extensionSettings);
+    extensions.show(event.state.externalExtensions);
+    showModules(event.state.modules);
+  }
   page.hidden = false;
 }
 
@@ -154,6 +168,7 @@ function showAppearance(current: Appearance): void {
   if (applyLanguage(current.language)) {
     document.title = texts().settings;
     for (const [name, field] of fields) field.describe(texts().colors[name]);
+    extensions.translate();
   }
   language.show(configuredLanguage(current.language) ?? SYSTEM);
   mode.show(current.mode);

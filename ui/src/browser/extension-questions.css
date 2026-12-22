@@ -1,0 +1,60 @@
+/* The page below moves down while there is a question. A list with many of them scrolls, because the
+   window can be small. Its size cannot depend on the window, whose height follows from it. */
+.meow-questions {
+  max-block-size: 16rem;
+  overflow-y: auto;
+  border-block-start: var(--s2g-border-width) solid var(--s2g-border);
+  background: var(--s2g-surface);
+
+  :root[data-side-tabs] & {
+    flex: none;
+    border-block-start: 0;
+    border-block-end: var(--s2g-border-width) solid var(--s2g-border);
+  }
+}
+
+.meow-question {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2g-space-2) var(--s2g-space-3);
+  padding: var(--s2g-space-3);
+
+  & + & {
+    border-block-start: var(--s2g-border-width) solid var(--s2g-border);
+  }
+
+  & > :is(img, svg) {
+    flex: none;
+    inline-size: var(--question-icon-size);
+    block-size: var(--question-icon-size);
+  }
+}
+
+.meow-question-text {
+  flex: 1 1 18rem;
+  min-inline-size: 0;
+
+  & > p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.meow-question-access {
+  color: var(--s2g-text-secondary);
+  font-size: var(--s2g-font-size-sm);
+}
+
+.meow-question-error {
+  color: var(--s2g-danger);
+  font-size: var(--s2g-font-size-sm);
+}
+
+.meow-question-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--s2g-space-2);
+  margin-inline-start: auto;
+}

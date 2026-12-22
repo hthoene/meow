@@ -22,6 +22,8 @@ pub(crate) enum Role {
     Interface,
     Tab(TabId),
     ExtensionPopup,
+    /// Changes an extension and never appears.
+    ExtensionChange(u32),
     /// Chrome opened it in a window of its own.
     Chrome,
 }

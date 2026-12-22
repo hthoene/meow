@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "Smoke test from another program",
+  "version": "1.0",
+  "action": {},
+  "permissions": ["storage"],
+  "background": { "service_worker": "background.js" }
+}

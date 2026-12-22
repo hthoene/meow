@@ -63,7 +63,10 @@ wrap_display_handler! {
                 Role::ExtensionPopup if !popup::is_first_page(&address) => {
                     popup::follow_page_size(browser);
                 }
-                Role::ExtensionPopup | Role::Interface | Role::Chrome => {}
+                Role::ExtensionPopup
+                | Role::ExtensionChange(_)
+                | Role::Interface
+                | Role::Chrome => {}
             }
         }
 
@@ -137,12 +140,17 @@ wrap_load_handler! {
 
         fn on_load_end(
             &self,
-            _browser: Option<&mut Browser>,
+            browser: Option<&mut Browser>,
             frame: Option<&mut Frame>,
             status: i32,
         ) {
             match (self.role, frame) {
                 (Role::ExtensionPopup, Some(frame)) => popup::continue_loading(frame),
+                (Role::ExtensionChange(number), Some(frame)) => {
+                    if let Some(browser) = browser {
+                        state::with(|state| state.make_change(number, browser, frame));
+                    }
+                }
                 (Role::Tab(tab), Some(frame)) if frame.is_main() != 0 => {
                     let status = u16::try_from(status).ok().filter(|status| *status > 0);
                     report_step(tab, NavigationStep::Finished { status });
@@ -197,7 +205,7 @@ wrap_request_handler! {
                     report_step(tab, NavigationStep::Started { address, is_redirect });
                     false
                 }
-                Role::Interface | Role::ExtensionPopup => false,
+                Role::Interface | Role::ExtensionPopup | Role::ExtensionChange(_) => false,
             };
             cancel.into()
         }
