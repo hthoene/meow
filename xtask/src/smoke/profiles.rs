@@ -30,6 +30,7 @@ pub(super) fn check(start: &Start<'_>, address: &str) -> Result<(), Error> {
             &json!({ "type": "createProfile", "look": { "name": "Second" } }),
         )?;
         wait_for_windows(start, 2)?;
+        check_separate(start)?;
         // Another process hands this over and ends.
         let page = format!("{address}{SHOW_COOKIE}");
         let mut second = start.meow(&["--profile=2".to_owned(), page.clone()])?;
@@ -60,6 +61,33 @@ pub(super) fn check(start: &Start<'_>, address: &str) -> Result<(), Error> {
         wait_for_end(meow)
     })?;
     check_deleted(start.data)
+}
+
+/// An extension of one profile is still a question in the other one, and a setting changes only one.
+fn check_separate(start: &Start<'_>) -> Result<(), Error> {
+    let (runs, asks) = (external::is_shown(), external::asks());
+    wait("the extension in the first profile only", || {
+        let runs_in_one = windows_with(start, &runs)? == 1;
+        (runs_in_one && windows_with(start, &asks)? == 1).then_some(())
+    })?;
+    let german = "document.documentElement.lang === 'de'";
+    let appearance = json!({ "language": "de" });
+    send(
+        start,
+        &json!({ "type": "setAppearance", "appearance": appearance }),
+    )?;
+    wait("another language in one profile", || {
+        (windows_with(start, german)? == 1).then_some(())
+    })
+}
+
+/// The number of windows whose interface fulfils a condition.
+fn windows_with(start: &Start<'_>, condition: &str) -> Option<usize> {
+    let targets = targets(start.devtools);
+    let windows = targets.iter().filter(|target| target["url"] == INTERFACE);
+    let answers = windows.map(|window| evaluate(start.devtools, window, condition));
+    let answers: Option<Vec<_>> = answers.collect();
+    Some(answers?.iter().filter(|answer| **answer == true).count())
 }
 
 /// Chooses the second profile in the menu of the only window.

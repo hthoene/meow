@@ -14,6 +14,9 @@ const VERSION: &str = "1.0";
 /// Chrome of the same user reads it too, so the entry exists only as long as the check runs.
 const REGISTRY: &str = r"HKCU\Software\Google\Chrome\Extensions";
 
+/// The button in the interface that switches the extension on.
+const QUESTION: &str = "document.querySelector('.meow-question [data-variant=primary]')";
+
 /// The entry with which a program adds the extension.
 pub(super) struct Entry {
     root: PathBuf,
@@ -53,16 +56,14 @@ impl Drop for Entry {
 }
 
 pub(super) fn check(devtools: u16) -> Result<(), Error> {
-    let question = "document.querySelector('.meow-question [data-variant=primary]')";
     wait("a question about an extension that is switched off", || {
-        let asks = run(devtools, &format!("{question} !== null"))? == true;
-        (asks && !is_running(devtools)).then_some(())
+        let is_asked = run(devtools, &asks())? == true;
+        (is_asked && !is_running(devtools)).then_some(())
     })?;
     wait("a click on the answer", || {
-        run(devtools, &format!("{question}.click()"))
+        run(devtools, &format!("{QUESTION}.click()"))
     })?;
-    let is_shown =
-        format!("document.querySelector('[data-extension={ID}]') !== null && {question} === null");
+    let is_shown = format!("{} && {QUESTION} === null", is_shown());
     wait("the extension after the user agreed", || {
         (is_running(devtools) && run(devtools, &is_shown)? == true).then_some(())
     })?;
@@ -75,6 +76,16 @@ pub(super) fn check(devtools: u16) -> Result<(), Error> {
     wait("the extension to start again", || {
         (is_running(devtools) && run(devtools, &is_shown)? == true).then_some(())
     })
+}
+
+/// Whether an interface shows the extension, which it only does while the extension is switched on.
+pub(super) fn is_shown() -> String {
+    format!("document.querySelector('[data-extension={ID}]') !== null")
+}
+
+/// Whether an interface asks about the extension.
+pub(super) fn asks() -> String {
+    format!("{QUESTION} !== null")
 }
 
 fn switch(devtools: u16, enabled: bool) -> Result<(), Error> {
@@ -104,9 +115,8 @@ pub(super) fn check_kept(devtools: u16) -> Result<(), Error> {
     wait("the extension and its data after a restart", || {
         let load = "chrome.storage.local.get(all => { globalThis.kept = all.kept }), \
                     globalThis.kept === 1";
-        let is_shown = format!("document.querySelector('[data-extension={ID}]') !== null");
         let is_kept = run_in(devtools, &page(), load)? == true;
-        (is_kept && run(devtools, &is_shown)? == true).then_some(())
+        (is_kept && run(devtools, &is_shown())? == true).then_some(())
     })
 }
 
