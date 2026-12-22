@@ -35,6 +35,7 @@ export class Menu {
   showContext(...content: Element[]): void {
     this.#element.replaceChildren(...content);
     this.#element.hidden = false;
+    this.#element.scrollTop = 0;
     this.#element.focus();
   }
 

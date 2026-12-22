@@ -1,4 +1,5 @@
 @import url('../theme/appearance.css');
+@import url('../theme/scrollbar.css');
 @import url('@slop2gether/theme/components/action-menu.css');
 
 /* The page is the menu, and the window around it follows its size. */
@@ -14,6 +15,10 @@ body {
     position: static;
     inline-size: 100%;
     max-inline-size: 100%;
+
+    /* The highest window the browser opens for a menu. */
+    max-block-size: 600px;
+    padding-inline-end: 0;
     border-radius: 0;
     box-shadow: none;
     outline: 0;

@@ -1,4 +1,5 @@
 @import url('../theme/appearance.css');
+@import url('../theme/scrollbar.css');
 @import url('@slop2gether/theme/components/button.css');
 @import url('@slop2gether/theme/components/progress.css');
 @import url('../profiles/mark.css');
