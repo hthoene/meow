@@ -25,6 +25,10 @@ export function applyEvent(state: BrowserState, event: UiEvent): BrowserState {
       return { ...state, window: event.window };
     case 'extensionsChanged':
       return { ...state, extensions: event.extensions };
+    case 'externalExtensionsChanged':
+      return { ...state, externalExtensions: event.extensions };
+    case 'extensionSettingsChanged':
+      return { ...state, extensionSettings: event.settings };
     case 'appearanceChanged':
       return { ...state, appearance: event.appearance };
     case 'modulesChanged':

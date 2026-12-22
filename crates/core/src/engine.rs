@@ -48,6 +48,12 @@ pub trait Engine {
 
     /// Opens the popup of an extension below `anchor`, a place in the interface.
     fn open_extension_popup(&self, extension: &ExtensionId, anchor: Rect);
+    /// Only for what the user decided. It ends with an [`EngineEvent::ExtensionsChanged`] or an
+    /// [`EngineEvent::ExtensionChangeFailed`].
+    fn set_extension_enabled(&self, extension: &ExtensionId, enabled: bool);
+    /// Like [`Engine::set_extension_enabled`], but the engine asks the user to confirm it first.
+    /// Nothing happens if the user does not.
+    fn remove_extension(&self, extension: &ExtensionId);
 
     /// Returns a function for other threads. Each call leads to an [`EngineEvent::Woken`].
     fn waker(&self) -> Box<dyn Fn() + Send + Sync>;
@@ -117,7 +123,9 @@ pub enum EngineEvent {
     WindowChanged(WindowState),
     /// The user wants to close the window by other means than the interface.
     WindowCloseRequested,
+    /// All installed extensions, whenever something about them changed.
     ExtensionsChanged(Vec<Extension>),
+    ExtensionChangeFailed(ExtensionId),
     /// A key combination that is a shortcut of the browser.
     Shortcut(KeyPress),
     /// The page of a tab begins to load, changes or ends loading.
@@ -203,6 +211,7 @@ impl fmt::Debug for EngineEvent {
             Self::WindowCloseRequested => "WindowCloseRequested",
             Self::WindowChanged(_) => "WindowChanged",
             Self::ExtensionsChanged(_) => "ExtensionsChanged",
+            Self::ExtensionChangeFailed(_) => "ExtensionChangeFailed",
             Self::Shortcut(_) => "Shortcut",
             Self::Navigation { .. } => "Navigation",
             Self::Woken => "Woken",

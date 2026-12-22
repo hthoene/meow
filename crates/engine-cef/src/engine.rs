@@ -10,6 +10,7 @@ use meow_core::{
 use meow_module_api::network::{FetchId, FetchRequest};
 
 use crate::{
+    manage::Change,
     popup, privacy,
     state::{Job, State, post},
     tab, web_requests,
@@ -130,6 +131,19 @@ impl Engine for CefEngine {
 
     fn open_extension_popup(&self, extension: &ExtensionId, anchor: Rect) {
         popup::open(&self.state, extension, anchor);
+    }
+
+    fn set_extension_enabled(&self, extension: &ExtensionId, enabled: bool) {
+        let change = if enabled {
+            Change::Enable
+        } else {
+            Change::Disable
+        };
+        self.state.change_extension(extension, change);
+    }
+
+    fn remove_extension(&self, extension: &ExtensionId) {
+        self.state.change_extension(extension, Change::Remove);
     }
 
     fn waker(&self) -> Box<dyn Fn() + Send + Sync> {

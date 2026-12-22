@@ -1,6 +1,13 @@
 /** Plays the browser core for work on the interface. It is never part of a build. */
 import type { HostChannel } from '../src/host.ts';
-import type { BrowserState, ModuleSetting, Tab, UiCommand, UiEvent } from '../src/protocol.ts';
+import type {
+  BrowserState,
+  ExternalExtension,
+  ModuleSetting,
+  Tab,
+  UiCommand,
+  UiEvent,
+} from '../src/protocol.ts';
 import { createState, createTab, openTab } from './sample.ts';
 
 declare global {
@@ -83,6 +90,16 @@ function run(command: UiCommand): void {
     case 'resetModuleSettings':
       changeModule(command.module, (setting) => ({ ...setting, value: setting.default }));
       return;
+    case 'setExtensionEnabled':
+      switchExtension(command.id, command.enabled);
+      return;
+    case 'removeExtension':
+      changeExternal(state.externalExtensions.filter(({ id }) => id !== command.id));
+      return;
+    case 'setExtensionSettings':
+      state.extensionSettings = command.settings;
+      broadcast({ type: 'extensionSettingsChanged', settings: state.extensionSettings });
+      return;
     case 'setPrivacy':
       state.privacy = command.privacy;
       broadcast({ type: 'privacyChanged', privacy: state.privacy });
@@ -94,6 +111,19 @@ function run(command: UiCommand): void {
     default:
       if ('id' in command && typeof command.id === 'number') runOnTab(command.id, command);
   }
+}
+
+function switchExtension(id: string, enabled: boolean): void {
+  changeExternal(
+    state.externalExtensions.map((extension) =>
+      extension.id === id ? { ...extension, enabled, isQuestion: false } : extension,
+    ),
+  );
+}
+
+function changeExternal(extensions: ExternalExtension[]): void {
+  state.externalExtensions = extensions;
+  broadcast({ type: 'externalExtensionsChanged', extensions });
 }
 
 function changeModule(id: string, change: (setting: ModuleSetting) => ModuleSetting): void {

@@ -3,6 +3,7 @@ import type {
   BrowserState,
   Colors,
   ExtensionAction,
+  ExternalExtension,
   Layout,
   ModuleSetting,
   ModuleSettings,
@@ -37,7 +38,7 @@ export function openTab(state: BrowserState, tab: Tab): void {
   state.tabs.push(tab);
 }
 
-/** Reads options such as `?tabs=30&mode=pitchBlack&platform=macOs&side=left&address=centered&language=de`. */
+/** Reads options such as `?tabs=30&mode=pitchBlack&platform=macOs&side=left&address=centered&external=2&language=de`. */
 export function createState(options: URLSearchParams): BrowserState {
   const count = Number(options.get('tabs') ?? '4');
   const tabs = Array.from({ length: count }, (_, index) => {
@@ -52,6 +53,8 @@ export function createState(options: URLSearchParams): BrowserState {
     tabs,
     activeTab: first?.id ?? null,
     extensions: createExtensions(),
+    externalExtensions: createExternalExtensions(Number(options.get('external') ?? '0')),
+    extensionSettings: { askAboutExternal: true },
     modules: createModules(),
     privacy: {
       blockThirdPartyCookies: true,
@@ -60,7 +63,7 @@ export function createState(options: URLSearchParams): BrowserState {
       httpExceptions: [],
       sendOptOut: true,
       hideLocalAddresses: true,
-      safeBrowsing: true,
+      safeBrowsing: false,
       secureDns: 'automatic',
       dnsServer: null,
       preloadPages: true,
@@ -118,6 +121,34 @@ function createExtensions(): ExtensionAction[] {
     { id: 'vault', title: 'Vault', icon: letterIcon('V', 160), badge: '', enabled: true },
     { id: 'notes', title: 'Notes', icon: letterIcon('N', 45), badge: '3', enabled: true },
   ];
+}
+
+/** Extensions that other programs added and about which Meow asks. */
+function createExternalExtensions(count: number): ExternalExtension[] {
+  const create = (name: string, hue: number, access: ExternalExtension['access']) => ({
+    id: name.toLowerCase(),
+    name,
+    icon: letterIcon(name.charAt(0), hue),
+    access,
+    enabled: false,
+    isQuestion: true,
+    hasFailed: false,
+  });
+  return [
+    create('Keyring', 160, {
+      allSites: true,
+      sites: [],
+      permissions: ['talkToPrograms', 'readHistory', 'writeClipboard', 'changePrivacy'],
+      other: [],
+    }),
+    create('Tunnel', 235, {
+      allSites: false,
+      sites: ['*.tunnel.example'],
+      permissions: ['controlNetwork'],
+      other: [],
+    }),
+    create('Reader', 28, { allSites: false, sites: [], permissions: [], other: [] }),
+  ].slice(0, count);
 }
 
 function letterIcon(letter: string, hue: number): string {

@@ -104,7 +104,7 @@ struct Running {
 
 impl Modules {
     /// Starts the modules that have to run before the first page. The others follow with
-    /// [`Self::start_others`]. Returns at once, so that the engine can start meanwhile.
+    /// `start_others`. Returns at once, so that the engine can start meanwhile.
     pub fn start(entries: &[ModuleEntry], environment: &Environment, settings: &Settings) -> Self {
         let language = settings.appearance.language.clone();
         let info = HostInfo::new(
