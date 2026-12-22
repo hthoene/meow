@@ -104,6 +104,10 @@ fn texts_cannot_deceive_the_user() {
     assert!(problem(&manifest(&format!(r#""description": "{long}""#))).contains("longer"));
     let reversed = manifest(r#""author": "\u202egnihton""#);
     assert!(problem(&reversed).contains("invisible"));
+    for blank in ["\u{3164}", "\u{e0041}", "a\u{ad}b"] {
+        let text = manifest(&format!(r#""author": "{blank}""#));
+        assert!(problem(&text).contains("invisible"), "{blank:?}");
+    }
     let hidden = r#""translations": [{"language": "de", "texts": {"Notes": "a\u0000"}}]"#;
     assert!(problem(&manifest(hidden)).contains("invisible"));
 }
@@ -112,4 +116,29 @@ fn texts_cannot_deceive_the_user() {
 fn the_files_of_pages_have_to_be_there() {
     let page = r#""contributes": {"pages": [{"path": "a", "title": "A", "file": "a.html"}]}"#;
     assert!(problem(&manifest(page)).contains("`a.html` is missing"));
+}
+
+#[test]
+fn websites_are_real_names_and_nothing_that_misleads() {
+    let sites = |site: &str| manifest(&format!(r#""sites": ["{site}"]"#));
+    for site in [
+        "https://*.\u{202e}gro.elpmaxe/*",
+        "https://example.org, only for help/*",
+        "https://m\u{fc}ller.example/*",
+        "https://a..example/*",
+        "https://[::1/*",
+    ] {
+        assert!(problem(&sites(site)).contains("is no website"), "{site}");
+    }
+    for site in [
+        "<all_urls>",
+        "*://*/*",
+        "file:///*",
+        "https://*.Example.org/a b/*",
+        "http://[::1]/*",
+        "http://127.0.0.1/*",
+        "https://xn--mller-kva.example/*",
+    ] {
+        assert!(pack(&sites(site)).is_ok(), "{site}");
+    }
 }

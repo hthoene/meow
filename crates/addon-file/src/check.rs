@@ -1,6 +1,8 @@
 //! What a file of a stranger has to fulfil besides the rules for every manifest.
 
-use meow_module_api::{Incompatible, Manifest};
+use std::net::Ipv6Addr;
+
+use meow_module_api::{Incompatible, Manifest, UrlPattern};
 
 use crate::FileError;
 
@@ -22,6 +24,13 @@ pub(crate) fn check(manifest: &Manifest, has_file: impl Fn(&str) -> bool) -> Res
         return Err(invalid(format!(
             "the id `{}` cannot be used for an add-on, choose one like `example.notes`",
             manifest.id
+        )));
+    }
+    let mut sites = manifest.sites.iter().map(UrlPattern::as_str);
+    if let Some(site) = sites.find(|site| !names_real_host(site)) {
+        return Err(invalid(format!(
+            "`{}` is no website, write names with other letters as `xn--...`",
+            site.escape_debug()
         )));
     }
     check_texts(manifest)?;
@@ -60,9 +69,43 @@ fn check_texts(manifest: &Manifest) -> Result<(), FileError> {
     Ok(())
 }
 
-/// Characters that can hide a part of a text or change its order.
+/// Whether the host of a pattern can exist. Users see the hosts, so none may consist of other words or of
+/// characters that change how the ones beside it look.
+fn names_real_host(pattern: &str) -> bool {
+    let host = pattern
+        .split_once("://")
+        .map_or("", |(_, rest)| rest.split('/').next().unwrap_or_default());
+    if matches!(host, "" | "*") {
+        return true;
+    }
+    let is_name = |label: &str| {
+        let allowed = |byte: u8| byte.is_ascii_alphanumeric() || b"-_".contains(&byte);
+        !label.is_empty() && label.bytes().all(allowed)
+    };
+    let address = host
+        .strip_prefix('[')
+        .and_then(|rest| rest.strip_suffix(']'));
+    match address {
+        Some(address) => address.parse::<Ipv6Addr>().is_ok(),
+        None => host
+            .strip_prefix("*.")
+            .unwrap_or(host)
+            .split('.')
+            .all(is_name),
+    }
+}
+
+/// Characters that can hide a part of a text or change its order, or that look like nothing.
 fn is_deceptive(character: char) -> bool {
     character.is_control()
+        || matches!(
+            character,
+            '\u{ad}' | '\u{34f}' | '\u{115f}' | '\u{1160}' | '\u{180b}'..='\u{180f}'
+        )
+        || matches!(
+            character,
+            '\u{2800}' | '\u{3164}' | '\u{ffa0}' | '\u{e0000}'..='\u{e0fff}'
+        )
         || matches!(character, '\u{200b}'..='\u{200f}' | '\u{2028}'..='\u{202e}')
         || matches!(character, '\u{2060}'..='\u{206f}' | '\u{feff}' | '\u{61c}')
 }
