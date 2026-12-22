@@ -116,6 +116,7 @@ function receive(event: UiEvent): void {
     return;
   }
   if (isSnapshot) {
+    if (event.state.profiles.current === null) limitToGuest();
     privacy.showSafeBrowsing(event.state.hasSafeBrowsing);
     privacy.show(event.state.privacy);
   }
@@ -130,6 +131,16 @@ function receive(event: UiEvent): void {
   }
   page.hidden = false;
   if (isSnapshot) profiles.show(event.state.profiles);
+}
+
+/** Leaves out what belongs to stored profiles or to all of Meow. */
+function limitToGuest(): void {
+  byId('guest-hint', HTMLElement).hidden = false;
+  privacy.limitToProfile();
+  for (const id of ['profiles', 'extensions', 'updates']) {
+    const section = document.getElementById(id);
+    if (section) categories.remove(section);
+  }
 }
 
 function createField(name: ColorName): ColorField {

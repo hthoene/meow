@@ -14,7 +14,7 @@ export const SYMBOLS = {
   cat: 'M5 4.5V13a7 7 0 0 0 14 0V4.5L15 8a9 9 0 0 0-6 0zM9.5 12v.6m5-.6v.6M12 15.5v.1',
 } as const satisfies Record<ProfileSymbol, string>;
 
-/** Stands for a temporary profile, which has no look of its own. */
+/** Stands for a guest, who has no profile. */
 export const PERSON =
   'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20c.5-3.5 3.5-5.5 7.5-5.5s7 2 7.5 5.5';
 

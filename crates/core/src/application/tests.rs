@@ -1,6 +1,7 @@
 mod buttons;
 mod external_extensions;
 mod fixture;
+mod guest;
 mod managing;
 mod profiles;
 mod updates;

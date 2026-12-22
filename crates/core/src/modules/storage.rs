@@ -13,7 +13,7 @@ use std::{
 };
 
 use meow_module_api::{
-    Result, StartReason,
+    Error, ErrorKind, Result, StartReason,
     storage::{Scan, StorageChange},
 };
 use serde::{Deserialize, Serialize};
@@ -24,8 +24,16 @@ const OWN_FILES: &str = "files";
 
 pub(crate) struct ModuleStorage {
     folder: PathBuf,
-    /// Loaded with the first use.
-    index: Mutex<Option<Index>>,
+    access: Mutex<Access>,
+}
+
+#[derive(Default)]
+enum Access {
+    /// The index is loaded with the first use.
+    #[default]
+    Unused,
+    Open(Index),
+    Closed,
 }
 
 #[derive(Clone, Default, Serialize, Deserialize)]
@@ -42,8 +50,14 @@ impl ModuleStorage {
     pub(crate) fn new(folder: PathBuf) -> Self {
         Self {
             folder,
-            index: Mutex::default(),
+            access: Mutex::default(),
         }
+    }
+
+    /// Waits for a running change and refuses all later ones. Work in the background may outlive the
+    /// module, but must not write into a folder that is being removed or belongs to the next start.
+    pub(crate) fn close(&self) {
+        *self.lock() = Access::Closed;
     }
 
     /// How a module with this version starts, compared with the last time.
@@ -127,9 +141,11 @@ impl ModuleStorage {
 
     /// A folder that belongs to the module alone.
     pub(crate) fn directory(&self) -> Result<PathBuf> {
-        let folder = self.folder.join(OWN_FILES);
-        fs::create_dir_all(&folder)?;
-        Ok(folder)
+        self.with_index(|_| {
+            let folder = self.folder.join(OWN_FILES);
+            fs::create_dir_all(&folder)?;
+            Ok(folder)
+        })
     }
 
     fn write(&self, index: &mut Index, changes: Vec<StorageChange>) -> io::Result<()> {
@@ -165,12 +181,20 @@ impl ModuleStorage {
     }
 
     fn with_index<T>(&self, action: impl FnOnce(&mut Index) -> Result<T>) -> Result<T> {
-        let mut index: MutexGuard<'_, Option<Index>> =
-            self.index.lock().unwrap_or_else(PoisonError::into_inner);
-        if index.is_none() {
-            *index = Some(self.load()?);
+        let mut access = self.lock();
+        if matches!(*access, Access::Unused) {
+            *access = Access::Open(self.load()?);
         }
-        action(index.get_or_insert_default())
+        match &mut *access {
+            Access::Open(index) => action(index),
+            Access::Unused | Access::Closed => {
+                Err(Error::new(ErrorKind::Interrupted, "the module has ended"))
+            }
+        }
+    }
+
+    fn lock(&self) -> MutexGuard<'_, Access> {
+        self.access.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     fn load(&self) -> Result<Index> {
@@ -246,6 +270,19 @@ mod tests {
     fn keys(storage: &ModuleStorage, scan: &Scan) -> Vec<String> {
         let entries = storage.scan(scan).unwrap();
         entries.into_iter().map(|(key, _)| key).collect()
+    }
+
+    #[test]
+    fn nothing_is_written_after_the_end() {
+        let folder = Folder::new("end");
+        let storage = folder.open();
+        storage.apply(vec![set("a", "1")]).unwrap();
+        storage.close();
+        fs::remove_dir_all(&folder.0).unwrap();
+        assert!(storage.apply(vec![set("b", "2")]).is_err());
+        assert!(storage.directory().is_err());
+        assert!(!folder.0.exists());
+        fs::create_dir(&folder.0).unwrap();
     }
 
     #[test]

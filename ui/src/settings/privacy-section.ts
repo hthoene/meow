@@ -28,6 +28,11 @@ export class PrivacySection {
   readonly #cookieExceptions = this.#createExceptions('cookieExceptions');
   readonly #httpExceptions = this.#createExceptions('httpExceptions');
   readonly #dnsServer = this.#createDnsServer();
+  readonly #optOut = this.#createSwitchRow('sendOptOut');
+  readonly #secureDnsRow = createRow(
+    'secureDns',
+    createSegments('secure-dns', { automatic: 'automatic', custom: 'custom', off: 'off' }),
+  );
   readonly #https: Choice<HttpsMode>;
   readonly #secureDns: Choice<SecureDns>;
   #privacy: Privacy | null = null;
@@ -42,15 +47,12 @@ export class PrivacySection {
         createSegments('https', { automatic: 'automatic', ask: 'ask', off: 'off' }),
       ),
       this.#httpExceptions.element,
-      this.#createSwitchRow('sendOptOut'),
+      this.#optOut,
       this.#createSwitchRow('hideLocalAddresses'),
     );
     byId('connections', HTMLElement).append(
       this.#createSwitchRow('safeBrowsing'),
-      createRow(
-        'secureDns',
-        createSegments('secure-dns', { automatic: 'automatic', custom: 'custom', off: 'off' }),
-      ),
+      this.#secureDnsRow,
       this.#dnsServer.element,
       this.#createSwitchRow('preloadPages'),
       this.#createSwitchRow('checkSpelling'),
@@ -62,6 +64,11 @@ export class PrivacySection {
     this.#secureDns = new Choice<SecureDns>('secure-dns', (secureDns) => {
       this.#change({ secureDns });
     });
+  }
+
+  /** Leaves out what applies to all profiles. */
+  limitToProfile(): void {
+    for (const row of [this.#optOut, this.#secureDnsRow, this.#dnsServer.element]) row.remove();
   }
 
   /** Without a key for it, Google Safe Browsing cannot be turned on. */

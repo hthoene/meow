@@ -9,7 +9,7 @@ use tracing::{error, warn};
 
 use super::Shared;
 use crate::{
-    Settings, Store, WebHooks, WindowId,
+    Settings, WebHooks, WindowId,
     engine::{Engine, NewProfile, WindowContent, WindowEvent},
 };
 
@@ -122,8 +122,8 @@ impl<E: Engine> Chooser<E> {
 
     /// The window looks like the profile that was used last.
     fn look(&self) -> Settings {
-        let last = self.shared.settings.borrow().get().last_profile();
-        Store::read(&self.shared.environment.folders.profile(last).settings())
+        let settings = self.shared.settings.borrow();
+        self.shared.environment.last_settings(settings.get())
     }
 }
 

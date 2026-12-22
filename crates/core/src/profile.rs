@@ -42,10 +42,18 @@ impl ProfileData {
         Self::new(id, folder, settings, environment)
     }
 
-    /// Creates an empty profile that forgets everything in the end.
-    pub(crate) fn temporary(id: ProfileId, environment: &Environment) -> Self {
+    /// Creates an empty profile for a guest, which forgets everything in the end.
+    pub(crate) fn temporary(
+        id: ProfileId,
+        appearance: Appearance,
+        environment: &Environment,
+    ) -> Self {
         let folder = environment.folders.temporary_profile(id);
-        Self::new(id, folder, Store::temporary(), environment)
+        let settings = Settings {
+            appearance,
+            ..Settings::default()
+        };
+        Self::new(id, folder, Store::temporary(settings), environment)
     }
 
     /// The modules get ready while the engine is still busy.
@@ -117,6 +125,10 @@ impl<E: Engine> Profile<E> {
 
     pub(crate) fn is_temporary(&self) -> bool {
         self.data.is_temporary()
+    }
+
+    fn stored_id(&self) -> Option<ProfileId> {
+        (!self.is_temporary()).then(|| self.id())
     }
 
     pub(crate) fn appearance(&self) -> &Appearance {
@@ -266,6 +278,7 @@ impl<E: Engine> Profile<E> {
             // The application handles these, because they concern other profiles as well.
             UiCommand::SetPrivacy { .. }
             | UiCommand::SwitchProfile { .. }
+            | UiCommand::OpenGuestWindow
             | UiCommand::CreateProfile { .. }
             | UiCommand::ChangeProfile { .. }
             | UiCommand::DeleteProfile { .. }
@@ -297,7 +310,7 @@ impl<E: Engine> Profile<E> {
             module_buttons: shown.buttons.clone(),
             modules: self.describe_modules(),
             privacy: self.privacy(),
-            profiles: self.shared.profiles(self.id()),
+            profiles: self.shared.profiles(self.stored_id()),
             updates: self.shared.updates(),
             has_safe_browsing: self.shared.environment.has_safe_browsing,
         };
@@ -330,7 +343,7 @@ impl<E: Engine> Profile<E> {
     }
 
     pub(crate) fn show_profiles(&self) {
-        let profiles = self.shared.profiles(self.id());
+        let profiles = self.shared.profiles(self.stored_id());
         self.emit_to_all(&UiEvent::ProfilesChanged { profiles });
     }
 

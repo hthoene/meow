@@ -31,6 +31,13 @@ export class Categories {
     this.#show();
   }
 
+  remove(section: HTMLElement): void {
+    this.#links.get(section)?.parentElement?.remove();
+    this.#links.delete(section);
+    section.remove();
+    this.#show();
+  }
+
   /** Creates the link to a category and returns the element for its name. */
   #createLink(section: HTMLElement): HTMLElement {
     const item = document.createElement('li');

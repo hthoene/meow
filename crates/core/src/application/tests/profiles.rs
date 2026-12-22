@@ -12,7 +12,7 @@ use crate::{
 };
 
 pub(super) const SECOND: ProfileId = ProfileId(2);
-const TEMPORARY: ProfileId = ProfileId(u32::MAX);
+pub(super) const TEMPORARY: ProfileId = ProfileId(u32::MAX);
 
 impl Fixture {
     /// A data folder that already knows two profiles.

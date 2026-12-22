@@ -14,7 +14,8 @@ export class UpdateButton {
     });
   }
 
-  render({ updates }: BrowserState): void {
-    this.#button.hidden = waitingVersion(updates) === null;
+  render({ profiles, updates }: BrowserState): void {
+    const isGuest = profiles.current === null;
+    this.#button.hidden = isGuest || waitingVersion(updates) === null;
   }
 }
