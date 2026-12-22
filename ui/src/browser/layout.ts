@@ -3,6 +3,9 @@ import type { SendCommand } from '../host.ts';
 import { ADDRESS_WIDTH } from '../layout-widths.ts';
 import type { BrowserState, Layout, TabPlacement } from '../protocol.ts';
 
+/** How long the first frame may take, in milliseconds. Mostly it is there after a tenth of that. */
+const FIRST_FRAME_LIMIT = 500;
+
 /** Arranges the bar as configured and tells the browser how much space it takes. */
 export class BarLayout {
   readonly #bar = byId('bar', HTMLElement);
@@ -44,6 +47,10 @@ export class BarLayout {
     });
     const parts = [this.#bar, this.#tabRow, this.#toolRow, this.#questions];
     for (const part of parts) observer.observe(part);
+    // The window only appears after the first report, and Windows may draw no frame before that.
+    setTimeout(() => {
+      this.#report();
+    }, FIRST_FRAME_LIMIT);
   }
 
   /** Keeps the order of the document, and with it of the Tab key, equal to what is visible. */
