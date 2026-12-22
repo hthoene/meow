@@ -48,6 +48,11 @@
     border-block-start: var(--s2g-border-width) solid var(--s2g-border);
   }
 
+  /* Long words move the control below the text in a narrow window instead of breaking. */
+  & .s2g-setting-row-text {
+    flex-basis: 8rem;
+  }
+
   & :is(.s2g-color-field, .s2g-segmented-control) {
     box-sizing: border-box;
     inline-size: var(--s2g-popover-width);

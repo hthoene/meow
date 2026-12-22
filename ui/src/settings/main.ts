@@ -7,6 +7,14 @@ import {
 } from '../appearance.ts';
 import { byId } from '../dom.ts';
 import { connectHost } from '../host.ts';
+import {
+  applyLanguage,
+  configuredLanguage,
+  LANGUAGE_TAGS,
+  LANGUAGES,
+  texts,
+  type LanguageTag,
+} from '../language.ts';
 import { ADDRESS_WIDTH } from '../layout-widths.ts';
 import type {
   AddressBarWidth,
@@ -16,13 +24,14 @@ import type {
   TabPlacement,
   UiEvent,
 } from '../protocol.ts';
-import { COLOR_TEXTS, CONTRAST_WARNING } from '../strings.ts';
 import { contrastRatio } from './color.ts';
 import { Choice } from './choice.ts';
 import { ColorField } from './color-field.ts';
 import { accentPresets } from './palette.ts';
 
 const READABLE_CONTRAST = 4.5;
+/** The value of the language option that stands for `null`. */
+const SYSTEM = 'system';
 
 const page = byId('settings', HTMLElement);
 const reset = byId('reset', HTMLButtonElement);
@@ -45,6 +54,11 @@ const tabs = new Choice<TabPlacement>('tabs', (value) => {
 });
 const addressBar = new Choice<AddressBarWidth>('address-bar', (value) => {
   changeLayout({ addressBar: value });
+});
+byId('languages', HTMLElement).append(...LANGUAGE_TAGS.map(createLanguageOption));
+const language = new Choice<LanguageTag | typeof SYSTEM>('language', (value) => {
+  if (appearance) change({ ...appearance, language: value === SYSTEM ? null : value });
+  showFields();
 });
 addressWidth.min = String(ADDRESS_WIDTH.min);
 addressWidth.max = String(ADDRESS_WIDTH.max);
@@ -73,13 +87,24 @@ function receive(event: UiEvent): void {
 function createField(name: ColorName): ColorField {
   return new ColorField({
     name,
-    ...COLOR_TEXTS[name],
     onChange: (color) => {
       if (!appearance) return;
       const colors = { ...appearance[appearance.mode], [name]: color };
       change({ ...appearance, [appearance.mode]: colors });
     },
   });
+}
+
+/** Offers a language under its own name, so that everyone finds theirs. */
+function createLanguageOption(tag: LanguageTag): HTMLLabelElement {
+  const option = document.createElement('label');
+  const input = document.createElement('input');
+  option.lang = tag;
+  input.type = 'radio';
+  input.name = 'language';
+  input.value = tag;
+  option.append(input, LANGUAGES[tag].languageName);
+  return option;
 }
 
 function changeLayout(layout: Partial<Layout>): void {
@@ -100,6 +125,11 @@ function change(next: Appearance): void {
 
 function showAppearance(current: Appearance): void {
   applyAppearance(current);
+  if (applyLanguage(current.language)) {
+    document.title = texts().settings;
+    for (const [name, field] of fields) field.describe(texts().colors[name]);
+  }
+  language.show(configuredLanguage(current.language) ?? SYSTEM);
   mode.show(current.mode);
   tabs.show(current.layout.tabs);
   addressBar.show(current.layout.addressBar);
@@ -107,14 +137,14 @@ function showAppearance(current: Appearance): void {
   const colors = current[current.mode];
   reset.disabled = COLOR_NAMES.every((name) => colors[name] === null);
   const ratio = contrastRatio(currentColor('text'), currentColor('background'));
-  contrast.textContent = ratio < READABLE_CONTRAST ? CONTRAST_WARNING : '';
+  contrast.textContent = ratio < READABLE_CONTRAST ? texts().contrastWarning : '';
 }
 
 function showAddressWidth(layout: Layout): void {
   addressWidthField.hidden = layout.addressBar !== 'centered';
   addressWidth.value = String(layout.centeredAddressWidth ?? ADDRESS_WIDTH.default);
   addressWidthValue.textContent = `${addressWidth.value} px`;
-  addressWidth.setAttribute('aria-valuetext', `${addressWidth.value} pixels`);
+  addressWidth.setAttribute('aria-valuetext', texts().pixels(addressWidth.valueAsNumber));
 }
 
 function showFields(): void {

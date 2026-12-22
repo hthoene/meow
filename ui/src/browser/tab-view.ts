@@ -1,7 +1,7 @@
 import { createIcon, setAttribute, setLabel, setText } from '../dom.ts';
 import type { SendCommand } from '../host.ts';
+import { texts } from '../language.ts';
 import type { Tab } from '../protocol.ts';
-import { closeTabLabel, tabTitle } from '../strings.ts';
 
 /** One tab in the tab bar with its close button. */
 export class TabView {
@@ -45,12 +45,12 @@ export class TabView {
   }
 
   render(tab: Tab, active: boolean): void {
-    const title = tabTitle(tab);
+    const title = tab.title || tab.url || texts().newTab;
     setText(this.#title, title);
     setAttribute(this.button, 'title', title);
     setAttribute(this.button, 'aria-selected', String(active));
     setAttribute(this.button, 'aria-busy', String(tab.loading));
-    setLabel(this.#close, closeTabLabel(title));
+    setLabel(this.#close, texts().closeTab(title));
     this.#renderIcon(tab.icon, tab.url.startsWith('meow:') ? 'settings' : 'globe');
   }
 
