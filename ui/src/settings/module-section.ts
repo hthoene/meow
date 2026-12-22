@@ -37,7 +37,12 @@ export class ModuleSection {
       this.#structure = structure;
       this.#build(module);
     }
-    for (const { key, value } of module.settings) this.#rows.get(key)?.show(value);
+    const on = new Set(module.settings.filter(({ value }) => value === true).map(({ key }) => key));
+    for (const { key, value, needs } of module.settings) {
+      const row = this.#rows.get(key);
+      row?.show(value);
+      if (row) row.element.hidden = needs !== null && !on.has(needs);
+    }
     for (const { command, shown } of module.buttons) this.#buttonRows.get(command)?.show(shown);
     this.#showReset();
   }
@@ -78,6 +83,7 @@ export class ModuleSection {
       title: texts().buttonInToolbar,
       description: title,
       section: '',
+      needs: null,
       control: { type: 'toggle' },
       value: shown,
       default: isShown,

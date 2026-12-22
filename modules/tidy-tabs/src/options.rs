@@ -6,7 +6,7 @@ use crate::{
     activity::{DAY, HOUR},
     manifest::{
         BREAK_HOURS, CLOSE, CLOSE_DAYS, GATHER, GATHER_HOURS, KEEP_TOGETHER, NOTICE_MINUTES, SLEEP,
-        SLEEP_HOURS,
+        SLEEP_HOURS, SLEEP_PINNED,
     },
 };
 
@@ -16,6 +16,7 @@ pub(crate) struct Options {
     pub(crate) gather_after: Option<u64>,
     /// None if tabs stay awake.
     pub(crate) sleep_after: Option<u64>,
+    pub(crate) pinned_sleep: bool,
     pub(crate) keeps_together: bool,
     /// None if tabs stay open.
     pub(crate) close_after: Option<u64>,
@@ -30,6 +31,7 @@ impl Default for Options {
         Self {
             gather_after: Some(2 * HOUR),
             sleep_after: Some(2 * HOUR),
+            pinned_sleep: false,
             keeps_together: true,
             close_after: Some(DAY),
             longest_break: 16 * HOUR,
@@ -58,6 +60,7 @@ impl Options {
         Self {
             gather_after: time(GATHER, GATHER_HOURS, HOUR),
             sleep_after: time(SLEEP, SLEEP_HOURS, HOUR),
+            pinned_sleep: is_on(SLEEP_PINNED),
             keeps_together: is_on(KEEP_TOGETHER),
             close_after: time(CLOSE, CLOSE_DAYS, DAY),
             longest_break: number(BREAK_HOURS).unwrap_or_default() * HOUR,

@@ -169,7 +169,7 @@ fn unused_tabs_sleep_in_place_until_someone_looks_at_them() {
     fixture.gather(&[2, 5], "a.example");
     fixture.send(&json!({"type": "pinTab", "id": 3, "pinned": true}));
     fixture.take();
-    // The visible one is not even asked. A pinned one may sleep.
+    // The visible one is not even asked. A pinned one sleeps if the module says so.
     fixture.sleep(&[2, 3, 4, 5, 6]);
     assert_eq!(fixture.calls(), ["ask 2", "ask 3", "ask 4", "ask 5"]);
     fixture.answer(2, false);
@@ -205,6 +205,18 @@ fn unused_tabs_sleep_in_place_until_someone_looks_at_them() {
     fixture.tab(3, TabEvent::FellAsleep);
     assert_eq!(fixture.calls(), ["reload 3"]);
     assert_eq!(fixture.bar(1), ["b*", "c", "a2", "d"]);
+}
+
+#[test]
+fn a_tab_that_the_user_pins_meanwhile_stays_awake() {
+    let mut fixture = Fixture::with_website();
+    fixture.sleep(&[2, 3]);
+    assert_eq!(fixture.calls(), ["ask 2", "ask 3"]);
+    fixture.answer(3, false);
+    fixture.send(&json!({"type": "pinTab", "id": 3, "pinned": true}));
+    fixture.take();
+    fixture.answer(2, false);
+    assert_eq!(fixture.calls(), ["sleep 2"]);
 }
 
 #[test]

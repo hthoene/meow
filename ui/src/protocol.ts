@@ -399,7 +399,11 @@ export type ModuleSetting = { key: string, title: string, description: string,
 /**
  * Settings with the same section stand together under it. Empty for none.
  */
-section: string, control: SettingControl, value: SettingValue, default: SettingValue, };
+section: string, 
+/**
+ * Key of a switch of the same module. The setting is only visible while that one is on.
+ */
+needs: string | null, control: SettingControl, value: SettingValue, default: SettingValue, };
 
 /**
  * What the user changes a setting with.

@@ -116,10 +116,13 @@ fn contradictions_between_contributions_are_rejected() {
         max: 10,
     };
     let default = [Setting::new("depth", "Depth", kind)];
+    let toggle = SettingKind::Toggle { default: true };
+    let needy = [Setting::new("sync", "Sync", toggle).needs("online".to_owned())];
 
     assert!(with(Contributions::new().commands(twice)).contains("`open` is declared twice"));
     assert!(with(Contributions::new().menus(undeclared)).contains("`close` is used but not"));
     assert!(with(Contributions::new().settings(default)).contains("default of setting `depth`"));
+    assert!(with(Contributions::new().settings(needy)).contains("`online` is needed but not"));
 }
 
 #[test]

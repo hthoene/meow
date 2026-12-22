@@ -12,6 +12,7 @@ pub(crate) const GATHER: &str = "gather";
 pub(crate) const GATHER_HOURS: &str = "gather-hours";
 pub(crate) const SLEEP: &str = "sleep";
 pub(crate) const SLEEP_HOURS: &str = "sleep-hours";
+pub(crate) const SLEEP_PINNED: &str = "sleep-pinned";
 pub(crate) const KEEP_TOGETHER: &str = "keep-together";
 pub(crate) const CLOSE: &str = "close";
 pub(crate) const CLOSE_DAYS: &str = "close-days";
@@ -44,25 +45,40 @@ fn settings() -> Vec<Setting> {
             "Tabs of the same website share one entry in the tab bar. A click on it lists them.",
         ),
         number(GATHER_HOURS, "Gather after hours without use", 2, 1, 72)
+            .needs(GATHER.to_owned())
             .description(SHORT_BREAKS),
         toggle(SLEEP, "Put unused tabs to sleep").description(
             "A sleeping tab keeps its place and frees its memory. The page loads again when you look at it. Tabs with sound, a recording, a download or input stay awake.",
         ),
         number(SLEEP_HOURS, "Sleep after hours without use", 2, 1, 72)
+            .needs(SLEEP.to_owned())
             .description(SHORT_BREAKS),
+        Setting::new(
+            SLEEP_PINNED,
+            "Let pinned tabs sleep too",
+            SettingKind::Toggle { default: false },
+        )
+        .needs(SLEEP.to_owned())
+        .description(
+            "Pinned mail and chat pages send no notifications while they sleep.",
+        ),
         toggle(KEEP_TOGETHER, "Keep tabs together that you switch between").description(
             "If you go back and forth twice within ten minutes, using one tab also keeps the other for three days.",
         ),
         toggle(CLOSE, "Close unused tabs").description(
             "Tabs stay open if they are visible or pinned, play sound, use the camera, microphone or screen, download something or contain input.",
         ),
-        number(CLOSE_DAYS, "Close after days without use", 1, 1, 60),
-        number(BREAK_HOURS, "Longest break that counts, in hours", 16, 1, 72).description(
-            "A longer break without Meow counts no more than this, so tabs from Friday evening are still there on Monday morning.",
-        ),
-        number(NOTICE_MINUTES, "Offer “Undo” for minutes", 2, 0, 60).description(
-            "Appears in the toolbar after tabs were closed, 0 for never. They also stay in “Recently closed”.",
-        ),
+        number(CLOSE_DAYS, "Close after days without use", 1, 1, 60).needs(CLOSE.to_owned()),
+        number(BREAK_HOURS, "Longest break that counts, in hours", 16, 1, 72)
+            .needs(CLOSE.to_owned())
+            .description(
+                "A longer break without Meow counts no more than this, so tabs from Friday evening are still there on Monday morning.",
+            ),
+        number(NOTICE_MINUTES, "Offer “Undo” for minutes", 2, 0, 60)
+            .needs(CLOSE.to_owned())
+            .description(
+                "Appears in the toolbar after tabs were closed, 0 for never. They also stay in “Recently closed”.",
+            ),
     ]
 }
 

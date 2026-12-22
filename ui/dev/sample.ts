@@ -237,7 +237,7 @@ function createModules(): ModuleSettings[] {
     section = '',
   ): ModuleSetting => {
     const description = `What “${title}” changes`;
-    return { key, title, description, section, control, value, default: value };
+    return { key, title, description, section, needs: null, control, value, default: value };
   };
   const options = ['Small', 'Medium', 'Large'].map((title) => ({ value: title, title }));
   return [

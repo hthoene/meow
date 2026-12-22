@@ -6,7 +6,7 @@ use serde::Deserialize;
 
 use crate::{
     contribute::Contributions, event::EventKind, pattern::UrlPattern, permission::Permission,
-    translation::Translation, version::ApiVersion,
+    settings::SettingKind, translation::Translation, version::ApiVersion,
 };
 
 names! {
@@ -200,6 +200,19 @@ fn find_contribution_problem(contributes: &Contributions) -> Option<String> {
         .find(|panel| !panels.contains(panel.as_str()))
     {
         return Some(format!("panel `{panel}` is used but not declared"));
+    }
+    let is_switch = |key: &String| {
+        let mut settings = contributes.settings.iter();
+        settings.any(|other| other.key == *key && matches!(other.kind, SettingKind::Toggle { .. }))
+    };
+    let mut needed = contributes
+        .settings
+        .iter()
+        .filter_map(|setting| setting.needs.as_ref());
+    if let Some(key) = needed.find(|key| !is_switch(key)) {
+        return Some(format!(
+            "setting `{key}` is needed but not declared as a switch"
+        ));
     }
     let wrong_default = contributes
         .settings
