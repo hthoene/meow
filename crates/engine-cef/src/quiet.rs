@@ -4,10 +4,8 @@
 use std::time::Duration;
 
 use cef::{
-    Browser, CefString, CefStringList, DownloadHandler, DownloadItem, DownloadItemCallback,
-    ImplBrowser, ImplDownloadHandler, ImplDownloadItem, ImplJsdialogCallback, ImplJsdialogHandler,
-    JsdialogCallback, JsdialogHandler, WrapDownloadHandler, WrapJsdialogHandler, rc::Rc,
-    wrap_download_handler, wrap_jsdialog_handler,
+    Browser, CefString, CefStringList, ImplBrowser, ImplJsdialogCallback, ImplJsdialogHandler,
+    JsdialogCallback, JsdialogHandler, WrapJsdialogHandler, rc::Rc, wrap_jsdialog_handler,
 };
 use meow_core::{TabEvent, TabId};
 
@@ -50,7 +48,9 @@ impl State {
     /// Asks all frames of the page. No answer in time counts as use.
     pub(crate) fn ask_if_unused(&self, tab: TabId, purpose: Purpose) {
         let browser = self.tab_browser(tab);
-        let Some(browser) = browser.filter(|_| !self.has_download(tab, purpose)) else {
+        let is_unused =
+            |browser: &Browser| purpose != Purpose::Tell || !self.is_downloading(browser);
+        let Some(browser) = browser.filter(is_unused) else {
             self.finish_question(tab, purpose, true);
             return;
         };
@@ -81,11 +81,6 @@ impl State {
         let number = self.last_question.get().wrapping_add(1);
         self.last_question.set(number);
         number
-    }
-
-    fn has_download(&self, tab: TabId, purpose: Purpose) -> bool {
-        let downloads = self.downloads.borrow();
-        purpose == Purpose::Tell && downloads.iter().any(|(_, owner)| *owner == tab)
     }
 
     /// The question is over with the first answer that the page is in use, or with the last one.
@@ -169,15 +164,6 @@ impl State {
         let position = quiet.iter().position(|quiet| quiet.tab == tab)?;
         Some(quiet.remove(position))
     }
-
-    fn download_changed(&self, tab: TabId, download: &DownloadItem) {
-        let id = download.id();
-        let mut downloads = self.downloads.borrow_mut();
-        downloads.retain(|(known, _)| *known != id);
-        if download.is_in_progress() != 0 {
-            downloads.push((id, tab));
-        }
-    }
 }
 
 // Leaves all dialogs to Chrome, except for the question whether to leave a page that Meow wants to
@@ -202,35 +188,6 @@ wrap_jsdialog_handler! {
                 return 1;
             }
             0
-        }
-    }
-}
-
-// Only watches. Chrome asks for the place and shows the progress.
-wrap_download_handler! {
-    pub(crate) struct Downloads {
-        role: Role,
-    }
-
-    impl DownloadHandler {
-        fn can_download(
-            &self,
-            _browser: Option<&mut Browser>,
-            _address: Option<&CefString>,
-            _method: Option<&CefString>,
-        ) -> i32 {
-            1
-        }
-
-        fn on_download_updated(
-            &self,
-            _browser: Option<&mut Browser>,
-            download: Option<&mut DownloadItem>,
-            _callback: Option<&mut DownloadItemCallback>,
-        ) {
-            if let (Role::Tab(tab), Some(download)) = (self.role, download) {
-                state::with(|state| state.download_changed(tab, download));
-            }
         }
     }
 }

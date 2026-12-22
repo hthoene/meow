@@ -70,6 +70,10 @@ impl<E: Engine> Profile<E> {
                     self.data.modules.expect_fetch(id, module);
                     self.engine().fetch(self.id(), id, request);
                 }
+                Task::StartDownload { address, started } => {
+                    self.start_download_for_module(address, started);
+                }
+                Task::ControlDownload(id, action) => self.control_download(id, action),
                 Task::CancelFetch(id) => self.engine().cancel_fetch(self.id(), id),
                 task => self.run_interface_task(task),
             }

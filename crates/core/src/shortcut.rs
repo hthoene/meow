@@ -97,6 +97,7 @@ pub(crate) enum Shortcut {
     Forward,
     CloseWindow,
     ProfileMenu,
+    DownloadMenu,
 }
 
 impl KeyPress {
@@ -139,6 +140,7 @@ impl KeyPress {
             Key::Character('W') | Key::F4 => Shortcut::CloseTab,
             Key::Character('L') => Shortcut::FocusAddressBar,
             Key::Character('R') => Shortcut::Reload,
+            Key::Character('J') => Shortcut::DownloadMenu,
             Key::Character('9') => Shortcut::LastTab,
             Key::Character(digit @ '1'..='8') => {
                 Shortcut::TabAt(usize::try_from(digit.to_digit(10)?).ok()? - 1)

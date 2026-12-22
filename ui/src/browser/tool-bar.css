@@ -92,6 +92,29 @@
   -webkit-app-region: no-drag;
 }
 
+.meow-download-line {
+  stroke: var(--meow-download-line, currentcolor);
+}
+
+.meow-downloads {
+  &[data-attention] {
+    color: var(--s2g-attention-text);
+  }
+
+  /* The progress takes the place of the line below the arrow. */
+  &:has(> .s2g-progress:not([hidden])) {
+    --meow-download-line: transparent;
+  }
+
+  & > .s2g-progress {
+    --s2g-progress-height: 0.125rem;
+
+    position: absolute;
+    inset-block-start: calc(50% + var(--s2g-icon-size) * 0.3);
+    inline-size: var(--s2g-icon-size);
+  }
+}
+
 /* Always there for screen readers, but without a gap of its own as long as it says nothing. */
 .meow-tidied:has(> [hidden]) {
   position: absolute;

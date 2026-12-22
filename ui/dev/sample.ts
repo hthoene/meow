@@ -2,6 +2,7 @@ import type {
   Appearance,
   BrowserState,
   Colors,
+  Download,
   ExtensionAction,
   ExternalExtension,
   Layout,
@@ -54,8 +55,49 @@ export function openTab(state: BrowserState, tab: Tab): void {
   state.tabs.push(tab);
 }
 
+const DOWNLOADS: Omit<Download, 'id'>[] = [
+  {
+    name: 'timetable.pdf',
+    state: { type: 'finished' },
+    receivedBytes: 300_000,
+    totalBytes: 300_000,
+    secondsLeft: null,
+  },
+  {
+    name: 'route-planner.deb',
+    state: { type: 'dangerous', danger: 'fileType' },
+    receivedBytes: 200_000,
+    totalBytes: 200_000,
+    secondsLeft: null,
+  },
+  {
+    name: 'holiday-photos.zip',
+    state: { type: 'running' },
+    receivedBytes: 34_000_000,
+    totalBytes: 80_000_000,
+    secondsLeft: 23,
+  },
+  {
+    name: 'map-of-europe.zip',
+    state: { type: 'failed', cause: 'network' },
+    receivedBytes: 3_000_000,
+    totalBytes: 9_000_000,
+    secondsLeft: null,
+  },
+];
+
+type DownloadPart = Pick<BrowserState, 'downloads' | 'downloadSettings' | 'downloadFolder'>;
+
+function createDownloads(count: number): DownloadPart {
+  return {
+    downloads: DOWNLOADS.slice(0, count).map((download, id) => ({ ...download, id })),
+    downloadSettings: { folder: null, ask: false, button: 'automatic' },
+    downloadFolder: '/home/sample/Downloads',
+  };
+}
+
 /**
- * Reads options such as `?tabs=30&mode=pitchBlack&platform=macOs&side=left&address=centered&external=2&safeBrowsing&profiles=3&language=de`.
+ * Reads options such as `?tabs=30&mode=pitchBlack&platform=macOs&side=left&address=centered&external=2&safeBrowsing&profiles=3&downloads=4&language=de`.
  * `guest` shows a guest window, `update=ready&updates=notify` shows an update, and `update=noKey` an obstacle.
  */
 export function createState(options: URLSearchParams): BrowserState {
@@ -95,6 +137,7 @@ export function createState(options: URLSearchParams): BrowserState {
     modules: createModules(),
     privacy: createPrivacy(options),
     profiles: createProfiles(options),
+    ...createDownloads(Number(options.get('downloads') ?? '0')),
     updates: createUpdates(options),
     hasSafeBrowsing: options.has('safeBrowsing'),
     appearance: {

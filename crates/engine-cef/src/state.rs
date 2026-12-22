@@ -15,14 +15,15 @@ use cef::{
     post_delayed_task, quit_message_loop, rc::Rc as _, wrap_task,
 };
 use meow_core::{
-    ClickTarget, EngineEvent, EventHandler, Extension, KeyPress, MenuEntry, ProfileEvent,
-    ProfileId, TabEvent, TabId, WebHooks, WindowEvent, WindowId,
+    ClickTarget, DownloadId, EngineEvent, EventHandler, Extension, KeyPress, MenuEntry,
+    ProfileEvent, ProfileId, TabEvent, TabId, WebHooks, WindowEvent, WindowId,
 };
 
 use crate::{
     CefEngine, Config,
     client::Role,
     context_menu::OpenMenu,
+    downloads::Found,
     extensions,
     hooks::Hooks,
     inspector::Inspector,
@@ -48,6 +49,8 @@ pub(crate) struct State {
     pub(crate) profiles: RefCell<Vec<Rc<Profile>>>,
     windows: RefCell<Vec<Rc<BrowserWindow>>>,
     pub(crate) tabs: RefCell<Vec<Tab>>,
+    /// Closed ones that still download something.
+    pub(crate) kept_tabs: RefCell<Vec<Tab>>,
     /// Connections to tabs in which modules run scripts.
     pub(crate) inspectors: RefCell<HashMap<TabId, Inspector>>,
     /// Changes of extensions that are being made.
@@ -66,8 +69,6 @@ pub(crate) struct State {
     pub(crate) questions: RefCell<Vec<Question>>,
     pub(crate) last_question: Cell<i32>,
     pub(crate) quiet_tabs: RefCell<Vec<QuietTab>>,
-    /// Running downloads with the tab they come from.
-    pub(crate) downloads: RefCell<Vec<(u32, TabId)>>,
     open_browsers: Cell<usize>,
     pub(crate) open_menu: RefCell<Option<OpenMenu>>,
     events: RefCell<VecDeque<EngineEvent>>,
@@ -79,6 +80,7 @@ pub(crate) fn prepare(config: Config) {
         profiles: RefCell::default(),
         windows: RefCell::default(),
         tabs: RefCell::default(),
+        kept_tabs: RefCell::default(),
         inspectors: RefCell::default(),
         changes: RefCell::default(),
         last_change: Cell::default(),
@@ -95,7 +97,6 @@ pub(crate) fn prepare(config: Config) {
         questions: RefCell::default(),
         last_question: Cell::default(),
         quiet_tabs: RefCell::default(),
-        downloads: RefCell::default(),
         open_browsers: Cell::default(),
         open_menu: RefCell::default(),
         events: RefCell::default(),
@@ -186,7 +187,8 @@ impl State {
             | Role::ExtensionPopup(_)
             | Role::Menu(_)
             | Role::Panel(_)
-            | Role::ExtensionChange(_) => {}
+            | Role::ExtensionChange(_)
+            | Role::DownloadPage(_) => {}
         }
     }
 
@@ -226,8 +228,10 @@ impl State {
             | Role::ExtensionPopup(_)
             | Role::Menu(_)
             | Role::Panel(_)
-            | Role::ExtensionChange(_) => {}
+            | Role::ExtensionChange(_)
+            | Role::DownloadPage(_) => {}
         }
+        self.end_downloads_of(browser);
         self.open_browsers.set(self.open_browsers.get() - 1);
         self.quit_if_unused();
     }
@@ -239,65 +243,33 @@ impl State {
         }
     }
 
-    fn forget_tab(&self, id: TabId) {
+    pub(crate) fn remove_tab(&self, id: TabId) -> Option<Tab> {
         let inspector = self.inspectors.borrow_mut().remove(&id);
         drop(inspector);
         self.forget_quiet(id);
         drop(self.take_unknown_tab(id));
-        let tab = {
-            let mut tabs = self.tabs.borrow_mut();
-            let index = tabs.iter().position(|tab| tab.id == id);
-            index.map(|index| tabs.remove(index))
-        };
+        let mut tabs = self.tabs.borrow_mut();
+        let index = tabs.iter().position(|tab| tab.id == id)?;
+        Some(tabs.remove(index))
+    }
+
+    fn forget_tab(&self, id: TabId) {
+        let tab = self.forget_kept_tab(id).or_else(|| self.remove_tab(id));
         if let Some(window) = tab.and_then(|tab| tab.window)
             && window.is_closed() == 0
         {
             window.close();
         }
+        // The core does not know the kept ones any more.
         self.emit_for_tab(id, TabEvent::Closed);
     }
 
     pub(crate) fn close_tab(&self, id: TabId, force: bool) {
         self.end_quiet(id);
-        if let Some(browser) = self.tab_browser(id) {
+        if !self.keep_tab(id, force)
+            && let Some(browser) = self.tab_browser(id)
+        {
             close_browser(&browser, force);
-        }
-    }
-
-    /// Asks the core for a new tab next to what `browser` shows.
-    pub(crate) fn request_tab(
-        &self,
-        role: Role,
-        browser: &Browser,
-        address: String,
-        foreground: bool,
-    ) {
-        if let Some(window) = self.window_of_role(role) {
-            let event = WindowEvent::TabRequested {
-                address,
-                foreground,
-            };
-            self.emit_for_window(window.id, event);
-        } else if let Some(profile) = self.profile_of_browser(browser) {
-            let event = ProfileEvent::TabRequested {
-                address,
-                foreground,
-            };
-            self.emit_for_profile(profile.id, event);
-        }
-    }
-
-    /// Closes a new tab in a window of Chrome. It moves to Meow, unless Chrome only opened it because
-    /// of an installation.
-    fn take_over_new_tab(&self, browser: &Browser) {
-        let profile = self.profile_of_browser(browser);
-        close_browser(browser, true);
-        if let Some(profile) = profile.filter(|profile| !extensions::has_just_changed(profile)) {
-            let event = ProfileEvent::TabRequested {
-                address: String::new(),
-                foreground: true,
-            };
-            self.emit_for_profile(profile.id, event);
         }
     }
 }
@@ -325,6 +297,13 @@ pub(crate) enum Job {
     DropQuestion(i32),
     EndQuiet(TabId, i32),
     ReportOpened(TabId),
+    CloseWindow {
+        id: WindowId,
+        force: bool,
+    },
+    ReleaseTabs(ProfileId),
+    ExpectDownload(ProfileId, DownloadId),
+    DownloadsFound(ProfileId, Vec<Found>),
     /// Reports what happened on another thread.
     Emit(Arc<dyn Fn() -> EngineEvent>),
 }
@@ -372,6 +351,14 @@ impl State {
             Job::DropQuestion(number) => self.receive_answer(*number, true),
             Job::EndQuiet(tab, number) => self.expire_quiet(*tab, *number),
             Job::ReportOpened(id) => self.report_unknown_tab(*id),
+            Job::CloseWindow { id, force } => {
+                if let Some(window) = self.window(*id) {
+                    self.close_window(&window, *force);
+                }
+            }
+            Job::ReleaseTabs(profile) => self.release_tabs(*profile),
+            Job::ExpectDownload(profile, id) => self.expect_download(*profile, *id),
+            Job::DownloadsFound(profile, found) => self.downloads_found(*profile, found),
             Job::Emit(event) => self.emit(event()),
         }
     }

@@ -1,4 +1,5 @@
 mod buttons;
+mod downloads;
 mod external_extensions;
 mod fixture;
 mod guest;
@@ -29,6 +30,7 @@ fn the_window_appears_when_the_interface_is_drawn() {
         [
             "connections",
             "cookies true",
+            "downloads None",
             "open window in 1",
             "open about:blank in 1"
         ]
@@ -51,7 +53,7 @@ fn the_window_appears_when_the_interface_is_drawn() {
 #[test]
 fn only_the_first_tab_exists_before_the_window_is_shown() {
     let mut fixture = Fixture::hidden(&["https://a.example/", "https://b.example/"]);
-    assert_eq!(fixture.calls()[3..], ["open https://a.example/ in 1"]);
+    assert_eq!(fixture.calls()[4..], ["open https://a.example/ in 1"]);
     fixture.send(&json!({"type": "resized", "height": 80}));
     let calls = fixture.calls();
     let position = |call: &str| calls.iter().position(|known| known == call);

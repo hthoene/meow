@@ -1,4 +1,7 @@
-use std::path::PathBuf;
+use std::{
+    path::{Path, PathBuf},
+    process::Command,
+};
 
 use crate::folder;
 
@@ -25,4 +28,14 @@ pub(crate) fn give_up_foreground() -> bool {
 pub(crate) fn enter_background() -> bool {
     // SAFETY: The call takes no pointers and affects only the calling thread.
     unsafe { libc::pthread_set_qos_class_self_np(libc::qos_class_t::QOS_CLASS_BACKGROUND, 0) == 0 }
+}
+
+pub(crate) fn open_file(file: &Path) -> bool {
+    let status = Command::new("/usr/bin/open").arg(file).status();
+    status.is_ok_and(|status| status.success())
+}
+
+pub(crate) fn reveal_file(file: &Path) -> bool {
+    let status = Command::new("/usr/bin/open").arg("-R").arg(file).status();
+    status.is_ok_and(|status| status.success())
 }

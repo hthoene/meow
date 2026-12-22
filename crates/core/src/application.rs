@@ -22,8 +22,8 @@ use self::{
     updates::{abandons_restart, command_abandons_restart},
 };
 use crate::{
-    ApplicationSettings, Clock, Folders, KeyPress, Launch, ProfileId, Settings, Store, TabId,
-    UpdateService, WindowId,
+    ApplicationSettings, Clock, FileOpener, Folders, KeyPress, Launch, ProfileId, Settings, Store,
+    TabId, UpdateService, WindowId,
     engine::{
         ClickTarget, Engine, EngineEvent, EventHandler, MenuEntry, ProfileEvent, WindowEvent,
     },
@@ -47,6 +47,7 @@ pub struct Environment {
     /// Whether the engine has a key for Google Safe Browsing.
     pub has_safe_browsing: bool,
     pub clock: Clock,
+    pub file_opener: &'static dyn FileOpener,
 }
 
 impl Environment {
@@ -297,7 +298,14 @@ impl<E: Engine> Application<E> {
             }
             UiCommand::RestartToUpdate => {
                 self.shared.engine.close_popup(window);
-                self.restart_to_update();
+                self.restart_to_update(position, window);
+            }
+            UiCommand::CancelDownloadsAndRestart => {
+                self.shared.engine.close_popup(window);
+                for profile in &self.profiles {
+                    profile.cancel_downloads();
+                }
+                self.close_to_update();
             }
             command => {
                 if let Some(profile) = self.profiles.get_mut(position) {

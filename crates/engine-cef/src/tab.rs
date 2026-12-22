@@ -30,6 +30,8 @@ pub(crate) struct Tab {
     /// The page, as long as it takes itself for visible although nobody saw it yet.
     pub(crate) never_shown: Option<String>,
     pub(crate) canvas: Canvas,
+    /// The user closed it, and it only has to leave its page.
+    pub(crate) is_leaving: bool,
 }
 
 /// CEF rounds coordinates to whole units, which are independent of the scale of the screen.
@@ -80,6 +82,7 @@ fn open_window(state: &State, id: TabId, owner: Rc<BrowserWindow>, view: Browser
         title: String::new(),
         never_shown: None,
         canvas: Canvas::default(),
+        is_leaving: false,
     });
     window_create_top_level(Some(&mut TabWindow::new(id)));
 }

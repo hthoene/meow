@@ -148,6 +148,17 @@
   gap: var(--s2g-space-4);
 }
 
+#download-folder {
+  overflow-wrap: anywhere;
+}
+
+.meow-row-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: var(--s2g-space-2);
+}
+
 .meow-contrast {
   margin: 0;
   color: var(--s2g-attention-text);

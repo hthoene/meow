@@ -1,0 +1,84 @@
+:where([data-s2g-theme='keynote'], [data-s2g-theme='daylight']) .s2g-progress-label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(50%);
+  align-items: baseline;
+  gap: var(--s2g-space-2);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  font-weight: var(--s2g-weight-medium);
+
+  & > strong {
+    color: var(--s2g-accent-text);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--s2g-weight-semibold);
+    text-align: end;
+  }
+
+  & > progress {
+    grid-column: 1 / -1;
+  }
+}
+
+:where([data-s2g-theme='keynote'], [data-s2g-theme='daylight']) .s2g-progress {
+  display: block;
+  appearance: none;
+  inline-size: 100%;
+  min-inline-size: 0;
+  block-size: var(--s2g-progress-height, var(--s2g-space-2));
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--s2g-radius-xs);
+  background: var(--s2g-progress-track, var(--s2g-border));
+  color: var(--s2g-progress-fill, var(--s2g-accent-text));
+
+  &::-webkit-progress-bar {
+    background: transparent;
+    border-radius: inherit;
+  }
+
+  &::-webkit-progress-value {
+    background: currentColor;
+    border-radius: inherit;
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition: width var(--s2g-motion-duration-fast) var(--s2g-motion-easing);
+    }
+  }
+
+  &::-moz-progress-bar {
+    background: currentColor;
+    border-radius: inherit;
+  }
+
+  &:indeterminate {
+    background-image: linear-gradient(
+      135deg,
+      currentColor 25%,
+      transparent 25% 50%,
+      currentColor 50% 75%,
+      transparent 75%
+    );
+    background-size: var(--s2g-space-4) var(--s2g-space-4);
+
+    &::-moz-progress-bar {
+      background: transparent;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: s2g-progress-stripes 1s linear infinite;
+    }
+  }
+
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+    color: CanvasText;
+    background-color: Canvas;
+    outline: var(--s2g-border-width) solid CanvasText;
+  }
+}
+
+@keyframes s2g-progress-stripes {
+  to {
+    background-position-x: var(--s2g-space-4);
+  }
+}

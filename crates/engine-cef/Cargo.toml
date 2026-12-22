@@ -13,6 +13,7 @@ cef.workspace = true
 cef-dll-sys.workspace = true
 meow-core.workspace = true
 meow-module-api.workspace = true
+serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 tracing.workspace = true

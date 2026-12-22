@@ -3,8 +3,9 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Appearance, ClosedTabId, ExtensionId, ExtensionSettings, Privacy, ProfileId, ProfileLook,
-    ProfileOptions, SettingValue, TabId, TabMenuTopic, TabSettings, UpdateSettings, WarningId,
+    Appearance, ClosedTabId, DownloadAction, DownloadId, DownloadSettings, ExtensionId,
+    ExtensionSettings, Privacy, ProfileId, ProfileLook, ProfileOptions, SettingValue, TabId,
+    TabMenuTopic, TabSettings, UpdateSettings, WarningId,
 };
 
 /// What someone typed into the address bar. `Debug` hides it to keep it out of logs.
@@ -63,6 +64,11 @@ pub enum Menu {
     Update,
     /// The menus of the tab bar, about what [`UiCommand::OpenTabMenu`] says.
     Tabs,
+    Downloads,
+    /// The downloads with the question whether to cancel them, because the last window closes.
+    CloseWithDownloads,
+    /// The same before a restart into a new version.
+    RestartWithDownloads,
 }
 
 /// What the interface asks the core to do. Commands have no direct answer. Their effect comes
@@ -237,6 +243,22 @@ pub enum UiCommand {
         menu: Menu,
         anchor: Anchor,
     },
+    ControlDownload {
+        id: DownloadId,
+        action: DownloadAction,
+    },
+    /// Takes everything out of the list that needs nothing more. The files stay.
+    ClearDownloads,
+    /// Replaces the settings for downloads, like [`UiCommand::SetAppearance`].
+    SetDownloadSettings {
+        settings: DownloadSettings,
+    },
+    /// Lets the user choose the folder for downloads.
+    ChooseDownloadFolder,
+    /// Closes the window although its profile loses unfinished downloads with it.
+    CancelDownloadsAndClose,
+    /// Like [`UiCommand::RestartToUpdate`], although unfinished downloads are lost.
+    CancelDownloadsAndRestart,
     /// Brings the last window of a profile to the front, or opens one.
     SwitchProfile {
         id: ProfileId,

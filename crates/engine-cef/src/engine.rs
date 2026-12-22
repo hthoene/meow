@@ -4,9 +4,9 @@ use cef::{
     Browser, CefString, ColorVariant, ImplBrowser, ImplFrame, ImplRequestContext, ImplWindow,
 };
 use meow_core::{
-    Anchor, ConnectionPrivacy, Engine, EngineEvent, ExtensionId, Insets, Menu, ModulePlace,
-    NewProfile, PageCommand, ProfileEvent, ProfileId, TabId, WebsitePrivacy, WindowContent,
-    WindowId,
+    Anchor, ConnectionPrivacy, DownloadId, DownloadRequest, DownloadSettings, Engine, EngineEvent,
+    ExtensionId, Insets, Menu, ModulePlace, NewProfile, PageCommand, ProfileEvent, ProfileId,
+    TabId, WebsitePrivacy, WindowContent, WindowId,
 };
 use meow_module_api::network::{FetchId, FetchRequest};
 
@@ -127,6 +127,14 @@ impl Engine for CefEngine {
         self.state.cancel_fetch(profile, id);
     }
 
+    fn set_download_settings(&self, profile: ProfileId, settings: &DownloadSettings) {
+        self.state.set_download_settings(profile, settings);
+    }
+
+    fn control_download(&self, profile: ProfileId, id: DownloadId, request: DownloadRequest) {
+        self.state.control_download(profile, id, request);
+    }
+
     fn open_window(&self, profile: ProfileId, content: WindowContent) -> WindowId {
         self.state.open_window(profile, content)
     }
@@ -164,11 +172,18 @@ impl Engine for CefEngine {
     }
 
     fn close_window(&self, window: WindowId) {
-        self.with_window(window, |window| self.state.close_window(window, false));
+        // CEF cancels downloads only after this call as well. Otherwise Chromium would ask about them.
+        post(Job::CloseWindow {
+            id: window,
+            force: false,
+        });
     }
 
     fn discard_window(&self, window: WindowId) {
-        self.with_window(window, |window| self.state.close_window(window, true));
+        post(Job::CloseWindow {
+            id: window,
+            force: true,
+        });
     }
 
     fn set_page_insets(&self, window: WindowId, insets: Insets) {
@@ -265,6 +280,10 @@ impl Engine for CefEngine {
 
     fn stop(&self, tab: TabId) {
         self.with_browser(tab, ImplBrowser::stop_load);
+    }
+
+    fn download(&self, tab: TabId, address: &str) {
+        self.state.download(tab, address);
     }
 
     fn run_in_page(&self, tab: TabId, module: &str, command: PageCommand) {

@@ -1,5 +1,6 @@
 //! What the core needs from a browser engine.
 
+mod download;
 mod event;
 mod menu;
 
@@ -11,6 +12,7 @@ use meow_module_api::{
 };
 
 pub use self::{
+    download::{DownloadReport, DownloadRequest, DownloadStatus},
     event::{
         Arguments, EngineEvent, EventHandler, NavigationStep, NewTab, ProfileEvent, TabChange,
         TabEvent, WindowEvent,
@@ -18,8 +20,8 @@ pub use self::{
     menu::{ClickTarget, MediaKind, MenuAction, MenuChoice, MenuEntry},
 };
 use crate::{
-    Anchor, ConnectionPrivacy, ExtensionId, Menu, OwnPages, ProfileId, TabId, WebHooks,
-    WebsitePrivacy,
+    Anchor, ConnectionPrivacy, DownloadId, DownloadSettings, ExtensionId, Menu, OwnPages,
+    ProfileId, TabId, WebHooks, WebsitePrivacy,
 };
 
 /// Shows web pages and the interface. All methods are called on the UI thread and return at once.
@@ -52,6 +54,10 @@ pub trait Engine {
     /// Sends a request without cookies. It ends with a [`ProfileEvent::FetchFinished`].
     fn fetch(&self, profile: ProfileId, id: FetchId, request: FetchRequest);
     fn cancel_fetch(&self, profile: ProfileId, id: FetchId);
+    /// Applies to downloads that begin from now on. It ends with a [`ProfileEvent::DownloadFolder`].
+    fn set_download_settings(&self, profile: ProfileId, settings: &DownloadSettings);
+    /// Changes a download. The effect comes back as a [`ProfileEvent::Download`].
+    fn control_download(&self, profile: ProfileId, id: DownloadId, request: DownloadRequest);
 
     /// Creates a hidden window together with the interface.
     fn open_window(&self, profile: ProfileId, content: WindowContent) -> WindowId;
@@ -107,6 +113,8 @@ pub trait Engine {
     /// [`TabEvent::Kept`].
     fn close_quietly(&self, tab: TabId);
     fn stop(&self, tab: TabId);
+    /// Saves an address as a file, with the logins of the profile the tab belongs to.
+    fn download(&self, tab: TabId, address: &str);
     /// Does something for a module in the page of a tab.
     fn run_in_page(&self, tab: TabId, module: &str, command: PageCommand);
 }

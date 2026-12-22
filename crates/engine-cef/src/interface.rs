@@ -80,6 +80,9 @@ pub(crate) fn create_view(window: &BrowserWindow) -> Option<BrowserView> {
 pub(crate) fn menu_page(menu: Menu) -> &'static str {
     match menu {
         Menu::Profiles => "meow://ui/profile-menu.html",
+        Menu::Downloads => "meow://ui/downloads-menu.html",
+        Menu::CloseWithDownloads => "meow://ui/downloads-menu.html#close",
+        Menu::RestartWithDownloads => "meow://ui/downloads-menu.html#restart",
         Menu::Update => "meow://ui/update-card.html",
         Menu::Tabs => "meow://ui/tab-menu.html",
     }

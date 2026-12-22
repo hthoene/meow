@@ -60,7 +60,10 @@ wrap_display_handler! {
             }
             let address = address.to_string();
             match self.role {
-                Role::Tab(tab) => report(tab, TabChange::Address(address)),
+                Role::Tab(tab) => {
+                    state::with(|state| state.leave_closed_tab(tab, &address));
+                    report(tab, TabChange::Address(address));
+                }
                 Role::ExtensionPopup(window) if popup::is_missing(&address) => {
                     click::dispatch(window, browser);
                 }
@@ -70,6 +73,7 @@ wrap_display_handler! {
                 Role::Menu(_) | Role::Panel(_) => popup::follow_page_size(browser),
                 Role::ExtensionPopup(_)
                 | Role::ExtensionChange(_)
+                | Role::DownloadPage(_)
                 | Role::Interface(_)
                 | Role::Chrome => {}
             }
@@ -168,6 +172,11 @@ wrap_load_handler! {
                         state::with(|state| state.make_change(number, browser, frame));
                     }
                 }
+                (Role::DownloadPage(profile), _) => {
+                    if let Some(browser) = browser {
+                        state::with(|state| state.watch_downloads(profile, browser));
+                    }
+                }
                 (Role::Tab(tab), Some(frame)) if frame.is_main() != 0 => {
                     let status = u16::try_from(status).ok().filter(|status| *status > 0);
                     report_step(tab, NavigationStep::Finished { status });
@@ -246,7 +255,8 @@ wrap_request_handler! {
                 | Role::ExtensionPopup(_)
                 | Role::Menu(_)
                 | Role::Panel(_)
-                | Role::ExtensionChange(_) => false,
+                | Role::ExtensionChange(_)
+                | Role::DownloadPage(_) => false,
             };
             cancel.into()
         }

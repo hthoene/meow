@@ -5,11 +5,11 @@ use std::{
     time::{Duration, Instant},
 };
 
-use cef::{CefString, Frame, ImplFrame, WindowOpenDisposition};
-use meow_core::{NewTab, TabEvent, TabId};
+use cef::{Browser, CefString, Frame, ImplFrame, WindowOpenDisposition};
+use meow_core::{NewTab, ProfileEvent, TabEvent, TabId, WindowEvent};
 
-use super::{Job, State, post_delayed};
-use crate::window::BrowserWindow;
+use super::{Job, State, close_browser, post_delayed};
+use crate::{client::Role, extensions, window::BrowserWindow};
 
 /// A new page mostly begins to load at once.
 const LINK_MILLISECONDS: i64 = 2000;
@@ -152,5 +152,42 @@ impl State {
     fn has_sent_form(&self, tab: TabId) -> bool {
         let last = self.last_form.get();
         last.is_some_and(|(sender, at)| sender == tab && at.elapsed() < FORM_TIME)
+    }
+
+    /// Asks the core for a new tab next to what `browser` shows.
+    pub(crate) fn request_tab(
+        &self,
+        role: Role,
+        browser: &Browser,
+        address: String,
+        foreground: bool,
+    ) {
+        if let Some(window) = self.window_of_role(role) {
+            let event = WindowEvent::TabRequested {
+                address,
+                foreground,
+            };
+            self.emit_for_window(window.id, event);
+        } else if let Some(profile) = self.profile_of_browser(browser) {
+            let event = ProfileEvent::TabRequested {
+                address,
+                foreground,
+            };
+            self.emit_for_profile(profile.id, event);
+        }
+    }
+
+    /// Closes a new tab in a window of Chrome. It moves to Meow, unless Chrome only opened it because
+    /// of an installation.
+    pub(super) fn take_over_new_tab(&self, browser: &Browser) {
+        let profile = self.profile_of_browser(browser);
+        close_browser(browser, true);
+        if let Some(profile) = profile.filter(|profile| !extensions::has_just_changed(profile)) {
+            let event = ProfileEvent::TabRequested {
+                address: String::new(),
+                foreground: true,
+            };
+            self.emit_for_profile(profile.id, event);
+        }
     }
 }

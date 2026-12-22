@@ -5,8 +5,10 @@
 //! that open, requests and new documents, are in [`WebHooks`].
 
 mod buttons;
+mod download_list;
 mod gaps;
 mod host;
+mod host_downloads;
 mod host_tabs;
 mod host_ui;
 mod mailbox;
@@ -49,6 +51,7 @@ use tracing::{error, warn};
 pub(crate) use self::tests::NoClipboard;
 pub(crate) use self::{
     buttons::ButtonChoices,
+    download_list::to_module as download_to_module,
     host::no_access,
     mailbox::{TabAction, Task},
     navigations::Navigations,
@@ -229,6 +232,10 @@ impl Modules {
 
     pub(crate) fn tabs(&self) -> &tab_list::TabList {
         &self.shared.tabs
+    }
+
+    pub(crate) fn downloads(&self) -> &download_list::DownloadList {
+        &self.shared.downloads
     }
 
     pub(crate) fn connect(&self, wake: Box<dyn Fn() + Send + Sync>) {

@@ -7,7 +7,7 @@ use meow_module_api::{
     ui::PageMessage,
 };
 
-use super::{ClickTarget, MenuChoice, MenuEntry, WindowId};
+use super::{ClickTarget, DownloadReport, MenuChoice, MenuEntry, WindowId};
 use crate::{Extension, ExtensionId, KeyPress, ProfileId, TabId, WindowState};
 
 /// Receives the events of an [`Engine`](crate::Engine) on the UI thread.
@@ -65,6 +65,10 @@ pub enum ProfileEvent {
     Reminded,
     FetchFinished(FetchResult),
     ScriptFinished(ScriptResult),
+    /// A download began or changed. The engine reports progress at most twice a second.
+    Download(DownloadReport),
+    /// Where files are saved from now on.
+    DownloadFolder(String),
 }
 
 /// Something that concerns one window.
@@ -114,6 +118,8 @@ pub enum TabEvent {
         address: String,
         warning: Warning,
     },
+    /// It was opened for an address that turned out to be a download, so it stays empty.
+    OnlyDownloaded,
     /// An isolated script sent something to its module.
     PageMessage {
         module: String,
@@ -209,6 +215,8 @@ impl fmt::Debug for ProfileEvent {
             Self::Reminded => "Reminded",
             Self::FetchFinished(_) => "FetchFinished",
             Self::ScriptFinished(_) => "ScriptFinished",
+            Self::Download(_) => "Download",
+            Self::DownloadFolder(_) => "DownloadFolder",
         })
     }
 }
@@ -236,6 +244,7 @@ impl fmt::Debug for TabEvent {
             Self::Kept => "Kept",
             Self::Changed(_) => "Changed",
             Self::Navigation(_) => "Navigation",
+            Self::OnlyDownloaded => "OnlyDownloaded",
             Self::PageBlocked { .. } => "PageBlocked",
             Self::PageMessage { .. } => "PageMessage",
             Self::MenuChosen { .. } => "MenuChosen",

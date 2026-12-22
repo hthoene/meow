@@ -1,9 +1,10 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Appearance, BrowserState, EntryName, ExtensionAction, ExtensionSettings, ExternalExtension,
-    ModuleButton, ModuleSettings, PageAddress, Privacy, ProfileChoice, Profiles, Tab, TabId,
-    TabMenu, TabSettings, Updates, Warning, WarningId, WindowState,
+    Appearance, BrowserState, Download, DownloadSettings, EntryName, ExtensionAction,
+    ExtensionSettings, ExternalExtension, Menu, ModuleButton, ModuleSettings, PageAddress, Privacy,
+    ProfileChoice, Profiles, Tab, TabId, TabMenu, TabSettings, Updates, Warning, WarningId,
+    WindowState,
 };
 
 /// What the core reports to the interface.
@@ -88,6 +89,19 @@ pub enum UiEvent {
     },
     UpdatesChanged {
         updates: Updates,
+    },
+    /// The list of downloads, the newest first.
+    DownloadsChanged {
+        downloads: Vec<Download>,
+    },
+    DownloadSettingsChanged {
+        settings: DownloadSettings,
+        folder: String,
+    },
+    /// The user pressed the shortcut for the menu, or has to answer its question. The interface
+    /// opens it like after [`UiEvent::ProfileMenuRequested`].
+    DownloadMenuRequested {
+        menu: Menu,
     },
     /// The whole state of the window that asks for a profile, sent in answer to
     /// [`UiCommand::Ready`](crate::UiCommand::Ready) and after every change.

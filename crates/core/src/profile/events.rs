@@ -23,8 +23,14 @@ impl<E: Engine> Profile<E> {
             },
             ProfileEvent::ExtensionsChanged(extensions) => self.change_extensions(extensions),
             ProfileEvent::ExtensionChangeFailed(id) => self.report_failed_extension(id),
-            ProfileEvent::Woken => self.run_module_tasks(),
+            ProfileEvent::Woken => {
+                self.run_module_tasks();
+                self.find_missing_downloads();
+                self.use_chosen_folder();
+            }
             ProfileEvent::Reminded => self.save_tabs(),
+            ProfileEvent::Download(report) => self.change_download(report),
+            ProfileEvent::DownloadFolder(folder) => self.change_download_folder(folder),
             ProfileEvent::FetchFinished(result) => self.data.modules.finish_fetch(result),
             ProfileEvent::ScriptFinished(result) => self.data.modules.finish_script(result),
         }
@@ -66,7 +72,7 @@ impl<E: Engine> Profile<E> {
                     self.emit(window, &UiEvent::WindowChanged { window: state });
                 }
             }
-            WindowEvent::CloseRequested => self.close_window(window),
+            WindowEvent::CloseRequested => self.request_close(window),
             WindowEvent::Closed => {
                 self.forget_window(window);
                 self.forget_bar(window);
@@ -85,6 +91,7 @@ impl<E: Engine> Profile<E> {
             TabEvent::Changed(change) => self.change_tab(tab, change),
             TabEvent::Navigation(step) => self.follow(tab, step),
             TabEvent::PageBlocked { address, warning } => self.warn(tab, address, warning),
+            TabEvent::OnlyDownloaded => self.close_unless_last(tab),
             TabEvent::PageMessage { module, message } => self.receive_message(&module, message),
             TabEvent::MenuChosen { choice, target } => self.choose_from_menu(tab, choice, target),
             TabEvent::ModulePageMessage { address, json } => {

@@ -1,13 +1,25 @@
-use std::path::PathBuf;
+use std::{
+    iter::once,
+    os::windows::ffi::OsStrExt,
+    path::{Path, PathBuf},
+    ptr::{null, null_mut},
+};
 
 use windows_sys::{
     Win32::{
-        System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_MODE_BACKGROUND_BEGIN},
+        System::{
+            Com::{COINIT_APARTMENTTHREADED, CoInitializeEx, CoUninitialize},
+            Threading::{GetCurrentThread, SetThreadPriority, THREAD_MODE_BACKGROUND_BEGIN},
+        },
         UI::{
-            Shell::SetCurrentProcessExplicitAppUserModelID,
-            WindowsAndMessaging::{ASFW_ANY, AllowSetForegroundWindow},
+            Shell::{
+                ILCreateFromPathW, ILFree, SE_ERR_NOASSOC, SHOpenFolderAndSelectItems,
+                SetCurrentProcessExplicitAppUserModelID, ShellExecuteW,
+            },
+            WindowsAndMessaging::{ASFW_ANY, AllowSetForegroundWindow, SW_SHOWNORMAL},
         },
     },
+    core::PCWSTR,
     w,
 };
 
@@ -43,4 +55,64 @@ pub(crate) fn give_up_foreground() -> bool {
 pub(crate) fn enter_background() -> bool {
     // SAFETY: The handle stands for the calling thread, is always valid and need not be closed.
     unsafe { SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_BEGIN) != 0 }
+}
+
+/// Windows asks for a program if none is known for the type.
+pub(crate) fn open_file(file: &Path) -> bool {
+    let file = with_zero(file);
+    with_com(|| match execute(null(), &file) {
+        SE_ERR_NOASSOC => execute(w!("openas"), &file) > 32,
+        result => result > 32,
+    })
+}
+
+/// Returns what the system answers. Everything above 32 means success.
+#[expect(unsafe_code, reason = "the standard library does not open files")]
+fn execute(verb: PCWSTR, file: &[u16]) -> u32 {
+    // SAFETY: The texts end with a zero and live until the call returns. Everything else may be null.
+    let result = unsafe {
+        ShellExecuteW(
+            null_mut(),
+            verb,
+            file.as_ptr(),
+            null(),
+            null(),
+            SW_SHOWNORMAL,
+        )
+    };
+    u32::try_from(result.addr()).unwrap_or(u32::MAX)
+}
+
+#[expect(unsafe_code, reason = "the standard library knows no file manager")]
+pub(crate) fn reveal_file(file: &Path) -> bool {
+    let file = with_zero(file);
+    with_com(|| {
+        // SAFETY: The text ends with a zero and lives until the call returns.
+        let item = unsafe { ILCreateFromPathW(file.as_ptr()) };
+        if item.is_null() {
+            return false;
+        }
+        // SAFETY: The item is valid, and without a list the call selects the item itself.
+        let result = unsafe { SHOpenFolderAndSelectItems(item, 0, null(), 0) };
+        // SAFETY: The item comes from the system and is not used any more.
+        unsafe { ILFree(item) };
+        result >= 0
+    })
+}
+
+/// Extensions of the shell need COM on the calling thread.
+#[expect(unsafe_code, reason = "the standard library does not know COM")]
+fn with_com(action: impl FnOnce() -> bool) -> bool {
+    // SAFETY: The first argument has to be null, the second one is a valid mode.
+    let is_ready = unsafe { CoInitializeEx(null(), COINIT_APARTMENTTHREADED.cast_unsigned()) } >= 0;
+    let result = action();
+    if is_ready {
+        // SAFETY: This belongs to the successful call above on the same thread.
+        unsafe { CoUninitialize() };
+    }
+    result
+}
+
+fn with_zero(path: &Path) -> Vec<u16> {
+    path.as_os_str().encode_wide().chain(once(0)).collect()
 }
