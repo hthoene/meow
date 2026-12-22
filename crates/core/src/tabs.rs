@@ -17,6 +17,8 @@ pub(crate) struct OpenTab {
     /// When it was last visible.
     pub(crate) last_used: Timestamp,
     pub(crate) route: Route,
+    /// False until a tab of an earlier time is shown. The engine does not know it before that.
+    pub(crate) is_in_engine: bool,
 }
 
 impl OpenTab {
@@ -38,7 +40,15 @@ impl OpenTab {
             key,
             last_used: now,
             route: Route::new(address),
+            is_in_engine: true,
         }
+    }
+
+    /// The same tab, whose page only loads later.
+    pub(crate) fn not_loaded(mut self) -> Self {
+        self.shown.asleep = true;
+        self.is_in_engine = false;
+        self
     }
 
     pub(crate) fn id(&self) -> TabId {

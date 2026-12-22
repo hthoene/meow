@@ -48,7 +48,7 @@ impl State {
             | Role::Menu(window)
             | Role::Panel(window) => self.window(window),
             Role::Tab(tab) => self.window_of(tab),
-            Role::ExtensionChange(_) | Role::DownloadPage(_) | Role::Chrome => None,
+            Role::HiddenPage(_) | Role::DownloadPage(_) | Role::Chrome => None,
         }
     }
 

@@ -33,8 +33,8 @@ pub(crate) enum Role {
     Menu(WindowId),
     /// The panel of a module, which is a page in a popup.
     Panel(WindowId),
-    /// Changes an extension and never appears.
-    ExtensionChange(u32),
+    /// A page of Chromium that never appears, for the call with this number.
+    HiddenPage(u32),
     /// Tells about downloads and never appears.
     DownloadPage(ProfileId),
     /// Chrome opened it in a window of its own.

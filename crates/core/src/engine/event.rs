@@ -109,6 +109,8 @@ pub enum TabEvent {
     },
     /// The page wants to ask the user before it goes, so the tab stays.
     Kept,
+    /// The page of the tab ended after [`Engine::sleep_tab`](crate::Engine::sleep_tab).
+    FellAsleep,
     Changed(TabChange),
     /// The page begins to load, changes or ends loading.
     Navigation(NavigationStep),
@@ -242,6 +244,7 @@ impl fmt::Debug for TabEvent {
             Self::Closed => "Closed",
             Self::UseKnown { .. } => "UseKnown",
             Self::Kept => "Kept",
+            Self::FellAsleep => "FellAsleep",
             Self::Changed(_) => "Changed",
             Self::Navigation(_) => "Navigation",
             Self::OnlyDownloaded => "OnlyDownloaded",

@@ -1,6 +1,6 @@
 //! Starts the bundled Meow and checks from outside that it works: the interface, pages, an
 //! extension with a background worker and a content script, an extension from another program, hidden
-//! tabs, and a clean end. Then checks profiles, guests, tabs, downloads, the colour of pages
+//! tabs, and a clean end. Then checks profiles, guests, tabs, sleeping tabs, downloads, the colour of pages
 //! and the launcher.
 
 mod canvas;
@@ -10,6 +10,7 @@ mod guest;
 mod installed;
 mod page;
 mod profiles;
+mod sleep;
 mod tabs;
 
 use std::{
@@ -62,6 +63,7 @@ pub(crate) fn check(root: &Path, args: &[&str]) -> Result<(), Error> {
         .and_then(|()| guest::check(&start, &address))
         .and_then(|()| tabs::check(&start, &address))
         .and_then(|()| downloads::check(&start, &address))
+        .and_then(|()| sleep::check(&start, &address))
         .and_then(|()| canvas::check(&start, &address))
         .and_then(|()| installed::check(root, &bundle, &start, &format!("{address}{NO_RELEASES}")));
     let removed = files::remove_folder(&data);

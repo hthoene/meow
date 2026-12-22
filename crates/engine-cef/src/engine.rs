@@ -278,6 +278,10 @@ impl Engine for CefEngine {
         self.state.close_quietly(tab);
     }
 
+    fn sleep_tab(&self, tab: TabId) {
+        self.state.sleep_tab(tab);
+    }
+
     fn stop(&self, tab: TabId) {
         self.with_browser(tab, ImplBrowser::stop_load);
     }

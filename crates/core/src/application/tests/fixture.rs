@@ -179,6 +179,9 @@ impl Engine for FakeEngine {
     fn ask_if_unused(&self, tab: TabId) {
         self.log(format!("ask {}", tab.0));
     }
+    fn sleep_tab(&self, tab: TabId) {
+        self.log(format!("sleep {}", tab.0));
+    }
     fn close_quietly(&self, tab: TabId) {
         self.log(format!("close {} quietly", tab.0));
     }

@@ -64,11 +64,11 @@ impl SavedTab {
 
     /// A tab that loads its page once it is shown.
     pub(crate) fn open(self, id: TabId) -> OpenTab {
-        let mut tab = OpenTab::new(id, &self.url, self.key, self.last_used);
+        let tab = OpenTab::new(id, &self.url, self.key, self.last_used);
+        let mut tab = tab.not_loaded();
         tab.shown.title = self.title;
         tab.shown.icon = self.icon;
         tab.shown.pinned = self.pinned;
-        tab.shown.asleep = true;
         tab.shown.gathered = self.gathered;
         if self.asked.is_some() {
             tab.route.asked = self.asked;

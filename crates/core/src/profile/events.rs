@@ -88,6 +88,7 @@ impl<E: Engine> Profile<E> {
             TabEvent::Closed => self.close(tab),
             TabEvent::UseKnown { is_used } => self.learn_use(tab, is_used),
             TabEvent::Kept => self.keep_open(tab),
+            TabEvent::FellAsleep => self.fall_asleep(tab),
             TabEvent::Changed(change) => self.change_tab(tab, change),
             TabEvent::Navigation(step) => self.follow(tab, step),
             TabEvent::PageBlocked { address, warning } => self.warn(tab, address, warning),

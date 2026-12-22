@@ -7,23 +7,18 @@
 //! never ends a connection to the page itself. Chromium would take that page for one under
 //! inspection and neither report that it hangs nor free its memory.
 
-use std::{cell::Cell, rc::Rc as Shared};
+use std::rc::Rc;
 
-use cef::{
-    Browser, DevToolsMessageObserver, ImplBrowser, ImplBrowserHost, ImplBrowserView,
-    ImplDevToolsMessageObserver, ImplView, WrapDevToolsMessageObserver, rc::Rc,
-    wrap_dev_tools_message_observer,
-};
+use cef::{Browser, ImplBrowserView, ImplView};
 use meow_core::TabId;
 use serde_json::{Value, json};
 use tracing::warn;
 
 use crate::{
+    protocol,
     state::{Job, State, post},
     window::BrowserWindow,
 };
-
-const REQUEST_ID: i32 = 1;
 
 impl State {
     /// Remembers the page of a new tab, the only one that is not among the pages from `before`.
@@ -64,7 +59,7 @@ impl State {
                     .get()
                     .is_some_and(|active| active != tab.id)
             })
-            .filter_map(|tab| Some((Shared::clone(&tab.owner), tab.never_shown.take()?)))
+            .filter_map(|tab| Some((Rc::clone(&tab.owner), tab.never_shown.take()?)))
             .collect();
         for (window, page) in pages {
             if window.hide_page(&page).is_none() {
@@ -106,45 +101,11 @@ impl BrowserWindow {
         states.iter().all(Option::is_some).then_some(())
     }
 
-    /// The main process answers these methods before the call returns.
     fn request(&self, method: &str, params: &Value, session: Option<&str>) -> Option<Value> {
-        let host = self.interface_browser()?.host()?;
-        let mut message = json!({ "id": REQUEST_ID, "method": method, "params": params });
-        if let (Some(session), Some(message)) = (session, message.as_object_mut()) {
-            message.insert("sessionId".to_owned(), session.into());
-        }
-        let answer = Shared::new(Cell::new(None));
-        let mut observer = Answer::new(Shared::clone(&answer));
-        let registration = host.add_dev_tools_message_observer(Some(&mut observer));
-        host.send_dev_tools_message(Some(message.to_string().as_bytes()));
-        drop(registration);
-        answer.take()
+        protocol::request(&self.interface_browser()?, method, params, session)
     }
 
     fn interface_browser(&self) -> Option<Browser> {
         self.interface()?.as_browser_view()?.browser()
-    }
-}
-
-wrap_dev_tools_message_observer! {
-    struct Answer {
-        result: Shared<Cell<Option<Value>>>,
-    }
-
-    impl DevToolsMessageObserver {
-        fn on_dev_tools_message(
-            &self,
-            _browser: Option<&mut Browser>,
-            message: Option<&[u8]>,
-        ) -> i32 {
-            let message = message.and_then(|message| serde_json::from_slice(message).ok());
-            let mut message: Value = message.unwrap_or_default();
-            if message.get("id") == Some(&REQUEST_ID.into())
-                && let Some(result) = message.get_mut("result")
-            {
-                self.result.set(Some(result.take()));
-            }
-            1
-        }
     }
 }

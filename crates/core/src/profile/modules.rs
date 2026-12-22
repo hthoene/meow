@@ -103,6 +103,7 @@ impl<E: Engine> Profile<E> {
             TabAction::Activate => self.activate(tab),
             TabAction::Move(index) => self.move_to(tab, index),
             TabAction::Pin(pinned) => self.pin(tab, pinned),
+            TabAction::Sleep => self.sleep(tab),
             TabAction::Wake => self.load(tab),
             TabAction::Navigate(address) => self.navigate(tab, &address),
             TabAction::Reload => self.reload(tab),
