@@ -3,14 +3,14 @@
 use std::{
     collections::HashMap,
     sync::{
-        Arc,
+        Arc, OnceLock,
         mpsc::{Receiver, Sender, channel},
     },
     thread,
     time::{Duration, Instant},
 };
 
-use meow_module_api::{EventKind, Manifest, StopReason, ui::MenuItem};
+use meow_module_api::{EventKind, Grants, Manifest, Permission, StopReason, ui::MenuItem};
 use tracing::{error, warn};
 
 use super::{
@@ -24,7 +24,7 @@ use super::{
     wait,
     worker::{Message, Worker},
 };
-use crate::{Settings, add_ons::ModuleSource};
+use crate::{Settings, Sites, add_ons::ModuleSource};
 
 /// How long the end of Meow waits for modules that still store something.
 const STOP_LIMIT: Duration = Duration::from_secs(2);
@@ -41,6 +41,9 @@ pub(super) struct Running {
     pub(super) has_ended: bool,
     pub(super) options: Arc<ModuleOptions>,
     storage: Arc<ModuleStorage>,
+    pub(super) sites: Sites,
+    grants: Grants,
+    stopped: Arc<OnceLock<StopReason>>,
     inbox: Sender<Message>,
     /// Closed once the module has started.
     pub(super) starting: Receiver<()>,
@@ -64,6 +67,20 @@ impl Ending {
     }
 }
 
+/// Runs a module on its own thread. The other side of the channel closes when it has ended.
+fn run(worker: Worker) -> Receiver<()> {
+    let (running, ended) = channel::<()>();
+    let id = worker.manifest.id.clone();
+    let spawned = thread::Builder::new().name(id.clone()).spawn(move || {
+        worker.run();
+        drop(running);
+    });
+    if let Err(cause) = spawned {
+        error!(module = id, kind = ?cause.kind(), "cannot start the module");
+    }
+    ended
+}
+
 impl Modules {
     /// Prepares a module, which starts with [`Message::Start`]. Returns its number.
     pub(super) fn add(
@@ -76,7 +93,10 @@ impl Modules {
         let index = self.next;
         self.next += 1;
         let module: Arc<str> = manifest.id.as_str().into();
-        let sites: Arc<[_]> = manifest.sites.as_slice().into();
+        let sites: Sites = manifest.sites.as_slice().into();
+        // Meow vouches for the modules it contains, and the user agreed to those of an add-on.
+        let grants = Grants::new(manifest.permissions.iter().copied());
+        let stopped = Arc::new(OnceLock::new());
         let values = settings.modules.get(&manifest.id).cloned();
         let options = Arc::new(ModuleOptions::new(
             manifest.contributes.settings.clone(),
@@ -85,14 +105,13 @@ impl Modules {
         let storage = Arc::new(ModuleStorage::new(self.folder.join(&manifest.id)));
         let (inbox, messages) = channel();
         let (starting, started) = channel();
-        let (running, ended) = channel::<()>();
         self.shared.hooks.add(index, module.clone(), sites.clone());
         let host = ModuleHost {
             info: self.info.clone(),
             index,
             module,
             is_add_on: source.is_add_on(),
-            sites,
+            sites: sites.clone(),
             shown: manifest.contributes.clone(),
             options: options.clone(),
             storage: storage.clone(),
@@ -106,16 +125,10 @@ impl Modules {
             previous: self.ending.remove(&manifest.id),
             host: Arc::new(host),
             inbox: messages,
+            grants: grants.clone(),
+            stopped: stopped.clone(),
             starting,
         };
-        let thread = thread::Builder::new().name(manifest.id.clone());
-        let spawned = thread.spawn(move || {
-            worker.run();
-            drop(running);
-        });
-        if let Err(cause) = spawned {
-            error!(module = manifest.id, kind = ?cause.kind(), "cannot start the module");
-        }
         let mut module = Running {
             source,
             shown: manifest.clone(),
@@ -125,9 +138,12 @@ impl Modules {
             manifest,
             options,
             storage,
+            sites,
+            grants,
+            stopped,
             inbox,
             starting: started,
-            alive: ended,
+            alive: run(worker),
         };
         module.set_language(&self.language());
         self.running.insert(index, module);
@@ -135,11 +151,15 @@ impl Modules {
     }
 
     /// Ends a module and takes back everything it did, except for its data. It may still store something
-    /// for a moment.
+    /// for a moment, but loses its permissions at once and hears nothing of what was waiting for it.
     pub(super) fn stop(&mut self, index: usize, reason: StopReason) {
         let Some(module) = self.running.remove(&index) else {
             return;
         };
+        for permission in Permission::ALL {
+            module.grants.revoke(*permission);
+        }
+        let _ = module.stopped.set(reason);
         module.send(Message::Stop(reason));
         self.shared.hooks.remove(index);
         let ending = Ending {

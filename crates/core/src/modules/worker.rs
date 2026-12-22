@@ -2,7 +2,7 @@
 
 use std::{
     sync::{
-        Arc,
+        Arc, OnceLock,
         mpsc::{Receiver, RecvTimeoutError, Sender},
     },
     time::Instant,
@@ -33,6 +33,9 @@ pub(crate) struct Worker {
     pub(crate) previous: Option<Ending>,
     pub(crate) host: Arc<ModuleHost>,
     pub(crate) inbox: Receiver<Message>,
+    pub(crate) grants: Grants,
+    /// Set as soon as the module has to stop, however much is still waiting for it.
+    pub(crate) stopped: Arc<OnceLock<StopReason>>,
     /// Is dropped as soon as the module has started or failed to.
     pub(crate) starting: Sender<()>,
 }
@@ -46,6 +49,8 @@ impl Worker {
             previous,
             host,
             inbox,
+            grants,
+            stopped,
             starting,
         } = self;
         loop {
@@ -59,9 +64,9 @@ impl Worker {
         if let Some(previous) = previous {
             previous.finish();
         }
-        let runner = start(&source, manifest, &host);
+        let runner = start(&source, manifest, &host, grants);
         drop(starting);
-        let ended = runner.and_then(|runner| handle_events(runner, &host, &inbox));
+        let ended = runner.and_then(|runner| handle_events(runner, &host, &inbox, &stopped));
         if let Err(failure) = ended {
             if host.is_add_on {
                 let cause = describe(&failure);
@@ -90,14 +95,13 @@ fn start(
     source: &ModuleSource,
     manifest: Manifest,
     host: &Arc<ModuleHost>,
+    grants: Grants,
 ) -> Result<ModuleRunner, Failure> {
     let version = manifest.version.clone();
     let reason = host
         .storage
         .start_reason(&version)
         .map_err(Failure::Error)?;
-    // Meow vouches for the modules it contains, and the user agreed to those of an add-on.
-    let grants = Grants::new(manifest.permissions.iter().copied());
     let runner = ModuleRunner::start(manifest, || source.create(), host.clone(), grants, &reason)?;
     host.storage
         .confirm_start(&version)
@@ -110,15 +114,23 @@ fn handle_events(
     mut runner: ModuleRunner,
     host: &ModuleHost,
     inbox: &Receiver<Message>,
+    stopped: &OnceLock<StopReason>,
 ) -> Result<(), Failure> {
     loop {
-        match receive(host, inbox) {
+        let message = receive(host, inbox);
+        if let Some(reason) = stopped.get() {
+            return runner.stop(*reason);
+        }
+        match message {
             Some(Message::Event(event)) => deliver(&mut runner, host, &event)?,
             Some(Message::Start | Message::TimersChanged) => {}
             Some(Message::Stop(reason)) => return runner.stop(reason),
             None => return runner.stop(StopReason::Shutdown),
         }
         for timer in host.timers.take_due(Instant::now()) {
+            if stopped.get().is_some() {
+                break;
+            }
             deliver(&mut runner, host, &Event::TimerFired(timer))?;
         }
     }

@@ -14,6 +14,7 @@ use meow_ui_protocol::EntryName;
 use super::{
     host::ModuleHost,
     mailbox::{TabAction, Task},
+    own_pages,
     tab_list::{to_module, window_from_module},
 };
 
@@ -27,6 +28,23 @@ pub(super) fn wait_for<T>(answer: &Receiver<T>) -> Result<T> {
 }
 
 impl ModuleHost {
+    /// Everything else would lead an add-on out of its limits. `javascript:` runs in whatever page the tab
+    /// shows, and some addresses of Chromium end the browser.
+    fn check_address(&self, address: &str) -> Result<()> {
+        let is_web = ["http://", "https://"].iter().any(|scheme| {
+            let start = address.get(..scheme.len());
+            start.is_some_and(|start| start.eq_ignore_ascii_case(scheme))
+        });
+        let is_own = own_pages::split(address).is_some_and(|(module, _)| *module == *self.module);
+        if !self.is_add_on || is_web || is_own || matches!(address, "" | "about:blank") {
+            return Ok(());
+        }
+        Err(Error::new(
+            ErrorKind::PermissionDenied,
+            "an add-on can only open websites and its own pages",
+        ))
+    }
+
     fn change_tab(&self, tab: TabId, action: TabAction) -> Result<()> {
         let tab = self.shared.tabs.resolve(tab)?;
         self.shared.mailbox.post(Task::ChangeTab(tab, action));
@@ -50,6 +68,7 @@ impl Tabs for ModuleHost {
     }
 
     fn create(&self, tab: NewTab) -> Result<TabId> {
+        self.check_address(&tab.url)?;
         if let Some(window) = tab.window {
             self.shared.tabs.all(Some(window_from_module(window)))?;
         }
@@ -81,6 +100,7 @@ impl Tabs for ModuleHost {
     }
 
     fn navigate(&self, tab: TabId, url: &str) -> Result<()> {
+        self.check_address(url)?;
         self.change_tab(tab, TabAction::Navigate(url.to_owned()))
     }
 

@@ -46,8 +46,19 @@ Limits that apply in addition to those of the manifest format:
 - The file has at most 32 MiB, its manifest 256 KiB.
 - Name and author have at most 60 characters, the version 40 and the description 300, in every language.
   Control characters and invisible ones are refused.
+- Websites are named as Chromium names them, so other letters as `xn--...`.
 - The last part of the ID starts with a letter, and no part is a name that Windows reserves for devices.
 - Files that the manifest names for pages and panels are in the file.
+
+What an add-on may do while it runs has limits that are not part of its permissions:
+
+- Its memories and tables have at most 128 MiB together, and it has at most 32 instances of modules.
+- With `tabs` it opens `http`, `https`, `about:blank` and its own pages, nothing else.
+- Redirects of its requests only lead to its own websites.
+- Its scripts run on its own websites only, even if the tab shows another page by then.
+- Its pages and panels have no connection to the internet and no WebRTC. They lead to a website only after a
+  click, and have no connection to it.
+- It loses its permissions as soon as the user switches it off or removes it.
 
 A file with the ID of an installed add-on replaces it and keeps its data and settings. Meow compares versions such
 as `1.10.2` by their numbers and points out older ones, so use numbers. `author` is optional and only shown.

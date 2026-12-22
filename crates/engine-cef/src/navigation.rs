@@ -18,7 +18,7 @@ use crate::{
     client::Role,
     commands,
     hooks::Hooks,
-    icon, popup,
+    icon, interface, page_scheme, popup,
     state::{self, Job, post, post_delayed},
     web_requests,
 };
@@ -220,7 +220,7 @@ wrap_request_handler! {
             browser: Option<&mut Browser>,
             frame: Option<&mut Frame>,
             request: Option<&mut Request>,
-            _user_gesture: i32,
+            user_gesture: i32,
             is_redirect: i32,
         ) -> i32 {
             let (Some(browser), Some(request)) = (browser, request) else {
@@ -231,6 +231,18 @@ wrap_request_handler! {
             };
             let is_main = frame.is_main() != 0;
             let address = CefString::from(&request.url()).to_string();
+            // Everything else is a wish of the user or of Meow.
+            let is_from_page = matches!(
+                kind_of(request.transition_type()),
+                Transition::Link | Transition::Form | Transition::Other
+            );
+            if is_main
+                && is_from_page
+                && interface::is_module_page(&CefString::from(&frame.url()).to_string())
+                && !interface::may_follow(&address, user_gesture != 0)
+            {
+                return 1;
+            }
             if let (Role::Tab(tab), true) = (self.role, is_main) {
                 let is_get = CefString::from(&request.method()).to_string() == "GET";
                 let is_plain = is_get && kind_of(request.transition_type()) == Transition::Link;
@@ -279,15 +291,21 @@ wrap_request_handler! {
         fn on_open_urlfrom_tab(
             &self,
             browser: Option<&mut Browser>,
-            _frame: Option<&mut Frame>,
+            frame: Option<&mut Frame>,
             target: Option<&CefString>,
             disposition: WindowOpenDisposition,
-            _user_gesture: i32,
+            user_gesture: i32,
         ) -> i32 {
             if disposition == WindowOpenDisposition::CURRENT_TAB || self.role == Role::Chrome {
                 return 0;
             }
             let address = target.map_or_default(CefString::to_string);
+            let is_module_page = frame.is_some_and(|frame| {
+                interface::is_module_page(&page_scheme::main_frame_address(frame))
+            });
+            if is_module_page && !interface::may_follow(&address, user_gesture != 0) {
+                return 1;
+            }
             let foreground = is_foreground(disposition);
             if let Some(browser) = browser {
                 state::with(|state| state.request_tab(self.role, browser, address, foreground));

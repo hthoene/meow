@@ -1,12 +1,16 @@
 //! Add-ons for Meow itself, from the file to the last trace.
 
-use std::{fs, path::PathBuf, rc::Rc, thread, time::Duration};
+use std::{fs, path::PathBuf, rc::Rc, sync::atomic::Ordering, thread, time::Duration};
 
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
 use super::fixture::Fixture;
-use crate::{ProfileEvent, ProfileId, add_ons::testing::pack, file_opener::NEXT_FILE};
+use crate::{
+    ProfileEvent, ProfileId,
+    add_ons::testing::{WORK, pack},
+    file_opener::NEXT_FILE,
+};
 
 const ID: &str = "example.notes";
 
@@ -257,4 +261,41 @@ fn a_removed_add_on_leaves_nothing_behind() {
     assert!(!own.join("modules").join(ID).exists());
     let settings = fs::read_to_string(own.join("settings.json")).unwrap();
     assert!(!settings.contains(ID), "{settings}");
+}
+
+#[test]
+fn an_add_on_stops_at_once_however_much_is_waiting_for_it() {
+    let mut fixture = Fixture::new();
+    let offered = choose(&mut fixture, &pack(&json!({}), &["busy.txt"]));
+    accept(&mut fixture, &offered);
+    let work = || WORK.load(Ordering::Relaxed);
+    wait_until(&mut fixture, |_| work() > 0);
+
+    fixture.send(&json!({"type": "removeAddOn", "id": ID}));
+    thread::sleep(Duration::from_millis(100));
+    let done = work();
+    thread::sleep(Duration::from_millis(100));
+    assert_eq!(work(), done);
+}
+
+#[test]
+fn an_add_on_opens_only_websites() {
+    let mut fixture = Fixture::new();
+    let offered = choose(&mut fixture, &pack(&json!({}), &["escape.txt"]));
+    accept(&mut fixture, &offered);
+    let mut opened = Vec::new();
+    for _ in 0..500 {
+        wake(&mut fixture);
+        let calls = fixture.take().0.into_iter();
+        opened.extend(calls.filter(|call| call.contains(':')));
+        if opened.len() >= 2 {
+            break;
+        }
+        thread::sleep(Duration::from_millis(10));
+    }
+    let expected = [
+        "open https://example.org/ in 1",
+        "navigate 1 https://example.org/",
+    ];
+    assert_eq!(opened, expected);
 }

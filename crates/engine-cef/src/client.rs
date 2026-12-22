@@ -17,8 +17,9 @@ use crate::{
     context_menu::ContextMenu,
     downloads::DownloadEvents,
     hooks::Hooks,
+    interface,
     navigation::{Display, Load, Requests, is_foreground},
-    page_use,
+    page_scheme, page_use,
     quiet::Dialogs,
     state::{self, Link},
 };
@@ -148,7 +149,7 @@ wrap_life_span_handler! {
             target: Option<&CefString>,
             _target_name: Option<&CefString>,
             disposition: WindowOpenDisposition,
-            _user_gesture: i32,
+            user_gesture: i32,
             _features: Option<&PopupFeatures>,
             _window_info: Option<&mut WindowInfo>,
             client: Option<&mut Option<Client>>,
@@ -156,12 +157,20 @@ wrap_life_span_handler! {
             _extra_info: Option<&mut Option<DictionaryValue>>,
             _no_javascript_access: Option<&mut i32>,
         ) -> i32 {
+            let is_module_page = frame.as_deref().is_some_and(|frame| {
+                interface::is_module_page(&page_scheme::main_frame_address(frame))
+            });
+            let address = target.map_or_default(CefString::to_string);
+            if is_module_page && !interface::may_follow(&address, user_gesture != 0) {
+                return 1;
+            }
             let foreground = is_foreground(disposition);
-            let Role::Tab(opener) = self.role else {
+            // With a connection to the website, the page of a module could send it anything from then on.
+            let is_connected = !is_module_page || interface::is_own_address(&address);
+            let (Role::Tab(opener), true) = (self.role, is_connected) else {
                 if self.role == Role::Chrome {
                     return 0;
                 }
-                let address = target.map_or_default(CefString::to_string);
                 if let Some(browser) = browser {
                     state::with(|state| {
                         state.request_tab(self.role, browser, address, foreground);

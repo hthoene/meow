@@ -7,6 +7,7 @@ mod menu;
 use std::{path::PathBuf, sync::Arc, time::Duration};
 
 use meow_module_api::{
+    UrlPattern,
     network::{FetchId, FetchRequest},
     pages::{ScriptRun, ScriptRunId, StyleId},
 };
@@ -23,6 +24,9 @@ use crate::{
     Anchor, ConnectionPrivacy, DownloadId, DownloadSettings, ExtensionId, Menu, OwnPages,
     ProfileId, TabId, WebHooks, WebsitePrivacy,
 };
+
+/// The websites that a module may work on.
+pub type Sites = Arc<[UrlPattern]>;
 
 /// Shows web pages and the interface. All methods are called on the UI thread and return at once.
 /// Results arrive as an [`EngineEvent`], never from inside the call.
@@ -51,8 +55,9 @@ pub trait Engine {
     /// Only for what the user decided. It ends with a [`ProfileEvent::ExtensionsChanged`] or a
     /// [`ProfileEvent::ExtensionChangeFailed`].
     fn set_extension_enabled(&self, profile: ProfileId, extension: &ExtensionId, enabled: bool);
-    /// Sends a request without cookies. It ends with a [`ProfileEvent::FetchFinished`].
-    fn fetch(&self, profile: ProfileId, id: FetchId, request: FetchRequest);
+    /// Sends a request without cookies, which redirects may only lead to these websites. It ends with a
+    /// [`ProfileEvent::FetchFinished`].
+    fn fetch(&self, profile: ProfileId, id: FetchId, request: FetchRequest, sites: Sites);
     fn cancel_fetch(&self, profile: ProfileId, id: FetchId);
     /// Applies to downloads that begin from now on. It ends with a [`ProfileEvent::DownloadFolder`].
     fn set_download_settings(&self, profile: ProfileId, settings: &DownloadSettings);
@@ -118,8 +123,8 @@ pub trait Engine {
     fn stop(&self, tab: TabId);
     /// Saves an address as a file, with the logins of the profile the tab belongs to.
     fn download(&self, tab: TabId, address: &str);
-    /// Does something for a module in the page of a tab.
-    fn run_in_page(&self, tab: TabId, module: &str, command: PageCommand);
+    /// Does something for a module in the page of a tab, unless the tab shows none of these websites by then.
+    fn run_in_page(&self, tab: TabId, module: &str, sites: Sites, command: PageCommand);
 }
 
 /// What the interface shows in a new window.

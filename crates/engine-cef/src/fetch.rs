@@ -8,43 +8,75 @@ use cef::{
     UrlrequestStatus, WrapUrlrequestClient, post_data_create, post_data_element_create, rc::Rc,
     request_create, sys::cef_urlrequest_flags_t, urlrequest_create, wrap_urlrequest_client,
 };
-use meow_core::{ProfileEvent, ProfileId};
+use meow_core::{ProfileEvent, ProfileId, Sites};
 use meow_module_api::{
-    Error, ErrorKind,
+    Error, ErrorKind, UrlPattern,
     network::{FetchId, FetchRequest, FetchResponse, FetchResult},
 };
 use tracing::warn;
+use url::Url;
 
 use crate::state::{self, State};
 
-/// The flag is unsigned on Linux and macOS, but signed on Windows.
-const NO_CACHE: i32 = i32::from_ne_bytes(
-    cef_urlrequest_flags_t::UR_FLAG_DISABLE_CACHE
-        .0
+/// Without the flag for credentials, no cookies are sent or stored. Modules store what they need
+/// themselves, so a second copy in the cache would be wasted. Redirects need a look at their target first.
+/// The flags are unsigned on Linux and macOS, but signed on Windows.
+const FLAGS: i32 = i32::from_ne_bytes(
+    (cef_urlrequest_flags_t::UR_FLAG_DISABLE_CACHE.0
+        | cef_urlrequest_flags_t::UR_FLAG_STOP_ON_REDIRECT.0)
         .to_ne_bytes(),
 );
 
 /// Shortly after the start, Chromium drops all connections once it has loaded its certificates.
 const RETRIES: u8 = 2;
+/// As many as Chromium follows.
+const REDIRECTS: u8 = 20;
 
 /// No module needs more, and all of it is kept in memory.
 const MAX_SIZE_BYTES: u64 = 256 * 1024 * 1024;
 
+/// One request of a module on its way through retries and redirects.
+#[derive(Clone)]
+struct Fetch {
+    profile: ProfileId,
+    id: FetchId,
+    request: Arc<FetchRequest>,
+    /// Where it may lead.
+    sites: Sites,
+    retries: u8,
+    redirects: u8,
+}
+
 impl State {
-    pub(crate) fn fetch(&self, profile: ProfileId, id: FetchId, request: FetchRequest) {
-        self.try_fetch(profile, id, Arc::new(request), RETRIES);
+    pub(crate) fn fetch(
+        &self,
+        profile: ProfileId,
+        id: FetchId,
+        request: FetchRequest,
+        sites: Sites,
+    ) {
+        self.try_fetch(Fetch {
+            profile,
+            id,
+            request: Arc::new(request),
+            sites,
+            retries: RETRIES,
+            redirects: REDIRECTS,
+        });
     }
 
-    fn try_fetch(&self, profile: ProfileId, id: FetchId, request: Arc<FetchRequest>, retries: u8) {
+    fn try_fetch(&self, fetch: Fetch) {
+        let (profile, id) = (fetch.profile, fetch.id);
         let Some(owner) = self.profile(profile) else {
             return;
         };
-        let limit = request
+        let limit = fetch
+            .request
             .max_size
             .unwrap_or(MAX_SIZE_BYTES)
             .min(MAX_SIZE_BYTES);
-        let described = describe(&request);
-        let mut client = Download::new(profile, id, limit, Arc::default(), request, retries);
+        let described = describe(&fetch.request);
+        let mut client = Download::new(fetch, limit, Arc::default());
         let running = described.and_then(|mut request| {
             let mut context = owner.context();
             urlrequest_create(Some(&mut request), Some(&mut client), Some(&mut context))
@@ -99,20 +131,15 @@ fn describe(request: &FetchRequest) -> Option<Request> {
         body.as_mut(),
         Some(&mut headers),
     );
-    // Without the flag for credentials, no cookies are sent or stored. Modules store what they need
-    // themselves, so a second copy in the cache would be wasted.
-    described.set_flags(NO_CACHE);
+    described.set_flags(FLAGS);
     Some(described)
 }
 
 wrap_urlrequest_client! {
     struct Download {
-        profile: ProfileId,
-        id: FetchId,
+        fetch: Fetch,
         limit_bytes: u64,
         body: Arc<Mutex<Body>>,
-        request: Arc<FetchRequest>,
-        retries: u8,
     }
 
     impl UrlrequestClient {
@@ -139,13 +166,23 @@ wrap_urlrequest_client! {
                 let mut body = self.body.lock().unwrap_or_else(PoisonError::into_inner);
                 std::mem::take(&mut *body)
             };
-            if self.retries > 0 && self.request.body.is_empty() && lost_connection(request) {
-                let again = self.request.clone();
-                state::with(|state| state.try_fetch(self.profile, self.id, again, self.retries - 1));
+            let mut fetch = self.fetch.clone();
+            if fetch.retries > 0 && fetch.request.body.is_empty() && lost_connection(request) {
+                fetch.retries -= 1;
+                state::with(|state| state.try_fetch(fetch));
                 return;
             }
-            let outcome = outcome(request, body);
-            state::with(|state| state.finish_fetch(self.profile, self.id, outcome));
+            let outcome = match redirect(request, &fetch) {
+                Some(Ok(next)) => {
+                    fetch.request = Arc::new(next);
+                    fetch.redirects -= 1;
+                    state::with(|state| state.try_fetch(fetch));
+                    return;
+                }
+                Some(Err(cause)) => Err(cause),
+                None => outcome(request, body),
+            };
+            state::with(|state| state.finish_fetch(fetch.profile, fetch.id, outcome));
         }
     }
 }
@@ -154,6 +191,67 @@ wrap_urlrequest_client! {
 struct Body {
     content: Vec<u8>,
     is_too_large: bool,
+}
+
+/// The request that follows if a website answered with a redirect.
+fn redirect(answered: &Urlrequest, fetch: &Fetch) -> Option<Result<FetchRequest, Error>> {
+    let response = answered.response()?;
+    let status = response.status();
+    if !matches!(status, 301 | 302 | 303 | 307 | 308) {
+        return None;
+    }
+    let target = response.header_by_name(Some(&CefString::from("Location")));
+    let target = CefString::from(&target).to_string();
+    if target.is_empty() {
+        return None;
+    }
+    if fetch.redirects == 0 {
+        return Some(Err(Error::new(ErrorKind::Io, "too many redirects")));
+    }
+    Some(follow(&fetch.request, status, &target, &fetch.sites))
+}
+
+/// Continues like a page would. The user agreed to certain websites only, so nothing else may be asked.
+fn follow(
+    request: &FetchRequest,
+    status: i32,
+    target: &str,
+    sites: &[UrlPattern],
+) -> Result<FetchRequest, Error> {
+    let invalid = |_| Error::new(ErrorKind::Io, "the redirect leads nowhere");
+    let from = Url::parse(&request.url).map_err(invalid)?;
+    let to = from.join(target).map_err(invalid)?;
+    let is_web = matches!(to.scheme(), "http" | "https");
+    if !is_web || !sites.iter().any(|site| site.matches(to.as_str())) {
+        return Err(Error::new(
+            ErrorKind::PermissionDenied,
+            "the module has no access to the website of the redirect",
+        ));
+    }
+    let mut next = request.clone();
+    let becomes_get = match status {
+        303 => !next.method.eq_ignore_ascii_case("HEAD"),
+        301 | 302 => next.method.eq_ignore_ascii_case("POST"),
+        _ => false,
+    };
+    if becomes_get {
+        next.method.clear();
+        next.body.clear();
+        remove_headers(&mut next, &["content-type", "content-encoding"]);
+    }
+    if from.origin() != to.origin() {
+        remove_headers(&mut next, &["authorization", "cookie"]);
+    }
+    next.url = to.into();
+    Ok(next)
+}
+
+fn remove_headers(request: &mut FetchRequest, removed: &[&str]) {
+    request.headers.retain(|(name, _)| {
+        !removed
+            .iter()
+            .any(|removed| name.eq_ignore_ascii_case(removed))
+    });
 }
 
 /// CEF's buffer, which is valid as long as the pointer that was passed to the callback.
@@ -220,4 +318,38 @@ fn failure(code: Errorcode) -> Error {
         ErrorKind::Io,
         format!("the network failed with code {}", code as i32),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn redirects_lead_only_to_websites_of_the_module() {
+        let sites = ["*://*.example.org/*".parse().unwrap()];
+        let request = FetchRequest::new("https://example.org/a/b")
+            .method("POST")
+            .headers([
+                ("Authorization".to_owned(), "secret".to_owned()),
+                ("X-Kept".to_owned(), "1".to_owned()),
+            ])
+            .body(vec![1]);
+        let follow = |status, target| follow(&request, status, target, &sites);
+
+        for refused in [
+            "http://localhost:8080/",
+            "//192.168.0.1/",
+            "https://badexample.org/",
+            "file:///etc/hosts",
+        ] {
+            let cause = follow(302, refused).unwrap_err();
+            assert_eq!(cause.kind(), ErrorKind::PermissionDenied, "{refused}");
+        }
+        let near = follow(307, "c").unwrap();
+        assert_eq!(near.url, "https://example.org/a/c");
+        assert_eq!((&*near.method, near.headers.len()), ("POST", 2));
+        let far = follow(302, "https://cdn.example.org/d").unwrap();
+        assert_eq!((&*far.method, far.body.len()), ("", 0));
+        assert_eq!(far.headers, [("X-Kept".to_owned(), "1".to_owned())]);
+    }
 }
