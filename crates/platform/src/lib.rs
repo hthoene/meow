@@ -1,1 +1,26 @@
-//! Implements the platform traits of `meow-core` for Windows, Linux and macOS.
+//! Windows, Linux and macOS specifics of Meow.
+
+use std::path::PathBuf;
+
+#[cfg_attr(target_os = "windows", path = "windows.rs")]
+#[cfg_attr(target_os = "linux", path = "linux.rs")]
+#[cfg_attr(target_os = "macos", path = "macos.rs")]
+mod system;
+
+/// The folder for everything Meow stores about the user. None if the system does not name one.
+///
+/// The variable `MEOW_DATA` replaces it, for example to try something without the own profile.
+pub fn data_folder() -> Option<PathBuf> {
+    folder("MEOW_DATA").or_else(system::data_folder)
+}
+
+/// The language the user reads, for example `de-DE`.
+pub fn language() -> Option<String> {
+    sys_locale::get_locale()
+}
+
+/// The path in an environment variable. Relative ones would depend on where Meow was started.
+fn folder(variable: &str) -> Option<PathBuf> {
+    let path = PathBuf::from(std::env::var_os(variable)?);
+    path.is_absolute().then_some(path)
+}

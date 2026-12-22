@@ -1,0 +1,191 @@
+//! Reports what pages do: address, title, icon and loading state.
+
+use std::mem::take;
+
+use cef::{
+    Browser, CefString, CefStringList, DisplayHandler, Frame, ImplBrowser, ImplBrowserHost,
+    ImplDisplayHandler, ImplFrame, ImplLoadHandler, ImplRequest, ImplRequestHandler, LoadHandler,
+    Request, RequestHandler, Size, WindowOpenDisposition, WrapDisplayHandler, WrapLoadHandler,
+    WrapRequestHandler, rc::Rc, wrap_display_handler, wrap_load_handler, wrap_request_handler,
+};
+use meow_core::{EngineEvent, TabChange, TabId};
+
+use crate::{
+    click,
+    client::Role,
+    commands, icon, popup,
+    state::{self, Job, post_delayed},
+};
+
+const NEW_TAB_PAGES: [&str; 2] = ["chrome://newtab/", "chrome://new-tab-page/"];
+/// Chrome opens a window with a new tab for its notice about an installed extension, and it crashes
+/// if that window is gone before the notice appears.
+const NOTICE_MILLISECONDS: i64 = 1000;
+
+pub(crate) fn is_foreground(disposition: WindowOpenDisposition) -> bool {
+    disposition != WindowOpenDisposition::NEW_BACKGROUND_TAB
+}
+
+fn report(tab: TabId, change: TabChange) {
+    state::with(|state| state.emit(EngineEvent::TabChanged { tab, change }));
+}
+
+wrap_display_handler! {
+    pub(crate) struct Display {
+        role: Role,
+    }
+
+    impl DisplayHandler {
+        fn on_address_change(
+            &self,
+            browser: Option<&mut Browser>,
+            frame: Option<&mut Frame>,
+            address: Option<&CefString>,
+        ) {
+            let (Some(browser), Some(address)) = (browser, address) else {
+                return;
+            };
+            if frame.is_none_or(|frame| frame.is_main() == 0) {
+                return;
+            }
+            let address = address.to_string();
+            match self.role {
+                Role::Tab(tab) => report(tab, TabChange::Address(address)),
+                Role::ExtensionPopup if popup::is_missing(&address) => click::dispatch(browser),
+                Role::ExtensionPopup | Role::Interface | Role::Chrome => {}
+            }
+        }
+
+        fn on_title_change(&self, _browser: Option<&mut Browser>, title: Option<&CefString>) {
+            if let (Role::Tab(tab), Some(title)) = (self.role, title) {
+                state::with(|state| state.show_title(tab, title));
+                report(tab, TabChange::Title(title.to_string()));
+            }
+        }
+
+        fn on_favicon_urlchange(
+            &self,
+            browser: Option<&mut Browser>,
+            addresses: Option<&mut CefStringList>,
+        ) {
+            let Role::Tab(tab) = self.role else { return };
+            let best = addresses.and_then(|addresses| take(addresses).into_iter().next());
+            match (best, browser) {
+                (Some(address), Some(browser)) => icon::download(browser, tab, &address),
+                _ => report(tab, TabChange::Icon(None)),
+            }
+        }
+
+        fn on_auto_resize(&self, _browser: Option<&mut Browser>, size: Option<&Size>) -> i32 {
+            if let (Role::ExtensionPopup, Some(size)) = (self.role, size) {
+                state::with(|state| popup::resize(&state, size));
+                return 1;
+            }
+            0
+        }
+    }
+}
+
+wrap_load_handler! {
+    pub(crate) struct Load {
+        role: Role,
+    }
+
+    impl LoadHandler {
+        fn on_loading_state_change(
+            &self,
+            _browser: Option<&mut Browser>,
+            is_loading: i32,
+            can_go_back: i32,
+            can_go_forward: i32,
+        ) {
+            if let Role::Tab(tab) = self.role {
+                let change = TabChange::Loading {
+                    loading: is_loading != 0,
+                    can_go_back: can_go_back != 0,
+                    can_go_forward: can_go_forward != 0,
+                };
+                report(tab, change);
+            }
+        }
+
+        fn on_load_end(
+            &self,
+            _browser: Option<&mut Browser>,
+            frame: Option<&mut Frame>,
+            _status: i32,
+        ) {
+            if let (Role::ExtensionPopup, Some(frame)) = (self.role, frame) {
+                popup::continue_loading(frame);
+            }
+        }
+    }
+}
+
+wrap_request_handler! {
+    pub(crate) struct Requests {
+        role: Role,
+    }
+
+    impl RequestHandler {
+        fn on_before_browse(
+            &self,
+            browser: Option<&mut Browser>,
+            frame: Option<&mut Frame>,
+            request: Option<&mut Request>,
+            _user_gesture: i32,
+            _is_redirect: i32,
+        ) -> i32 {
+            let (Some(browser), Some(request)) = (browser, request) else {
+                return 0;
+            };
+            if frame.is_none_or(|frame| frame.is_main() == 0) {
+                return 0;
+            }
+            let address = CefString::from(&request.url()).to_string();
+            let cancel = match self.role {
+                Role::Chrome => take_over(browser, address),
+                Role::Interface | Role::Tab(_) | Role::ExtensionPopup => false,
+            };
+            cancel.into()
+        }
+
+        /// Links opened with the middle mouse button, with Ctrl or from the context menu.
+        fn on_open_urlfrom_tab(
+            &self,
+            _browser: Option<&mut Browser>,
+            _frame: Option<&mut Frame>,
+            target: Option<&CefString>,
+            disposition: WindowOpenDisposition,
+            _user_gesture: i32,
+        ) -> i32 {
+            if disposition == WindowOpenDisposition::CURRENT_TAB || self.role == Role::Chrome {
+                return 0;
+            }
+            let address = target.map_or_default(CefString::to_string);
+            let foreground = is_foreground(disposition);
+            state::with(|state| state.emit(EngineEvent::TabRequested { address, foreground }));
+            1
+        }
+    }
+}
+
+/// Chrome shows a tab that an extension opens in a complete window of its own. Meow opens the same
+/// address in a tab instead. Small windows without a tab bar stay, extensions use them for dialogs.
+fn take_over(browser: &Browser, address: String) -> bool {
+    let Some(host) = browser.host().filter(commands::has_tab_bar) else {
+        return false;
+    };
+    if NEW_TAB_PAGES.contains(&address.as_str()) {
+        post_delayed(Job::TakeOverNewTab(browser.clone()), NOTICE_MILLISECONDS);
+        return true;
+    }
+    host.close_browser(1);
+    state::with(|state| {
+        state.emit(EngineEvent::TabRequested {
+            address,
+            foreground: true,
+        });
+    });
+    true
+}

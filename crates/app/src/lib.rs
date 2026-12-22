@@ -1,0 +1,55 @@
+//! Connects the parts of Meow.
+
+use std::env;
+
+use meow_core::{Browser, Platform, SettingsStore};
+use meow_engine_cef::{Config, entry_point};
+use tracing::{Level, warn};
+
+/// The files of `ui/dist` by name.
+const INTERFACE: &[(&str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/interface.rs"));
+
+entry_point!(config);
+
+fn config() -> Config {
+    tracing_subscriber::fmt()
+        .with_writer(std::io::stderr)
+        .with_max_level(if cfg!(debug_assertions) {
+            Level::DEBUG
+        } else {
+            Level::WARN
+        })
+        .init();
+    let data = meow_platform::data_folder().unwrap_or_else(|| {
+        warn!("the system names no folder for data, using a temporary one");
+        env::temp_dir().join("meow")
+    });
+    let settings = data.join("settings.json");
+    Config {
+        profile: data.join("profile"),
+        language: meow_platform::language().unwrap_or_else(|| "en-US".to_owned()),
+        interface: INTERFACE,
+        start: Box::new(move |engine| {
+            let settings = SettingsStore::open(settings);
+            Box::new(Browser::start(engine, settings, platform(), &addresses()))
+        }),
+    }
+}
+
+fn platform() -> Platform {
+    if cfg!(target_os = "windows") {
+        Platform::Windows
+    } else if cfg!(target_os = "macos") {
+        Platform::MacOs
+    } else {
+        Platform::Linux
+    }
+}
+
+/// What the user wants to open, for example from another program.
+fn addresses() -> Vec<String> {
+    let arguments = env::args().skip(1);
+    arguments
+        .filter(|argument| !argument.starts_with('-'))
+        .collect()
+}

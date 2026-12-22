@@ -5,13 +5,19 @@
     reason = "a command line tool talks through its output"
 )]
 
+mod bundle;
+mod cef;
 mod error;
+mod files;
 mod rules;
 mod runner;
+mod smoke;
 mod steps;
 
 use std::{env, path::Path, process::ExitCode};
 
+use bundle::Profile;
+use cef::Target;
 use error::Error;
 use steps::Scope;
 
@@ -22,7 +28,11 @@ commands:
   check         fast checks, run before every push
   check full    everything, including doc tests and known vulnerabilities
   check host    only what depends on the operating system: Clippy and tests
-  rules         only the structure rules of CONVENTIONS.md";
+  rules         only the structure rules of CONVENTIONS.md
+  cef [target]  loads the build of CEF from cef.toml into the folder CEF_PATH
+  bundle [release] [target]
+                builds a folder with Meow that is ready to start
+  smoke [args]  starts a bundle with these arguments and checks that pages and extensions work";
 
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
@@ -45,6 +55,21 @@ fn run(args: &[&str]) -> Result<(), Error> {
         ["check", "full"] => steps::check(root, Scope::Full),
         ["check", "host"] => steps::check(root, Scope::Host),
         ["rules"] => rules::check(root),
+        ["cef"] => cef::load(root, Target::host()?).map(drop),
+        ["cef", target] => cef::load(root, Target::find(target)?).map(drop),
+        ["bundle", "release", target @ ..] => bundle(root, target, Profile::Release),
+        ["bundle", target @ ..] => bundle(root, target, Profile::Debug),
+        ["smoke", args @ ..] => smoke::check(root, args),
         _ => Err(Error::Usage(USAGE)),
     }
+}
+
+fn bundle(root: &Path, target: &[&str], profile: Profile) -> Result<(), Error> {
+    let target = match target {
+        [] => Target::host()?,
+        [target] => Target::find(target)?,
+        _ => return Err(Error::Usage(USAGE)),
+    };
+    println!("{}", bundle::create(root, target, profile)?.display());
+    Ok(())
 }

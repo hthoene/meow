@@ -86,3 +86,11 @@ jobs:
       - run: cargo xtask cef
         if: hashFiles('cef.toml') != ''
       - run: cargo xtask check host
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: runner.os == 'Windows'
+        with:
+          node-version-file: ui/package.json
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - run: cargo xtask smoke
+        if: runner.os == 'Windows'

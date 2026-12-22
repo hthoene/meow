@@ -1,0 +1,283 @@
+use std::{cell::RefCell, env, process, rc::Rc};
+
+use meow_ui_protocol::{ExtensionId, Rect};
+use serde_json::{Value, json};
+
+use super::*;
+use crate::{Key, KeyPress};
+
+/// Records what the browser asks for.
+#[derive(Default)]
+struct Log {
+    calls: Vec<String>,
+    messages: Vec<Value>,
+    next_id: u32,
+}
+
+#[derive(Clone, Default)]
+struct FakeEngine(Rc<RefCell<Log>>);
+
+impl FakeEngine {
+    fn log(&self, call: String) {
+        self.0.borrow_mut().calls.push(call);
+    }
+}
+
+impl Engine for FakeEngine {
+    fn open_tab(&self, address: &str) -> TabId {
+        self.log(format!("open {address}"));
+        let mut log = self.0.borrow_mut();
+        log.next_id += 1;
+        TabId(log.next_id)
+    }
+    fn close_tab(&self, tab: TabId) {
+        self.log(format!("close {}", tab.0));
+    }
+    fn show_tab(&self, tab: TabId) {
+        self.log(format!("show {}", tab.0));
+    }
+    fn navigate(&self, tab: TabId, address: &str) {
+        self.log(format!("navigate {} {address}", tab.0));
+    }
+    fn go_back(&self, tab: TabId) {
+        self.log(format!("back {}", tab.0));
+    }
+    fn go_forward(&self, tab: TabId) {
+        self.log(format!("forward {}", tab.0));
+    }
+    fn reload(&self, tab: TabId) {
+        self.log(format!("reload {}", tab.0));
+    }
+    fn stop(&self, tab: TabId) {
+        self.log(format!("stop {}", tab.0));
+    }
+    fn show_window(&self) {
+        self.log("show window".to_owned());
+    }
+    fn minimize_window(&self) {
+        self.log("minimize".to_owned());
+    }
+    fn toggle_maximize_window(&self) {
+        self.log("maximize".to_owned());
+    }
+    fn close_window(&self) {
+        self.log("close window".to_owned());
+    }
+    fn set_page_insets(&self, insets: Insets) {
+        self.log(format!("top {}", insets.top));
+    }
+    fn set_dark(&self, _dark: bool) {}
+    fn focus_interface(&self) {
+        self.log("focus interface".to_owned());
+    }
+    fn send_to_interface(&self, message: &str) {
+        let message = serde_json::from_str(message).unwrap();
+        self.0.borrow_mut().messages.push(message);
+    }
+    fn open_extension_popup(&self, extension: &ExtensionId, _anchor: Rect) {
+        self.log(format!("popup {}", extension.0));
+    }
+}
+
+struct Fixture {
+    browser: Browser<FakeEngine>,
+    engine: FakeEngine,
+}
+
+impl Fixture {
+    /// A visible window with one tab.
+    fn new() -> Self {
+        let mut fixture = Self::hidden();
+        fixture.send(&json!({"type": "resized", "height": 80}));
+        fixture.take();
+        fixture
+    }
+
+    fn hidden() -> Self {
+        let engine = FakeEngine::default();
+        let settings = SettingsStore::open(
+            env::temp_dir().join(format!("meow-browser-{}/settings.json", process::id())),
+        );
+        let browser = Browser::start(engine.clone(), settings, Platform::Linux, &[]);
+        Self { browser, engine }
+    }
+
+    fn send(&mut self, command: &Value) {
+        let message = command.to_string();
+        self.browser.handle(EngineEvent::InterfaceMessage(message));
+    }
+
+    fn press(&mut self, key: Key) {
+        self.browser.handle(EngineEvent::Shortcut(KeyPress {
+            key,
+            command: true,
+            shift: false,
+            alt: false,
+        }));
+    }
+
+    /// Everything the browser did since the last call.
+    fn take(&self) -> (Vec<String>, Vec<Value>) {
+        let mut log = self.engine.0.borrow_mut();
+        (
+            std::mem::take(&mut log.calls),
+            std::mem::take(&mut log.messages),
+        )
+    }
+
+    fn calls(&self) -> Vec<String> {
+        self.take().0
+    }
+}
+
+#[test]
+fn the_window_appears_when_the_interface_is_drawn() {
+    let mut fixture = Fixture::hidden();
+    assert_eq!(fixture.calls(), ["open about:blank"]);
+    fixture.send(&json!({"type": "ready"}));
+    let (calls, messages) = fixture.take();
+    assert!(calls.is_empty());
+    assert_eq!(messages[0]["type"], "snapshot");
+    assert_eq!(messages[0]["state"]["activeTab"], 1);
+
+    fixture.send(&json!({"type": "resized", "height": 80}));
+    assert_eq!(
+        fixture.calls(),
+        ["top 80", "show window", "show 1", "focus interface"]
+    );
+    fixture.send(&json!({"type": "resized", "height": 60}));
+    assert_eq!(fixture.calls(), ["top 60"]);
+}
+
+#[test]
+fn typing_an_address_loads_it_in_that_tab() {
+    let mut fixture = Fixture::new();
+    fixture.send(&json!({"type": "navigate", "id": 1, "input": "example.org"}));
+    assert_eq!(fixture.calls(), ["navigate 1 https://example.org"]);
+}
+
+#[test]
+fn a_tab_closes_only_after_its_page_agreed() {
+    let mut fixture = Fixture::new();
+    fixture.press(Key::Character('T'));
+    fixture.take();
+    fixture.press(Key::Character('W'));
+    let (calls, messages) = fixture.take();
+    assert_eq!(calls, ["close 2"]);
+    assert!(messages.is_empty());
+
+    fixture.browser.handle(EngineEvent::TabClosed(TabId(2)));
+    let (calls, messages) = fixture.take();
+    assert_eq!(calls, ["show 1"]);
+    assert_eq!(messages[0], json!({"type": "tabClosed", "id": 2}));
+    assert_eq!(messages[1], json!({"type": "tabActivated", "id": 1}));
+}
+
+#[test]
+fn closing_the_last_tab_closes_the_window() {
+    let mut fixture = Fixture::new();
+    fixture.browser.handle(EngineEvent::TabClosed(TabId(1)));
+    assert_eq!(fixture.calls(), ["close window"]);
+}
+
+#[test]
+fn the_window_can_outlive_its_last_tab() {
+    let mut fixture = Fixture::new();
+    fixture
+        .browser
+        .settings
+        .update(|settings| settings.close_window_with_last_tab = false);
+    fixture.browser.handle(EngineEvent::TabClosed(TabId(1)));
+    assert_eq!(
+        fixture.calls(),
+        ["open about:blank", "show 2", "focus interface"]
+    );
+    fixture.send(&json!({"type": "closeWindow"}));
+    fixture.browser.handle(EngineEvent::TabClosed(TabId(2)));
+    assert_eq!(fixture.calls(), ["close window", "close window"]);
+}
+
+#[test]
+fn a_tab_opened_by_a_page_in_the_background_stays_there() {
+    let mut fixture = Fixture::new();
+    let tab = NewTab {
+        id: TabId(7),
+        opener: TabId(1),
+        foreground: false,
+    };
+    fixture.browser.handle(EngineEvent::TabOpened(tab));
+    let (calls, messages) = fixture.take();
+    assert!(calls.is_empty());
+    assert_eq!(messages[0]["index"], 1);
+    assert_eq!(messages.len(), 1);
+}
+
+#[test]
+fn an_extension_opens_a_real_tab() {
+    let mut fixture = Fixture::new();
+    fixture.browser.handle(EngineEvent::TabRequested {
+        address: "https://example.org".to_owned(),
+        foreground: true,
+    });
+    assert_eq!(fixture.calls(), ["open https://example.org", "show 2"]);
+}
+
+#[test]
+fn only_real_changes_reach_the_interface() {
+    let mut fixture = Fixture::new();
+    let title = || EngineEvent::TabChanged {
+        tab: TabId(1),
+        change: TabChange::Address("https://example.org/".to_owned()),
+    };
+    fixture.browser.handle(title());
+    fixture.browser.handle(title());
+    let (_, messages) = fixture.take();
+    assert_eq!(messages.len(), 1);
+    assert_eq!(messages[0]["tab"]["url"], "https://example.org/");
+}
+
+#[test]
+fn settings_open_once() {
+    let mut fixture = Fixture::new();
+    fixture.send(&json!({"type": "openSettings"}));
+    assert_eq!(fixture.calls(), ["open meow://settings/", "show 2"]);
+    fixture.browser.handle(EngineEvent::TabChanged {
+        tab: TabId(2),
+        change: TabChange::Address(SETTINGS_PAGE.to_owned()),
+    });
+    fixture.send(&json!({"type": "openSettings"}));
+    assert_eq!(fixture.calls(), ["show 2"]);
+}
+
+#[test]
+fn the_icon_stays_within_a_site_only() {
+    let mut fixture = Fixture::new();
+    let mut icon_after = |change| {
+        let tab = TabId(1);
+        let change = EngineEvent::TabChanged { tab, change };
+        fixture.browser.handle(change);
+        fixture.take().1[0]["tab"]["icon"].clone()
+    };
+    icon_after(TabChange::Address("https://example.org/".to_owned()));
+    icon_after(TabChange::Icon(Some("data:icon".to_owned())));
+    let same_site = icon_after(TabChange::Address("https://example.org/other".to_owned()));
+    assert_eq!(same_site, "data:icon");
+    let other_site = icon_after(TabChange::Address("https://example.com/".to_owned()));
+    assert!(other_site.is_null());
+}
+
+#[test]
+fn an_unknown_message_is_ignored() {
+    let mut fixture = Fixture::new();
+    fixture.send(&json!({"type": "selfDestruct"}));
+    assert!(fixture.calls().is_empty());
+}
+
+#[test]
+fn events_do_not_reveal_addresses_in_logs() {
+    let event = EngineEvent::TabRequested {
+        address: "https://secret.example".to_owned(),
+        foreground: true,
+    };
+    assert_eq!(format!("{event:?}"), "TabRequested");
+}

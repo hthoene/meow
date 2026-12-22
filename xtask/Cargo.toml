@@ -13,4 +13,5 @@ workspace = true
 
 [dependencies]
 serde_json.workspace = true
+sha1_smol.workspace = true
 thiserror.workspace = true

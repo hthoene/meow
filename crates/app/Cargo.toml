@@ -8,5 +8,16 @@ license.workspace = true
 repository.workspace = true
 publish.workspace = true
 
+[lib]
+name = "meow_app"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+meow-core.workspace = true
+meow-engine-cef.workspace = true
+meow-platform.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
 [lints]
 workspace = true
