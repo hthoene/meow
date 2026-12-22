@@ -41,6 +41,7 @@ made faster, but not weaker.
 | `crates/platform`      | `meow-platform`      | Windows, Linux and macOS specifics                                  |
 | `crates/updater`       | `meow-updater`       | Installed versions, updates and the launcher. Knows no other crate  |
 | `crates/module-api`    | `meow-module-api`    | Interface for all features                                          |
+| `crates/module-lists`  | `meow-module-lists`  | Loads and stores the public lists that several modules use          |
 | `crates/ui-protocol`   | `meow-ui-protocol`   | Messages between core and interface, source of the TypeScript types |
 | `crates/addon-runtime` | `meow-addon-runtime` | Runs external WebAssembly add-ons as modules                        |
 | `modules/<name>`       | `meow-module-<name>` | One feature each                                                    |
@@ -54,14 +55,15 @@ Dependencies point in one direction ✓:
 flowchart LR
   app --> engine-cef & platform & core & modules & addon-runtime & updater
   engine-cef & platform --> core
-  core & modules & addon-runtime --> module-api
+  core & modules & addon-runtime & module-lists --> module-api
+  modules --> module-lists
   xtask --> updater
   core & engine-cef & platform --> ui-protocol
 ```
 
 - `core` defines traits for what it needs from the engine and the system. `engine-cef` and `platform`
   implement them, `app` passes them in. Both may also use the types of `module-api`.
-- Modules know `module-api` only: not CEF, not `core`, not each other. ✓
+- Modules know `module-api` and `module-lists` only: not CEF, not `core`, not each other. ✓
 - Code for one operating system lives in `crates/platform`, in a file per system (`windows.rs`,
   `linux.rs`, `macos.rs`). Elsewhere `cfg(target_os)` is used only where CEF itself differs, and in
   `updater` for the permissions of files.

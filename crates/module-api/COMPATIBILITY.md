@@ -11,6 +11,7 @@ that is achieved, what may be changed, and how a new version is released.
 | Contract    | Rust crate `meow-module-api`               | `wit/` and the manifest format               |
 | Calls       | Ordinary function calls                    | Copied into and out of the add-on's memory   |
 | Requests    | `RequestFilter`, called in place           | Rules, applied by the browser                |
+| Warnings    | `NavigationGuard`, called in place         | None, because pages would have to wait       |
 | Failure     | A panic ends the module                    | A crash, endless loop or full memory ends it |
 | Permissions | The same                                   | The same                                     |
 

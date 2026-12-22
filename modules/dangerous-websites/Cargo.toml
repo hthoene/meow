@@ -1,0 +1,20 @@
+[package]
+name = "meow-module-dangerous-websites"
+description = "Warns before a website opens that is known for phishing or malware"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+meow-module-api.workspace = true
+meow-module-lists.workspace = true
+sha2.workspace = true
+
+[dev-dependencies]
+meow-module-api = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

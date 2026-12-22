@@ -209,14 +209,14 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         let path = folder.path().join("settings.json");
         let mut store = Store::<Settings>::open(path.clone());
-        store.update(|settings| settings.privacy.safe_browsing = true);
-        store.update(|settings| settings.privacy.safe_browsing = false);
+        store.update(|settings| settings.privacy.detect_network_sign_in = true);
+        store.update(|settings| settings.privacy.detect_network_sign_in = false);
         drop(store);
         let stored = serde_json::from_slice::<Value>(&fs::read(&path).unwrap()).unwrap();
-        assert_eq!(stored, json!({"privacy": {"safeBrowsing": false}}));
+        assert_eq!(stored, json!({"privacy": {"detectNetworkSignIn": false}}));
 
         Store::<Settings>::open(path.clone())
-            .update(|settings| settings.privacy.safe_browsing = true);
-        assert!(load::<Settings>(&path).0.privacy.safe_browsing);
+            .update(|settings| settings.privacy.detect_network_sign_in = true);
+        assert!(load::<Settings>(&path).0.privacy.detect_network_sign_in);
     }
 }

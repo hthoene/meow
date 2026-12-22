@@ -11,8 +11,9 @@
 //! - [`Module`] and [`ModuleEntry`]: what a feature implements and how it is registered.
 //! - [`Context`]: how it reaches the browser, one area per method.
 //! - [`Event`]: what it hears about.
-//! - [`RequestFilter`](network::RequestFilter) and [`DocumentHook`](pages::DocumentHook): direct calls for
-//!   the two places where every microsecond counts.
+//! - [`RequestFilter`](network::RequestFilter), [`DocumentHook`](pages::DocumentHook) and
+//!   [`NavigationGuard`](navigation::NavigationGuard): direct calls for the places where a page waits for the
+//!   answer.
 //!
 //! # Compatibility
 //!
@@ -39,6 +40,7 @@ pub mod feature;
 pub mod host;
 mod manifest;
 mod module;
+pub mod navigation;
 pub mod network;
 pub mod notifications;
 pub mod pages;

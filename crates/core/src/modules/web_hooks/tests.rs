@@ -1,4 +1,7 @@
-use meow_module_api::network::{HeaderChange, Headers};
+use meow_module_api::{
+    navigation::Threat,
+    network::{HeaderChange, Headers},
+};
 
 use super::*;
 
@@ -108,4 +111,32 @@ fn scripts_reach_only_the_pages_they_ask_for() {
     assert_eq!(count("https://mail.example.com/", true), (0, 0));
     assert_eq!(count("https://example.org/", true), (0, 0));
     assert!(hooks.isolated_scripts().is_empty());
+}
+
+/// Warns about every page.
+struct Alarm;
+
+impl NavigationGuard for Alarm {
+    fn check(&self, visit: &Visit<'_>) -> Option<Warning> {
+        Some(Warning::new(visit.host, Threat::Harmful))
+    }
+}
+
+#[test]
+fn continuing_ends_the_warnings_about_one_website_for_a_while() {
+    let hooks = hooks(vec![("<all_urls>", Some(RequestAction::Allow))]);
+    let warns = |host: &str| {
+        let url = format!("https://{host}/");
+        hooks.on_navigation(&Visit::new(&url, host)).is_some()
+    };
+    assert!(!warns("bad.example"));
+    hooks.update("0", |hooks| hooks.set_guard(Some(Arc::new(Alarm))));
+    assert!(warns("bad.example"));
+
+    hooks.continue_to("bad.example".to_owned(), None);
+    assert!(!warns("bad.example"));
+    assert!(warns("worse.example"));
+
+    hooks.continue_to("bad.example".to_owned(), Some(Duration::ZERO));
+    assert!(warns("bad.example"));
 }

@@ -1,6 +1,7 @@
 mod external_extensions;
 mod fixture;
 mod profiles;
+mod warnings;
 
 use meow_ui_protocol::Appearance;
 use serde_json::json;

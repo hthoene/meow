@@ -4,12 +4,12 @@
  * What the interface asks the core to do. Commands have no direct answer. Their effect comes
  * back as a [`UiEvent`](crate::UiEvent).
  */
-export type UiCommand = { "type": "ready" } | { "type": "resized", height: number, left: number, right: number, } | { "type": "newTab" } | { "type": "closeTab", id: TabId, } | { "type": "activateTab", id: TabId, } | { "type": "moveTab", id: TabId, before: TabId | null, } | { "type": "focusInterface" } | { "type": "navigate", id: TabId, input: AddressInput, } | { "type": "back", id: TabId, } | { "type": "forward", id: TabId, } | { "type": "reload", id: TabId, } | { "type": "stop", id: TabId, } | { "type": "openSettings" } | { "type": "activateExtension", id: ExtensionId, anchor: Rect, } | { "type": "setExtensionEnabled", id: ExtensionId, enabled: boolean, } | { "type": "removeExtension", id: ExtensionId, } | { "type": "setExtensionSettings", settings: ExtensionSettings, } | { "type": "minimizeWindow" } | { "type": "toggleMaximizeWindow" } | { "type": "closeWindow" } | { "type": "setAppearance", appearance: Appearance, } | { "type": "setModuleSetting", module: string, key: string, value: SettingValue, } | { "type": "resetModuleSettings", module: string, } | { "type": "setPrivacy", privacy: Privacy, };
+export type UiCommand = { "type": "ready" } | { "type": "resized", height: number, left: number, right: number, } | { "type": "newTab" } | { "type": "closeTab", id: TabId, } | { "type": "activateTab", id: TabId, } | { "type": "moveTab", id: TabId, before: TabId | null, } | { "type": "focusInterface" } | { "type": "navigate", id: TabId, input: AddressInput, } | { "type": "back", id: TabId, } | { "type": "forward", id: TabId, } | { "type": "reload", id: TabId, } | { "type": "stop", id: TabId, } | { "type": "openSettings" } | { "type": "activateExtension", id: ExtensionId, anchor: Rect, } | { "type": "setExtensionEnabled", id: ExtensionId, enabled: boolean, } | { "type": "removeExtension", id: ExtensionId, } | { "type": "setExtensionSettings", settings: ExtensionSettings, } | { "type": "minimizeWindow" } | { "type": "toggleMaximizeWindow" } | { "type": "closeWindow" } | { "type": "setAppearance", appearance: Appearance, } | { "type": "setModuleSetting", module: string, key: string, value: SettingValue, } | { "type": "resetModuleSettings", module: string, } | { "type": "describeWarning", id: WarningId, } | { "type": "leaveWarning", id: WarningId, } | { "type": "ignoreWarning", id: WarningId, } | { "type": "setPrivacy", privacy: Privacy, };
 
 /**
  * What the core reports to the interface.
  */
-export type UiEvent = { "type": "snapshot", state: BrowserState, } | { "type": "tabOpened", tab: Tab, index: number, } | { "type": "tabUpdated", tab: Tab, } | { "type": "tabClosed", id: TabId, } | { "type": "tabMoved", id: TabId, index: number, } | { "type": "tabActivated", id: TabId, } | { "type": "windowChanged", window: WindowState, } | { "type": "extensionsChanged", extensions: Array<ExtensionAction>, } | { "type": "externalExtensionsChanged", extensions: Array<ExternalExtension>, } | { "type": "extensionSettingsChanged", settings: ExtensionSettings, } | { "type": "appearanceChanged", appearance: Appearance, } | { "type": "modulesChanged", modules: Array<ModuleSettings>, } | { "type": "privacyChanged", privacy: Privacy, } | { "type": "focusAddressBar" };
+export type UiEvent = { "type": "snapshot", state: BrowserState, } | { "type": "tabOpened", tab: Tab, index: number, } | { "type": "tabUpdated", tab: Tab, } | { "type": "tabClosed", id: TabId, } | { "type": "tabMoved", id: TabId, index: number, } | { "type": "tabActivated", id: TabId, } | { "type": "windowChanged", window: WindowState, } | { "type": "extensionsChanged", extensions: Array<ExtensionAction>, } | { "type": "externalExtensionsChanged", extensions: Array<ExternalExtension>, } | { "type": "extensionSettingsChanged", settings: ExtensionSettings, } | { "type": "appearanceChanged", appearance: Appearance, } | { "type": "modulesChanged", modules: Array<ModuleSettings>, } | { "type": "privacyChanged", privacy: Privacy, } | { "type": "warning", warning: Warning, } | { "type": "warningIgnored", id: WarningId, address: PageAddress, } | { "type": "focusAddressBar" };
 
 /**
  * Everything one window of the interface shows.
@@ -22,7 +22,11 @@ tabs: Array<Tab>, activeTab: TabId | null, extensions: Array<ExtensionAction>, e
 /**
  * Modules that have settings.
  */
-modules: Array<ModuleSettings>, privacy: Privacy, };
+modules: Array<ModuleSettings>, privacy: Privacy, 
+/**
+ * Whether this Meow was built with a key for Google Safe Browsing. Without one it stays off.
+ */
+hasSafeBrowsing: boolean, };
 
 export type Platform = "windows" | "linux" | "macOs";
 
@@ -211,7 +215,11 @@ httpExceptions: Array<Site>,
 /**
  * Keeps websites from learning the addresses in the local network through WebRTC.
  */
-hideLocalAddresses: boolean, safeBrowsing: boolean, 
+hideLocalAddresses: boolean, 
+/**
+ * Has no effect in a Meow that was built without a key for it.
+ */
+safeBrowsing: boolean, 
 /**
  * Loads pages in advance if the current one suggests it.
  */
@@ -250,3 +258,36 @@ export type SecureDns = "automatic" | "custom" | "off";
  * it.
  */
 export type DnsServer = string;
+
+/**
+ * What the user has to know before a dangerous website opens. `Debug` hides which one it is.
+ */
+export type Warning = { id: WarningId, 
+/**
+ * The domain the decision applies to, with its subdomains.
+ */
+site: string, threat: Threat, 
+/**
+ * The list that contains it. Empty for one the user added.
+ */
+source: string, 
+/**
+ * How long the decision to continue applies, or none for as long as Meow runs.
+ */
+continueMinutes: number | null, };
+
+/**
+ * Identifies a warning for as long as the browser runs. The address of the page that shows it ends with
+ * this number, so that it never names the website.
+ */
+export type WarningId = number;
+
+/**
+ * Why a website is dangerous.
+ */
+export type Threat = "harmful" | "phishing" | "malware";
+
+/**
+ * The address of a website. `Debug` hides it to keep it out of logs.
+ */
+export type PageAddress = string;

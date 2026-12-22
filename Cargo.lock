@@ -1541,6 +1541,7 @@ dependencies = [
  "meow-engine-cef",
  "meow-module-ad-blocking",
  "meow-module-api",
+ "meow-module-dangerous-websites",
  "meow-platform",
  "meow-updater",
  "tempfile",

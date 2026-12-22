@@ -16,6 +16,7 @@ use std::{
 use meow_module_api::{
     Error, LogLevel, Result, UrlPattern,
     host::{Host, HostInfo},
+    navigation::NavigationGuard,
     network::{FetchId, FetchRequest, Http, Network, RequestFilter, Rule},
     pages::{DocumentHook, PageScript, Pages, ScriptRun, ScriptRunId, ScriptWorld, StyleId},
     settings::{SettingValue, Settings},
@@ -132,6 +133,10 @@ impl Host for ModuleHost {
 impl Network for ModuleHost {
     fn set_filter(&self, filter: Option<Arc<dyn RequestFilter>>) -> Result<()> {
         self.change_hooks(|hooks| hooks.set_filter(filter))
+    }
+
+    fn set_navigation_guard(&self, guard: Option<Arc<dyn NavigationGuard>>) -> Result<()> {
+        self.change_hooks(|hooks| hooks.set_guard(guard))
     }
 
     fn set_rules(&self, _set: &str, _rules: Vec<Rule>) -> Result<()> {

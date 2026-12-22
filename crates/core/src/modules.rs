@@ -1,8 +1,8 @@
 //! Runs the modules and connects them with the browser.
 //!
 //! Every module has a thread of its own, on which it receives events. The UI thread only sends
-//! messages there and never waits for an answer. The two places where a module is asked directly,
-//! requests and new documents, are in [`WebHooks`].
+//! messages there and never waits for an answer. The places where a module is asked directly, pages
+//! that open, requests and new documents, are in [`WebHooks`].
 
 mod host;
 mod host_tabs;
@@ -109,6 +109,7 @@ impl Modules {
         .locale(language.unwrap_or_else(|| environment.language.clone()))
         .features(
             [
+                feature::NAVIGATION_GUARD,
                 feature::REQUEST_FILTER,
                 feature::DOCUMENT_HOOK,
                 feature::STORAGE_DIRECTORY,

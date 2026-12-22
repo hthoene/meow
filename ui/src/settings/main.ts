@@ -103,7 +103,10 @@ function receive(event: UiEvent): void {
     privacy.show(event.privacy);
     return;
   }
-  if (isSnapshot) privacy.show(event.state.privacy);
+  if (isSnapshot) {
+    privacy.showSafeBrowsing(event.state.hasSafeBrowsing);
+    privacy.show(event.state.privacy);
+  }
   appearance = isSnapshot ? event.state.appearance : event.appearance;
   showAppearance(appearance);
   showFields();

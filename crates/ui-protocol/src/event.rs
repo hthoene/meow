@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     Appearance, BrowserState, ExtensionAction, ExtensionSettings, ExternalExtension,
-    ModuleSettings, Privacy, Tab, TabId, WindowState,
+    ModuleSettings, PageAddress, Privacy, Tab, TabId, Warning, WarningId, WindowState,
 };
 
 /// What the core reports to the interface.
@@ -54,6 +54,14 @@ pub enum UiEvent {
     },
     PrivacyChanged {
         privacy: Privacy,
+    },
+    Warning {
+        warning: Warning,
+    },
+    /// The website can take the place of the warning.
+    WarningIgnored {
+        id: WarningId,
+        address: PageAddress,
     },
     /// Moves the keyboard focus into the address bar and selects its text.
     FocusAddressBar,

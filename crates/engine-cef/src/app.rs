@@ -63,10 +63,7 @@ fn configure(command_line: &mut CommandLine) {
     if cfg!(target_os = "linux") && command_line.has_switch(Some(&platform)) == 0 {
         set("ozone-platform", "x11");
     }
-    privacy::configure(
-        command_line,
-        state::with(|state| state.send_opt_out) == Some(true),
-    );
+    state::with(|state| privacy::configure(command_line, state.send_opt_out, state.google_key));
 }
 
 wrap_browser_process_handler! {

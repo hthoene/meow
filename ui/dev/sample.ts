@@ -38,7 +38,7 @@ export function openTab(state: BrowserState, tab: Tab): void {
   state.tabs.push(tab);
 }
 
-/** Reads options such as `?tabs=30&mode=pitchBlack&platform=macOs&side=left&address=centered&external=2&language=de`. */
+/** Reads options such as `?tabs=30&mode=pitchBlack&platform=macOs&side=left&address=centered&external=2&safeBrowsing&language=de`. */
 export function createState(options: URLSearchParams): BrowserState {
   const count = Number(options.get('tabs') ?? '4');
   const tabs = Array.from({ length: count }, (_, index) => {
@@ -63,13 +63,14 @@ export function createState(options: URLSearchParams): BrowserState {
       httpExceptions: [],
       sendOptOut: true,
       hideLocalAddresses: true,
-      safeBrowsing: false,
+      safeBrowsing: options.has('safeBrowsing'),
       secureDns: 'automatic',
       dnsServer: null,
       preloadPages: true,
       checkSpelling: true,
       detectNetworkSignIn: false,
     },
+    hasSafeBrowsing: options.has('safeBrowsing'),
     appearance: {
       mode: (options.get('mode') ?? 'dark') as Appearance['mode'],
       dark: THEME_COLORS,

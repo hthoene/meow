@@ -19,6 +19,7 @@ use crate::{
     downloads::Downloads,
     error::{Error, Result},
     manifest::{Incompatible, Manifest},
+    navigation::{NavigationGuard, Visit, Warning},
     network::{Http, Network, Request, RequestAction, RequestFilter, Response, ResponseAction},
     notifications::Notifications,
     pages::{Document, DocumentHook, Injection, Pages},
@@ -174,7 +175,7 @@ pub(crate) fn contain<T>(code: impl FnOnce() -> T) -> Option<T> {
 
 /// A module's hook that switches itself off when it panics, so that pages keep loading without it.
 ///
-/// Wrap every filter and document hook in it before calling them. An undisturbed call costs one relaxed
+/// Wrap every filter, guard and document hook in it before calling them. An undisturbed call costs one relaxed
 /// atomic read more.
 #[derive(Debug)]
 pub struct Guarded<T: ?Sized> {
@@ -218,6 +219,12 @@ impl RequestFilter for Guarded<dyn RequestFilter> {
 
     fn on_response(&self, response: &Response<'_>) -> ResponseAction {
         self.call(|filter| filter.on_response(response))
+    }
+}
+
+impl NavigationGuard for Guarded<dyn NavigationGuard> {
+    fn check(&self, visit: &Visit<'_>) -> Option<Warning> {
+        self.call(|guard| guard.check(visit))
     }
 }
 

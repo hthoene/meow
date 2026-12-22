@@ -3,7 +3,8 @@
 use std::fmt;
 
 use meow_module_api::{
-    network::FetchResult, pages::ScriptResult, tabs::Transition, ui::PageMessage,
+    navigation::Warning, network::FetchResult, pages::ScriptResult, tabs::Transition,
+    ui::PageMessage,
 };
 
 use super::{ProfileId, WindowId};
@@ -85,6 +86,12 @@ pub enum TabEvent {
     Changed(TabChange),
     /// The page begins to load, changes or ends loading.
     Navigation(NavigationStep),
+    /// [`WebHooks::on_navigation`](crate::WebHooks::on_navigation) kept this page from opening. The
+    /// tab still shows the previous one.
+    PageBlocked {
+        address: String,
+        warning: Warning,
+    },
     /// An isolated script sent something to its module.
     PageMessage {
         module: String,
@@ -187,6 +194,7 @@ impl fmt::Debug for TabEvent {
             Self::Closed => "Closed",
             Self::Changed(_) => "Changed",
             Self::Navigation(_) => "Navigation",
+            Self::PageBlocked { .. } => "PageBlocked",
             Self::PageMessage { .. } => "PageMessage",
         })
     }

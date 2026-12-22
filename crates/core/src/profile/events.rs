@@ -73,6 +73,7 @@ impl<E: Engine> Profile<E> {
             TabEvent::Closed => self.close(tab),
             TabEvent::Changed(change) => self.change_tab(tab, change),
             TabEvent::Navigation(step) => self.tell_modules_navigation(tab, step),
+            TabEvent::PageBlocked { address, warning } => self.warn(tab, address, warning),
             TabEvent::PageMessage { module, message } => self.receive_message(&module, message),
         }
     }

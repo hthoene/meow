@@ -13,6 +13,7 @@ mod privacy;
 mod state;
 #[cfg(test)]
 mod typescript;
+mod warning;
 
 pub use appearance::{
     AddressBarWidth, Appearance, ColorMode, Colors, HexColor, InvalidColor, Layout, TabPlacement,
@@ -29,3 +30,4 @@ pub use privacy::{
     Site, WebsitePrivacy,
 };
 pub use state::{BrowserState, Platform, Tab, TabId, WindowState};
+pub use warning::{PageAddress, Threat, Warning, WarningId};

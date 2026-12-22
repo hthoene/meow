@@ -32,6 +32,7 @@ use crate::{
     error::Result,
     feature,
     host::{Host, HostInfo, LogLevel, Platform},
+    navigation::NavigationGuard,
     network::{Http, Network, RequestFilter, Rule},
     notifications::Notifications,
     pages::{DocumentHook, PageScript, Pages},
@@ -70,6 +71,7 @@ struct State {
     scripts: BTreeMap<String, PageScript>,
     rules: BTreeMap<String, Vec<Rule>>,
     filter: Option<Arc<dyn RequestFilter>>,
+    navigation_guard: Option<Arc<dyn NavigationGuard>>,
     document_hook: Option<Arc<dyn DocumentHook>>,
 }
 
@@ -80,6 +82,7 @@ impl TestHost {
             feature::NETWORK_RULES,
             feature::REQUEST_FILTER,
             feature::DOCUMENT_HOOK,
+            feature::NAVIGATION_GUARD,
             feature::SYSTEM_NOTIFICATIONS,
         ];
         let info = HostInfo::new(ApiVersion::CURRENT, "0.0.0", Platform::Linux)
@@ -134,6 +137,11 @@ impl TestHost {
     /// The filter the module set.
     pub fn filter(&self) -> Option<Arc<dyn RequestFilter>> {
         self.state().filter.clone()
+    }
+
+    /// The navigation guard the module set.
+    pub fn navigation_guard(&self) -> Option<Arc<dyn NavigationGuard>> {
+        self.state().navigation_guard.clone()
     }
 
     /// The rules the module set under this name.

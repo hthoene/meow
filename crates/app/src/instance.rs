@@ -98,6 +98,7 @@ mod tests {
                 language: "en-US".to_owned(),
                 version: "0.0.0",
                 modules: &[],
+                has_safe_browsing: false,
             };
             Instance::new(data.path(), environment, Launch::default())
         };

@@ -1,6 +1,6 @@
 //! Reports what pages do: address, title, icon and loading state.
 
-use std::mem::take;
+use std::{mem::take, sync::Arc};
 
 use cef::{
     Browser, CefString, CefStringList, DisplayHandler, Errorcode, Frame, ImplBrowser,
@@ -9,7 +9,7 @@ use cef::{
     TerminationStatus, TransitionType, WindowOpenDisposition, WrapDisplayHandler, WrapLoadHandler,
     WrapRequestHandler, rc::Rc, wrap_display_handler, wrap_load_handler, wrap_request_handler,
 };
-use meow_core::{NavigationStep, TabChange, TabEvent, TabId};
+use meow_core::{EngineEvent, NavigationStep, TabChange, TabEvent, TabId};
 use meow_module_api::tabs::Transition;
 use tracing::warn;
 
@@ -19,7 +19,7 @@ use crate::{
     commands,
     hooks::Hooks,
     icon, popup,
-    state::{self, Job, post_delayed},
+    state::{self, Job, post, post_delayed},
     web_requests,
 };
 
@@ -172,7 +172,7 @@ wrap_load_handler! {
             &self,
             _browser: Option<&mut Browser>,
             frame: Option<&mut Frame>,
-            _code: Errorcode,
+            code: Errorcode,
             error: Option<&CefString>,
             address: Option<&CefString>,
         ) {
@@ -180,6 +180,11 @@ wrap_load_handler! {
             if let (Role::Tab(tab), true) = (self.role, is_main) {
                 let address = address.map_or_default(CefString::to_string);
                 let error = error.map_or_default(CefString::to_string);
+                // The page stays if the attempt only ended, for example in a download. Otherwise an error
+                // or a warning of Google takes its place, and CEF does not mention the new address.
+                if code != Errorcode::ABORTED {
+                    report(tab, TabChange::Address(address.clone()));
+                }
                 report_step(tab, NavigationStep::Failed { address, error });
             }
         }
@@ -204,10 +209,19 @@ wrap_request_handler! {
             let (Some(browser), Some(request)) = (browser, request) else {
                 return 0;
             };
-            if frame.is_none_or(|frame| frame.is_main() == 0) {
+            let Some(frame) = frame else {
+                return 0;
+            };
+            let is_main = frame.is_main() != 0;
+            let address = CefString::from(&request.url()).to_string();
+            if let Role::Tab(tab) = self.role
+                && is_dangerous(&self.hooks, tab, &address, is_main)
+            {
+                return 1;
+            }
+            if !is_main {
                 return 0;
             }
-            let address = CefString::from(&request.url()).to_string();
             let cancel = match self.role {
                 Role::Chrome => take_over(browser, address),
                 Role::Tab(tab) => {
@@ -264,6 +278,25 @@ wrap_request_handler! {
             warn!(role = ?self.role, status = ?status.as_ref(), code, "a page crashed");
         }
     }
+}
+
+/// Whether the user has to be warned first. The core then shows a warning instead of a page in a tab.
+fn is_dangerous(hooks: &Hooks, tab: TabId, address: &str, is_main: bool) -> bool {
+    let Some(warning) = hooks.warning(address, is_main) else {
+        return false;
+    };
+    if is_main {
+        let address = address.to_owned();
+        // The browser cannot load the warning while it still asks about the page.
+        post(Job::Emit(Arc::new(move || EngineEvent::Tab {
+            tab,
+            event: TabEvent::PageBlocked {
+                address: address.clone(),
+                warning: warning.clone(),
+            },
+        })));
+    }
+    true
 }
 
 /// Why the page loads, as modules see it.

@@ -21,7 +21,13 @@ const ICON: Icon = [
 ];
 
 /// The modules that are part of Meow. The settings show them in this order.
-const MODULES: &[ModuleEntry] = &[meow_module_ad_blocking::MODULE];
+const MODULES: &[ModuleEntry] = &[
+    meow_module_ad_blocking::MODULE,
+    meow_module_dangerous_websites::MODULE,
+];
+
+/// Gives access to the lists of Google Safe Browsing. It is not part of the source code.
+const GOOGLE_KEY: Option<&str> = option_env!("MEOW_GOOGLE_API_KEY");
 
 entry_point!(config);
 
@@ -39,12 +45,14 @@ fn config() -> Config {
     let language = meow_platform::language().unwrap_or_else(|| "en-US".to_owned());
     let folders = Folders::new(data.clone());
     let profiles = folders.profiles();
+    let google_key = GOOGLE_KEY.filter(|key| !key.is_empty());
     let environment = Environment {
         folders,
         platform: platform(),
         language: language.clone(),
         version: env!("CARGO_PKG_VERSION"),
         modules: MODULES,
+        has_safe_browsing: google_key.is_some(),
     };
     let arguments = env::args_os().skip(1);
     let arguments = arguments.map(|argument| argument.to_string_lossy().into_owned());
@@ -56,6 +64,7 @@ fn config() -> Config {
         profiles,
         language,
         send_opt_out: settings.connections.send_opt_out,
+        google_key,
         interface: INTERFACE,
         icon: ICON,
         start: Box::new(move |engine| {

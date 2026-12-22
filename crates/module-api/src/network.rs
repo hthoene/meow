@@ -11,6 +11,7 @@ use std::{borrow::Cow, sync::Arc};
 
 use crate::{
     error::{Error, Result},
+    navigation::NavigationGuard,
     pages::Resource,
     tabs::TabId,
 };
@@ -284,6 +285,12 @@ pub trait Network {
 
     /// Sets the rules called `set`, replacing earlier ones of that name. An empty list removes them.
     fn set_rules(&self, set: &str, rules: Vec<Rule>) -> Result<()>;
+
+    /// Sets or removes what warns the user before a page opens.
+    fn set_navigation_guard(&self, guard: Option<Arc<dyn NavigationGuard>>) -> Result<()> {
+        let _ = guard;
+        Err(Error::unsupported("warning before a page opens"))
+    }
 }
 
 id! {
