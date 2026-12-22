@@ -97,13 +97,13 @@ fn open_with_menu(start: &Start<'_>) -> Result<(), Error> {
         start,
         &json!({ "type": "openMenu", "menu": "profiles", "anchor": anchor }),
     )?;
-    // The menu closes with the click, so it has to answer before.
-    let click = "{ const entry = document.querySelectorAll('[role=menuitemradio]')[1]; \
-                 if (entry) setTimeout(() => entry.click(), 100); Boolean(entry) }";
+    let entry = "document.querySelectorAll('[role=menuitemradio]')[1]";
+    let run = |script: &str| evaluate(start.devtools, &target(start, MENU)?, script);
     wait("the second profile in the menu", || {
-        let menu = target(start, MENU)?;
-        (evaluate(start.devtools, &menu, click)? == true).then_some(())
+        (run(&format!("Boolean({entry})"))? == true).then_some(())
     })?;
+    // The menu closes with the click, often before it can answer. The second window proves the click.
+    run(&format!("{entry}.click()"));
     wait_for_windows(start, 2)?;
     wait("the end of the menu", || {
         target(start, MENU).is_none().then_some(())
