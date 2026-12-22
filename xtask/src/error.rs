@@ -1,4 +1,6 @@
-use std::{io, path::PathBuf};
+use std::{io, path::PathBuf, process::ExitCode};
+
+use crate::theme::ThemeError;
 
 #[derive(Debug, thiserror::Error)]
 pub(crate) enum Error {
@@ -19,4 +21,16 @@ pub(crate) enum Error {
     Rules(Vec<String>),
     #[error("failed: {}", .0.join(", "))]
     Checks(Vec<&'static str>),
+    #[error(transparent)]
+    Theme(#[from] ThemeError),
+}
+
+impl Error {
+    /// An outdated theme gets its own code, so that scripts can tell it from a failure.
+    pub(crate) fn exit_code(&self) -> ExitCode {
+        match self {
+            Self::Theme(ThemeError::Outdated(_)) => ExitCode::from(2),
+            _ => ExitCode::FAILURE,
+        }
+    }
 }
