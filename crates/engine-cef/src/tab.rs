@@ -20,7 +20,7 @@ pub(crate) struct Tab {
     pub(crate) id: TabId,
     pub(crate) view: BrowserView,
     pub(crate) window: Option<Window>,
-    pub(crate) title: Option<CefString>,
+    pub(crate) title: String,
 }
 
 /// CEF rounds coordinates to whole units, which are independent of the scale of the screen.
@@ -65,7 +65,7 @@ fn open_window(id: TabId, view: BrowserView) {
             id,
             view,
             window: None,
-            title: None,
+            title: String::new(),
         });
     });
     window_create_top_level(Some(&mut TabWindow::new(id)));

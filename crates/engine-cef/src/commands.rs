@@ -11,7 +11,11 @@ use cef::{
 };
 use meow_core::{EngineEvent, Key, KeyPress};
 
-use crate::{keys, state};
+use crate::{
+    client::Role,
+    keys,
+    state::{self, Job, post},
+};
 
 /// The event of the operating system behind a key press.
 #[cfg(not(target_os = "macos"))]
@@ -35,7 +39,9 @@ pub(crate) fn has_tab_bar(host: &BrowserHost) -> bool {
 }
 
 wrap_keyboard_handler! {
-    pub(crate) struct Keyboard;
+    pub(crate) struct Keyboard {
+        role: Role,
+    }
 
     impl KeyboardHandler {
         fn on_pre_key_event(
@@ -50,6 +56,20 @@ wrap_keyboard_handler! {
             };
             state::with(|state| state.emit(EngineEvent::Shortcut(key)));
             1
+        }
+
+        /// The page did not use the key.
+        fn on_key_event(
+            &self,
+            _browser: Option<&mut Browser>,
+            event: Option<&KeyEvent>,
+            _system_event: SystemEvent<'_>,
+        ) -> i32 {
+            let closes = self.role == Role::ExtensionPopup && event.is_some_and(keys::is_escape);
+            if closes {
+                post(Job::ClosePopup);
+            }
+            closes.into()
         }
     }
 }

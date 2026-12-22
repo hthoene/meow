@@ -5,9 +5,10 @@
 //! and moves on from there. Only then does it become visible.
 
 use cef::{
-    CefString, Frame, ImplFrame, ImplPanel, ImplPanelDelegate, ImplView, ImplViewDelegate,
-    ImplWindow, ImplWindowDelegate, Rect, RuntimeStyle, Size, View, Window, WindowDelegate,
-    WrapWindowDelegate, rc::Rc, window_create_top_level, wrap_window_delegate,
+    Browser, CefString, Frame, ImplBrowser, ImplBrowserHost, ImplFrame, ImplPanel,
+    ImplPanelDelegate, ImplView, ImplViewDelegate, ImplWindow, ImplWindowDelegate, Rect,
+    RuntimeStyle, Size, View, Window, WindowDelegate, WrapWindowDelegate, rc::Rc,
+    window_create_top_level, wrap_window_delegate,
 };
 use meow_core::ExtensionId;
 
@@ -62,16 +63,26 @@ pub(crate) fn close(state: &State) {
     }
 }
 
+/// Lets the size of the page decide about the popup. The first page must not take part, because the
+/// measured size only grows until a page is loaded.
+pub(crate) fn follow_page_size(browser: &Browser) {
+    if let Some(host) = browser.host() {
+        host.set_auto_resize_enabled(1, Some(&MIN_SIZE), Some(&MAX_SIZE));
+    }
+}
+
 pub(crate) fn continue_loading(frame: &Frame) {
-    let is_first = CefString::from(&frame.url())
-        .to_string()
-        .ends_with(FIRST_PAGE);
+    let is_first = is_first_page(&CefString::from(&frame.url()).to_string());
     if is_first && frame.is_main() != 0 {
         frame.execute_java_script(Some(&CefString::from(OPEN_POPUP)), None, 0);
     } else if frame.is_main() != 0 {
         state::with(|state| state.popup_is_loaded.set(true));
         post(Job::ShowPopup);
     }
+}
+
+pub(crate) fn is_first_page(address: &str) -> bool {
+    address.ends_with(FIRST_PAGE)
 }
 
 /// Whether the script found out that the extension has no popup.

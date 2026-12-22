@@ -54,6 +54,9 @@ wrap_display_handler! {
             match self.role {
                 Role::Tab(tab) => report(tab, TabChange::Address(address)),
                 Role::ExtensionPopup if popup::is_missing(&address) => click::dispatch(browser),
+                Role::ExtensionPopup if !popup::is_first_page(&address) => {
+                    popup::follow_page_size(browser);
+                }
                 Role::ExtensionPopup | Role::Interface | Role::Chrome => {}
             }
         }
