@@ -1,1 +1,50 @@
-fn main() {}
+//! Automation for Meow. Run it as `cargo xtask <command>`.
+#![expect(
+    clippy::print_stdout,
+    clippy::print_stderr,
+    reason = "a command line tool talks through its output"
+)]
+
+mod error;
+mod rules;
+mod runner;
+mod steps;
+
+use std::{env, path::Path, process::ExitCode};
+
+use error::Error;
+use steps::Scope;
+
+const USAGE: &str = "\
+usage: cargo xtask <command>
+
+commands:
+  check         fast checks, run before every push
+  check full    everything, including doc tests and known vulnerabilities
+  check host    only what depends on the operating system: Clippy and tests
+  rules         only the structure rules of CONVENTIONS.md";
+
+fn main() -> ExitCode {
+    let args: Vec<String> = env::args().skip(1).collect();
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    match run(&args) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("{error}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn run(args: &[&str]) -> Result<(), Error> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .ok_or(Error::Usage(USAGE))?;
+    match args {
+        ["check"] => steps::check(root, Scope::Fast),
+        ["check", "full"] => steps::check(root, Scope::Full),
+        ["check", "host"] => steps::check(root, Scope::Host),
+        ["rules"] => rules::check(root),
+        _ => Err(Error::Usage(USAGE)),
+    }
+}

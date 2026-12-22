@@ -1,0 +1,142 @@
+# Conventions
+
+These rules apply to all code in this repository. Rules marked ✓ are enforced by `cargo xtask check`,
+where every warning is an error. The others are part of every review.
+
+## Checks
+
+| Command                  | What it does                                                         |
+| ------------------------ | -------------------------------------------------------------------- |
+| `cargo xtask check`      | Fast checks, run before every push                                   |
+| `cargo xtask check full` | Adds doc tests, documentation and known vulnerabilities, runs in CI  |
+| `cargo xtask check host` | Clippy and tests only, for the systems that CI checks besides Linux  |
+| `cargo xtask rules`      | Only the rules of this file that no existing tool knows              |
+
+The checks need [rustup](https://rustup.rs), Node.js 22.18 or later,
+[gitleaks](https://github.com/gitleaks/gitleaks) and `cargo install --locked cargo-deny`.
+`cargo fmt --all` and `npm --prefix ui run format` format everything.
+
+A new check goes into `xtask/src/steps.rs`, so that it runs locally and in CI alike. A check may be
+made faster, but not weaker.
+
+## Structure
+
+| Folder              | Crate                | Responsibility                                                |
+| ------------------- | -------------------- | ------------------------------------------------------------- |
+| `crates/app`        | `meow`               | Starts Meow and connects all parts                            |
+| `crates/core`       | `meow-core`          | Tabs, windows, sessions, settings, commands. Knows no CEF     |
+| `crates/engine-cef` | `meow-engine-cef`    | The only place that uses CEF, which keeps it replaceable      |
+| `crates/platform`   | `meow-platform`      | Windows, Linux and macOS specifics                            |
+| `crates/module-api` | `meow-module-api`    | Interface for all features                                    |
+| `modules/<name>`    | `meow-module-<name>` | One feature each                                              |
+| `ui`                |                      | Interface in HTML, CSS and TypeScript, slop2gether theme      |
+| `xtask`             | `xtask`              | Checks and automation, never shipped                          |
+
+Dependencies point in one direction ✓:
+
+```mermaid
+flowchart LR
+  app --> engine-cef & platform & core & modules
+  engine-cef & platform --> core
+  core & modules --> module-api
+```
+
+- `core` defines traits for what it needs from the engine and the system. `engine-cef` and `platform`
+  implement them, `app` passes them in. Both may also use the types of `module-api`.
+- Modules know `module-api` only: not CEF, not `core`, not each other. ✓
+- Code for one operating system lives in `crates/platform`, in a file per system (`windows.rs`,
+  `linux.rs`, `macos.rs`). Elsewhere `cfg(target_os)` is used only where CEF itself differs.
+
+### Where new code goes
+
+- A feature that users could switch off is a module. If `module-api` lacks something for it, extend
+  `module-api` instead of going around it.
+- What every module or tab relies on belongs in `core`.
+- A new crate in `crates/` needs a responsibility of its own that fits none of the existing ones.
+
+### Module API
+
+Modules written for an older Meow keep working on a newer one. The interface only grows: nothing is
+removed, renamed or changed in meaning. A better replacement is added next to the old item, which is
+marked `#[deprecated]` and keeps working. Public enums and structs that may grow are
+`#[non_exhaustive]`, new trait methods have a default. Every public item is documented ✓.
+
+## Size and naming
+
+- At most 400 lines per file ✓ and 60 per function ✓. Split by responsibility, not by line count.
+- Rust follows the [API guidelines](https://rust-lang.github.io/api-guidelines/naming.html) ✓. A file
+  is named after the one thing it contains. No `mod.rs` ✓, `utils`, `helpers` or `common`.
+- TypeScript: `camelCase` for values, `PascalCase` for types, `kebab-case.ts` for files. CSS classes
+  start with `meow-` ✓.
+- Names are whole words. Units are part of the name or the type: `Duration`, `size_bytes`.
+- Code, comments and documentation are in English.
+
+## Rust
+
+- The toolchain is pinned in `rust-toolchain.toml`. rustfmt and Clippy with `pedantic` apply ✓. Every
+  crate inherits the lints of the workspace ✓.
+- An exception to a lint is as local as possible and says why:
+  `#[expect(clippy::name, reason = "...")]`. `#[allow]` is rejected ✓.
+- `unsafe` is used only in `engine-cef` and `platform` ✓. Every block has a `// SAFETY:` comment that
+  explains why it is sound ✓. Wrap it in a safe function as close to the foreign call as possible.
+- Items are private or `pub(crate)` unless another crate needs them ✓.
+- Never block the UI thread: file, network and database access run elsewhere.
+
+### Errors
+
+- No `unwrap`, `expect`, `panic!`, `todo!`, `unreachable!` or unchecked indexing outside tests ✓.
+- Every crate has its own error type built with `thiserror`, with a variant per cause a caller can
+  tell apart. No `Box<dyn Error>` or `String` as an error in a public function.
+- Errors are handled or passed on, never dropped silently. Whoever handles an error logs it, once.
+- A failing module must not take down the browser.
+
+### Logging
+
+- Log with `tracing`, never with `println!` or `console` ✓.
+- `error`: something the user asked for failed. `warn`: Meow recovered. `info`: rare milestones such
+  as startup. `debug` and `trace`: for development.
+- Never log addresses, page titles, search terms, form content, file names of the user or account
+  data, at any level. Types that hold them do not reveal them in `Debug`.
+
+## Interface
+
+- TypeScript is `strict` ✓ and uses no framework. ESLint, Stylelint and Prettier apply ✓.
+- Colours, spacing, font sizes and radii come from the variables of the theme ✓. Raw colours are
+  allowed only in `ui/src/theme`, which defines the modes and the colours users can configure ✓.
+- Copies of third-party files are kept unmodified in `ui/vendor`, with their license.
+- Everything works with the keyboard and has an accessible name.
+
+## Tests
+
+- The logic in `core` and the modules is tested. Every fixed bug gets a test that fails without the
+  fix.
+- Rust unit tests are in `mod tests` at the end of the file, or in `<file>/tests.rs` if the file would
+  get too long. Tests of a public interface are in `tests/`. UI tests are next to the code as
+  `<file>.test.ts`.
+- A test is named after the behaviour it shows: `closing_the_last_tab_closes_the_window`.
+- Tests do not use the network, fixed ports, the real profile or waiting times.
+
+## Comments
+
+- Comments explain why, not what. Public items get a sentence about their purpose.
+- No commented-out code, no change history and no `TODO` without an issue number.
+
+## Dependencies
+
+- A new dependency needs a reason in the commit message: what it saves, and that it is maintained.
+  Prefer the standard library and what is already there. Switch off default features you do not use.
+- Versions are fixed: `Cargo.lock` and `package-lock.json` are committed and checks use them as they
+  are ✓. npm packages have exact versions ✓. Crate versions are declared once, in the root
+  `Cargo.toml`.
+- Unused dependencies ✓, unknown sources ✓, known vulnerabilities ✓ and licenses outside the list in
+  `deny.toml` ✓ are rejected.
+
+## Performance
+
+Speed comes first, then memory. Changes to startup, tabs or page loading are measured before and
+after, and the numbers belong in the pull request.
+
+## Commits
+
+- The subject says what changes in the imperative, the body gives the technical reason.
+- Never commit keys ✓, personal data, addresses of servers, or files that do not belong to Meow.
