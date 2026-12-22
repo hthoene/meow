@@ -43,7 +43,7 @@ commands:
   release <target> [folder of an older version]
                 turns the package into the files that updates are loaded from, with patches for
                 those who have the older version
-  smoke [args]  starts a bundle with these arguments and checks that pages and extensions work
+  smoke [args]  starts a bundle with these arguments and checks pages, extensions and the launcher
   theme         updates the copy of the slop2gether theme in ui/vendor
   theme check   only lists the used files that differ, with exit code 2 if there are any
   api-check     only whether the module interface is compatible with its last release

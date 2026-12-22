@@ -1,5 +1,7 @@
 //! Starts the bundled Meow and checks from outside that it works: the interface, a page, an
-//! extension with a background worker and a content script, and a clean end.
+//! extension with a background worker and a content script, and a clean end. Then checks the launcher.
+
+mod installed;
 
 use std::{
     env,
@@ -50,6 +52,7 @@ pub(crate) fn check(root: &Path, args: &[&str]) -> Result<(), Error> {
         drop(meow.kill());
         drop(meow.wait());
     }
+    let result = result.and_then(|()| installed::check(root, &bundle, args, &data, devtools));
     files::remove_folder(&data)?;
     result
 }
