@@ -56,7 +56,7 @@ pub(crate) struct ModuleHost {
     /// The names of its commands.
     pub(crate) commands: Vec<String>,
     pub(crate) options: Arc<ModuleOptions>,
-    pub(crate) storage: ModuleStorage,
+    pub(crate) storage: Arc<ModuleStorage>,
     pub(crate) timers: ModuleTimers,
     pub(crate) shared: Shared,
     pub(crate) inbox: Sender<Message>,

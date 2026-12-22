@@ -5,6 +5,7 @@
 //! that open, requests and new documents, are in [`WebHooks`].
 
 mod buttons;
+mod gaps;
 mod host;
 mod host_tabs;
 mod host_ui;
@@ -29,7 +30,7 @@ use std::{
 };
 
 use meow_module_api::{
-    ApiVersion, Error, Event, EventKind, Manifest, ModuleEntry, StartMode, StopReason, feature,
+    ApiVersion, Event, EventKind, Manifest, ModuleEntry, StartMode, StopReason, feature,
     host::HostInfo,
     network::{FetchId, FetchResult},
     pages::{ScriptResult, ScriptRunId},
@@ -48,6 +49,7 @@ pub(crate) use self::{
 };
 use self::{
     buttons::CommandStates,
+    gaps::report_gaps,
     host::{ModuleHost, Shared},
     options::ModuleOptions,
     storage::ModuleStorage,
@@ -61,18 +63,6 @@ use crate::{Environment, Settings};
 const START_LIMIT: Duration = Duration::from_secs(2);
 /// How long the end of Meow waits for modules that still store something.
 const STOP_LIMIT: Duration = Duration::from_secs(2);
-
-/// The events that the browser sends to modules which ask for them.
-const SENT_EVENTS: [EventKind; 8] = [
-    EventKind::TabCreated,
-    EventKind::TabUpdated,
-    EventKind::TabActivated,
-    EventKind::TabClosed,
-    EventKind::NavigationStarted,
-    EventKind::NavigationCommitted,
-    EventKind::NavigationFinished,
-    EventKind::NavigationFailed,
-];
 
 /// The modules that run in one profile.
 pub(crate) struct Modules {
@@ -93,6 +83,7 @@ struct Running {
     /// Whether it broke down.
     has_ended: bool,
     options: Arc<ModuleOptions>,
+    storage: Arc<ModuleStorage>,
     inbox: Sender<Message>,
     /// Closed once the module has started.
     starting: Receiver<()>,
@@ -171,6 +162,7 @@ impl Modules {
             manifest.contributes.settings.clone(),
             values,
         ));
+        let storage = Arc::new(ModuleStorage::new(folder));
         let (inbox, messages) = channel();
         let (starting, started) = channel();
         let (running, ended) = channel::<()>();
@@ -183,7 +175,7 @@ impl Modules {
             sites,
             commands: commands.map(|command| command.id.clone()).collect(),
             options: options.clone(),
-            storage: ModuleStorage::new(folder),
+            storage: storage.clone(),
             timers: ModuleTimers::default(),
             shared: self.shared.clone(),
             inbox: inbox.clone(),
@@ -208,6 +200,7 @@ impl Modules {
             has_ended: false,
             manifest,
             options,
+            storage,
             inbox,
             starting: started,
             alive: ended,
@@ -346,6 +339,7 @@ impl Drop for Modules {
                     "the module did not stop in time"
                 );
             }
+            module.storage.close();
         }
     }
 }
@@ -365,34 +359,6 @@ impl Running {
 fn wait(channel: &Receiver<()>, end: Instant) -> bool {
     let limit = end.saturating_duration_since(Instant::now());
     channel.recv_timeout(limit) == Err(std::sync::mpsc::RecvTimeoutError::Disconnected)
-}
-
-/// Tells the author of a module what this Meow does not do with it. Calls fail with an error, but
-/// declarations would just have no effect.
-fn report_gaps(manifest: &Manifest) {
-    let module = &manifest.id;
-    let events = manifest.events.iter();
-    for event in events.filter(|event| !SENT_EVENTS.contains(event)) {
-        warn!(
-            module,
-            "{}",
-            Error::unsupported(&format!("event `{event}`"))
-        );
-    }
-    let shown = &manifest.contributes;
-    let parts = [
-        ("a menu entry", shown.menus.is_empty()),
-        (
-            "a panel of a toolbar button",
-            shown.toolbar.iter().all(|button| button.panel.is_none()),
-        ),
-        ("an own page", shown.pages.is_empty()),
-        ("a panel", shown.panels.is_empty()),
-        ("a source of suggestions", !shown.suggestions),
-    ];
-    for (part, _) in parts.iter().filter(|(_, is_unused)| !is_unused) {
-        warn!(module, "{}", Error::unsupported(part));
-    }
 }
 
 #[cfg(test)]
