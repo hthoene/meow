@@ -1,74 +1,98 @@
 //! Starts Meow the way an installed one starts after an update that does not work: the launcher has to
-//! return to the version before.
+//! return to the version before. Then the same again after a restart from the interface.
 
-use std::{env::consts::EXE_SUFFIX, ffi::OsStr, fs, path::Path, process::Command};
+use std::{env::consts::EXE_SUFFIX, fs, path::Path};
 
 use meow_updater::{Installation, InstalledFiles, Version};
-use serde_json::Value;
+use serde_json::{Value, json};
 
-use super::{request, targets, wait};
+use super::{Start, close, page::evaluate, targets, wait};
 use crate::{error::Error, files, package, runner};
 
 /// Newer than every real version.
-const DAMAGED: Version = Version::new(9999, 0, 0);
+const DAMAGED: [Version; 2] = [Version::new(9999, 0, 0), Version::new(9999, 0, 1)];
+const INTERFACE: &str = "meow://ui/index.html";
+const EMPTY: &str = "about:blank";
 
+/// Nothing is released at `address`, so only what is installed already can be new.
 pub(super) fn check(
     root: &Path,
     bundle: &Path,
-    args: &[impl AsRef<OsStr>],
-    data: &Path,
-    devtools: u16,
+    start: &Start<'_>,
+    address: &str,
 ) -> Result<(), Error> {
+    let [first, second] = &DAMAGED;
     let installation = install(root, bundle)?;
+    add_damaged(&installation, first)?;
     let program = installation.launcher();
-    let start = |source| Error::Start {
+    let data = start.data.join("installed");
+    files::create_folder(&data)?;
+    let settings = json!({ "updateAddress": address });
+    files::write(&data.join("application.json"), settings.to_string())?;
+    let start = Start {
+        program: &program,
+        data: &data,
+        ..*start
+    };
+    let status = start.meow(&[])?.wait().map_err(|source| Error::Start {
         program: program.display().to_string(),
         source,
-    };
-    let status = Command::new(&program)
-        .args(args)
-        .arg(format!("--remote-debugging-port={devtools}"))
-        .arg("about:blank")
-        .env("MEOW_DATA", data)
-        .status()
-        .map_err(start)?;
+    })?;
     if !status.success() {
         return Err(Error::Smoke(format!("the launcher, but got {status}")));
     }
-    let tab = wait("the version before the damaged one", || {
-        let targets = targets(devtools);
-        targets
-            .iter()
-            .find(|target| target["url"] == "meow://ui/index.html")?;
-        let tab = targets
-            .iter()
-            .find(|target| target["url"] == "about:blank")?;
-        tab["id"].as_str().map(str::to_owned)
-    })?;
-    let state: Option<Value> = fs::read(installation.launcher().with_file_name("state.json"))
-        .ok()
-        .and_then(|state| serde_json::from_slice(&state).ok());
-    let has_returned = state
-        .as_ref()
-        .and_then(|state| state.get("rejected"))
-        .is_some_and(|rejected| *rejected == DAMAGED.to_string());
-    wait("the end of the tab", || {
-        request(devtools, &format!("/json/close/{tab}"))
-    })?;
+    expect_return(&installation, start.devtools, first)?;
+
+    add_damaged(&installation, second)?;
+    restart(start.devtools)?;
+    expect_return(&installation, start.devtools, second)?;
+    close(start.devtools, "url", EMPTY)?;
     wait("the end of the installed Meow", || {
         installation
             .is_running()
             .is_ok_and(|running| !running)
             .then_some(())
-    })?;
-    if has_returned {
-        Ok(())
-    } else {
-        Err(Error::Smoke("a rejected version".to_owned()))
-    }
+    })
 }
 
-/// Moves `bundle` into an installation that is about to switch to a damaged version.
+/// Waits until the version before the damaged one is there.
+fn expect_return(
+    installation: &Installation,
+    devtools: u16,
+    damaged: &Version,
+) -> Result<(), Error> {
+    let state = installation.launcher().with_file_name("state.json");
+    wait(&format!("a rejected version {damaged}"), || {
+        let state: Value = serde_json::from_slice(&fs::read(&state).ok()?).ok()?;
+        (state.get("rejected")? == &damaged.to_string()).then_some(())
+    })?;
+    wait("the version before the damaged one", || {
+        let targets = targets(devtools);
+        let is_open = |url: &str| targets.iter().any(|target| target["url"] == *url);
+        (is_open(INTERFACE) && is_open(EMPTY)).then_some(())
+    })
+}
+
+/// Lets Meow find the new version, and clicks on the button in the notice about it.
+fn restart(devtools: u16) -> Result<(), Error> {
+    let run = |script: &str| {
+        let targets = targets(devtools);
+        let interface = targets.iter().find(|target| target["url"] == INTERFACE)?;
+        evaluate(devtools, interface, script)
+    };
+    let check = json!({ "type": "checkForUpdate" }).to_string();
+    let check = format!("window.meow.send({}); true", Value::from(check));
+    wait("the interface", || run(&check))?;
+    // The interface disappears with the click, so it has to answer before.
+    let click = "{ const isReady = !document.getElementById('update').hidden; \
+                 if (isReady) setTimeout(() => document.getElementById('update-action').click()); \
+                 isReady }";
+    wait("the notice about the new version", || {
+        (run(click)? == true).then_some(())
+    })
+}
+
+/// Moves `bundle` into an installation.
 fn install(root: &Path, bundle: &Path) -> Result<Installation, Error> {
     let build = ["build", "--package", "meow-updater", "--locked"];
     runner::run(root, "cargo", &build)?;
@@ -82,22 +106,19 @@ fn install(root: &Path, bundle: &Path) -> Result<Installation, Error> {
     files::rename(bundle, &installation.version_folder(&version))?;
     installation.complete(&version, &InstalledFiles::new())?;
     installation.activate(&version)?;
-    add_damaged(&installation, &version)?;
     Ok(installation)
 }
 
 /// Offers a version for the next start whose program ends right away.
-fn add_damaged(installation: &Installation, working: &Version) -> Result<(), Error> {
-    let folder = installation.version_folder(&DAMAGED);
+fn add_damaged(installation: &Installation, damaged: &Version) -> Result<(), Error> {
+    let folder = installation.version_folder(damaged);
     files::create_folder(&folder)?;
     if cfg!(windows) {
-        files::copy(
-            &installation.browser(working),
-            &installation.browser(&DAMAGED),
-        )?;
+        let working = installation.browser(&package::version()?);
+        files::copy(&working, &installation.browser(damaged))?;
         files::write(&folder.join("meow.dll"), "damaged")?;
     }
-    installation.complete(&DAMAGED, &InstalledFiles::new())?;
-    installation.activate(&DAMAGED)?;
+    installation.complete(damaged, &InstalledFiles::new())?;
+    installation.activate(damaged)?;
     Ok(())
 }

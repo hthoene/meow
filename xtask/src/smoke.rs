@@ -56,7 +56,7 @@ pub(crate) fn check(root: &Path, args: &[&str]) -> Result<(), Error> {
         .and_then(|meow| supervise(meow, |meow| drive(meow, devtools)))
         .and_then(|()| profiles::check(&start, &address))
         .and_then(|()| canvas::check(&start, &address))
-        .and_then(|()| installed::check(root, &bundle, args, &data, devtools));
+        .and_then(|()| installed::check(root, &bundle, &start, &format!("{address}{NO_RELEASES}")));
     files::remove_folder(&data)?;
     result
 }
@@ -200,6 +200,9 @@ fn port(listener: &TcpListener) -> Result<u16, Error> {
 const SET_COOKIE: &str = "/set-cookie";
 const SHOW_COOKIE: &str = "/show-cookie";
 
+/// Nothing is there.
+const NO_RELEASES: &str = "/no-releases";
+
 /// Answers every other request with an empty page. Browsers open connections that they never use, so each
 /// one gets its own thread.
 fn serve(site: &TcpListener) {
@@ -213,6 +216,11 @@ fn answer(mut stream: TcpStream) -> std::io::Result<()> {
     let request = lines.next().transpose()?.unwrap_or_default();
     while !lines.next().transpose()?.unwrap_or_default().is_empty() {}
     let path = request.split(' ').nth(1).unwrap_or_default();
+    let status = if path.starts_with(NO_RELEASES) {
+        "404 Not Found"
+    } else {
+        "200 OK"
+    };
     let header = if path == SET_COOKIE {
         "Set-Cookie: meow=1; Max-Age=86400\r\n"
     } else {
@@ -225,7 +233,7 @@ fn answer(mut stream: TcpStream) -> std::io::Result<()> {
     };
     write!(
         stream,
-        "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n{header}Content-Length: {}\r\n\
+        "HTTP/1.1 {status}\r\nContent-Type: text/html\r\n{header}Content-Length: {}\r\n\
          Connection: close\r\n\r\n{body}",
         body.len()
     )
