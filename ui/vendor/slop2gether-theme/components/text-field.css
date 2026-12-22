@@ -3,7 +3,7 @@
   inline-size: 100%;
   min-inline-size: 0;
   min-block-size: var(--s2g-control-height);
-  padding-block: var(--s2g-space-1);
+  padding-block: var(--_s2g-field-padding, var(--s2g-space-1));
   padding-inline: var(--s2g-space-3);
   border: var(--s2g-border-width) solid var(--s2g-border-control);
   border-radius: var(--s2g-radius-sm);

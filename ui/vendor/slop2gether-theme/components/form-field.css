@@ -2,7 +2,7 @@
   :is(.s2g-form-field, .s2g-form-group) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--s2g-space-2);
+  gap: var(--_s2g-form-field-gap, var(--s2g-space-2));
   align-content: start;
   min-inline-size: 0;
   overflow-wrap: anywhere;

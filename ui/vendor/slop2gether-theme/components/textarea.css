@@ -1,11 +1,19 @@
 @import './text-field.css';
 
 :where([data-s2g-theme='keynote'], [data-s2g-theme='daylight']) .s2g-textarea {
+  --_s2g-field-padding: var(--s2g-space-2);
+
   display: block;
-  padding-block: var(--s2g-space-2);
   line-height: var(--s2g-line-height);
   resize: vertical;
   resize: block;
+
+  /* One row lines up with the other fields and keeps its text centered while it grows. */
+  &[rows='1'] {
+    --_s2g-field-padding: calc(
+      (var(--_s2g-field-height, var(--s2g-control-height)) - 1lh) / 2 - var(--s2g-border-width)
+    );
+  }
 
   @supports (field-sizing: content) {
     &[data-auto-grow='true'] {
