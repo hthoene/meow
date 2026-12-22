@@ -1,2 +1,6 @@
 [alias]
 xtask = "run --quiet --package xtask --target-dir target/xtask --"
+
+# Windows does not come with the runtime library of Visual C++.
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static"]

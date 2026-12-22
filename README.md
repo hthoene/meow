@@ -23,6 +23,9 @@ clang and lld are installed.
 Linux needs the libraries of Chromium: on Debian and Ubuntu `libnss3 libatk-bridge2.0-0 libcups2
 libxkbcommon0 libxcomposite1 libxdamage1 libxrandr2 libgbm1 libasound2 libpango-1.0-0 libgtk-3-0`.
 
+`cargo xtask package` builds the installer for Windows. This needs Windows with
+[Inno Setup 6](https://jrsoftware.org/isinfo.php). The workflow "Package" does the same on GitHub.
+
 ## Contribute
 
 Read [CONVENTIONS.md](CONVENTIONS.md) first. It describes the structure, the rules and the checks.

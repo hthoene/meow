@@ -9,6 +9,8 @@ mod bundle;
 mod cef;
 mod error;
 mod files;
+mod package;
+mod release;
 mod rules;
 mod runner;
 mod smoke;
@@ -32,6 +34,11 @@ commands:
   cef [target]  loads the build of CEF from cef.toml into the folder CEF_PATH
   bundle [release] [target]
                 builds a folder with Meow that is ready to start
+  package [target]
+                builds a release for Windows and its installer
+  release <target> [folder of an older version]
+                turns the package into the files that updates are loaded from, with patches for
+                those who have the older version
   smoke [args]  starts a bundle with these arguments and checks that pages and extensions work";
 
 fn main() -> ExitCode {
@@ -59,6 +66,12 @@ fn run(args: &[&str]) -> Result<(), Error> {
         ["cef", target] => cef::load(root, Target::find(target)?).map(drop),
         ["bundle", "release", target @ ..] => bundle(root, target, Profile::Release),
         ["bundle", target @ ..] => bundle(root, target, Profile::Debug),
+        ["package"] => package::create(root, Target::host()?),
+        ["package", target] => package::create(root, Target::find(target)?),
+        ["release", target] => release::create(root, Target::find(target)?, None),
+        ["release", target, older] => {
+            release::create(root, Target::find(target)?, Some(Path::new(older)))
+        }
         ["smoke", args @ ..] => smoke::check(root, args),
         _ => Err(Error::Usage(USAGE)),
     }

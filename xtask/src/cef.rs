@@ -78,6 +78,19 @@ impl Target {
         Self::find(&format!("{}-{system}", env::consts::ARCH))
     }
 
+    /// The name in releases, the same as `meow_updater::Release::current_target`.
+    pub(crate) fn name(&self) -> String {
+        let system = if self.is_windows() {
+            "windows"
+        } else if self.triple.contains("apple") {
+            "macos"
+        } else {
+            "linux"
+        };
+        let architecture = self.triple.split('-').next().unwrap_or_default();
+        format!("{system}-{architecture}")
+    }
+
     pub(crate) fn is_windows(&self) -> bool {
         self.triple.contains("windows")
     }
