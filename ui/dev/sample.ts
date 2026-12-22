@@ -60,7 +60,7 @@ export function createState(options: URLSearchParams): BrowserState {
       httpExceptions: [],
       sendOptOut: true,
       hideLocalAddresses: true,
-      safeBrowsing: true,
+      safeBrowsing: false,
       secureDns: 'automatic',
       dnsServer: null,
       preloadPages: true,

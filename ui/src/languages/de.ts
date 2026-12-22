@@ -113,7 +113,7 @@ export const de: Texts = {
     'Websites könnten sie sonst über WebRTC herausfinden, die Technik für Videoanrufe.',
   safeBrowsing: 'Google Safe Browsing',
   safeBrowsingHint:
-    'Soll vor gefährlichen Websites warnen. Google gibt Meow die Listen noch nicht, deshalb gibt es keine Warnungen.',
+    'Bietet derzeit keinen Schutz, weil Google Meow die Listen nicht gibt. Eingeschaltet fragt Meow trotzdem regelmäßig bei Google danach. Lädst du ein Programm herunter, erfährt Google außerdem Angaben wie dessen Adresse, die Websites auf dem Weg dorthin und die Prüfsumme.',
   secureDns: 'Verschlüsseltes DNS',
   secureDnsHint:
     'Dein Netzwerk kann nicht mitlesen, welche Websites du suchst. „Automatisch“ behält deinen bisherigen Server.',

@@ -110,7 +110,7 @@ export const en = {
   localAddressesHint: 'Websites could otherwise find it out through WebRTC, made for video calls.',
   safeBrowsing: 'Google Safe Browsing',
   safeBrowsingHint:
-    'Is meant to warn about dangerous websites. Google does not give its lists to Meow yet, so there are no warnings.',
+    'Gives no protection at the moment, because Google does not give its lists to Meow. When on, Meow still asks Google for them regularly. If you download a program, Google also gets details such as its address, the websites that led to it and its checksum.',
   secureDns: 'Encrypted DNS',
   secureDnsHint:
     'Your network cannot read which websites you look up. Automatic keeps your usual server.',
