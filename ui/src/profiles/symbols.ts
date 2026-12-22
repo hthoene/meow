@@ -18,6 +18,13 @@ export const SYMBOLS = {
 export const PERSON =
   'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20c.5-3.5 3.5-5.5 7.5-5.5s7 2 7.5 5.5';
 
+/** Marks a profile with a password. */
+export const LOCK = 'M5.5 11h13v9h-13zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11';
+
+export const EYE =
+  'M2.5 12c2.2-4.2 5.5-6.3 9.5-6.3s7.3 2.1 9.5 6.3c-2.2 4.2-5.5 6.3-9.5 6.3s-7.3-2.1-9.5-6.3zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z';
+export const EYE_CROSSED = `${EYE}M4.5 4.5l15 15`;
+
 export const PLUS = 'M12 5v14M5 12h14';
 
 export const SYMBOL_NAMES = Object.keys(SYMBOLS) as ProfileSymbol[];

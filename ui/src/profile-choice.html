@@ -19,8 +19,53 @@
         data-label="closeWindow"
         data-tooltip="closeWindow"
       ></button>
-      <h1 id="question" class="s2g-typography" data-variant="title" data-text="chooseProfile"></h1>
-      <ul id="profiles" class="meow-choices" aria-labelledby="question"></ul>
+      <section id="choose" class="meow-choice-step" hidden>
+        <h1
+          id="question"
+          class="s2g-typography"
+          data-variant="title"
+          data-text="chooseProfile"
+        ></h1>
+        <ul id="profiles" class="meow-choices" aria-labelledby="question"></ul>
+      </section>
+      <form id="ask" class="meow-choice-step" aria-labelledby="ask-name" novalidate hidden>
+        <div id="ask-mark"></div>
+        <h1 id="ask-name" class="s2g-typography" data-variant="title"></h1>
+        <div id="ask-password" class="meow-choice-part"></div>
+        <div id="ask-problem" class="meow-optional meow-choice-part"></div>
+        <div class="meow-choice-actions">
+          <button id="leave" class="s2g-button" type="button"></button>
+          <button
+            id="open"
+            class="s2g-button"
+            type="submit"
+            data-variant="primary"
+            data-text="open"
+          ></button>
+        </div>
+      </form>
+      <section id="convert" class="meow-choice-step" aria-labelledby="convert-title" hidden>
+        <div id="convert-mark"></div>
+        <h1 id="convert-title" class="s2g-typography" data-variant="title"></h1>
+        <label class="s2g-progress-label meow-choice-part">
+          <span id="convert-step"></span>
+          <strong id="convert-percent" aria-hidden="true"></strong>
+          <progress
+            id="convert-progress"
+            class="s2g-progress"
+            max="100"
+            aria-describedby="convert-percent"
+          ></progress>
+        </label>
+        <p class="s2g-typography" data-variant="caption" data-text="conversionHint"></p>
+      </section>
+      <section id="failed" class="meow-choice-step" aria-labelledby="failed-title" hidden>
+        <div id="failed-mark"></div>
+        <h1 id="failed-title" class="s2g-typography" data-variant="title"></h1>
+        <div id="failed-problem" class="meow-choice-part"></div>
+        <p class="s2g-typography" data-variant="caption" data-text="conversionUndone"></p>
+        <button id="failed-close" class="s2g-button" type="button" data-text="close"></button>
+      </section>
     </main>
   </body>
 </html>

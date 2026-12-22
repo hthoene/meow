@@ -14,3 +14,7 @@
 .meow-entry > .meow-drawing {
   margin-inline: calc((var(--mark-size) - var(--s2g-icon-size)) / 2);
 }
+
+.meow-entry > .meow-lock {
+  margin-inline-start: auto;
+}

@@ -1,5 +1,6 @@
 import { addOns } from './add-ons-de.ts';
 import { downloads } from './downloads-de.ts';
+import { passwords } from './passwords-de.ts';
 import type { Texts } from './en.ts';
 
 export const de: Texts = {
@@ -219,6 +220,7 @@ export const de: Texts = {
 
   ...downloads,
   ...addOns,
+  ...passwords,
 
   askExternal: 'Bei Erweiterungen anderer Programme fragen',
   askExternalHint: 'Sie bleiben aus, bis du sie einschaltest, auch wenn Meow nicht fragt.',

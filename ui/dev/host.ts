@@ -13,6 +13,7 @@ import type {
   UiEvent,
   Updates,
 } from '../src/protocol.ts';
+import { usePassword } from './passwords.ts';
 import { createInstallation, createState, createTab, openTab } from './sample.ts';
 import { createWarning, isAboutWarning, pageOf, warningUrl } from './warnings.ts';
 
@@ -121,6 +122,7 @@ function run(command: UiCommand): void {
 /** What concerns more than one window. */
 function runForAll(command: UiCommand): void {
   runOnProfiles(command);
+  runOnPasswords(command);
   runOnUpdates(command);
   runOnDownloads(command);
   runOnModules(command);
@@ -205,6 +207,15 @@ function runOnUpdates(command: UiCommand): void {
 function changeUpdates(change: Partial<Updates>): void {
   state.updates = { ...state.updates, ...change };
   broadcast({ type: 'updatesChanged', updates: state.updates });
+}
+
+function runOnPasswords(command: UiCommand): void {
+  const result = usePassword(command, state.profiles);
+  if (!result) return;
+  if (result.answer.problem === null) changeProfiles({ protected: result.locked });
+  setTimeout(() => {
+    broadcast(result.answer);
+  }, 500);
 }
 
 function nextProfile(): number {

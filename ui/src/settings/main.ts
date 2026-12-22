@@ -118,6 +118,9 @@ function receive(event: UiEvent): void {
     case 'profilesChanged':
       profiles.show(event.profiles);
       return;
+    case 'passwordAnswered':
+      profiles.receiveAnswer(event.action, event.problem);
+      return;
     case 'downloadSettingsChanged':
       downloads.show(event.settings, event.folder);
       return;

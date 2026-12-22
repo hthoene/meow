@@ -2,6 +2,11 @@
   flex: 1 1 16rem;
 }
 
+/* The buttons stay in one line in every language. */
+.meow-profile-row {
+  --s2g-setting-control-max-width: 100%;
+}
+
 .meow-profile-row > .meow-mark {
   --s2g-avatar-size: 2.25rem;
 }
@@ -39,4 +44,30 @@
   &[data-colored] {
     --s2g-avatar-background: var(--mark-color);
   }
+}
+
+.meow-new-password {
+  display: grid;
+  gap: var(--s2g-space-4);
+}
+
+/* Nothing to show takes no gap. */
+.meow-optional:empty {
+  display: none;
+}
+
+.meow-password-status {
+  margin: 0;
+  color: var(--s2g-text-secondary);
+
+  /* Stays in the page for screen readers, but takes no space while empty. */
+  &:empty {
+    margin-block-start: calc(-1 * var(--s2g-space-4));
+  }
+}
+
+.meow-profile-title {
+  display: flex;
+  align-items: center;
+  gap: var(--s2g-space-2);
 }

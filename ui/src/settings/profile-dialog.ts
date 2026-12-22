@@ -4,10 +4,13 @@ import { byId, setText } from '../dom.ts';
 import { texts } from '../language.ts';
 import { createDrawing, createMark, profileLetter, setMarkColor } from '../profiles/mark.ts';
 import { PLUS, SYMBOL_NAMES, SYMBOLS } from '../profiles/symbols.ts';
-import type { ProfileEntry, ProfileLook } from '../protocol.ts';
+import type { PasswordProblem, ProfileEntry, ProfileLook } from '../protocol.ts';
 import { Choice } from './choice.ts';
 import { ColorField } from './color-field.ts';
+import { NewPassword } from './new-password.ts';
 import { accentPresets } from './palette.ts';
+import { PendingAnswer } from './pending-answer.ts';
+import { createBox, createRow, createSwitch } from './row.ts';
 
 /** The values of the options that are no symbol and no colour. */
 const LETTER = 'letter';
@@ -18,7 +21,8 @@ const OWN = 'own';
 const PRESETS = accentPresets('dark');
 const FIRST_OWN_COLOR = '#ffffff';
 
-type Finish = (look: ProfileLook) => void;
+/** Gets a password if the user wants to protect a new profile. */
+type Finish = (look: ProfileLook, password: string | null) => void;
 
 /** The form with the name and the mark of a profile. */
 export class ProfileDialog {
@@ -31,6 +35,10 @@ export class ProfileDialog {
   readonly #symbols = byId('profile-symbols', HTMLElement);
   readonly #colors = byId('profile-colors', HTMLElement);
   readonly #ownColor: ColorField;
+  readonly #protection = byId('profile-protection', HTMLElement);
+  readonly #protect = createSwitch();
+  readonly #password = new NewPassword('profile-password');
+  readonly #answer = new PendingAnswer(this.#accept, byId('profile-problem', HTMLElement));
   #symbol: Choice<string> | null = null;
   #color: Choice<string> | null = null;
   #letter: HTMLElement | null = null;
@@ -54,22 +62,67 @@ export class ProfileDialog {
     });
     this.#form.addEventListener('submit', (event) => {
       event.preventDefault();
-      this.#dialog.close();
-      this.#finish(this.#profile.look);
+      this.#submit();
     });
+    this.#connectProtection();
+  }
+
+  get isOpen(): boolean {
+    return this.#dialog.open;
   }
 
   /** Asks for the look of a new profile, which will probably get this number. */
-  create(id: number, finish: Finish): void {
+  create(id: number, canProtect: boolean, finish: Finish): void {
     this.#accept.textContent = texts().create;
     this.#title.textContent = texts().newProfile;
+    this.#protection.hidden = !canProtect;
     this.#open({ id, look: { name: '', symbol: null, color: null } }, finish);
   }
 
   edit(profile: ProfileEntry, name: string, finish: Finish): void {
     this.#accept.textContent = texts().save;
     this.#title.textContent = texts().editProfile(name);
+    this.#protection.hidden = true;
     this.#open(profile, finish);
+  }
+
+  /** The browser has created the profile with the password, or says why not. */
+  receiveAnswer(problem: PasswordProblem | null): void {
+    this.#answer.end(problem);
+    if (problem === null) this.#dialog.close();
+    else this.#password.focus();
+  }
+
+  #connectProtection(): void {
+    this.#protection.append(
+      createBox('meow-rows', createRow('protectNew', this.#protect)),
+      this.#password.element,
+    );
+    this.#protect.addEventListener('change', () => {
+      this.#showPassword();
+      if (this.#protect.checked) this.#password.focus();
+    });
+    this.#dialog.addEventListener('close', () => {
+      this.#password.clear();
+    });
+  }
+
+  /** Without a password, nothing can go wrong. */
+  #submit(): void {
+    if (this.#answer.isPending) return;
+    if (!this.#protect.checked) {
+      this.#dialog.close();
+      this.#finish(this.#profile.look, null);
+      return;
+    }
+    if (!this.#password.check()) return;
+    this.#answer.begin();
+    this.#finish(this.#profile.look, this.#password.take());
+  }
+
+  #showPassword(): void {
+    this.#password.reset();
+    this.#password.element.hidden = !this.#protect.checked;
   }
 
   #open(profile: ProfileEntry, finish: Finish): void {
@@ -79,6 +132,9 @@ export class ProfileDialog {
     this.#name.placeholder = texts().profileNumber(profile.id);
     this.#createOptions();
     this.#show();
+    this.#protect.checked = false;
+    this.#showPassword();
+    this.#answer.reset();
     this.#dialog.showModal();
     this.#name.focus();
   }

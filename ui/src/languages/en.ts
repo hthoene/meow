@@ -1,5 +1,6 @@
 import { addOns } from './add-ons-en.ts';
 import { downloads } from './downloads-en.ts';
+import { passwords } from './passwords-en.ts';
 
 /** The texts every language has to provide. */
 export type Texts = typeof en;
@@ -215,6 +216,7 @@ export const en = {
 
   ...downloads,
   ...addOns,
+  ...passwords,
 
   askExternal: 'Ask about extensions from other programs',
   askExternalHint: 'They stay off until you enable them, even if Meow does not ask.',

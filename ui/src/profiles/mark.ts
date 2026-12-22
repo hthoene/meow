@@ -1,6 +1,7 @@
+import { setLabel } from '../dom.ts';
 import { texts } from '../language.ts';
 import type { ProfileEntry, ProfileLook } from '../protocol.ts';
-import { PERSON, SYMBOLS } from './symbols.ts';
+import { LOCK, PERSON, SYMBOLS } from './symbols.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -28,6 +29,16 @@ export function createMark(profile: ProfileEntry | null): HTMLElement {
   mark.append(symbol === null ? profileLetter(profile) : createDrawing(SYMBOLS[symbol]));
   setMarkColor(mark, color);
   return mark;
+}
+
+/** Tells that a profile has a password. */
+export function createLock(): HTMLElement {
+  const lock = document.createElement('span');
+  lock.className = 'meow-lock';
+  lock.role = 'img';
+  setLabel(lock, texts().protectedProfile);
+  lock.append(createDrawing(LOCK));
+  return lock;
 }
 
 export function setMarkColor(mark: HTMLElement, color: ProfileLook['color']): void {
