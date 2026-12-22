@@ -3,6 +3,8 @@
 //! Only the protocol of the developer tools can run a script beside the page's own ones, where the
 //! page cannot reach it. A tab is connected to it as soon as a module needs that.
 
+mod media;
+
 use std::{collections::HashMap, sync::Arc};
 
 use cef::{
@@ -46,9 +48,22 @@ struct Installed {
 
 enum Question {
     AddScript(Arc<str>),
-    FindFrame { module: String },
-    CreateWorld { module: String },
+    FindFrame {
+        module: String,
+    },
+    CreateWorld {
+        module: String,
+    },
     Run(ScriptRunId),
+    /// One of the steps to find out whether the page plays or records something.
+    Media(media::Look),
+}
+
+/// What an answer leads to.
+enum Outcome {
+    Script(ScriptResult),
+    /// The number of the question whether a page is in use, and the answer.
+    Media(i32, bool),
 }
 
 enum World {
@@ -166,8 +181,8 @@ impl Inspector {
         }
     }
 
-    /// Continues with an answer. Returns the result of a script if it is one.
-    fn receive(&mut self, id: i32, succeeded: bool, answer: &Value) -> Option<ScriptResult> {
+    /// Continues with an answer. Returns the result if it was the last one.
+    fn receive(&mut self, id: i32, succeeded: bool, answer: &Value) -> Option<Outcome> {
         match self.waiting.remove(&id)? {
             Question::AddScript(code) => {
                 let identifier = answer
@@ -203,7 +218,11 @@ impl Inspector {
                     }
                 }
             }
-            Question::Run(run) => return Some(ScriptResult::new(run, outcome(succeeded, answer))),
+            Question::Run(run) => {
+                let result = ScriptResult::new(run, outcome(succeeded, answer));
+                return Some(Outcome::Script(result));
+            }
+            Question::Media(look) => return self.continue_look(look, answer),
         }
         None
     }
@@ -218,7 +237,7 @@ impl Inspector {
                 interrupted.push(*run);
                 false
             }
-            Question::FindFrame { .. } | Question::CreateWorld { .. } => false,
+            Question::FindFrame { .. } | Question::CreateWorld { .. } | Question::Media(_) => false,
         });
         for world in std::mem::take(&mut self.worlds).into_values() {
             if let World::Creating(waiting) = world {
@@ -250,25 +269,26 @@ impl State {
     /// Gives a new tab the scripts of all modules.
     pub(crate) fn inspect(&self, tab: TabId, browser: &Browser, scripts: &[IsolatedScript]) {
         let is_connected = self.inspectors.borrow().contains_key(&tab);
-        if !is_connected {
-            if scripts.is_empty() {
-                return;
-            }
-            let inspector = Inspector::connect(browser, tab);
-            self.inspectors.borrow_mut().insert(tab, inspector);
+        if !is_connected && scripts.is_empty() {
+            return;
         }
+        self.connect_inspector(tab, browser);
         self.with_inspector(tab, |inspector| inspector.install(scripts));
     }
 
-    pub(crate) fn run_in_page(&self, tab: TabId, module: &str, command: PageCommand) {
+    fn connect_inspector(&self, tab: TabId, browser: &Browser) {
         let is_connected = self.inspectors.borrow().contains_key(&tab);
         if !is_connected {
-            let Some(browser) = self.tab_browser(tab) else {
-                return;
-            };
-            let inspector = Inspector::connect(&browser, tab);
+            let inspector = Inspector::connect(browser, tab);
             self.inspectors.borrow_mut().insert(tab, inspector);
         }
+    }
+
+    pub(crate) fn run_in_page(&self, tab: TabId, module: &str, command: PageCommand) {
+        let Some(browser) = self.tab_browser(tab) else {
+            return;
+        };
+        self.connect_inspector(tab, &browser);
         let (text, run) = match command {
             PageCommand::Run { id, run } if run.world == ScriptWorld::Page => {
                 let code = Code {
@@ -339,8 +359,10 @@ wrap_dev_tools_message_observer! {
                 let result = state.with_inspector(self.tab, |inspector| {
                     inspector.receive(id, succeeded != 0, &answer)
                 });
-                if let Some(result) = result.flatten() {
-                    state.report_script(self.tab, result);
+                match result.flatten() {
+                    Some(Outcome::Script(result)) => state.report_script(self.tab, result),
+                    Some(Outcome::Media(number, is_used)) => state.receive_answer(number, is_used),
+                    None => {}
                 }
             });
         }

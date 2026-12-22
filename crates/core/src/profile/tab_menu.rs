@@ -1,6 +1,11 @@
 //! The menus of the tab bar.
 
-use meow_ui_protocol::{Anchor, Menu, TabMenu, TabMenuContent, TabMenuTopic, UiCommand, UiEvent};
+use std::cmp::Reverse;
+
+use meow_ui_protocol::{
+    Anchor, EntryName, GatheredTab, Menu, PageAddress, TabId, TabMenu, TabMenuContent,
+    TabMenuTopic, UiCommand, UiEvent,
+};
 
 use super::Profile;
 use crate::{WindowId, engine::Engine};
@@ -19,6 +24,12 @@ impl<E: Engine> Profile<E> {
         if window.is_some_and(|window| window.menu.take().is_some()) {
             self.engine().close_popup(id);
         }
+    }
+
+    /// The user chose a tab in the bar or in the list of an entry.
+    pub(super) fn activate_from_bar(&mut self, window: WindowId, tab: TabId) {
+        self.close_tab_menu(window);
+        self.activate(tab);
     }
 
     /// Answers the page of the menu. With a topic, it moves on to that one.
@@ -48,15 +59,13 @@ impl<E: Engine> Profile<E> {
             TabMenuTopic::Tab { id } => {
                 let tabs = &self.window(window)?.tabs;
                 let index = tabs.index_of(*id)?;
-                let is_closable = |position: usize| {
-                    let tab = tabs.all().get(position);
-                    position != index && tab.is_some_and(|tab| !tab.shown.pinned)
-                };
+                let mut others = tabs.all().iter().filter(|tab| tab.id() != *id);
+                let mut next = tabs.all().iter().skip(index + 1);
                 TabMenuContent::Tab {
                     id: *id,
                     pinned: tabs.get(*id)?.shown.pinned,
-                    has_others: (0..tabs.all().len()).any(is_closable),
-                    has_next: (index + 1..tabs.all().len()).any(is_closable),
+                    has_others: others.any(|tab| !tab.shown.pinned),
+                    has_next: next.any(|tab| !tab.shown.pinned && tab.is_in_bar()),
                     can_reopen,
                 }
             }
@@ -64,6 +73,26 @@ impl<E: Engine> Profile<E> {
             TabMenuTopic::RecentlyClosed => TabMenuContent::RecentlyClosed {
                 tabs: self.memory.closed.describe(),
             },
+            TabMenuTopic::Gathered { name } => TabMenuContent::Gathered {
+                name: name.clone(),
+                tabs: self.gathered_tabs(window, name)?,
+            },
         })
+    }
+
+    /// None if the entry is gone.
+    fn gathered_tabs(&self, window: WindowId, name: &EntryName) -> Option<Vec<GatheredTab>> {
+        let tabs = self.window(window)?.tabs.all().iter();
+        let mut tabs: Vec<_> = tabs
+            .filter(|tab| tab.shown.gathered.as_ref() == Some(name))
+            .collect();
+        tabs.sort_by_key(|tab| Reverse(tab.last_used));
+        let tabs = tabs.into_iter().map(|tab| GatheredTab {
+            id: tab.id(),
+            title: tab.shown.title.clone(),
+            url: PageAddress(tab.shown.url.clone()),
+        });
+        let tabs: Vec<_> = tabs.collect();
+        (!tabs.is_empty()).then_some(tabs)
     }
 }

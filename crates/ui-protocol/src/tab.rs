@@ -32,6 +32,20 @@ pub struct Tab {
     pub pinned: bool,
     /// Has no page at the moment. It loads as soon as the tab is shown.
     pub asleep: bool,
+    /// Not in the bar itself, but in the entry with this name.
+    pub gathered: Option<EntryName>,
+}
+
+/// Name of an entry in the tab bar that holds several tabs, mostly a website. `Debug` hides it to keep it
+/// out of logs.
+#[derive(Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct EntryName(pub String);
+
+impl fmt::Debug for EntryName {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("EntryName(..)")
+    }
 }
 
 impl fmt::Debug for Tab {
@@ -116,6 +130,10 @@ pub enum TabMenuTopic {
     /// The free space beside the tabs.
     Bar,
     RecentlyClosed,
+    /// An entry that holds several tabs.
+    Gathered {
+        name: EntryName,
+    },
 }
 
 /// Everything a menu of the tab bar shows.
@@ -151,4 +169,27 @@ pub enum TabMenuContent {
     RecentlyClosed {
         tabs: Vec<ClosedTab>,
     },
+    /// The one that was used last comes first.
+    Gathered {
+        name: EntryName,
+        tabs: Vec<GatheredTab>,
+    },
+}
+
+/// A tab in the list of an entry. `Debug` hides what the user visits.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct GatheredTab {
+    pub id: TabId,
+    /// Can be empty.
+    pub title: String,
+    pub url: PageAddress,
+}
+
+impl fmt::Debug for GatheredTab {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("GatheredTab")
+            .field("id", &self.id)
+            .finish_non_exhaustive()
+    }
 }

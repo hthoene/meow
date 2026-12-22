@@ -8,6 +8,7 @@ mod module_pages;
 mod open_tabs;
 mod profiles;
 mod sessions;
+mod tidying;
 mod updates;
 mod warnings;
 

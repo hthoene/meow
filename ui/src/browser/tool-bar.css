@@ -92,6 +92,39 @@
   -webkit-app-region: no-drag;
 }
 
+/* Always there for screen readers, but without a gap of its own as long as it says nothing. */
+.meow-tidied:has(> [hidden]) {
+  position: absolute;
+}
+
+/* Quiet, because nobody has to do anything about it. */
+.meow-tidied-content {
+  display: flex;
+  align-items: center;
+  gap: var(--s2g-space-1);
+  color: var(--s2g-text-muted);
+  font-size: var(--s2g-font-size-sm);
+  white-space: nowrap;
+  user-select: none;
+  -webkit-app-region: no-drag;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.meow-text-button {
+  block-size: var(--s2g-control-height);
+  padding-inline: var(--s2g-space-2);
+  border-radius: var(--s2g-radius-md);
+  color: var(--s2g-accent-text);
+  font-weight: var(--s2g-weight-medium);
+
+  &:hover {
+    background: var(--s2g-surface);
+  }
+}
+
 /* The button is as high as the others, so that its card opens at the same distance. */
 .meow-update {
   display: grid;

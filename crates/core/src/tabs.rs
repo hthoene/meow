@@ -1,7 +1,9 @@
 //! The open tabs of a window in the order of the tab bar.
 
+use std::collections::HashMap;
+
 use meow_module_api::tabs::Timestamp;
-use meow_ui_protocol::{Tab, TabId};
+use meow_ui_protocol::{EntryName, Tab, TabId};
 
 use crate::route::Route;
 
@@ -31,6 +33,7 @@ impl OpenTab {
                 can_go_forward: false,
                 pinned: false,
                 asleep: false,
+                gathered: None,
             },
             key,
             last_used: now,
@@ -40,6 +43,11 @@ impl OpenTab {
 
     pub(crate) fn id(&self) -> TabId {
         self.shown.id
+    }
+
+    /// Whether it stands in the bar itself.
+    pub(crate) fn is_in_bar(&self) -> bool {
+        self.shown.gathered.is_none()
     }
 }
 
@@ -65,6 +73,12 @@ impl Tabs {
 
     pub(crate) fn ids(&self) -> impl Iterator<Item = TabId> {
         self.tabs.iter().map(OpenTab::id)
+    }
+
+    /// Those that stand in the bar themselves.
+    pub(crate) fn in_bar(&self) -> impl DoubleEndedIterator<Item = TabId> {
+        let tabs = self.tabs.iter().filter(|tab| tab.is_in_bar());
+        tabs.map(OpenTab::id)
     }
 
     pub(crate) fn active(&self) -> Option<TabId> {
@@ -107,12 +121,14 @@ impl Tabs {
     }
 
     /// Removes a tab and returns it with its former index. If it was the active one, its right
-    /// neighbour becomes active, or the left one at the end.
+    /// neighbour in the bar becomes active, or the left one at the end.
     pub(crate) fn remove(&mut self, id: TabId) -> Option<(usize, OpenTab)> {
         let index = self.index_of(id)?;
         let removed = self.tabs.remove(index);
         if self.active == Some(id) {
-            let neighbour = self.tabs.get(index).or_else(|| self.tabs.last());
+            let (left, right) = self.tabs.split_at(index);
+            let mut in_bar = right.iter().chain(left.iter().rev());
+            let neighbour = in_bar.find(|tab| tab.is_in_bar()).or(self.tabs.last());
             self.active = neighbour.map(OpenTab::id);
         }
         Some((index, removed))
@@ -132,12 +148,13 @@ impl Tabs {
         Some(target)
     }
 
-    /// The tab `offset` places right of the active one, starting over at the ends.
+    /// The tab `offset` places right of the active one in the bar, starting over at the ends.
     pub(crate) fn relative_to_active(&self, offset: isize) -> Option<TabId> {
-        let count = isize::try_from(self.tabs.len()).ok()?;
-        let active = isize::try_from(self.index_of(self.active?)?).ok()?;
+        let count = isize::try_from(self.in_bar().count()).ok()?;
+        let active = self.in_bar().position(|tab| Some(tab) == self.active)?;
+        let active = isize::try_from(active).ok()?;
         let index = usize::try_from((active + offset).checked_rem_euclid(count)?).ok()?;
-        self.tabs.get(index).map(OpenTab::id)
+        self.in_bar().nth(index)
     }
 
     /// Moves a tab in front of `before`, or to the end, and returns its index. It keeps its place if
@@ -154,15 +171,14 @@ impl Tabs {
         self.move_to(index, target)
     }
 
-    /// Moves the active tab by `offset` places and returns it with its index, unless it would leave
-    /// the row.
+    /// Moves the active tab by `offset` places in the bar and returns it with its index, unless it would
+    /// leave the row.
     pub(crate) fn move_active(&mut self, offset: isize) -> Option<(TabId, usize)> {
         let active = self.active?;
         let index = self.index_of(active)?;
-        let target = index.checked_add_signed(offset)?;
-        if target >= self.tabs.len() {
-            return None;
-        }
+        let place = self.in_bar().position(|tab| tab == active)?;
+        let other = self.in_bar().nth(place.checked_add_signed(offset)?)?;
+        let target = self.index_of(other)?;
         let target = self.move_to(index, target)?;
         (target != index).then_some((active, target))
     }
@@ -179,6 +195,37 @@ impl Tabs {
 
     pub(crate) fn index_of(&self, id: TabId) -> Option<usize> {
         self.tabs.iter().position(|tab| tab.id() == id)
+    }
+
+    /// Moves tabs into an entry or back into the bar. Returns those that changed.
+    pub(crate) fn gather(&mut self, ids: &[TabId], name: Option<&EntryName>) -> Vec<TabId> {
+        let mut changed = Vec::new();
+        for tab in &mut self.tabs {
+            if ids.contains(&tab.id()) && tab.shown.gathered.as_ref() != name {
+                tab.shown.gathered = name.cloned();
+                changed.push(tab.id());
+            }
+        }
+        changed
+    }
+
+    /// Those that are gathered although they are visible or pinned, or alone in their entry unless it
+    /// `keeps_single` ones.
+    pub(crate) fn wrongly_gathered(&self, keeps_single: bool) -> Vec<TabId> {
+        let mut counts = HashMap::new();
+        let must_be_in_bar = |tab: &OpenTab| tab.shown.pinned || self.active == Some(tab.id());
+        for tab in self.tabs.iter().filter(|tab| !must_be_in_bar(tab)) {
+            if let Some(name) = &tab.shown.gathered {
+                *counts.entry(name).or_insert(0) += 1;
+            }
+        }
+        let is_wrong = |tab: &&OpenTab| {
+            let name = tab.shown.gathered.as_ref();
+            name.is_some_and(|name| {
+                must_be_in_bar(tab) || !keeps_single && counts.get(name) == Some(&1)
+            })
+        };
+        self.tabs.iter().filter(is_wrong).map(OpenTab::id).collect()
     }
 
     fn pinned_count(&self) -> usize {
@@ -310,5 +357,29 @@ mod tests {
         assert_eq!(tabs.relative_to_active(1), Some(TabId(1)));
         assert_eq!(tabs.relative_to_active(-1), Some(TabId(2)));
         assert_eq!(Tabs::default().relative_to_active(1), None);
+    }
+
+    #[test]
+    fn the_keyboard_and_neighbours_leave_out_gathered_tabs() {
+        let mut tabs = tabs(&[1, 2, 3, 4, 5], 3);
+        let name = EntryName("example.org".to_owned());
+        assert_eq!(
+            tabs.gather(&[TabId(2), TabId(4)], Some(&name)),
+            [TabId(2), TabId(4)]
+        );
+        assert_eq!(tabs.wrongly_gathered(false), []);
+        assert_eq!(tabs.relative_to_active(1), Some(TabId(5)));
+        assert_eq!(tabs.relative_to_active(-1), Some(TabId(1)));
+        assert_eq!(tabs.move_active(1), Some((TabId(3), 4)));
+        assert_eq!(order(&tabs), [1, 2, 4, 5, 3]);
+        tabs.remove(TabId(3));
+        assert_eq!(tabs.active(), Some(TabId(5)));
+        tabs.remove(TabId(5));
+        assert_eq!(tabs.active(), Some(TabId(1)));
+
+        // Once one of them is visible, the other one is alone.
+        tabs.activate(TabId(2), NOW);
+        assert_eq!(tabs.wrongly_gathered(false), [TabId(2), TabId(4)]);
+        assert_eq!(tabs.wrongly_gathered(true), [TabId(2)]);
     }
 }

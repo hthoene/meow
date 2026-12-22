@@ -14,7 +14,7 @@ use cef::{
     wrap_render_process_handler, wrap_v8_handler,
 };
 
-use crate::{documents::Documents, edits, interface};
+use crate::{documents::Documents, interface, page_use};
 
 const MESSAGE: &str = "meow";
 const SEND: &str = "send";
@@ -48,7 +48,7 @@ wrap_render_process_handler! {
             context: Option<&mut V8Context>,
         ) {
             if let (Some(frame), Some(context)) = (frame, context) {
-                edits::forget(frame, context);
+                page_use::forget(frame, context);
             }
         }
 
@@ -59,7 +59,7 @@ wrap_render_process_handler! {
             _source: ProcessId,
             message: Option<&mut ProcessMessage>,
         ) -> i32 {
-            edits::answer(frame.as_deref(), message.as_deref()).into()
+            page_use::answer(frame.as_deref(), message.as_deref()).into()
         }
     }
 }

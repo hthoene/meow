@@ -55,6 +55,7 @@ impl Fixture {
     }
 
     /// The addresses in the bar, with a star for the visible one and brackets around sleeping ones.
+    /// Behind an arrow, the entry that holds the tab.
     pub(super) fn bar(&mut self, window: u32) -> Vec<String> {
         let state = self.state(window);
         let tabs = state["tabs"].as_array().unwrap().iter();
@@ -64,6 +65,10 @@ impl Fixture {
             let name = match tab["asleep"].as_bool() {
                 Some(true) => format!("({name})"),
                 _ => name,
+            };
+            let name = match tab["gathered"].as_str() {
+                Some(entry) => format!("{name}>{entry}"),
+                None => name,
             };
             let is_active = tab["id"] == state["activeTab"];
             if is_active { format!("{name}*") } else { name }
@@ -84,7 +89,7 @@ impl Fixture {
         self.window(window, WindowEvent::Closed);
     }
 
-    fn start_again(self) -> Self {
+    pub(super) fn start_again(self) -> Self {
         let mut fixture = self.restart(&[]);
         fixture.ready(ProfileId::FIRST);
         fixture

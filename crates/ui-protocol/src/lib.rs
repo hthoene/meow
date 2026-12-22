@@ -29,7 +29,7 @@ pub use extension::{
 };
 pub use module::{
     ModuleButton, ModuleButtonChoice, ModuleSetting, ModuleSettings, SettingControl, SettingOption,
-    SettingValue,
+    SettingValue, SettingsArea,
 };
 pub use privacy::{
     ConnectionPrivacy, DnsServer, HttpsMode, InvalidDnsServer, InvalidSite, Privacy, SecureDns,
@@ -41,8 +41,8 @@ pub use profile::{
 };
 pub use state::{BrowserState, Platform, WindowState};
 pub use tab::{
-    ClosedTab, ClosedTabId, StartTabs, Tab, TabId, TabMenu, TabMenuContent, TabMenuTopic,
-    TabSettings,
+    ClosedTab, ClosedTabId, EntryName, GatheredTab, StartTabs, Tab, TabId, TabMenu, TabMenuContent,
+    TabMenuTopic, TabSettings,
 };
 pub use update::{
     UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings, UpdateStatus, Updates,

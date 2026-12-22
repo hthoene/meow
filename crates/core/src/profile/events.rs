@@ -42,10 +42,13 @@ impl<E: Engine> Profile<E> {
                 let place = ModulePlace::Panel(window);
                 self.data.modules.receive_from_page(place, &address, json);
             }
-            WindowEvent::Shortcut(key) => match key.shortcut() {
-                Some(shortcut) => self.shortcut(window, shortcut),
-                None => self.module_shortcut(window, key),
-            },
+            WindowEvent::Shortcut(key) => {
+                self.note_use();
+                match key.shortcut() {
+                    Some(shortcut) => self.shortcut(window, shortcut),
+                    None => self.module_shortcut(window, key),
+                }
+            }
             WindowEvent::Changed(state) => {
                 let Some(position) = self.windows.iter().position(|known| known.id == window)
                 else {
@@ -56,6 +59,9 @@ impl<E: Engine> Profile<E> {
                 changed.state = state;
                 let position = if state.focused { 0 } else { position };
                 self.windows.insert(position, changed);
+                if is_new && state.focused {
+                    self.note_use();
+                }
                 if is_new {
                     self.emit(window, &UiEvent::WindowChanged { window: state });
                 }
@@ -63,6 +69,7 @@ impl<E: Engine> Profile<E> {
             WindowEvent::CloseRequested => self.close_window(window),
             WindowEvent::Closed => {
                 self.forget_window(window);
+                self.forget_bar(window);
                 self.data.modules.tabs().remove_window(window);
                 self.data.modules.forget_surface(ModulePlace::Panel(window));
             }
@@ -73,6 +80,8 @@ impl<E: Engine> Profile<E> {
         match event {
             TabEvent::Opened(new) => self.add_opened(tab, &new),
             TabEvent::Closed => self.close(tab),
+            TabEvent::UseKnown { is_used } => self.learn_use(tab, is_used),
+            TabEvent::Kept => self.keep_open(tab),
             TabEvent::Changed(change) => self.change_tab(tab, change),
             TabEvent::Navigation(step) => self.follow(tab, step),
             TabEvent::PageBlocked { address, warning } => self.warn(tab, address, warning),

@@ -11,6 +11,7 @@ import { ProfileButton } from './profile-button.ts';
 import { SideEdge } from './side-edge.ts';
 import { applyEvent } from './state.ts';
 import { TabBar } from './tab-bar.ts';
+import { TidyNotice } from './tidy-notice.ts';
 import { Toolbar } from './toolbar.ts';
 import { UpdateButton } from './update-button.ts';
 import { WindowControls } from './window-controls.ts';
@@ -26,6 +27,7 @@ const parts = [
   new TabBar(send),
   new Toolbar(send),
   addressBar,
+  new TidyNotice(send),
   new ModuleButtons(send),
   new ExtensionBar(send),
   new UpdateButton(send),

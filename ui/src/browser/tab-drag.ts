@@ -26,6 +26,12 @@ export interface DragEvents {
   ended: () => void;
 }
 
+/** Only tabs of the same zone change places: pinned ones, entries of several tabs, and all others. */
+export function zoneOf(tab: Element): string {
+  if (tab.hasAttribute('data-pinned')) return 'pinned';
+  return tab.hasAttribute('data-gathered') ? 'gathered' : '';
+}
+
 /**
  * Lets the pointer drag tabs along their list. The document keeps the order of the core all the
  * time, tabs are only drawn elsewhere. That way tabs can open and close during a drag.
@@ -131,7 +137,8 @@ export class TabDrag {
     const { target } = event;
     if (!(target instanceof Element) || !target.closest('[role="tab"]')) return;
     const tab = target.closest<HTMLElement>('.meow-tab');
-    if (!tab) return;
+    // The core decides about the place of entries.
+    if (!tab || zoneOf(tab) === 'gathered') return;
     this.finish();
     const pointer = this.#vertical ? event.clientY : event.clientX;
     const grip = pointer - this.#startOf(tab);
@@ -233,10 +240,10 @@ export class TabDrag {
     return [...this.#list.children].filter((child) => child instanceof HTMLElement);
   }
 
-  /** The tabs that this one can change places with. Pinned ones stay in front of the others. */
+  /** The tabs that this one can change places with. */
   #zoneOf(tab: HTMLElement): HTMLElement[] {
-    const isPinned = tab.hasAttribute('data-pinned');
-    return this.#tabs().filter((other) => other.hasAttribute('data-pinned') === isPinned);
+    const zone = zoneOf(tab);
+    return this.#tabs().filter((other) => zoneOf(other) === zone);
   }
 
   /** Distance from the start of the list to its first tab of a zone. */

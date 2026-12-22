@@ -9,6 +9,7 @@ use meow_module_api::{
     Error, ErrorKind, Result,
     tabs::{NewTab, TabId, TabInfo, TabState, Tabs, WindowId},
 };
+use meow_ui_protocol::EntryName;
 
 use super::{
     host::ModuleHost,
@@ -30,6 +31,12 @@ impl ModuleHost {
         let tab = self.shared.tabs.resolve(tab)?;
         self.shared.mailbox.post(Task::ChangeTab(tab, action));
         Ok(())
+    }
+
+    /// Those that are still open, because tabs can close at any time.
+    fn resolve_open(&self, tabs: &[TabId]) -> Vec<meow_ui_protocol::TabId> {
+        let open = tabs.iter().map(|tab| self.shared.tabs.resolve(*tab));
+        open.filter_map(Result::ok).collect()
     }
 }
 
@@ -122,5 +129,22 @@ impl Tabs for ModuleHost {
 
     fn capture_state(&self, _tab: TabId) -> Result<TabState> {
         Err(Error::unsupported("saving the state of tabs"))
+    }
+
+    fn gather(&self, tabs: &[TabId], name: &str) -> Result<()> {
+        let name = Some(name).filter(|name| !name.is_empty());
+        self.shared.mailbox.post(Task::GatherTabs {
+            tabs: self.resolve_open(tabs),
+            name: name.map(|name| EntryName(name.to_owned())),
+        });
+        Ok(())
+    }
+
+    fn close_unused(&self, tabs: &[TabId], notice_minutes: u32) -> Result<()> {
+        self.shared.mailbox.post(Task::CloseUnused {
+            tabs: self.resolve_open(tabs),
+            notice_minutes,
+        });
+        Ok(())
     }
 }

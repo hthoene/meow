@@ -37,8 +37,20 @@ pub struct ModuleSettings {
     pub id: String,
     pub name: String,
     pub description: String,
+    pub area: SettingsArea,
     pub settings: Vec<ModuleSetting>,
     pub buttons: Vec<ModuleButtonChoice>,
+}
+
+/// Where the settings page shows the settings of a module.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub enum SettingsArea {
+    /// In a category with the name of the module.
+    Own,
+    /// In the category for tabs.
+    Tabs,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

@@ -21,6 +21,12 @@ export function applyEvent(state: BrowserState, event: UiEvent): BrowserState {
     }
     case 'tabActivated':
       return { ...state, activeTab: event.id };
+    case 'tabsGathered': {
+      const ids = new Set(event.ids);
+      const change = { gathered: event.name };
+      const tabs = state.tabs.map((tab) => (ids.has(tab.id) ? { ...tab, ...change } : tab));
+      return { ...state, tabs };
+    }
     case 'tabSettingsChanged':
       return { ...state, tabSettings: event.settings };
     case 'windowChanged':
@@ -46,6 +52,7 @@ export function applyEvent(state: BrowserState, event: UiEvent): BrowserState {
     // These change nothing, or are for other pages.
     case 'modulePanelRequested':
     case 'tabMenu':
+    case 'tabsTidied':
     case 'profileMenuRequested':
     case 'profileChoice':
     case 'warning':

@@ -1,22 +1,23 @@
-//! Finds out whether the user started to fill something in on a page.
+//! Finds out whether the user started to fill something in on a page, or whether it plays something.
 //!
 //! The process that shows the page watches for input and keeps what it learns to itself until the main
-//! process asks. A page that does not answer counts as one with input.
+//! process asks. A page that does not answer counts as one in use.
 
 use std::{cell::RefCell, collections::HashMap};
 
 use cef::{
     CefString, Frame, ImplFrame, ImplListValue, ImplProcessMessage, ImplV8Context, ImplV8Handler,
     ImplV8Value, ProcessId, ProcessMessage, V8Context, V8Handler, V8Value, WrapV8Handler,
-    process_message_create, rc::Rc, v8_context_get_current_context, v8_value_create_function,
-    wrap_v8_handler,
+    process_message_create, rc::Rc, v8_context_get_current_context, v8_value_create_bool,
+    v8_value_create_function, wrap_v8_handler,
 };
 
-const QUESTION: &str = "is-edited";
-const ANSWER: &str = "edited";
+const QUESTION: &str = "is-used";
+const ANSWER: &str = "used";
 const SENT_FORM: &str = "sent-form";
 
-/// Gets a function to call when a form opens a tab. Returns a function that tells whether the document has input. Terms to search for do not count, nor
+/// Gets a function to call when a form opens a tab. Returns a function that tells whether the document has input,
+/// or also whether it plays something. Terms to search for do not count, nor
 /// does what a form has sent and the page took out of its fields.
 const WATCH: &str = r"
 ((reportSent) => {
@@ -50,13 +51,29 @@ const WATCH: &str = r"
     const target = event.submitter?.formTarget || event.target.target;
     if (target && target !== '_self') reportSent();
   }, true);
-  return () => {
+  const hasInput = () => {
     for (const [reference, edit] of edits) {
       const element = reference.deref();
       if (element?.isConnected ? isFilled(element) : edit.isFilled && !edit.isSent) return true;
     }
     return false;
   };
+  // Sound without an element is only found in the main frame, so a frame that was used may have some.
+  let isTouched = false;
+  if (window !== top) {
+    const touch = (event) => {
+      const isShortcut = event.ctrlKey || event.metaKey || event.altKey;
+      isTouched ||= event.isTrusted && !isShortcut;
+    };
+    for (const type of ['pointerdown', 'keydown']) addEventListener(type, touch, true);
+  }
+  const plays = () => {
+    const media = [...document.querySelectorAll('audio, video')];
+    const isPlaying = (element) =>
+      !element.paused && !element.ended && (element.srcObject || (!element.muted && element.volume));
+    return media.some(isPlaying) || (isTouched && media.length === 0);
+  };
+  return (countsMedia) => hasInput() || (countsMedia && plays());
 })";
 /// For documents that nobody watched: whether there is anything to fill in.
 const HAS_FIELDS: &str = "document.querySelector('input:not([type=hidden]), textarea, select, [contenteditable]') !== null";
@@ -84,9 +101,9 @@ pub(crate) fn watch(frame: &Frame, context: &V8Context) {
         Some(&mut ReportSent::new()),
     );
     let watch = run(context, WATCH);
-    let is_edited = watch.and_then(|watch| watch.execute_function(None, Some(&[report.take()])));
-    if let Some(is_edited) = is_edited {
-        let watched = (context.clone(), is_edited);
+    let is_used = watch.and_then(|watch| watch.execute_function(None, Some(&[report.take()])));
+    if let Some(is_used) = is_used {
+        let watched = (context.clone(), is_used);
         let former = WATCHED.with_borrow_mut(|known| known.insert(identifier(frame), watched));
         drop(former);
     }
@@ -129,11 +146,12 @@ pub(crate) fn forget(frame: &Frame, context: &mut V8Context) {
     drop(former);
 }
 
-fn is_edited(frame: &Frame) -> bool {
+fn is_used(frame: &Frame, counts_media: bool) -> bool {
     let watched = WATCHED.with_borrow(|known| known.get(&identifier(frame)).cloned());
     let answer = match watched {
-        Some((mut context, is_edited)) => {
-            is_edited.execute_function_with_context(Some(&mut context), None, None)
+        Some((mut context, is_used)) => {
+            let counts_media = v8_value_create_bool(counts_media.into());
+            is_used.execute_function_with_context(Some(&mut context), None, Some(&[counts_media]))
         }
         None => frame.v8_context().and_then(|context| {
             let entered = context.enter() != 0;
@@ -147,33 +165,33 @@ fn is_edited(frame: &Frame) -> bool {
     answer.is_none_or(|answer| answer.is_bool() == 0 || answer.bool_value() != 0)
 }
 
-fn message(name: &str, number: i32, edited: bool) -> Option<ProcessMessage> {
+/// A question and its answer have the same form: a number and what is asked or found.
+fn message(name: &str, number: i32, value: bool) -> Option<ProcessMessage> {
     let message = process_message_create(Some(&CefString::from(name)))?;
     let list = message.argument_list()?;
     list.set_int(0, number);
-    list.set_bool(1, edited.into());
+    list.set_bool(1, value.into());
     Some(message)
 }
 
-/// Asks the document in a frame. The answer comes with the same number.
-pub(crate) fn ask(frame: &Frame, number: i32) {
-    frame.send_process_message(
-        ProcessId::RENDERER,
-        message(QUESTION, number, false).as_mut(),
-    );
+/// Asks the document in a frame whether it has input or, if that counts, plays something. The answer
+/// comes with the same number.
+pub(crate) fn ask(frame: &Frame, number: i32, counts_media: bool) {
+    let mut question = message(QUESTION, number, counts_media);
+    frame.send_process_message(ProcessId::RENDERER, question.as_mut());
 }
 
 /// Answers a question in the process that shows the page. Returns whether it was one.
 pub(crate) fn answer(frame: Option<&Frame>, question: Option<&ProcessMessage>) -> bool {
-    let (Some(frame), Some(number)) = (frame, content(question, QUESTION)) else {
+    let (Some(frame), Some((number, counts_media))) = (frame, content(question, QUESTION)) else {
         return false;
     };
-    let mut answer = message(ANSWER, number.0, is_edited(frame));
+    let mut answer = message(ANSWER, number, is_used(frame, counts_media));
     frame.send_process_message(ProcessId::BROWSER, answer.as_mut());
     true
 }
 
-/// The number of the question and whether the document has input, if a message is an answer.
+/// The number of the question and whether the document is in use, if a message is an answer.
 pub(crate) fn received(message: Option<&ProcessMessage>) -> Option<(i32, bool)> {
     content(message, ANSWER)
 }

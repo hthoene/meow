@@ -2,8 +2,8 @@
 
 use cef::{
     Browser, BrowserSettings, CefString, Client, CommandHandler, ContextMenuHandler,
-    DictionaryValue, DisplayHandler, DragHandler, DraggableRegion, Frame, ImplClient,
-    ImplDragHandler, ImplLifeSpanHandler, ImplWindow, JsdialogHandler, KeyboardHandler,
+    DictionaryValue, DisplayHandler, DownloadHandler, DragHandler, DraggableRegion, Frame,
+    ImplClient, ImplDragHandler, ImplLifeSpanHandler, ImplWindow, JsdialogHandler, KeyboardHandler,
     LifeSpanHandler, LoadHandler, PopupFeatures, ProcessId, ProcessMessage, RequestHandler,
     WindowInfo, WindowOpenDisposition, WrapClient, WrapDragHandler, WrapLifeSpanHandler, rc::Rc,
     wrap_client, wrap_drag_handler, wrap_life_span_handler,
@@ -15,10 +15,10 @@ use crate::{
     canvas,
     commands::{Commands, Keyboard},
     context_menu::ContextMenu,
-    edits,
     hooks::Hooks,
     navigation::{Display, Load, Requests, is_foreground},
-    quiet::Dialogs,
+    page_use,
+    quiet::{Dialogs, Downloads},
     state::{self, Link},
 };
 
@@ -51,6 +51,10 @@ wrap_client! {
 
         fn display_handler(&self) -> Option<DisplayHandler> {
             Some(Display::new(self.role))
+        }
+
+        fn download_handler(&self) -> Option<DownloadHandler> {
+            Some(Downloads::new(self.role))
         }
 
         fn jsdialog_handler(&self) -> Option<JsdialogHandler> {
@@ -100,14 +104,14 @@ wrap_client! {
                 }
                 return 1;
             }
-            if edits::is_sent_form(message.as_deref()) {
+            if page_use::is_sent_form(message.as_deref()) {
                 if let Role::Tab(tab) = self.role {
                     state::with(|state| state.form_sent(tab));
                 }
                 return 1;
             }
-            if let Some((question, is_edited)) = edits::received(message.as_deref()) {
-                state::with(|state| state.receive_answer(question, is_edited));
+            if let Some((question, is_used)) = page_use::received(message.as_deref()) {
+                state::with(|state| state.receive_answer(question, is_used));
                 return 1;
             }
             let received = bridge::received(frame.as_deref(), message.as_deref());

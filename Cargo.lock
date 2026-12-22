@@ -1603,6 +1603,7 @@ dependencies = [
  "meow-module-ad-blocking",
  "meow-module-api",
  "meow-module-dangerous-websites",
+ "meow-module-tidy-tabs",
  "meow-platform",
  "meow-updater",
  "tempfile",
@@ -1689,6 +1690,16 @@ dependencies = [
  "serde_json",
  "sha2 0.11.3",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "meow-module-tidy-tabs"
+version = "0.1.0"
+dependencies = [
+ "meow-module-api",
+ "serde",
+ "serde_json",
+ "url",
 ]
 
 [[package]]

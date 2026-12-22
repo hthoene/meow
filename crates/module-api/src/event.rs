@@ -236,6 +236,8 @@ events! {
     ScriptFinished(ScriptResult) = "script-finished" [always],
     /// The user clicked a notification of the module. Always sent.
     NotificationClicked(NotificationClick) = "notification-clicked" [always],
+    /// The user does something in Meow outside of web pages, or returns to it. Sent at most once a minute.
+    UserActive(Timestamp) = "user-active" [subscribed],
 }
 
 impl Event {

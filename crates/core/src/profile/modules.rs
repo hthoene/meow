@@ -40,6 +40,11 @@ impl<E: Engine> Profile<E> {
             match task {
                 Task::OpenTab { tab, opened } => self.open_tab_for_module(&tab, &opened),
                 Task::ChangeTab(tab, action) => self.change_tab_for_module(tab, action),
+                Task::GatherTabs { tabs, name } => self.gather(tabs, name),
+                Task::CloseUnused {
+                    tabs,
+                    notice_minutes,
+                } => self.close_unused(&tabs, notice_minutes),
                 Task::RunInPage {
                     module,
                     tab,

@@ -8,7 +8,7 @@ use super::{menus::is_in_page, surfaces::can_open};
 use crate::{Environment, settings::Settings};
 
 /// The events that the browser sends to modules which ask for them.
-const SENT_EVENTS: [EventKind; 9] = [
+const SENT_EVENTS: [EventKind; 10] = [
     EventKind::TabCreated,
     EventKind::TabUpdated,
     EventKind::TabActivated,
@@ -18,6 +18,7 @@ const SENT_EVENTS: [EventKind; 9] = [
     EventKind::NavigationFinished,
     EventKind::NavigationFailed,
     EventKind::ThemeChanged,
+    EventKind::UserActive,
 ];
 
 pub(super) fn describe_host(environment: &Environment, settings: &Settings) -> HostInfo {

@@ -1,6 +1,6 @@
 //! Tabs, windows and navigation.
 
-use crate::error::Result;
+use crate::error::{Error, Result};
 
 id! {
     /// A tab.
@@ -59,6 +59,10 @@ record! {
         opener: Option<TabId>,
         /// When the tab was last visible.
         last_active: Timestamp,
+        /// Stays the same when the tab comes back, after a restart as well. 0 if the browser does not know it.
+        key: u64,
+        /// Name of the entry in the tab bar that holds this tab, see [`Tabs::gather`].
+        gathered: Option<String>,
     }
 }
 
@@ -150,6 +154,25 @@ pub trait Tabs {
 
     /// Saves history, form content and scroll position for [`NewTab::state`].
     fn capture_state(&self, tab: TabId) -> Result<TabState>;
+
+    /// Moves tabs out of the bar into one entry with this name, per window, or back if the name is empty.
+    ///
+    /// The browser leaves out tabs that are visible or pinned, waits while the user is about to use the bar,
+    /// and puts a tab back once it is shown or alone in its entry.
+    fn gather(&self, tabs: &[TabId], name: &str) -> Result<()> {
+        let _ = (tabs, name);
+        Err(Error::unsupported("gathering tabs"))
+    }
+
+    /// Closes tabs that nobody needs any more, together and without a question of their pages.
+    ///
+    /// The browser keeps those that are visible, pinned or in use: with sound, camera, microphone or screen
+    /// sharing, a running download or input. Afterwards, a notice offers for some minutes to take it back.
+    /// Zero shows none. Tabs that stay are not reported.
+    fn close_unused(&self, tabs: &[TabId], notice_minutes: u32) -> Result<()> {
+        let _ = (tabs, notice_minutes);
+        Err(Error::unsupported("closing unused tabs"))
+    }
 }
 
 names! {
