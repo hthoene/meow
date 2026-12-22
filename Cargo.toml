@@ -103,6 +103,10 @@ unwrap_used = "warn"
 [profile.dev]
 debug = "line-tables-only"
 
+# Nobody debugs the dependencies, and without it they build with less work.
+[profile.dev.package."*"]
+debug = false
+
 # `cargo xtask release` compares and compresses hundreds of megabytes.
 [profile.dev.package]
 bidiff.opt-level = 3

@@ -3,6 +3,7 @@
 use std::{fs, path::Path};
 
 use crate::{
+    cef::{self, Target},
     error::Error,
     rules,
     runner::{Step, report, run_chains},
@@ -16,6 +17,8 @@ pub(crate) enum Scope {
 }
 
 pub(crate) fn check(root: &Path, scope: Scope) -> Result<(), Error> {
+    // Without CEF_PATH every build would load its own CEF, which takes minutes.
+    cef::load(root, Target::host()?)?;
     let mut chains = vec![cargo_steps(scope)];
     let mut failed = Vec::new();
     if scope != Scope::Host {
