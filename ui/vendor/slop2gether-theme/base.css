@@ -1,0 +1,45 @@
+@import './tokens.css';
+@import './modes/keynote.css';
+@import './modes/daylight.css';
+
+@font-face {
+  font-family: 'Mona Sans';
+  src: url('./fonts/MonaSans.woff2') format('woff2');
+  font-weight: 200 900;
+  font-display: swap;
+}
+
+:where([data-s2g-theme='keynote'], [data-s2g-theme='daylight']) {
+  background-color: var(--s2g-page);
+  color: var(--s2g-text);
+  font-family: var(--s2g-font-sans);
+  font-size: var(--s2g-font-size-body);
+  font-weight: var(--s2g-weight-normal);
+  line-height: var(--s2g-line-height);
+  font-variant-numeric: tabular-nums;
+  accent-color: var(--s2g-accent);
+
+  & ::selection {
+    background-color: var(--s2g-accent);
+    color: var(--s2g-on-accent);
+  }
+
+  & :is(.s2g-button, .s2g-text-field, .s2g-textarea, .s2g-select, .s2g-switch, .s2g-sidebar-item) {
+    box-sizing: border-box;
+    margin: 0;
+    font: inherit;
+    font-family: var(--s2g-font-sans);
+    font-size: var(--s2g-font-size-body);
+    line-height: var(--s2g-line-height-tight);
+
+    &:focus-visible {
+      outline: var(--s2g-focus-width) solid var(--s2g-accent-text);
+      outline-offset: var(--s2g-focus-offset);
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+  }
+}

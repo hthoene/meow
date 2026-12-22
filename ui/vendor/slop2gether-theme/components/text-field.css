@@ -1,0 +1,76 @@
+:where([data-s2g-theme='keynote'], [data-s2g-theme='daylight'])
+  :is(.s2g-text-field, .s2g-textarea, .s2g-select) {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: var(--s2g-control-height);
+  padding-block: var(--s2g-space-1);
+  padding-inline: var(--s2g-space-3);
+  border: var(--s2g-border-width) solid var(--s2g-border-control);
+  border-radius: var(--s2g-radius-sm);
+  background: var(--s2g-surface-raised);
+  font-variant-numeric: tabular-nums;
+  color: var(--s2g-text);
+
+  @media (prefers-reduced-motion: no-preference) {
+    &:not(.s2g-select, :focus) {
+      transition-property: border-color, background-color;
+      transition-duration: var(--s2g-motion-duration-fast);
+      transition-timing-function: var(--s2g-motion-easing);
+    }
+  }
+
+  &::placeholder {
+    color: var(--s2g-text-muted);
+    opacity: 1;
+  }
+
+  &:not(.s2g-select):read-only {
+    background: var(--s2g-surface-sunken);
+  }
+
+  &:enabled[aria-disabled='true'] {
+    color: var(--s2g-text-secondary);
+    cursor: not-allowed;
+  }
+
+  &:enabled:hover:where(
+      :read-write,
+      .s2g-select:not([aria-readonly='true'], [aria-disabled='true'])
+    ) {
+    border-color: var(--s2g-text-secondary);
+  }
+
+  &:enabled:focus {
+    border-color: var(--s2g-accent-text);
+  }
+
+  &:enabled:is([aria-invalid='true'], :user-invalid) {
+    border-color: var(--s2g-danger);
+  }
+}
+
+:where([data-s2g-theme='keynote'], [data-s2g-theme='daylight'])
+  label:where(:has(> .s2g-text-field, + .s2g-text-field)) {
+  min-inline-size: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+:where([data-s2g-theme='keynote'], [data-s2g-theme='daylight']) .s2g-character-count {
+  display: block;
+  font-size: var(--s2g-font-size-sm);
+  color: var(--s2g-text-muted);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  text-align: end;
+
+  &[data-warning='true'] {
+    color: var(--s2g-attention-text);
+    font-weight: var(--s2g-weight-semibold);
+  }
+
+  &[data-limit='true'] {
+    color: var(--s2g-text);
+    font-weight: var(--s2g-weight-semibold);
+  }
+}

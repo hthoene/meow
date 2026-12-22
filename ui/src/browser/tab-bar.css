@@ -1,0 +1,213 @@
+.meow-tab-row {
+  display: flex;
+  align-items: stretch;
+  gap: var(--s2g-space-1);
+  padding-block-start: var(--s2g-space-1);
+  padding-inline-start: var(--s2g-space-2);
+  -webkit-app-region: drag;
+
+  & > .meow-tool {
+    align-self: center;
+  }
+
+  /* Room for the buttons macOS draws itself. */
+  :root[data-platform='macOs'] & {
+    padding-inline: calc(2 * var(--s2g-space-10)) var(--drag-space);
+  }
+
+  :root[data-unfocused] & {
+    color: var(--s2g-text-muted);
+  }
+}
+
+.meow-tabs {
+  display: flex;
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+
+.meow-tab {
+  position: relative;
+  display: flex;
+  flex: 1 1 var(--tab-width);
+  align-items: center;
+  box-sizing: border-box;
+  min-inline-size: var(--tab-min-width);
+  inline-size: var(--tab-width);
+  max-inline-size: var(--tab-width);
+  block-size: var(--s2g-control-height);
+  border: var(--s2g-border-width) solid transparent;
+  border-radius: var(--s2g-radius-md);
+  color: var(--s2g-text-secondary);
+  container: tab / inline-size;
+  -webkit-app-region: no-drag;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: background-color var(--s2g-motion-duration-fast) var(--s2g-motion-easing);
+  }
+
+  &:hover {
+    background: var(--s2g-surface);
+    color: var(--s2g-text);
+  }
+
+  &:has(> [aria-selected='true']) {
+    border-color: var(--s2g-border);
+    background: var(--s2g-surface-raised);
+    color: var(--s2g-text);
+  }
+
+  & > [role='tab'] {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--s2g-space-2);
+    align-self: stretch;
+    min-inline-size: 0;
+    padding-inline: var(--s2g-space-2);
+    border-radius: inherit;
+    font-size: var(--s2g-font-size-body);
+    text-align: start;
+  }
+
+  &:has(> .meow-tab-close:hover) > [role='tab'] {
+    background: transparent;
+  }
+}
+
+/* A fine line between two resting tabs. */
+.meow-tab + .meow-tab:not(:hover, :has(> [aria-selected='true']))::before {
+  content: '';
+  position: absolute;
+  inset-block: var(--s2g-space-2);
+  inset-inline-start: calc(-1 * var(--s2g-border-width));
+  border-inline-start: var(--s2g-border-width) solid var(--s2g-border);
+}
+
+.meow-tab:is(:hover, :has(> [aria-selected='true'])) + .meow-tab::before {
+  opacity: 0;
+}
+
+.meow-tab-title {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  mask-image: linear-gradient(to left, transparent, var(--s2g-text) var(--s2g-space-4));
+
+  &:dir(rtl) {
+    mask-image: linear-gradient(to right, transparent, var(--s2g-text) var(--s2g-space-4));
+  }
+
+  /* Leaves room for the close button while it is visible. */
+  .meow-tab:is(:hover, :has(:focus-visible), :has(> [aria-selected='true'])) & {
+    margin-inline-end: var(--s2g-space-6);
+  }
+}
+
+.meow-tab-icon {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--s2g-icon-size);
+  block-size: var(--s2g-icon-size);
+
+  & > img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: contain;
+  }
+
+  [aria-busy='true'] > & > * {
+    visibility: hidden;
+  }
+
+  [aria-busy='true'] > &::after {
+    content: '';
+    position: absolute;
+    inset: var(--s2g-border-width);
+    border: var(--s2g-focus-width) solid var(--s2g-border-strong);
+    border-block-start-color: var(--s2g-accent-text);
+    border-radius: var(--s2g-radius-pill);
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: spin 800ms linear infinite;
+    }
+  }
+}
+
+.meow-tab-close {
+  position: absolute;
+  inset-inline-end: var(--s2g-space-1);
+  display: grid;
+  place-items: center;
+  inline-size: var(--s2g-space-6);
+  block-size: var(--s2g-space-6);
+  border-radius: var(--s2g-radius-sm);
+  opacity: 0;
+
+  & > svg {
+    inline-size: 0.875rem;
+    block-size: 0.875rem;
+  }
+
+  &:hover {
+    background: var(--s2g-surface-sunken);
+  }
+
+  .meow-tab:is(:hover, :has(:focus-visible), :has(> [aria-selected='true'])) > & {
+    opacity: 1;
+  }
+
+  /* Narrow tabs show their icon. The close button stays on the active one only. */
+  @container tab (inline-size < 5.5rem) {
+    display: none;
+  }
+}
+
+@container tab (inline-size < 3.5rem) {
+  .meow-tab-title {
+    display: none;
+  }
+
+  .meow-tab > [role='tab'] {
+    justify-content: center;
+  }
+}
+
+.meow-window-controls {
+  display: flex;
+  margin-block-start: calc(-1 * var(--s2g-space-1));
+  margin-inline-start: auto;
+  padding-inline-start: var(--drag-space);
+
+  & > button {
+    display: grid;
+    place-items: center;
+    inline-size: var(--window-button-width);
+
+    &:hover {
+      background: var(--s2g-surface-sunken);
+    }
+
+    &:last-child:hover {
+      background: var(--s2g-danger);
+      color: var(--s2g-on-danger);
+    }
+
+    & > svg {
+      inline-size: var(--window-icon-size);
+      block-size: var(--window-icon-size);
+      stroke-width: 1;
+    }
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}

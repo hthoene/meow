@@ -1,0 +1,28 @@
+:where([data-s2g-theme='keynote'], [data-s2g-theme='daylight']) .s2g-typography {
+  min-inline-size: 0;
+  margin: 0;
+  color: var(--s2g-text);
+  font-family: var(--s2g-font-sans);
+  font-size: var(--s2g-font-size-body);
+  font-weight: var(--s2g-weight-normal);
+  line-height: var(--s2g-line-height);
+  overflow-wrap: anywhere;
+
+  &:is([data-variant='title'], [data-variant='heading']) {
+    font-size: var(--s2g-font-size-lg);
+    font-weight: var(--s2g-weight-semibold);
+    line-height: var(--s2g-line-height-tight);
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  &[data-variant='title'] {
+    font-size: var(--s2g-font-size-xl);
+    letter-spacing: -0.035em;
+  }
+
+  &[data-variant='caption'] {
+    color: var(--s2g-text-muted);
+    font-size: var(--s2g-font-size-sm);
+  }
+}

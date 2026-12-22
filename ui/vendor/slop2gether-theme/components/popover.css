@@ -1,0 +1,42 @@
+@import './button.css';
+
+:where([data-s2g-theme='keynote'], [data-s2g-theme='daylight']) .s2g-popover {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  width: var(--s2g-popover-width, 20rem);
+  max-width: calc(100% - 2 * var(--s2g-space-2));
+  max-height: calc(100dvh - 2 * var(--s2g-space-2));
+  margin: 0;
+  padding: min(var(--s2g-space-4), 5vi);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: var(--s2g-border-width) solid var(--s2g-border-strong);
+  border-radius: var(--s2g-radius-md);
+  background: var(--s2g-surface-raised);
+  color: var(--s2g-text);
+  box-shadow: 0 var(--s2g-space-2) var(--s2g-space-4)
+    color-mix(in srgb, var(--s2g-dialog-backdrop) 45%, transparent);
+  font: inherit;
+  overflow-wrap: anywhere;
+
+  &:popover-open {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s2g-space-3);
+
+    & > .s2g-button {
+      justify-self: start;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: opacity var(--s2g-motion-duration-fast) var(--s2g-motion-easing);
+
+    @starting-style {
+      &:popover-open {
+        opacity: 0.8;
+      }
+    }
+  }
+}

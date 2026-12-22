@@ -1,0 +1,55 @@
+@import url('../theme/appearance.css');
+@import url('@slop2gether/theme/components/typography.css');
+@import url('@slop2gether/theme/components/segmented-control.css');
+@import url('@slop2gether/theme/components/setting-row.css');
+@import url('@slop2gether/theme/components/color-field.css');
+
+.meow-page {
+  display: grid;
+  gap: var(--s2g-space-10);
+  box-sizing: border-box;
+  max-inline-size: 42rem;
+  margin-inline: auto;
+  padding: var(--s2g-space-12) var(--s2g-space-6);
+}
+
+.meow-group {
+  display: grid;
+  gap: var(--s2g-space-4);
+}
+
+.meow-group > .s2g-segmented-control > label {
+  flex: 1 1 0;
+}
+
+.meow-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--s2g-space-3);
+}
+
+.meow-colors {
+  border: var(--s2g-border-width) solid var(--s2g-border);
+  border-radius: var(--s2g-radius-md);
+  background: var(--s2g-surface);
+
+  & > .s2g-setting-row {
+    padding: var(--s2g-space-3) var(--s2g-space-4);
+  }
+
+  & > .s2g-setting-row + .s2g-setting-row {
+    border-block-start: var(--s2g-border-width) solid var(--s2g-border);
+  }
+
+  & [data-part='error']:empty {
+    display: none;
+  }
+}
+
+.meow-contrast {
+  margin: 0;
+  color: var(--s2g-attention-text);
+  font-size: var(--s2g-font-size-sm);
+}

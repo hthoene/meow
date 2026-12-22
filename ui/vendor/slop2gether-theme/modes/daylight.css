@@ -1,0 +1,23 @@
+:where([data-s2g-theme='daylight']) {
+  color-scheme: light;
+  --s2g-page: #faf8f3;
+  --s2g-surface: #efeee8;
+  --s2g-surface-raised: #efede7;
+  --s2g-dialog-backdrop: rgb(34 28 29 / 36%);
+  --s2g-surface-sunken: #e8e6e0;
+  --s2g-border: #d0ccc4;
+  --s2g-border-strong: #afa9a1;
+  --s2g-border-control: #716d66;
+  --s2g-text: #221c1d;
+  --s2g-text-secondary: #484443;
+  --s2g-text-muted: #595553;
+  --s2g-accent: #303030;
+  --s2g-accent-text: oklch(from var(--s2g-accent) min(l, 0.45) c h);
+  --s2g-attention: #b45b12;
+  --s2g-attention-text: #914400;
+  --s2g-success: #076745;
+  --s2g-danger: #a51e2c;
+  --s2g-danger-hover: #891520;
+  --s2g-on-danger: #fff;
+  --s2g-danger-soft: #f9d1cf;
+}

@@ -1,0 +1,125 @@
+:where([data-s2g-theme='keynote'], [data-s2g-theme='daylight']) .s2g-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2g-space-2);
+  min-block-size: var(--s2g-control-height);
+  max-inline-size: 100%;
+  padding-block: var(--s2g-space-1);
+  padding-inline: var(--s2g-space-3);
+  border: var(--s2g-border-width) solid var(--s2g-border-control);
+  border-radius: var(--s2g-radius-sm);
+  background: var(--s2g-page);
+  color: var(--s2g-text);
+  font-weight: var(--s2g-weight-medium);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  cursor: pointer;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition-property: border-color, background-color;
+    transition-duration: var(--s2g-motion-duration-fast);
+    transition-timing-function: var(--s2g-motion-easing);
+  }
+
+  & > svg {
+    flex: none;
+  }
+
+  & > :where(svg:not([width], [height])) {
+    inline-size: var(--s2g-icon-size);
+    block-size: var(--s2g-icon-size);
+  }
+
+  /* Capitals sit 0.02em low in Mona Sans. At other densities pixel snapping cancels the gain. */
+  @media (resolution: 2dppx), (resolution: 3dppx) {
+    &:where(:not(.s2g-icon-button, [aria-label], [aria-labelledby], :has(> :not(svg))))
+      > :where(svg) {
+      margin-block-start: 0.04em;
+    }
+  }
+
+  &:where(:enabled:not([aria-disabled='true']):hover) {
+    border-color: var(--s2g-text-secondary);
+    background: var(--s2g-surface-sunken);
+  }
+
+  &[data-variant='primary'],
+  &[data-variant='destructive'] {
+    border-color: transparent;
+    font-weight: var(--s2g-weight-semibold);
+  }
+
+  &[data-variant='primary'] {
+    background: var(--s2g-primary);
+    color: var(--s2g-on-primary);
+
+    &:enabled:not(:where([aria-disabled='true'])):hover {
+      background: var(--s2g-primary-hover);
+    }
+  }
+
+  &[data-variant='destructive'] {
+    background: var(--s2g-danger);
+    color: var(--s2g-on-danger);
+
+    &:enabled:not(:where([aria-disabled='true'])):hover {
+      background: var(--s2g-danger-hover);
+    }
+  }
+
+  &:enabled:not(:where([aria-disabled='true'])):active {
+    border-color: currentColor;
+  }
+
+  &[aria-disabled='true'] {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  &:is(:disabled, [aria-disabled='true'])[aria-busy='true'] {
+    position: relative;
+    isolation: isolate;
+    opacity: 1;
+    cursor: pointer;
+
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+    }
+
+    &::before {
+      background: inherit;
+      border-radius: inherit;
+    }
+
+    &::after {
+      box-sizing: border-box;
+      margin: auto;
+      inline-size: var(--s2g-icon-size);
+      block-size: var(--s2g-icon-size);
+      border: calc(2 * var(--s2g-border-width)) solid currentColor;
+      border-block-start-color: transparent;
+      border-radius: var(--s2g-radius-pill);
+
+      @media (prefers-reduced-motion: no-preference) {
+        animation: s2g-button-spin 800ms linear infinite;
+      }
+
+      @media (forced-colors: active) {
+        forced-color-adjust: none;
+        color: ButtonText;
+      }
+    }
+  }
+}
+
+@keyframes s2g-button-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}

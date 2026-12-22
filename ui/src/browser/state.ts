@@ -1,0 +1,33 @@
+import type { BrowserState, Tab, UiEvent } from '../protocol.ts';
+
+/** Returns the state after an event. */
+export function applyEvent(state: BrowserState, event: UiEvent): BrowserState {
+  switch (event.type) {
+    case 'snapshot':
+      return event.state;
+    case 'tabOpened':
+      return { ...state, tabs: state.tabs.toSpliced(event.index, 0, event.tab) };
+    case 'tabUpdated':
+      return {
+        ...state,
+        tabs: state.tabs.map((tab) => (tab.id === event.tab.id ? event.tab : tab)),
+      };
+    case 'tabClosed':
+      return { ...state, tabs: state.tabs.filter((tab) => tab.id !== event.id) };
+    case 'tabActivated':
+      return { ...state, activeTab: event.id };
+    case 'windowChanged':
+      return { ...state, window: event.window };
+    case 'extensionsChanged':
+      return { ...state, extensions: event.extensions };
+    case 'appearanceChanged':
+      return { ...state, appearance: event.appearance };
+    case 'focusAddressBar':
+      return state;
+  }
+}
+
+/** The tab whose page is visible. */
+export function activeTab(state: BrowserState): Tab | undefined {
+  return state.tabs.find((tab) => tab.id === state.activeTab);
+}

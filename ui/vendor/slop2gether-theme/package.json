@@ -1,0 +1,14 @@
+{
+  "name": "@slop2gether/theme",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "exports": {
+    "./base.css": "./base.css",
+    "./components/*.css": "./components/*.css",
+    "./components/*.mjs": {
+      "types": "./components/*.d.mts",
+      "default": "./components/*.mjs"
+    }
+  }
+}

@@ -1,0 +1,84 @@
+import { byId, setText } from '../dom.ts';
+import type { SendCommand } from '../host.ts';
+import type { BrowserState, TabId } from '../protocol.ts';
+import { isInsecure, splitAddress } from './address.ts';
+import { activeTab } from './state.ts';
+
+/** Shows the address of the active tab and keeps unfinished input for each tab. */
+export class AddressBar {
+  readonly #form = byId('address-form', HTMLFormElement);
+  readonly #input = byId('address', HTMLInputElement);
+  readonly #display = byId('address-display', HTMLElement);
+  readonly #warning = byId('address-warning', HTMLElement);
+  readonly #drafts = new Map<TabId, string>();
+  #tab: TabId | null = null;
+  #url = '';
+
+  constructor(send: SendCommand) {
+    this.#input.addEventListener('input', () => {
+      if (this.#tab !== null) this.#drafts.set(this.#tab, this.#input.value);
+      this.#showState();
+    });
+    this.#input.addEventListener('focus', () => {
+      this.#input.select();
+    });
+    this.#input.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !event.isComposing) this.#reset();
+    });
+    this.#form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const input = this.#input.value.trim();
+      if (this.#tab === null || input === '') return;
+      send({ type: 'navigate', id: this.#tab, input });
+      this.#drafts.delete(this.#tab);
+      this.#input.blur();
+      this.#showState();
+    });
+  }
+
+  render(state: BrowserState): void {
+    const tab = activeTab(state);
+    const id = tab?.id ?? null;
+    const url = tab?.url ?? '';
+    for (const draft of this.#drafts.keys()) {
+      if (!state.tabs.some((open) => open.id === draft)) this.#drafts.delete(draft);
+    }
+    if (id === this.#tab && url === this.#url) return;
+    const switched = id !== this.#tab;
+    this.#tab = id;
+    this.#url = url;
+    this.#input.disabled = id === null;
+    this.#showValue();
+    if (switched && document.activeElement === this.#input) this.#input.select();
+  }
+
+  focus(): void {
+    this.#input.focus();
+    this.#input.select();
+  }
+
+  /** Drops unfinished input and shows the address of the page again. */
+  #reset(): void {
+    if (this.#tab !== null) this.#drafts.delete(this.#tab);
+    this.#showValue();
+    this.#input.select();
+  }
+
+  #showValue(): void {
+    const draft = this.#tab === null ? undefined : this.#drafts.get(this.#tab);
+    const value = draft ?? this.#url;
+    if (this.#input.value !== value) this.#input.value = value;
+    this.#showState();
+  }
+
+  #showState(): void {
+    const editing = this.#input.value !== this.#url;
+    this.#form.toggleAttribute('data-editing', editing);
+    this.#warning.hidden = editing || !isInsecure(this.#url);
+    const { before, host, after } = splitAddress(this.#url);
+    const [prefix, site, path] = this.#display.children;
+    if (prefix) setText(prefix, before);
+    if (site) setText(site, host);
+    if (path) setText(path, after);
+  }
+}
