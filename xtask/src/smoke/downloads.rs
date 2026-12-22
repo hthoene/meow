@@ -23,6 +23,9 @@ const DANGEROUS: &str = if cfg!(windows) {
     "planner.deb"
 };
 const IS_WAITING: &str = "document.querySelector('#downloads[data-attention]') !== null";
+/// The file is there before Chromium is done with it. Until then, Meow asks before it closes.
+const IS_DONE: &str = "document.querySelector('#downloads:not([data-attention], [hidden]) \
+    #download-progress[hidden]') !== null";
 /// The newest download is the first one, and its last button keeps the file.
 const KEEP: &str = "[...document.querySelectorAll('#list > :first-child button')].at(-1)";
 
@@ -49,15 +52,13 @@ pub(super) fn check(start: &Start<'_>, address: &str) -> Result<(), Error> {
         download(&start, &first, HARMLESS)?;
         wait_for_file(&folder, HARMLESS)?;
         download(&start, &second, DANGEROUS)?;
-        wait("the question about a dangerous file", || {
-            let interface = target(&start, INTERFACE)?;
-            (evaluate(start.devtools, &interface, IS_WAITING)? == true).then_some(())
-        })?;
+        wait_until(&start, "the question about a dangerous file", IS_WAITING)?;
         if folder.join(DANGEROUS).exists() {
             return Err(Error::Smoke("an answer before a dangerous file".to_owned()));
         }
         keep(&start)?;
         wait_for_file(&folder, DANGEROUS)?;
+        wait_until(&start, "the end of the downloads", IS_DONE)?;
         send(&start, &json!({ "type": "closeWindow" }))?;
         wait_for_end(meow)
     })
@@ -67,6 +68,14 @@ fn download(start: &Start<'_>, page: &str, name: &str) -> Result<(), Error> {
     let script = format!("location.href = '{DOWNLOAD}{name}'; true");
     wait(name, || {
         evaluate(start.devtools, &target(start, page)?, &script).map(drop)
+    })
+}
+
+/// The condition is about the interface.
+fn wait_until(start: &Start<'_>, name: &str, condition: &str) -> Result<(), Error> {
+    wait(name, || {
+        let interface = target(start, INTERFACE)?;
+        (evaluate(start.devtools, &interface, condition)? == true).then_some(())
     })
 }
 

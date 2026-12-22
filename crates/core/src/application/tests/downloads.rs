@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use serde_json::{Value, json};
 
 use super::{fixture::Fixture, profiles::two_open_profiles};
@@ -133,5 +135,6 @@ fn a_chosen_folder_applies_at_once() {
     fixture.send(&json!({"type": "chooseDownloadFolder"}));
     fixture.take();
     fixture.profile(profile, ProfileEvent::Woken);
-    assert_eq!(fixture.calls(), ["downloads Some(\"/downloads/chosen\")"]);
+    let chosen = Some(Path::new("/downloads").join("chosen"));
+    assert_eq!(fixture.calls(), [format!("downloads {chosen:?}")]);
 }
