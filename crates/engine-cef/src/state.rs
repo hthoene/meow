@@ -14,13 +14,14 @@ use cef::{
     post_delayed_task, quit_message_loop, rc::Rc as _, wrap_task,
 };
 use meow_core::{
-    EngineEvent, EventHandler, Extension, ProfileEvent, ProfileId, TabEvent, TabId, WebHooks,
-    WindowEvent, WindowId,
+    ClickTarget, EngineEvent, EventHandler, Extension, KeyPress, MenuEntry, ProfileEvent,
+    ProfileId, TabEvent, TabId, WebHooks, WindowEvent, WindowId,
 };
 
 use crate::{
     CefEngine, Config,
     client::Role,
+    context_menu::OpenMenu,
     extensions,
     hooks::Hooks,
     inspector::Inspector,
@@ -57,6 +58,7 @@ pub(crate) struct State {
     last_tab_id: Cell<u32>,
     expected_tabs: RefCell<Vec<new_tabs::ExpectedTab>>,
     open_browsers: Cell<usize>,
+    pub(crate) open_menu: RefCell<Option<OpenMenu>>,
     events: RefCell<VecDeque<EngineEvent>>,
     handler: RefCell<Option<Box<dyn EventHandler>>>,
 }
@@ -78,6 +80,7 @@ pub(crate) fn prepare(config: Config) {
         last_tab_id: Cell::default(),
         expected_tabs: RefCell::default(),
         open_browsers: Cell::default(),
+        open_menu: RefCell::default(),
         events: RefCell::default(),
         handler: RefCell::default(),
     };
@@ -123,6 +126,18 @@ impl State {
 
     pub(crate) fn emit_for_tab(&self, tab: TabId, event: TabEvent) {
         self.emit(EngineEvent::Tab { tab, event });
+    }
+
+    pub(crate) fn uses_key(&self, window: WindowId, key: KeyPress) -> bool {
+        let handler = self.handler.try_borrow();
+        let handler = handler.as_ref().ok().and_then(|handler| handler.as_ref());
+        handler.map_or(key.is_shortcut(), |handler| handler.uses_key(window, key))
+    }
+
+    pub(crate) fn page_menu(&self, tab: TabId, target: &ClickTarget) -> Vec<MenuEntry> {
+        let handler = self.handler.try_borrow();
+        let handler = handler.as_ref().ok().and_then(|handler| handler.as_ref());
+        handler.map_or_default(|handler| handler.page_menu(tab, target))
     }
 
     fn deliver_events(&self) {

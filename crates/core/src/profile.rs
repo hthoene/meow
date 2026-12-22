@@ -3,6 +3,7 @@
 mod events;
 mod external_extensions;
 mod module_buttons;
+mod module_commands;
 mod module_pages;
 mod modules;
 mod settings_page;

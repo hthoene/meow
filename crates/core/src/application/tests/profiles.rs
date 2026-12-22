@@ -102,8 +102,10 @@ fn a_profile_ends_with_its_last_window_and_the_others_go_on() {
         WindowEvent::Shortcut(crate::KeyPress {
             key: Key::Character('N'),
             command: true,
+            control: false,
             shift: false,
             alt: false,
+            alt_graph: false,
         }),
     );
     assert_eq!(

@@ -279,8 +279,10 @@ impl Fixture {
         let key = KeyPress {
             key,
             command: true,
+            control: false,
             shift: false,
             alt: false,
+            alt_graph: false,
         };
         self.window(1, WindowEvent::Shortcut(key));
     }

@@ -64,13 +64,31 @@ impl<E: Engine> Profile<E> {
         if self.open_module_panel(id, module, command, anchor) {
             return;
         }
-        let active = self.window(id).and_then(|window| window.tabs.active());
-        let address = active.and_then(|tab| Some(self.tab(tab)?.url.clone()));
-        let address = address.filter(|address| self.data.modules.may_see(module, address));
-        let invocation = CommandInvocation::new(command)
-            .source(CommandSource::Toolbar)
-            .window(Some(window_to_module(id)))
-            .tab(active.map(to_module))
+        let tab = self.window(id).and_then(|window| window.tabs.active());
+        let invocation = CommandInvocation::new(command).source(CommandSource::Toolbar);
+        self.invoke(id, tab, module, invocation);
+    }
+
+    /// Tells a module that the user triggered its command, and where.
+    pub(super) fn invoke(
+        &self,
+        window: WindowId,
+        tab: Option<TabId>,
+        module: usize,
+        invocation: CommandInvocation,
+    ) {
+        if !self
+            .data
+            .modules
+            .is_enabled(module, &invocation.command, tab)
+        {
+            return;
+        }
+        let address = tab.and_then(|tab| Some(self.tab(tab)?.url.clone()));
+        let address = address.filter(|address| self.data.modules.may_know(module, address));
+        let invocation = invocation
+            .window(Some(window_to_module(window)))
+            .tab(tab.map(to_module))
             .page_url(address);
         self.data
             .modules

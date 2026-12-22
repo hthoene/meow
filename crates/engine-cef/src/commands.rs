@@ -59,9 +59,16 @@ wrap_keyboard_handler! {
             _system_event: SystemEvent<'_>,
             _is_keyboard_shortcut: Option<&mut i32>,
         ) -> i32 {
-            let Some(key) = event.and_then(keys::pressed).filter(|key| key.is_shortcut()) else {
+            let Some(key) = event.and_then(keys::pressed) else {
                 return 0;
             };
+            let is_used = state::with(|state| {
+                let window = state.window_of_role(self.role);
+                window.map_or(key.is_shortcut(), |window| state.uses_key(window.id, key))
+            });
+            if is_used != Some(true) {
+                return 0;
+            }
             press(self.role, key);
             1
         }
@@ -109,8 +116,10 @@ wrap_command_handler! {
                 press(self.role, KeyPress {
                     key: Key::Character(key),
                     command: true,
+                    control: false,
                     shift: false,
                     alt: false,
+                    alt_graph: false,
                 });
             } else if let Some(browser) = browser {
                 // The profile knows which window of Meow gets the tab.

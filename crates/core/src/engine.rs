@@ -1,6 +1,7 @@
 //! What the core needs from a browser engine.
 
 mod event;
+mod menu;
 
 use std::{path::PathBuf, sync::Arc};
 
@@ -9,9 +10,12 @@ use meow_module_api::{
     pages::{ScriptRun, ScriptRunId, StyleId},
 };
 
-pub use self::event::{
-    Arguments, EngineEvent, EventHandler, NavigationStep, NewTab, ProfileEvent, TabChange,
-    TabEvent, WindowEvent,
+pub use self::{
+    event::{
+        Arguments, EngineEvent, EventHandler, NavigationStep, NewTab, ProfileEvent, TabChange,
+        TabEvent, WindowEvent,
+    },
+    menu::{ClickTarget, MediaKind, MenuAction, MenuChoice, MenuEntry},
 };
 use crate::{
     Anchor, ConnectionPrivacy, ExtensionId, Menu, OwnPages, ProfileId, TabId, WebHooks,

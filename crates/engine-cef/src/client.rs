@@ -1,11 +1,12 @@
 //! What Meow answers when CEF asks about a browser.
 
 use cef::{
-    Browser, BrowserSettings, CefString, Client, CommandHandler, DictionaryValue, DisplayHandler,
-    DragHandler, DraggableRegion, Frame, ImplClient, ImplDragHandler, ImplLifeSpanHandler,
-    ImplWindow, KeyboardHandler, LifeSpanHandler, LoadHandler, PopupFeatures, ProcessId,
-    ProcessMessage, RequestHandler, WindowInfo, WindowOpenDisposition, WrapClient, WrapDragHandler,
-    WrapLifeSpanHandler, rc::Rc, wrap_client, wrap_drag_handler, wrap_life_span_handler,
+    Browser, BrowserSettings, CefString, Client, CommandHandler, ContextMenuHandler,
+    DictionaryValue, DisplayHandler, DragHandler, DraggableRegion, Frame, ImplClient,
+    ImplDragHandler, ImplLifeSpanHandler, ImplWindow, KeyboardHandler, LifeSpanHandler,
+    LoadHandler, PopupFeatures, ProcessId, ProcessMessage, RequestHandler, WindowInfo,
+    WindowOpenDisposition, WrapClient, WrapDragHandler, WrapLifeSpanHandler, rc::Rc, wrap_client,
+    wrap_drag_handler, wrap_life_span_handler,
 };
 use meow_core::{TabId, WindowId};
 
@@ -13,6 +14,7 @@ use crate::{
     bridge::{self, Received},
     canvas,
     commands::{Commands, Keyboard},
+    context_menu::ContextMenu,
     hooks::Hooks,
     navigation::{Display, Load, Requests, is_foreground},
     state,
@@ -59,6 +61,13 @@ wrap_client! {
 
         fn keyboard_handler(&self) -> Option<KeyboardHandler> {
             (self.role != Role::Chrome).then(|| Keyboard::new(self.role))
+        }
+
+        fn context_menu_handler(&self) -> Option<ContextMenuHandler> {
+            match self.role {
+                Role::Tab(tab) => Some(ContextMenu::new(tab)),
+                _ => None,
+            }
         }
 
         fn command_handler(&self) -> Option<CommandHandler> {

@@ -30,6 +30,11 @@ impl<E: Engine> Profile<E> {
                 // The module may have given up waiting.
                 let _ = opened.send(is_open);
             }
+            Task::SetMenu {
+                module,
+                command,
+                items,
+            } => self.data.modules.set_menu(module, command, items),
             Task::CloseSurface(ModulePlace::Tab(tab)) => self.engine().close_tab(tab),
             Task::CloseSurface(ModulePlace::Panel(window)) => self.engine().close_popup(window),
             Task::SendToPages {
