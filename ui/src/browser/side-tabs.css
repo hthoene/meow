@@ -1,3 +1,24 @@
+/* Lies inside the list, because the web page covers everything beyond it. */
+.meow-side-edge {
+  position: absolute;
+  inset-block: 0;
+  display: none;
+  box-sizing: border-box;
+  border: 0 solid transparent;
+  outline: 0;
+  cursor: col-resize;
+  touch-action: none;
+  -webkit-app-region: no-drag;
+
+  &:is(:hover, :focus-visible, :active) {
+    border-color: var(--s2g-accent-text);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: border-color var(--s2g-motion-duration-fast) var(--s2g-motion-easing);
+  }
+}
+
 /* The tabs as a list at the side. The tool row spans the window and holds the window buttons. */
 :root[data-side-tabs] {
   & .meow-bar {
@@ -12,10 +33,11 @@
   }
 
   & .meow-tab-row {
+    position: relative;
     flex: 1;
     flex-direction: column;
     box-sizing: border-box;
-    inline-size: var(--side-width);
+    inline-size: min(var(--side-width), 40vw);
     min-block-size: 0;
     padding: var(--s2g-space-2);
     border: 0 solid var(--s2g-border);
@@ -65,6 +87,10 @@
     display: inline;
   }
 
+  & .meow-side-edge {
+    display: block;
+  }
+
   & .meow-window-controls {
     align-self: stretch;
     margin-block: calc(-1 * var(--s2g-space-1));
@@ -72,13 +98,30 @@
   }
 }
 
-:root[data-side-tabs='left'] .meow-tab-row {
-  border-inline-end-width: var(--s2g-border-width);
+:root[data-side-tabs='left'] {
+  & .meow-tab-row {
+    border-inline-end-width: var(--s2g-border-width);
+  }
+
+  /* Leaves the scrollbar beside it within reach. */
+  & .meow-side-edge {
+    inset-inline-end: calc(-1 * var(--s2g-border-width));
+    inline-size: calc(var(--s2g-space-1) + var(--s2g-border-width));
+    border-inline-end-width: var(--s2g-focus-width);
+  }
 }
 
-:root[data-side-tabs='right'] .meow-tab-row {
-  align-self: end;
-  border-inline-start-width: var(--s2g-border-width);
+:root[data-side-tabs='right'] {
+  & .meow-tab-row {
+    align-self: end;
+    border-inline-start-width: var(--s2g-border-width);
+  }
+
+  & .meow-side-edge {
+    inset-inline-start: calc(-1 * var(--s2g-border-width));
+    inline-size: var(--s2g-space-2);
+    border-inline-start-width: var(--s2g-focus-width);
+  }
 }
 
 /* Room for the buttons macOS draws itself. */

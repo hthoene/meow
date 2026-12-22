@@ -4,6 +4,7 @@ import type { BrowserState, UiEvent } from '../protocol.ts';
 import { AddressBar } from './address-bar.ts';
 import { ExtensionBar } from './extension-bar.ts';
 import { BarLayout } from './layout.ts';
+import { SideEdge } from './side-edge.ts';
 import { applyEvent } from './state.ts';
 import { TabBar } from './tab-bar.ts';
 import { Toolbar } from './toolbar.ts';
@@ -16,6 +17,7 @@ const addressBar = new AddressBar(send);
 const layout = new BarLayout(send);
 const parts = [
   layout,
+  new SideEdge(send),
   new TabBar(send),
   new Toolbar(send),
   addressBar,

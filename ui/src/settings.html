@@ -68,7 +68,7 @@
                 Across the window or shorter and centred
               </div>
             </div>
-            <div class="s2g-setting-row-control">
+            <div class="s2g-setting-row-control meow-stacked-control">
               <div
                 class="s2g-segmented-control"
                 role="radiogroup"
@@ -78,6 +78,11 @@
                 <label><input type="radio" name="address-bar" value="full" />Full width</label>
                 <label><input type="radio" name="address-bar" value="centered" />Centred</label>
               </div>
+              <label id="address-width-field" class="s2g-slider" hidden>
+                <span>Length</span>
+                <span id="address-width-value" aria-hidden="true"></span>
+                <input id="address-width" type="range" />
+              </label>
             </div>
           </div>
         </div>

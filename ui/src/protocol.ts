@@ -96,7 +96,16 @@ export type HexColor = string;
 /**
  * Where the parts of the interface are.
  */
-export type Layout = { tabs: TabPlacement, addressBar: AddressBarWidth, };
+export type Layout = { tabs: TabPlacement, addressBar: AddressBarWidth, 
+/**
+ * Width of the tab list at the side in CSS pixels. `None` keeps the default. The interface
+ * limits it to what fits the window.
+ */
+sideTabsWidth: number | null, 
+/**
+ * Length of the centred address bar in CSS pixels. `None` keeps the default.
+ */
+centeredAddressWidth: number | null, };
 
 export type TabPlacement = "top" | "left" | "right";
 

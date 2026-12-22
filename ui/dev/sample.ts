@@ -58,6 +58,8 @@ export function createState(options: URLSearchParams): BrowserState {
       layout: {
         tabs: (options.get('side') ?? 'top') as Layout['tabs'],
         addressBar: (options.get('address') ?? 'full') as Layout['addressBar'],
+        sideTabsWidth: null,
+        centeredAddressWidth: null,
       },
     },
   };

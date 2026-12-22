@@ -1,6 +1,7 @@
 import { byId } from '../dom.ts';
 import type { SendCommand } from '../host.ts';
-import type { BrowserState, TabPlacement } from '../protocol.ts';
+import { ADDRESS_WIDTH } from '../layout-widths.ts';
+import type { BrowserState, Layout, TabPlacement } from '../protocol.ts';
 
 /** Arranges the bar as configured and tells the browser how much space it takes. */
 export class BarLayout {
@@ -10,6 +11,7 @@ export class BarLayout {
   readonly #toolEnd = byId('tool-end', HTMLElement);
   readonly #controls = byId('window-controls', HTMLElement);
   readonly #send: SendCommand;
+  #layout: Layout | null = null;
   #placement: TabPlacement = 'top';
   #reported = '';
 
@@ -18,8 +20,12 @@ export class BarLayout {
   }
 
   render({ appearance: { layout } }: BrowserState): void {
+    if (layout === this.#layout) return;
+    this.#layout = layout;
     const root = document.documentElement;
     root.toggleAttribute('data-address-centered', layout.addressBar === 'centered');
+    const addressWidth = layout.centeredAddressWidth ?? ADDRESS_WIDTH.default;
+    this.#toolRow.style.setProperty('--centered-address-width', `${String(addressWidth)}px`);
     if (layout.tabs === this.#placement) return;
     this.#placement = layout.tabs;
     if (layout.tabs === 'top') delete root.dataset['sideTabs'];
