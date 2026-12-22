@@ -18,6 +18,7 @@ ico.workspace = true
 meow-addon-file.workspace = true
 meow-updater.workspace = true
 minisign.workspace = true
+object.workspace = true
 public-api.workspace = true
 resvg.workspace = true
 serde.workspace = true

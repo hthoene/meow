@@ -1,6 +1,7 @@
 //! Starts the bundled Meow and checks from outside that it works: the interface, pages, an
 //! extension with a background worker and a content script, an extension from another program, hidden
-//! tabs, and a clean end. Then checks profiles, guests, tabs, sleeping tabs, downloads, the colour of pages
+//! tabs, and a clean end. Then checks profiles, guests, passwords, tabs, sleeping tabs, downloads, the
+//! colour of pages
 //! and the launcher.
 
 mod canvas;
@@ -10,6 +11,7 @@ mod guest;
 mod installed;
 mod page;
 mod profiles;
+mod protected;
 mod sleep;
 mod tabs;
 
@@ -25,14 +27,16 @@ use std::{
 
 use serde_json::Value;
 
-use crate::{bundle, bundle::Profile, cef::Target, error::Error, files};
+use crate::{bundle, bundle::Profile, cef, cef::Target, error::Error, files};
 
 const TIMEOUT: Duration = Duration::from_secs(60);
 const PAUSE: Duration = Duration::from_millis(100);
 
 /// `args` go to Meow.
 pub(crate) fn check(root: &Path, args: &[&str]) -> Result<(), Error> {
-    let bundle = bundle::create(root, Target::host()?, Profile::Debug)?;
+    let target = Target::host()?;
+    cef::imports::check(root, target)?;
+    let bundle = bundle::create(root, target, Profile::Debug)?;
     let data = env::temp_dir().join(format!("meow-smoke-{}", std::process::id()));
     files::create_folder(&data)?;
     let site = listen()?;
@@ -61,6 +65,7 @@ pub(crate) fn check(root: &Path, args: &[&str]) -> Result<(), Error> {
         .and_then(|meow| supervise(meow, |meow| drive(meow, devtools)))
         .and_then(|()| profiles::check(&start, &address))
         .and_then(|()| guest::check(&start, &address))
+        .and_then(|()| protected::check(&start, &address))
         .and_then(|()| tabs::check(&start, &address))
         .and_then(|()| downloads::check(&start, &address))
         .and_then(|()| sleep::check(&start, &address))

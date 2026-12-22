@@ -4,6 +4,7 @@
 //! refuses newer ones. Security fixes must not wait for the crate, so this puts the newer build where
 //! the crate looks for its own. The API within a branch of CEF is frozen, so both fit together.
 
+pub(crate) mod imports;
 mod index;
 mod update;
 
