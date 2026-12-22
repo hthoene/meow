@@ -1,4 +1,4 @@
-import { byId, createIcon, setLabel } from '../dom.ts';
+import { anchorOf, byId, createIcon, setLabel } from '../dom.ts';
 import type { SendCommand } from '../host.ts';
 import type { BrowserState, ExtensionAction } from '../protocol.ts';
 
@@ -38,8 +38,7 @@ export class ExtensionBar {
       button.append(label);
     }
     button.addEventListener('click', () => {
-      const { x, y, width, height } = button.getBoundingClientRect();
-      this.#send({ type: 'activateExtension', id: extension.id, anchor: { x, y, width, height } });
+      this.#send({ type: 'activateExtension', id: extension.id, anchor: anchorOf(button) });
     });
     return button;
   }

@@ -1,8 +1,16 @@
+import type { Rect } from './protocol.ts';
+
 /** Returns an element of the page by its ID. A wrong ID or type is a programming error. */
 export function byId<T extends Element>(id: string, type: new () => T): T {
   const element = document.getElementById(id);
   if (!(element instanceof type)) throw new Error(`#${id} is not a ${type.name}`);
   return element;
+}
+
+/** The place of a button, for what the browser opens below it. */
+export function anchorOf(button: Element): Rect {
+  const { x, y, width, height } = button.getBoundingClientRect();
+  return { x, y, width, height };
 }
 
 /** Creates a decorative icon from the symbols at the top of the page. */

@@ -254,6 +254,8 @@ export const en = {
     installUpdate: 'Download',
     restartToUpdate: 'Restart now',
   },
+  restartClosesTabs: 'Closes your open tabs',
+  lastDownloadFailed: 'The last download failed',
   checkingForUpdate: 'Looking for a new version …',
   noUpdate: 'There is no newer version.',
   updateAvailable: (version: string) => `Meow ${version} is available.`,

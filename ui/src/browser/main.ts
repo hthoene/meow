@@ -11,7 +11,7 @@ import { SideEdge } from './side-edge.ts';
 import { applyEvent } from './state.ts';
 import { TabBar } from './tab-bar.ts';
 import { Toolbar } from './toolbar.ts';
-import { UpdateNotice } from './update-notice.ts';
+import { UpdateButton } from './update-button.ts';
 import { WindowControls } from './window-controls.ts';
 
 let state: BrowserState | null = null;
@@ -26,7 +26,7 @@ const parts = [
   new Toolbar(send),
   addressBar,
   new ExtensionBar(send),
-  new UpdateNotice(send),
+  new UpdateButton(send),
   new ProfileButton(send),
   new ExtensionQuestions(send),
   new WindowControls(send),

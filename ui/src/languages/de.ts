@@ -258,6 +258,8 @@ export const de: Texts = {
     installUpdate: 'Herunterladen',
     restartToUpdate: 'Jetzt neu starten',
   },
+  restartClosesTabs: 'Schließt deine offenen Tabs',
+  lastDownloadFailed: 'Letzter Download fehlgeschlagen',
   checkingForUpdate: 'Meow sucht nach einer neuen Version …',
   noUpdate: 'Es gibt keine neuere Version.',
   updateAvailable: (version) => `Meow ${version} ist verfügbar.`,

@@ -13,7 +13,9 @@ pub use self::event::{
     Arguments, EngineEvent, EventHandler, NavigationStep, NewTab, ProfileEvent, TabChange,
     TabEvent, WindowEvent,
 };
-use crate::{ConnectionPrivacy, ExtensionId, ProfileId, Rect, TabId, WebHooks, WebsitePrivacy};
+use crate::{
+    ConnectionPrivacy, ExtensionId, Menu, ProfileId, Rect, TabId, WebHooks, WebsitePrivacy,
+};
 
 /// Shows web pages and the interface. All methods are called on the UI thread and return at once.
 /// Results arrive as an [`EngineEvent`], never from inside the call.
@@ -64,9 +66,9 @@ pub trait Engine {
     fn send_to_interface(&self, window: WindowId, message: &str);
     /// Opens the popup of an extension below `anchor`, a place in the interface.
     fn open_extension_popup(&self, window: WindowId, extension: &ExtensionId, anchor: Rect);
-    /// Opens the page of the interface with the menu for profiles below `anchor`.
-    fn open_profile_menu(&self, window: WindowId, anchor: Rect);
-    /// Closes the popup of an extension or the menu for profiles, if one is open.
+    /// Opens the page of the interface with this menu below `anchor`.
+    fn open_menu(&self, window: WindowId, menu: Menu, anchor: Rect);
+    /// Closes the popup of an extension or the menu, if one is open.
     fn close_popup(&self, window: WindowId);
     /// Like [`Engine::set_extension_enabled`], but the engine first asks the user in this window to
     /// confirm it. Nothing happens if the user does not.

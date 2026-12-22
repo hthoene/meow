@@ -1,12 +1,7 @@
 @import url('../theme/appearance.css');
 @import url('@slop2gether/theme/components/action-menu.css');
-@import url('./mark.css');
 
 /* The page is the menu, and the window around it follows its size. */
-:root {
-  --menu-width: 17rem;
-}
-
 body {
   inline-size: var(--menu-width);
 }
@@ -23,14 +18,4 @@ body {
     box-shadow: none;
     user-select: none;
   }
-
-  & [role='menu'] [role].meow-entry {
-    display: flex;
-    align-items: center;
-    gap: var(--s2g-space-3);
-  }
-}
-
-.meow-entry > .meow-drawing {
-  margin-inline: calc((var(--mark-size) - var(--s2g-icon-size)) / 2);
 }

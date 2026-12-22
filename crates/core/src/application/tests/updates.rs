@@ -19,7 +19,13 @@ fn a_restart_closes_every_window() {
     fixture.send(&json!({"type": "restartToUpdate"}));
     let mut calls = fixture.calls();
     calls.sort();
-    assert_eq!(calls, ["close window 1", "close window 2", "restart true"]);
+    let expected = [
+        "close popup in 1",
+        "close window 1",
+        "close window 2",
+        "restart true",
+    ];
+    assert_eq!(calls, expected);
 }
 
 #[test]

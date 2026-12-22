@@ -67,7 +67,7 @@ wrap_display_handler! {
                 Role::ExtensionPopup(_) if !popup::is_first_page(&address) => {
                     popup::follow_page_size(browser);
                 }
-                Role::ProfileMenu(_) => popup::follow_page_size(browser),
+                Role::Menu(_) => popup::follow_page_size(browser),
                 Role::ExtensionPopup(_)
                 | Role::ExtensionChange(_)
                 | Role::Interface(_)
@@ -96,13 +96,13 @@ wrap_display_handler! {
         }
 
         fn on_auto_resize(&self, _browser: Option<&mut Browser>, size: Option<&Size>) -> i32 {
-            let (Role::ExtensionPopup(id) | Role::ProfileMenu(id), Some(size)) = (self.role, size)
+            let (Role::ExtensionPopup(id) | Role::Menu(id), Some(size)) = (self.role, size)
             else {
                 return 0;
             };
             if let Some(window) = state::with(|state| state.window(id)).flatten() {
                 popup::resize(&window, size);
-                if self.role == Role::ProfileMenu(id) {
+                if self.role == Role::Menu(id) {
                     popup::show_filled(&window, size);
                 }
             }
@@ -235,7 +235,7 @@ wrap_request_handler! {
                 }
                 Role::Interface(_)
                 | Role::ExtensionPopup(_)
-                | Role::ProfileMenu(_)
+                | Role::Menu(_)
                 | Role::ExtensionChange(_) => false,
             };
             cancel.into()

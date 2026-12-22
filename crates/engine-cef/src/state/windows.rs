@@ -41,7 +41,7 @@ impl State {
     /// The window a browser belongs to. Those of Chrome belong to none.
     pub(crate) fn window_of_role(&self, role: Role) -> Option<Rc<BrowserWindow>> {
         match role {
-            Role::Interface(window) | Role::ExtensionPopup(window) | Role::ProfileMenu(window) => {
+            Role::Interface(window) | Role::ExtensionPopup(window) | Role::Menu(window) => {
                 self.window(window)
             }
             Role::Tab(tab) => self.window_of(tab),
