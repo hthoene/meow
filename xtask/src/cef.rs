@@ -164,7 +164,7 @@ fn install(temporary: &Path, folder: &Path, build: &Build<'_>) -> Result<(), Err
         "name": format!("cef_binary_{}", build.crate_version),
         "sha1": build.checksum,
     });
-    files::write(&ready.join("archive.json"), &description.to_string())?;
+    files::write(&ready.join("archive.json"), description.to_string())?;
     files::write(&ready.join(MARKER), build.version)?;
     if folder.exists() {
         files::rename(folder, &temporary.join("old"))?;

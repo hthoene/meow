@@ -13,8 +13,11 @@ workspace = true
 
 [dependencies]
 bidiff.workspace = true
+editpe.workspace = true
+ico.workspace = true
 meow-updater.workspace = true
 public-api.workspace = true
+resvg.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha1_smol.workspace = true

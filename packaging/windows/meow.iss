@@ -2,15 +2,22 @@
 ; administrator rights and puts Meow where the updater expects it, see crates/updater/src/lib.rs.
 
 #define Launcher "meow.exe"
+#define SetupName "meow-" + Version + (Architecture == "arm64" ? "-arm64" : "-x64") + "-setup"
 
 [Setup]
 AppId={{7B0E8C1D-5C0B-4C57-9C55-0F6D2B6A3E41}
 AppName=Meow
 ; No version, because updates do not pass through the installer and Windows would show an old one.
 AppVerName=Meow
+AppPublisher=Meow
 AppPublisherURL=https://github.com/hthoene/meow
+AppCopyright={#Copyright}
 VersionInfoVersion={#Version}
-OutputBaseFilename=meow-{#Version}-{#Architecture == "arm64" ? "arm64" : "x64"}-setup
+VersionInfoProductName=Meow
+VersionInfoDescription=Meow Setup
+VersionInfoOriginalFileName={#SetupName}.exe
+SetupIconFile=..\icon\meow.ico
+OutputBaseFilename={#SetupName}
 PrivilegesRequired=lowest
 ArchitecturesAllowed={#Architecture}
 ArchitecturesInstallIn64BitMode={#Architecture}
