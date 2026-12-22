@@ -7,6 +7,8 @@ use crate::{error::Error, files::read, runner::Step};
 const MAX_LINES: usize = 400;
 const SOURCES: [&str; 6] = ["rs", "ts", "js", "mjs", "css", "html"];
 const VENDORED: &str = "ui/vendor/";
+/// Nobody edits it, and its length follows from the Rust types.
+const GENERATED: &str = "ui/src/protocol.ts";
 const UNSAFE_CRATES: [&str; 2] = ["crates/engine-cef/", "crates/platform/"];
 /// Split, so that this file does not match itself.
 const UNSAFE_LINT: &str = concat!("unsafe", "_code");
@@ -36,7 +38,7 @@ fn is_source(path: &str) -> bool {
 fn check_file(path: &str, content: &str) -> Vec<String> {
     let mut broken = Vec::new();
     let lines = content.lines().count();
-    if lines > MAX_LINES {
+    if lines > MAX_LINES && path != GENERATED {
         broken.push(format!("{path}: {lines} lines, at most {MAX_LINES}"));
     }
     let may_be_unsafe = UNSAFE_CRATES.iter().any(|folder| path.starts_with(folder));

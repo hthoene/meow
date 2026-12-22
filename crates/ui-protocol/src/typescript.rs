@@ -11,7 +11,8 @@ use crate::{
     PageAddress, Platform, Privacy, ProfileButton, ProfileChoice, ProfileEntry, ProfileId,
     ProfileLook, ProfileName, ProfileOptions, ProfileSymbol, Profiles, Rect, SecureDns,
     SettingControl, SettingOption, SettingValue, SettingsPlace, Site, Tab, TabId, TabPlacement,
-    Threat, UiCommand, UiEvent, Warning, WarningId, WindowState,
+    Threat, UiCommand, UiEvent, UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings,
+    UpdateStatus, Updates, Warning, WarningId, WindowState,
 };
 
 const HEADER: &str = "// Generated from crates/ui-protocol. Do not edit.\n";
@@ -67,6 +68,12 @@ fn declarations() -> String {
         declare::<HttpsMode>(&config),
         declare::<SecureDns>(&config),
         declare::<DnsServer>(&config),
+        declare::<Updates>(&config),
+        declare::<UpdateSettings>(&config),
+        declare::<UpdateMode>(&config),
+        declare::<UpdateChannel>(&config),
+        declare::<UpdateStatus>(&config),
+        declare::<UpdateObstacle>(&config),
         declare::<Warning>(&config),
         declare::<WarningId>(&config),
         declare::<Threat>(&config),

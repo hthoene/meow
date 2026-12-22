@@ -10,6 +10,9 @@ import type {
   ProfileEntry,
   Profiles,
   Tab,
+  UpdateObstacle,
+  UpdateStatus,
+  Updates,
 } from '../src/protocol.ts';
 
 const SITES: [title: string, url: string, letter: string, hue: number][] = [
@@ -40,7 +43,10 @@ export function openTab(state: BrowserState, tab: Tab): void {
   state.tabs.push(tab);
 }
 
-/** Reads options such as `?tabs=30&mode=pitchBlack&platform=macOs&side=left&address=centered&external=2&safeBrowsing&profiles=3&language=de`. */
+/**
+ * Reads options such as `?tabs=30&mode=pitchBlack&platform=macOs&side=left&address=centered&external=2&safeBrowsing&profiles=3&language=de`.
+ * `update=ready&updates=notify` shows an update, and `update=noKey` an obstacle.
+ */
 export function createState(options: URLSearchParams): BrowserState {
   const count = Number(options.get('tabs') ?? '4');
   const tabs = Array.from({ length: count }, (_, index) => {
@@ -73,6 +79,7 @@ export function createState(options: URLSearchParams): BrowserState {
       detectNetworkSignIn: false,
     },
     profiles: createProfiles(Number(options.get('profiles') ?? '1')),
+    updates: createUpdates(options),
     hasSafeBrowsing: options.has('safeBrowsing'),
     appearance: {
       mode: (options.get('mode') ?? 'dark') as Appearance['mode'],
@@ -88,6 +95,37 @@ export function createState(options: URLSearchParams): BrowserState {
       },
     },
   };
+}
+
+function createUpdates(options: URLSearchParams): Updates {
+  return {
+    version: '0.1.0',
+    settings: {
+      mode: (options.get('updates') ?? 'automatic') as Updates['settings']['mode'],
+      channel: 'stable',
+      checkIntervalHours: 4,
+      maxKilobytesPerSecond: 1000,
+    },
+    status: createUpdateStatus(options.get('update') ?? 'unknown'),
+  };
+}
+
+function createUpdateStatus(type: string): UpdateStatus {
+  switch (type) {
+    case 'unknown':
+    case 'checking':
+    case 'upToDate':
+      return { type };
+    case 'available':
+    case 'downloading':
+    case 'ready':
+    case 'failed':
+      return { type, version: '0.2.0' };
+    case 'checkFailed':
+      return { type: 'failed', version: null };
+    default:
+      return { type: 'impossible', obstacle: type as UpdateObstacle };
+  }
 }
 
 function createProfiles(count: number): Profiles {

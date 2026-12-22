@@ -112,7 +112,7 @@
     max-inline-size: 100%;
   }
 
-  & [data-part='error']:empty {
+  & :is([data-part='error'], .s2g-form-field-hint):empty {
     display: none;
   }
 }

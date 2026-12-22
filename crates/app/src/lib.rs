@@ -60,7 +60,8 @@ fn config() -> Config {
     // The modules get ready while the engine starts.
     let instance = Instance::new(&data, environment, Launch::from_arguments(arguments));
     let settings = instance.settings();
-    let installed = updates::Installed::find();
+    let updates = updates::Updates::new(settings.update_address);
+    let restart = updates.restart();
     Config {
         profiles,
         language,
@@ -69,13 +70,13 @@ fn config() -> Config {
         interface: INTERFACE,
         icon: ICON,
         start: Box::new(move |engine| {
-            let application = Application::start(engine, instance.prepare());
-            match installed {
-                Some(installed) => installed.watch(Box::new(application), settings.updates),
-                None => Box::new(application),
-            }
+            let updates = Box::new(updates);
+            Box::new(Application::start(engine, instance.prepare(), updates))
         }),
-        after_end: Box::new(move || used_folders.remove_deleted_profiles()),
+        after_end: Box::new(move || {
+            used_folders.remove_deleted_profiles();
+            restart.run();
+        }),
     }
 }
 

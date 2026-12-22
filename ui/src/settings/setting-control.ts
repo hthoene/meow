@@ -1,6 +1,7 @@
 import { texts } from '../language.ts';
 import type { ModuleSetting, SettingControl, SettingValue } from '../protocol.ts';
 import { ColorField } from './color-field.ts';
+import { NumberField } from './number-field.ts';
 import { createBox, createSwitch } from './row.ts';
 
 /** The row of a setting that a module declares. */
@@ -156,45 +157,13 @@ function createNumberField(
   id: string,
   report: Report,
 ): Control {
-  const input = createInput('number', 's2g-text-field');
-  input.min = String(min);
-  input.max = String(max);
-  input.required = true;
-  let shown = min;
-  const display = (value: number) => {
-    shown = value;
-    input.valueAsNumber = value;
-    less.setAttribute('aria-disabled', String(value <= min));
-    more.setAttribute('aria-disabled', String(value >= max));
-  };
-  const change = (value: number) => {
-    const next = Number.isNaN(value) ? shown : Math.min(Math.max(Math.round(value), min), max);
-    const isNew = next !== shown;
-    display(next);
-    if (isNew) report(next);
-  };
-  const createStep = (label: string, icon: string, step: number) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 's2g-button';
-    button.textContent = icon;
-    button.setAttribute('aria-label', label);
-    button.setAttribute('aria-controls', id);
-    button.addEventListener('click', () => {
-      change(shown + step);
-    });
-    return button;
-  };
-  const less = createStep(texts().decrease(title), '−', -1);
-  const more = createStep(texts().increase(title), '+', 1);
-  input.addEventListener('change', () => {
-    change(input.valueAsNumber);
-  });
+  const field = new NumberField({ id, min, max, onChange: report });
+  field.describe(title);
   return {
-    target: input,
-    element: createBox('s2g-number-field', input, createBox('', less, more)),
+    target: field.input,
+    element: field.element,
     show: (value) => {
-      if (document.activeElement !== input) display(Number(value));
+      field.show(Number(value));
     },
   };
 }

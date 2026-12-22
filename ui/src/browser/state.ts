@@ -37,6 +37,8 @@ export function applyEvent(state: BrowserState, event: UiEvent): BrowserState {
       return { ...state, privacy: event.privacy };
     case 'profilesChanged':
       return { ...state, profiles: event.profiles };
+    case 'updatesChanged':
+      return { ...state, updates: event.updates };
     // These change nothing, or are for other pages.
     case 'profileMenuRequested':
     case 'profileChoice':

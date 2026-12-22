@@ -4,6 +4,8 @@ use std::{
     process::ExitCode,
 };
 
+use meow_updater::Version;
+
 use crate::{cef::CefError, theme::ThemeError};
 
 #[derive(Debug, thiserror::Error)]
@@ -62,6 +64,10 @@ pub(crate) enum Error {
     Signature(#[from] minisign::PError),
     #[error("{} does not fit its description", .0.display())]
     Archive(PathBuf),
+    #[error("the description is for version {0}, but this is the source of {1}")]
+    OtherVersion(Version, Version),
+    #[error("version {0} is older than {1}, which the channel offers already")]
+    OlderVersion(Version, Version),
     #[error(transparent)]
     Updater(#[from] meow_updater::Error),
     #[error("not possible for {0}")]

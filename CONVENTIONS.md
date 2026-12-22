@@ -99,7 +99,8 @@ marked `#[deprecated]` and keeps working. Public enums and structs that may grow
 
 ## Size and naming
 
-- At most 400 lines per file ✓ and 60 per function ✓. Split by responsibility, not by line count.
+- At most 400 lines per file ✓ and 60 per function ✓. Split by responsibility, not by line count. Only
+  the generated `ui/src/protocol.ts` may be longer.
 - Rust follows the [API guidelines](https://rust-lang.github.io/api-guidelines/naming.html) ✓. A file
   is named after the one thing it contains. No `mod.rs` ✓, `utils`, `helpers` or `common`.
 - TypeScript: `camelCase` for values, `PascalCase` for types, `kebab-case.ts` for files. CSS classes

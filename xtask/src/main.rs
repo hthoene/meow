@@ -13,6 +13,7 @@ mod error;
 mod files;
 mod icon;
 mod package;
+mod promote;
 mod release;
 mod rules;
 mod runner;
@@ -48,6 +49,8 @@ commands:
   release <target> <channel> [folder with the files of an older release]...
                 turns the package into the files that updates are loaded from, with patches for
                 those who have an older version. Signs them with MEOW_UPDATE_SECRET_KEY
+  promote <description> <channel> [description that the channel has now]
+                offers a published version in another channel. Only signs its description again
   smoke [args]  starts a bundle with these arguments and checks pages, extensions and the launcher
   icon          renders the drawings in packaging/icon after a change
   theme         updates the copy of the slop2gether theme in ui/vendor
@@ -88,6 +91,10 @@ fn run(args: &[&str]) -> Result<(), Error> {
         ["package", target @ ..] => package::create(root, find(target)?),
         ["release", target, channel, older @ ..] => {
             release::create(root, Target::find(target)?, channel, older)
+        }
+        ["promote", tested, channel] => promote::create(root, tested, channel, None),
+        ["promote", tested, channel, current] => {
+            promote::create(root, tested, channel, Some(current))
         }
         ["smoke", args @ ..] => smoke::check(root, args),
         ["icon"] => icon::update(root),

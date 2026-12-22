@@ -251,6 +251,47 @@ export const de: Texts = {
   languageHint: '„System“ richtet sich nach der Sprache deines Computers.',
   systemLanguage: 'System',
 
+  updates: 'Updates',
+  updateNotice: 'Neue Version von Meow',
+  updateSteps: {
+    checkForUpdate: 'Jetzt suchen',
+    installUpdate: 'Herunterladen',
+    restartToUpdate: 'Jetzt neu starten',
+  },
+  checkingForUpdate: 'Meow sucht nach einer neuen Version …',
+  noUpdate: 'Es gibt keine neuere Version.',
+  updateAvailable: (version) => `Meow ${version} ist verfügbar.`,
+  updateDownloading: (version) => `Meow ${version} wird heruntergeladen. Du kannst weitersurfen.`,
+  updateReady: (version) =>
+    `Meow ${version} ist bereit und startet, wenn du Meow das nächste Mal öffnest. Ein Neustart jetzt schließt deine offenen Tabs.`,
+  checkFailed:
+    'Meow konnte nicht nach einer neuen Version suchen. Prüfe deine Verbindung und versuche es noch einmal.',
+  updateFailed: (version) =>
+    `Meow ${version} ließ sich nicht herunterladen. Prüfe deine Verbindung und versuche es noch einmal.`,
+  updateObstacles: {
+    system:
+      'Meow aktualisiert sich auf diesem System nicht selbst. Installiere neue Versionen selbst.',
+    notInstalled:
+      'Dieses Meow aktualisiert sich nicht selbst, weil es nicht mit dem Installer eingerichtet wurde.',
+    noAccess:
+      'Meow kann sich nicht aktualisieren, weil es den Ordner nicht ändern kann, in dem es installiert ist.',
+    noKey:
+      'Dieses Meow aktualisiert sich nicht selbst, weil ihm der Schlüssel fehlt, der die Herkunft neuer Versionen beweist.',
+  },
+  updateMode: 'Neue Versionen',
+  updateModeHint:
+    'Automatisch lädt sie herunter, während du surfst. Bei „Nur melden“ startest du den Download selbst.',
+  notifyOnly: 'Nur melden',
+  updateChannel: 'Kanal',
+  updateChannelHint:
+    'Beta bekommt neue Versionen zuerst, zum Testen. Wechselst du zurück zu Stable, behält Meow seine Version, bis Stable aufgeholt hat.',
+  stable: 'Stable',
+  beta: 'Beta',
+  checkInterval: 'Nach neuen Versionen suchen alle',
+  checkIntervalHint: 'Meow sucht außerdem kurz nach jedem Start.',
+  speedLimit: 'Tempolimit für Downloads',
+  speedLimitHint: 'Lässt den Rest deiner Verbindung für Websites frei. 0 heißt kein Limit.',
+
   resetSettings: 'Einstellungen zurücksetzen',
   undoReset: 'Zurücksetzen rückgängig machen',
   oneEntryPerLine: 'Eine Angabe pro Zeile',

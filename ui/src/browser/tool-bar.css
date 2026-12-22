@@ -69,6 +69,10 @@
   }
 }
 
+.meow-update {
+  color: var(--s2g-accent-text);
+}
+
 .meow-address {
   display: flex;
   flex: 1;

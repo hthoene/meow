@@ -4,12 +4,12 @@
  * What the interface asks the core to do. Commands have no direct answer. Their effect comes
  * back as a [`UiEvent`](crate::UiEvent).
  */
-export type UiCommand = { "type": "ready" } | { "type": "resized", height: number, left: number, right: number, } | { "type": "newTab" } | { "type": "closeTab", id: TabId, } | { "type": "activateTab", id: TabId, } | { "type": "moveTab", id: TabId, before: TabId | null, } | { "type": "focusInterface" } | { "type": "navigate", id: TabId, input: AddressInput, } | { "type": "back", id: TabId, } | { "type": "forward", id: TabId, } | { "type": "reload", id: TabId, } | { "type": "stop", id: TabId, } | { "type": "openSettings", place: SettingsPlace, } | { "type": "activateExtension", id: ExtensionId, anchor: Rect, } | { "type": "setExtensionEnabled", id: ExtensionId, enabled: boolean, } | { "type": "removeExtension", id: ExtensionId, } | { "type": "setExtensionSettings", settings: ExtensionSettings, } | { "type": "minimizeWindow" } | { "type": "toggleMaximizeWindow" } | { "type": "closeWindow" } | { "type": "setAppearance", appearance: Appearance, } | { "type": "setModuleSetting", module: string, key: string, value: SettingValue, } | { "type": "resetModuleSettings", module: string, } | { "type": "describeWarning", id: WarningId, } | { "type": "leaveWarning", id: WarningId, } | { "type": "ignoreWarning", id: WarningId, } | { "type": "setPrivacy", privacy: Privacy, } | { "type": "openProfileMenu", anchor: Rect, } | { "type": "switchProfile", id: ProfileId, } | { "type": "createProfile", look: ProfileLook, } | { "type": "changeProfile", id: ProfileId, look: ProfileLook, } | { "type": "deleteProfile", id: ProfileId, } | { "type": "setProfileOptions", options: ProfileOptions, };
+export type UiCommand = { "type": "ready" } | { "type": "resized", height: number, left: number, right: number, } | { "type": "newTab" } | { "type": "closeTab", id: TabId, } | { "type": "activateTab", id: TabId, } | { "type": "moveTab", id: TabId, before: TabId | null, } | { "type": "focusInterface" } | { "type": "navigate", id: TabId, input: AddressInput, } | { "type": "back", id: TabId, } | { "type": "forward", id: TabId, } | { "type": "reload", id: TabId, } | { "type": "stop", id: TabId, } | { "type": "openSettings", place: SettingsPlace, } | { "type": "activateExtension", id: ExtensionId, anchor: Rect, } | { "type": "setExtensionEnabled", id: ExtensionId, enabled: boolean, } | { "type": "removeExtension", id: ExtensionId, } | { "type": "setExtensionSettings", settings: ExtensionSettings, } | { "type": "minimizeWindow" } | { "type": "toggleMaximizeWindow" } | { "type": "closeWindow" } | { "type": "setAppearance", appearance: Appearance, } | { "type": "setModuleSetting", module: string, key: string, value: SettingValue, } | { "type": "resetModuleSettings", module: string, } | { "type": "describeWarning", id: WarningId, } | { "type": "leaveWarning", id: WarningId, } | { "type": "ignoreWarning", id: WarningId, } | { "type": "setPrivacy", privacy: Privacy, } | { "type": "openProfileMenu", anchor: Rect, } | { "type": "switchProfile", id: ProfileId, } | { "type": "createProfile", look: ProfileLook, } | { "type": "changeProfile", id: ProfileId, look: ProfileLook, } | { "type": "deleteProfile", id: ProfileId, } | { "type": "setProfileOptions", options: ProfileOptions, } | { "type": "setUpdateSettings", settings: UpdateSettings, } | { "type": "checkForUpdate" } | { "type": "installUpdate" } | { "type": "restartToUpdate" };
 
 /**
  * What the core reports to the interface.
  */
-export type UiEvent = { "type": "snapshot", state: BrowserState, } | { "type": "tabOpened", tab: Tab, index: number, } | { "type": "tabUpdated", tab: Tab, } | { "type": "tabClosed", id: TabId, } | { "type": "tabMoved", id: TabId, index: number, } | { "type": "tabActivated", id: TabId, } | { "type": "windowChanged", window: WindowState, } | { "type": "extensionsChanged", extensions: Array<ExtensionAction>, } | { "type": "externalExtensionsChanged", extensions: Array<ExternalExtension>, } | { "type": "extensionSettingsChanged", settings: ExtensionSettings, } | { "type": "appearanceChanged", appearance: Appearance, } | { "type": "modulesChanged", modules: Array<ModuleSettings>, } | { "type": "privacyChanged", privacy: Privacy, } | { "type": "profilesChanged", profiles: Profiles, } | { "type": "profileChoice", choice: ProfileChoice, } | { "type": "profileMenuRequested" } | { "type": "warning", warning: Warning, } | { "type": "warningIgnored", id: WarningId, address: PageAddress, } | { "type": "focusAddressBar" };
+export type UiEvent = { "type": "snapshot", state: BrowserState, } | { "type": "tabOpened", tab: Tab, index: number, } | { "type": "tabUpdated", tab: Tab, } | { "type": "tabClosed", id: TabId, } | { "type": "tabMoved", id: TabId, index: number, } | { "type": "tabActivated", id: TabId, } | { "type": "windowChanged", window: WindowState, } | { "type": "extensionsChanged", extensions: Array<ExtensionAction>, } | { "type": "externalExtensionsChanged", extensions: Array<ExternalExtension>, } | { "type": "extensionSettingsChanged", settings: ExtensionSettings, } | { "type": "appearanceChanged", appearance: Appearance, } | { "type": "modulesChanged", modules: Array<ModuleSettings>, } | { "type": "privacyChanged", privacy: Privacy, } | { "type": "profilesChanged", profiles: Profiles, } | { "type": "updatesChanged", updates: Updates, } | { "type": "profileChoice", choice: ProfileChoice, } | { "type": "profileMenuRequested" } | { "type": "warning", warning: Warning, } | { "type": "warningIgnored", id: WarningId, address: PageAddress, } | { "type": "focusAddressBar" };
 
 /**
  * Everything one window of the interface shows.
@@ -22,7 +22,7 @@ tabs: Array<Tab>, activeTab: TabId | null, extensions: Array<ExtensionAction>, e
 /**
  * Modules that have settings.
  */
-modules: Array<ModuleSettings>, privacy: Privacy, profiles: Profiles, 
+modules: Array<ModuleSettings>, privacy: Privacy, profiles: Profiles, updates: Updates, 
 /**
  * Whether this Meow was built with a key for Google Safe Browsing. Without one it stays off.
  */
@@ -269,7 +269,7 @@ suggested: ProfileId, appearance: Appearance, };
 /**
  * Where the page with the settings opens.
  */
-export type SettingsPlace = "anywhere" | "profiles" | "newProfile";
+export type SettingsPlace = "anywhere" | "profiles" | "newProfile" | "updates";
 
 /**
  * The privacy settings as the interface shows them. They are stored in two places, because Chromium
@@ -330,6 +330,44 @@ export type SecureDns = "automatic" | "custom" | "off";
  * it.
  */
 export type DnsServer = string;
+
+/**
+ * Everything the interface shows about updates.
+ */
+export type Updates = { 
+/**
+ * The version that is running.
+ */
+version: string, settings: UpdateSettings, status: UpdateStatus, };
+
+/**
+ * How Meow gets new versions. It applies to the installation, so to all profiles.
+ */
+export type UpdateSettings = { mode: UpdateMode, channel: UpdateChannel, checkIntervalHours: number, 
+/**
+ * Leaves the rest of the connection to the pages. 0 means no limit.
+ */
+maxKilobytesPerSecond: number, };
+
+/**
+ * What Meow does about a new version. It is used after the next restart in any case.
+ */
+export type UpdateMode = "automatic" | "notify" | "off";
+
+/**
+ * Which releases to follow.
+ */
+export type UpdateChannel = "stable" | "beta";
+
+/**
+ * What is known about a new version.
+ */
+export type UpdateStatus = { "type": "unknown" } | { "type": "impossible", obstacle: UpdateObstacle, } | { "type": "checking" } | { "type": "upToDate" } | { "type": "available", version: string, } | { "type": "downloading", version: string, } | { "type": "ready", version: string, } | { "type": "failed", version: string | null, };
+
+/**
+ * Why Meow cannot update itself.
+ */
+export type UpdateObstacle = "system" | "notInstalled" | "noAccess" | "noKey";
 
 /**
  * What the user has to know before a dangerous website opens. `Debug` hides which one it is.

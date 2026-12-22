@@ -32,6 +32,8 @@ pub enum EngineEvent {
     },
     /// The user started Meow again.
     Relaunched(Arguments),
+    /// Another thread called [`Engine::application_waker`](crate::Engine::application_waker).
+    Woken,
 }
 
 /// The arguments of a start, without the program itself.

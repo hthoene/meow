@@ -2,6 +2,7 @@ mod external_extensions;
 mod fixture;
 mod managing;
 mod profiles;
+mod updates;
 mod warnings;
 
 use meow_ui_protocol::Appearance;
