@@ -1,0 +1,110 @@
+/// Commands, menus, own surfaces and suggestions.
+interface ui {
+    use types.{error, tab-id, window-id};
+
+    type surface-id = u64;
+    type suggestion-query-id = u64;
+
+    record command-state {
+        title: option<string>,
+        icon: option<string>,
+        disabled: bool,
+        hidden: bool,
+        checked: bool,
+        badge: string,
+    }
+
+    /// Entries of a menu in reading order. WIT has no recursive types, so `depth` says how deep an entry is
+    /// nested: 0 is the menu itself, 1 is a submenu of the closest entry before it with depth 0.
+    record menu-item {
+        depth: u32,
+        title: string,
+        argument: string,
+        icon: option<string>,
+        disabled: bool,
+        checked: bool,
+        separator: bool,
+    }
+
+    record suggestion {
+        title: string,
+        url: string,
+        subtitle: option<string>,
+        icon: option<string>,
+        relevance: u32,
+        tab: option<tab-id>,
+    }
+
+    set-command-state: func(command: string, state: command-state) -> result<_, error>;
+    set-menu: func(command: string, items: list<menu-item>) -> result<_, error>;
+    open-page: func(path: string) -> result<tab-id, error>;
+    open-panel: func(panel: string, window: option<window-id>) -> result<surface-id, error>;
+    close: func(surface: surface-id) -> result<_, error>;
+    post-message: func(surface: surface-id, json: string) -> result<_, error>;
+    broadcast: func(name: string, json: string) -> result<_, error>;
+    suggest: func(query: suggestion-query-id, suggestions: list<suggestion>) -> result<_, error>;
+}
+
+/// The add-on's settings, as declared in its manifest.
+interface settings {
+    use types.{error};
+
+    variant setting-value {
+        %bool(bool),
+        integer(s64),
+        number(f64),
+        text(string),
+        %list(list<string>),
+    }
+
+    get: func(key: string) -> result<setting-value, error>;
+    set: func(key: string, value: setting-value) -> result<_, error>;
+    reset: func(key: string) -> result<_, error>;
+}
+
+/// Notifications. Needs the permission `notifications`.
+interface notifications {
+    use types.{error};
+
+    record notification-action {
+        id: string,
+        title: string,
+    }
+
+    record notification {
+        id: string,
+        title: string,
+        body: string,
+        icon: option<string>,
+        /// A `NotificationStyle`.
+        style: string,
+        actions: list<notification-action>,
+    }
+
+    show: func(notification: notification) -> result<_, error>;
+    dismiss: func(id: string) -> result<_, error>;
+}
+
+/// Themes. Needs the permission `themes`.
+interface themes {
+    use types.{error};
+
+    record token {
+        name: string,
+        value: string,
+    }
+
+    record theme {
+        id: string,
+        title: string,
+        /// A `ThemeMode`.
+        mode: string,
+        tokens: list<token>,
+    }
+
+    current: func() -> result<theme, error>;
+    %list: func() -> result<list<theme>, error>;
+    activate: func(id: string) -> result<_, error>;
+    save: func(theme: theme) -> result<_, error>;
+    remove: func(id: string) -> result<_, error>;
+}

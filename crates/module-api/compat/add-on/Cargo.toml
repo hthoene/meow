@@ -1,0 +1,21 @@
+# An add-on that uses every area of the interface. It is stored for each released version, to prove that
+# later versions still run it. It stands outside the workspace, because add-ons are built on their own.
+[package]
+name = "compat-add-on"
+version = "1.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+wit-bindgen = { version = "0.64.1", default-features = false, features = ["macros", "realloc"] }
+
+[profile.release]
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true
+
+[workspace]

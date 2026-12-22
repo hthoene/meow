@@ -77,6 +77,7 @@ fn cargo_steps(scope: Scope) -> Vec<Step> {
 fn independent_steps(scope: Scope) -> Vec<Step> {
     let mut steps = vec![
         Step::new("rustfmt", "cargo fmt --all --check"),
+        Step::new("module interface", "cargo xtask api-check"),
         Step::new("prettier", "npm --prefix ui run --silent format:check"),
         Step::new("eslint", "npm --prefix ui run --silent lint:js"),
         Step::new("stylelint", "npm --prefix ui run --silent lint:css"),
