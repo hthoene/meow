@@ -1,0 +1,16 @@
+@import url('./menu.css');
+@import url('../profiles/mark.css');
+
+:root {
+  --menu-width: 17rem;
+}
+
+.s2g-action-menu [role='menu'] [role].meow-entry {
+  display: flex;
+  align-items: center;
+  gap: var(--s2g-space-3);
+}
+
+.meow-entry > .meow-drawing {
+  margin-inline: calc((var(--mark-size) - var(--s2g-icon-size)) / 2);
+}

@@ -95,7 +95,7 @@ fn open_with_menu(start: &Start<'_>) -> Result<(), Error> {
     let anchor = json!({ "x": 400, "y": 40, "width": 30, "height": 30 });
     send(
         start,
-        &json!({ "type": "openProfileMenu", "anchor": anchor }),
+        &json!({ "type": "openMenu", "menu": "profiles", "anchor": anchor }),
     )?;
     // The menu closes with the click, so it has to answer before.
     let click = "{ const entry = document.querySelectorAll('[role=menuitemradio]')[1]; \

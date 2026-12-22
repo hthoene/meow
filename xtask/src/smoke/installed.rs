@@ -12,6 +12,7 @@ use crate::{error::Error, files, package, runner};
 /// Newer than every real version.
 const DAMAGED: [Version; 2] = [Version::new(9999, 0, 0), Version::new(9999, 0, 1)];
 const INTERFACE: &str = "meow://ui/index.html";
+const MENU: &str = "meow://ui/update-menu.html";
 const EMPTY: &str = "about:blank";
 
 /// Nothing is released at `address`, so only what is installed already can be new.
@@ -73,22 +74,28 @@ fn expect_return(
     })
 }
 
-/// Lets Meow find the new version, and clicks on the button in the notice about it.
+/// Lets Meow find the new version, and restarts with the menu about it.
 fn restart(devtools: u16) -> Result<(), Error> {
-    let run = |script: &str| {
+    let run = |page: &str, script: &str| {
         let targets = targets(devtools);
-        let interface = targets.iter().find(|target| target["url"] == INTERFACE)?;
-        evaluate(devtools, interface, script)
+        let page = targets.iter().find(|target| target["url"] == *page)?;
+        evaluate(devtools, page, script)
     };
     let check = json!({ "type": "checkForUpdate" }).to_string();
     let check = format!("window.meow.send({}); true", Value::from(check));
-    wait("the interface", || run(&check))?;
-    // The interface disappears with the click, so it has to answer before.
-    let click = "{ const isReady = !document.getElementById('update').hidden; \
-                 if (isReady) setTimeout(() => document.getElementById('update-action').click()); \
-                 isReady }";
-    wait("the notice about the new version", || {
-        (run(click)? == true).then_some(())
+    wait("the interface", || run(INTERFACE, &check))?;
+    let open = "{ const button = document.getElementById('update'); \
+                 if (!button.hidden) button.click(); \
+                 !button.hidden }";
+    wait("the button for the new version", || {
+        (run(INTERFACE, open)? == true).then_some(())
+    })?;
+    // The menu disappears with the click, so it has to answer before.
+    let click = "{ const entry = document.querySelector('[role=menuitem]'); \
+                 if (entry) setTimeout(() => entry.click()); \
+                 Boolean(entry) }";
+    wait("the menu for the new version", || {
+        (run(MENU, click)? == true).then_some(())
     })
 }
 

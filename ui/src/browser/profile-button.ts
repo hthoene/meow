@@ -1,4 +1,4 @@
-import { byId, setLabel } from '../dom.ts';
+import { anchorOf, byId, setLabel } from '../dom.ts';
 import type { SendCommand } from '../host.ts';
 import { texts } from '../language.ts';
 import { createMark, profileName } from '../profiles/mark.ts';
@@ -40,7 +40,6 @@ export class ProfileButton {
   /** The shortcut works without the button too. */
   #open(): void {
     const origin = this.#button.hidden ? this.#settings : this.#button;
-    const { x, y, width, height } = origin.getBoundingClientRect();
-    this.#send({ type: 'openProfileMenu', anchor: { x, y, width, height } });
+    this.#send({ type: 'openMenu', menu: 'profiles', anchor: anchorOf(origin) });
   }
 }

@@ -1,4 +1,4 @@
-//! Small windows below a button of the interface: the popup of an extension or the menu for profiles.
+//! Small windows below a button of the interface: the popup of an extension or a menu.
 //!
 //! Extensions may exchange or remove their popup at any time, and only a page of the extension can
 //! ask which one is set. The window therefore starts with the manifest, a page every extension has,
@@ -12,7 +12,7 @@ use cef::{
     Registration, RuntimeStyle, Size, View, Window, WindowDelegate, WrapWindowDelegate, rc::Rc,
     window_create_top_level, wrap_window_delegate,
 };
-use meow_core::{ExtensionId, WindowId};
+use meow_core::{ExtensionId, Menu, WindowId};
 
 use crate::{
     client::Role,
@@ -75,9 +75,9 @@ pub(crate) fn open_extension(
     open(window, Role::ExtensionPopup(window.id), &address, anchor);
 }
 
-pub(crate) fn open_menu(window: &BrowserWindow, anchor: meow_core::Rect) {
-    let role = Role::ProfileMenu(window.id);
-    open(window, role, interface::PROFILE_MENU, anchor);
+pub(crate) fn open_menu(window: &BrowserWindow, menu: Menu, anchor: meow_core::Rect) {
+    let page = interface::menu_page(menu);
+    open(window, Role::Menu(window.id), page, anchor);
 }
 
 fn open(window: &BrowserWindow, role: Role, address: &str, anchor: meow_core::Rect) {

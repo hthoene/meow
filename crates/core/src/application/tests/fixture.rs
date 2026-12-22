@@ -14,9 +14,9 @@ use tempfile::TempDir;
 
 use crate::{
     Application, ConnectionPrivacy, Engine, EngineEvent, Environment, EventHandler, Folders,
-    Insets, Key, KeyPress, Launch, NewProfile, PageCommand, Platform, Preparation, ProfileEvent,
-    ProfileId, TabEvent, TabId, UpdateService, UpdateSettings, UpdateStatus, WebsitePrivacy,
-    WindowContent, WindowEvent, WindowId, WindowState,
+    Insets, Key, KeyPress, Launch, Menu, NewProfile, PageCommand, Platform, Preparation,
+    ProfileEvent, ProfileId, TabEvent, TabId, UpdateService, UpdateSettings, UpdateStatus,
+    WebsitePrivacy, WindowContent, WindowEvent, WindowId, WindowState,
 };
 
 /// Records what the browser asks for.
@@ -107,8 +107,8 @@ impl Engine for FakeEngine {
     fn open_extension_popup(&self, _window: WindowId, extension: &ExtensionId, _anchor: Rect) {
         self.log(format!("popup {}", extension.0));
     }
-    fn open_profile_menu(&self, window: WindowId, _anchor: Rect) {
-        self.log(format!("profile menu in {}", window.0));
+    fn open_menu(&self, window: WindowId, menu: Menu, _anchor: Rect) {
+        self.log(format!("menu {menu:?} in {}", window.0));
     }
     fn close_popup(&self, window: WindowId) {
         self.log(format!("close popup in {}", window.0));

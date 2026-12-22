@@ -235,8 +235,14 @@ impl<E: Engine> Application<E> {
             UiCommand::SetProfileOptions { options } => self.set_profile_options(options),
             UiCommand::SetUpdateSettings { settings } => self.set_update_settings(settings),
             UiCommand::CheckForUpdate => self.shared.update_service.borrow().check(),
-            UiCommand::InstallUpdate => self.shared.update_service.borrow().install(),
-            UiCommand::RestartToUpdate => self.restart_to_update(),
+            UiCommand::InstallUpdate => {
+                self.shared.engine.close_popup(window);
+                self.shared.update_service.borrow().install();
+            }
+            UiCommand::RestartToUpdate => {
+                self.shared.engine.close_popup(window);
+                self.restart_to_update();
+            }
             command => {
                 if let Some(profile) = self.profiles.get_mut(position) {
                     profile.command(window, command);

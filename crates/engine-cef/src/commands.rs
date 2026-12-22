@@ -74,7 +74,7 @@ wrap_keyboard_handler! {
             _system_event: SystemEvent<'_>,
         ) -> i32 {
             let closes = event.is_some_and(keys::is_escape);
-            if let (Role::ExtensionPopup(window) | Role::ProfileMenu(window), true) =
+            if let (Role::ExtensionPopup(window) | Role::Menu(window), true) =
                 (self.role, closes)
             {
                 post(Job::ClosePopup(window));

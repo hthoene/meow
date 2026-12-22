@@ -68,7 +68,7 @@ pub enum UiEvent {
         choice: ProfileChoice,
     },
     /// The user pressed the shortcut for the menu with the profiles. The interface knows where it
-    /// belongs and answers with [`UiCommand::OpenProfileMenu`](crate::UiCommand::OpenProfileMenu).
+    /// belongs and answers with [`UiCommand::OpenMenu`](crate::UiCommand::OpenMenu).
     ProfileMenuRequested,
     Warning {
         warning: Warning,

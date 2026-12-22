@@ -9,7 +9,7 @@ use cef::{
     sys::cef_scheme_options_t, wrap_scheme_handler_factory,
     wrapper::stream_resource_handler::StreamResourceHandler,
 };
-use meow_core::WindowContent;
+use meow_core::{Menu, WindowContent};
 use tracing::error;
 
 use crate::{client::Role, tab, window::BrowserWindow};
@@ -17,7 +17,6 @@ use crate::{client::Role, tab, window::BrowserWindow};
 pub(crate) const SCHEME: &str = "meow";
 const MAIN_PAGE: &str = "meow://ui/index.html";
 const PROFILE_CHOICE: &str = "meow://ui/profile-choice.html";
-pub(crate) const PROFILE_MENU: &str = "meow://ui/profile-menu.html";
 /// The pages that a tab can show, with their file.
 const PAGES: [(&str, &str); 2] = [
     ("meow://settings/", "settings.html"),
@@ -58,6 +57,13 @@ pub(crate) fn create_view(window: &BrowserWindow) -> Option<BrowserView> {
         WindowContent::ProfileChoice => PROFILE_CHOICE,
     };
     tab::create_view(&window.profile, role, page, RuntimeStyle::ALLOY)
+}
+
+pub(crate) fn menu_page(menu: Menu) -> &'static str {
+    match menu {
+        Menu::Profiles => "meow://ui/profile-menu.html",
+        Menu::Update => "meow://ui/update-menu.html",
+    }
 }
 
 wrap_scheme_handler_factory! {

@@ -23,8 +23,8 @@ pub(crate) enum Role {
     Interface(WindowId),
     Tab(TabId),
     ExtensionPopup(WindowId),
-    /// The menu for profiles, which is a page of the interface in a popup.
-    ProfileMenu(WindowId),
+    /// A menu, which is a page of the interface in a popup.
+    Menu(WindowId),
     /// Changes an extension and never appears.
     ExtensionChange(u32),
     /// Chrome opened it in a window of its own.

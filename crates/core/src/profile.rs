@@ -245,7 +245,7 @@ impl<E: Engine> Profile<E> {
             UiCommand::Reload { id } => engine.reload(id),
             UiCommand::Stop { id } => engine.stop(id),
             UiCommand::OpenSettings { place } => self.open_settings(window, place),
-            UiCommand::OpenProfileMenu { anchor } => engine.open_profile_menu(window, anchor),
+            UiCommand::OpenMenu { menu, anchor } => engine.open_menu(window, menu, anchor),
             UiCommand::ActivateExtension { id, anchor } => {
                 engine.open_extension_popup(window, &id, anchor);
             }

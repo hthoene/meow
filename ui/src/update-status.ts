@@ -1,6 +1,6 @@
 import type { SendCommand } from './host.ts';
 import { texts } from './language.ts';
-import type { UiCommand, UpdateStatus } from './protocol.ts';
+import type { UiCommand, Updates, UpdateStatus } from './protocol.ts';
 
 /** What the user can do next, as the command for it. */
 const NEXT_STEPS = {
@@ -15,6 +15,19 @@ const NEXT_STEPS = {
 } as const satisfies Record<UpdateStatus['type'], UiCommand['type'] | null>;
 
 type NextStep = Exclude<(typeof NEXT_STEPS)[UpdateStatus['type']], null>;
+
+/** What continues the update, or `null` if nothing can. */
+export function nextStep(status: UpdateStatus): NextStep | null {
+  const isFailedDownload = status.type === 'failed' && status.version !== null;
+  return isFailedDownload ? 'installUpdate' : NEXT_STEPS[status.type];
+}
+
+/** The version that waits for the user. Downloads are no news before they are ready. */
+export function waitingVersion({ status, settings }: Updates): string | null {
+  if (status.type === 'ready') return status.version;
+  const isOffer = status.type === 'available' || status.type === 'failed';
+  return isOffer && settings.mode === 'notify' ? status.version : null;
+}
 
 /** Describes a status in a sentence, or not at all if there is nothing to tell. */
 export function describeUpdate(status: UpdateStatus): string {
@@ -53,8 +66,7 @@ export class UpdateAction {
   }
 
   show(status: UpdateStatus): void {
-    const isFailedDownload = status.type === 'failed' && status.version !== null;
-    this.#next = isFailedDownload ? 'installUpdate' : NEXT_STEPS[status.type];
+    this.#next = nextStep(status);
     this.#isBusy = status.type === 'checking' || status.type === 'downloading';
     this.#button.hidden = this.#next === null;
     // Unlike a disabled button, it keeps the keyboard focus.

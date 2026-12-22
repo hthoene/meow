@@ -152,7 +152,7 @@ impl State {
             }
             Role::Interface(_)
             | Role::ExtensionPopup(_)
-            | Role::ProfileMenu(_)
+            | Role::Menu(_)
             | Role::ExtensionChange(_) => {}
         }
     }
@@ -191,7 +191,7 @@ impl State {
             Role::Tab(id) => self.forget_tab(id),
             Role::Interface(_)
             | Role::ExtensionPopup(_)
-            | Role::ProfileMenu(_)
+            | Role::Menu(_)
             | Role::ExtensionChange(_) => {}
         }
         self.open_browsers.set(self.open_browsers.get() - 1);

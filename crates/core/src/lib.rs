@@ -29,9 +29,9 @@ pub use extension::{Extension, ExtensionSource, ExtensionStatus, ManifestError};
 pub use folders::{Folders, ProfileFolder};
 pub use launch::Launch;
 pub use meow_ui_protocol::{
-    ConnectionPrivacy, ExtensionId, HttpsMode, Platform, ProfileEntry, ProfileId, Rect, SecureDns,
-    Site, TabId, UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings, UpdateStatus,
-    WebsitePrivacy, WindowState,
+    ConnectionPrivacy, ExtensionId, HttpsMode, Menu, Platform, ProfileEntry, ProfileId, Rect,
+    SecureDns, Site, TabId, UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings,
+    UpdateStatus, WebsitePrivacy, WindowState,
 };
 pub use modules::{Additions, IsolatedScript, WebHooks};
 pub use settings::{ApplicationSettings, Settings};

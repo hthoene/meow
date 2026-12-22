@@ -42,6 +42,16 @@ pub enum SettingsPlace {
     Updates,
 }
 
+/// A menu that opens as a page of its own, above the website.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub enum Menu {
+    Profiles,
+    /// The version that waits for the user.
+    Update,
+}
+
 /// What the interface asks the core to do. Commands have no direct answer. Their effect comes
 /// back as a [`UiEvent`](crate::UiEvent).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -156,8 +166,9 @@ pub enum UiCommand {
     SetPrivacy {
         privacy: Privacy,
     },
-    /// Opens the menu with the profiles below `anchor`.
-    OpenProfileMenu {
+    /// Opens a menu below `anchor`.
+    OpenMenu {
+        menu: Menu,
         anchor: Rect,
     },
     /// Brings the last window of a profile to the front, or opens one.

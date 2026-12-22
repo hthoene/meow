@@ -132,8 +132,9 @@
             id="update"
             class="meow-tool meow-update"
             type="button"
-            aria-expanded="false"
-            aria-controls="update-notice"
+            data-label="updateNotice"
+            data-tooltip="updateNotice"
+            aria-haspopup="menu"
             hidden
           >
             <svg aria-hidden="true"><use href="#icon-update" /></svg>
@@ -151,29 +152,14 @@
         </div>
       </div>
 
-      <div id="notices" class="meow-notices">
-        <div
-          id="update-notice"
-          class="meow-notice"
-          role="region"
-          aria-live="polite"
-          data-label="updates"
-          hidden
-        >
-          <div class="meow-notice-text"><p id="update-text"></p></div>
-          <div class="meow-notice-actions">
-            <button id="update-action" class="s2g-button" type="button"></button>
-          </div>
-        </div>
-        <div
-          id="extension-questions"
-          class="meow-questions"
-          role="region"
-          aria-live="polite"
-          data-label="externalExtensions"
-          hidden
-        ></div>
-      </div>
+      <div
+        id="extension-questions"
+        class="meow-questions"
+        role="region"
+        aria-live="polite"
+        data-label="externalExtensions"
+        hidden
+      ></div>
     </header>
     <span id="tab-status" class="meow-spoken" role="status"></span>
   </body>
