@@ -53,6 +53,12 @@ pub enum UiEvent {
     ModuleButtonsChanged {
         buttons: Vec<ModuleButton>,
     },
+    /// A module opens the panel of one of its buttons. The interface knows where the button is and
+    /// answers with [`UiCommand::PressModuleButton`](crate::UiCommand::PressModuleButton).
+    ModulePanelRequested {
+        module: String,
+        command: String,
+    },
     /// Settings of modules have other values, or their texts another language.
     ModulesChanged {
         modules: Vec<ModuleSettings>,

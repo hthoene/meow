@@ -12,8 +12,10 @@ mod host_ui;
 mod mailbox;
 mod navigations;
 mod options;
+mod own_pages;
 mod rules;
 mod storage;
+mod surfaces;
 mod tab_list;
 mod themes;
 mod timers;
@@ -42,7 +44,6 @@ use tracing::{error, warn};
 
 #[cfg(test)]
 pub(crate) use self::tests::NoClipboard;
-pub use self::web_hooks::{Additions, IsolatedScript, WebHooks};
 pub(crate) use self::{
     buttons::ButtonChoices,
     host::no_access,
@@ -61,6 +62,10 @@ use self::{
     web_hooks::matches_any,
     worker::{Message, Worker},
 };
+pub use self::{
+    own_pages::OwnPages,
+    web_hooks::{Additions, IsolatedScript, WebHooks},
+};
 use crate::{Environment, Settings};
 
 /// How long the first page waits for modules that have to see every request.
@@ -72,6 +77,7 @@ const STOP_LIMIT: Duration = Duration::from_secs(2);
 pub(crate) struct Modules {
     running: Vec<Running>,
     shared: Shared,
+    own_pages: Arc<OwnPages>,
     /// The language of the system.
     language: String,
     /// Which module waits for the result of a request.
@@ -101,47 +107,35 @@ impl Modules {
     ///
     /// Every module gets a folder for its data in `folder`.
     pub(crate) fn start(environment: &Environment, folder: &Path, settings: &Settings) -> Self {
-        let language = settings.appearance.language.clone();
-        let info = HostInfo::new(
-            ApiVersion::CURRENT,
-            environment.version,
-            match environment.platform {
-                Platform::Windows => meow_module_api::host::Platform::Windows,
-                Platform::Linux => meow_module_api::host::Platform::Linux,
-                Platform::MacOs => meow_module_api::host::Platform::MacOs,
-            },
-        )
-        .locale(
-            language
-                .clone()
-                .unwrap_or_else(|| environment.language.clone()),
-        )
-        .features(
-            [
-                feature::NAVIGATION_GUARD,
-                feature::REQUEST_FILTER,
-                feature::NETWORK_RULES,
-                feature::DOCUMENT_HOOK,
-                feature::STORAGE_DIRECTORY,
-            ]
-            .map(str::to_owned),
-        );
+        let info = describe_host(environment, settings);
+        let fitting = environment.modules.iter().filter_map(|entry| {
+            let manifest = entry.manifest();
+            let is_reserved = own_pages::RESERVED.contains(&&*manifest.id);
+            let cause = info.check(&manifest).err();
+            if is_reserved || cause.is_some() {
+                error!(
+                    module = manifest.id,
+                    ?cause,
+                    "the module does not fit this Meow"
+                );
+                return None;
+            }
+            Some((*entry, manifest))
+        });
+        let fitting: Vec<_> = fitting.collect();
+        let shared = Shared::new(environment.clipboard.clone());
         let mut modules = Self {
             running: Vec::new(),
-            shared: Shared::new(environment.clipboard.clone()),
+            own_pages: Arc::new(OwnPages::new(fitting.clone(), shared.theme.clone())),
+            shared,
             language: environment.language.clone(),
             fetches: HashMap::new(),
             script_runs: HashMap::new(),
         };
-        for entry in environment.modules {
-            let manifest = entry.manifest();
-            if let Err(cause) = info.check(&manifest) {
-                error!(module = manifest.id, %cause, "the module does not fit this Meow");
-                continue;
-            }
+        for (entry, manifest) in fitting {
             let values = settings.modules.get(&manifest.id).cloned();
             let folder = folder.join(&manifest.id);
-            modules.add(*entry, manifest, &info, folder, values.unwrap_or_default());
+            modules.add(entry, manifest, &info, folder, values.unwrap_or_default());
         }
         modules.set_appearance(&settings.appearance);
         for module in &modules.running {
@@ -172,13 +166,12 @@ impl Modules {
         let (starting, started) = channel();
         let (running, ended) = channel::<()>();
         self.shared.hooks.add(module.clone(), sites.clone());
-        let commands = manifest.contributes.commands.iter();
         let host = ModuleHost {
             info: info.clone(),
             index: self.running.len(),
             module,
             sites,
-            commands: commands.map(|command| command.id.clone()).collect(),
+            shown: manifest.contributes.clone(),
             options: options.clone(),
             storage: storage.clone(),
             timers: ModuleTimers::default(),
@@ -215,6 +208,11 @@ impl Modules {
     /// What the engine has to apply to web pages.
     pub(crate) fn hooks(&self) -> Arc<WebHooks> {
         self.shared.hooks.clone()
+    }
+
+    /// What the engine has to show at the addresses of modules.
+    pub(crate) fn own_pages(&self) -> Arc<OwnPages> {
+        self.own_pages.clone()
     }
 
     pub(crate) fn tabs(&self) -> &tab_list::TabList {
@@ -333,6 +331,25 @@ impl Modules {
             self.send(module, Event::ScriptFinished(result));
         }
     }
+}
+
+fn describe_host(environment: &Environment, settings: &Settings) -> HostInfo {
+    let platform = match environment.platform {
+        Platform::Windows => meow_module_api::host::Platform::Windows,
+        Platform::Linux => meow_module_api::host::Platform::Linux,
+        Platform::MacOs => meow_module_api::host::Platform::MacOs,
+    };
+    let language = settings.appearance.language.as_ref();
+    let features = [
+        feature::NAVIGATION_GUARD,
+        feature::REQUEST_FILTER,
+        feature::NETWORK_RULES,
+        feature::DOCUMENT_HOOK,
+        feature::STORAGE_DIRECTORY,
+    ];
+    HostInfo::new(ApiVersion::CURRENT, environment.version, platform)
+        .locale(language.unwrap_or(&environment.language).as_str())
+        .features(features.map(str::to_owned))
 }
 
 /// Gives the modules a moment to store what is left.

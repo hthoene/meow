@@ -4,7 +4,7 @@ use meow_ui_protocol::{TabId, UiEvent};
 
 use super::Profile;
 use crate::{
-    WindowId,
+    ModulePlace, WindowId,
     engine::{Engine, ProfileEvent, TabEvent, WindowEvent},
 };
 
@@ -36,6 +36,10 @@ impl<E: Engine> Profile<E> {
                 address,
                 foreground,
             } => self.open_requested(window, &address, foreground),
+            WindowEvent::PanelMessage { address, json } => {
+                let place = ModulePlace::Panel(window);
+                self.data.modules.receive_from_page(place, &address, json);
+            }
             WindowEvent::Shortcut(key) => {
                 if let Some(shortcut) = key.shortcut() {
                     self.shortcut(window, shortcut);
@@ -59,6 +63,7 @@ impl<E: Engine> Profile<E> {
             WindowEvent::Closed => {
                 self.windows.retain(|known| known.id != window);
                 self.data.modules.tabs().remove_window(window);
+                self.data.modules.forget_surface(ModulePlace::Panel(window));
             }
         }
     }
@@ -75,6 +80,10 @@ impl<E: Engine> Profile<E> {
             TabEvent::Navigation(step) => self.tell_modules_navigation(tab, step),
             TabEvent::PageBlocked { address, warning } => self.warn(tab, address, warning),
             TabEvent::PageMessage { module, message } => self.receive_message(&module, message),
+            TabEvent::ModulePageMessage { address, json } => {
+                let place = ModulePlace::Tab(tab);
+                self.data.modules.receive_from_page(place, &address, json);
+            }
         }
     }
 

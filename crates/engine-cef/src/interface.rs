@@ -1,6 +1,7 @@
-//! Serves the files of the interface as `meow://ui`, `meow://settings` and `meow://warning`.
+//! Serves the files of the interface as `meow://ui`, `meow://settings` and `meow://warning`, and the
+//! pages of modules as `meow://<module>`.
 
-use std::path::Path;
+use std::{path::Path, sync::Arc};
 
 use cef::{
     Browser, BrowserView, CefString, Frame, ImplRequest, ImplRequestContext,
@@ -9,10 +10,10 @@ use cef::{
     sys::cef_scheme_options_t, wrap_scheme_handler_factory,
     wrapper::stream_resource_handler::StreamResourceHandler,
 };
-use meow_core::{Menu, WindowContent};
+use meow_core::{Menu, OwnPages, WindowContent};
 use tracing::error;
 
-use crate::{client::Role, tab, window::BrowserWindow};
+use crate::{answer::Answer, client::Role, tab, window::BrowserWindow};
 
 pub(crate) const SCHEME: &str = "meow";
 const MAIN_PAGE: &str = "meow://ui/index.html";
@@ -22,6 +23,12 @@ const PAGES: [(&str, &str); 2] = [
     ("meow://settings/", "settings.html"),
     ("meow://warning/", "warning.html"),
 ];
+
+/// Everything else belongs to modules.
+const HOSTS: [&str; 3] = ["settings", "ui", "warning"];
+/// Pages of modules find the files of the interface here, because fonts have to come from the same
+/// place as the page.
+const SHARED_FOLDER: &str = "meow/";
 
 /// Works like `https` for the pages themselves, but web pages cannot link to them or embed them.
 pub(crate) const SCHEME_OPTIONS: i32 = cef_scheme_options_t::CEF_SCHEME_OPTION_STANDARD as i32
@@ -38,11 +45,22 @@ pub(crate) fn is_own_address(address: &str) -> bool {
         .is_some_and(|rest| rest.starts_with("://"))
 }
 
-pub(crate) fn serve(context: &RequestContext, files: Files) {
+/// Whether a page of the interface itself is at this address, which may give orders to the core.
+pub(crate) fn is_interface(address: &str) -> bool {
+    host(address).is_some_and(|host| HOSTS.contains(&host))
+}
+
+/// The part after the scheme, which names the module for pages of modules.
+pub(crate) fn host(address: &str) -> Option<&str> {
+    let address = address.strip_prefix(SCHEME)?.strip_prefix("://")?;
+    address.split(['/', '?', '#']).next()
+}
+
+pub(crate) fn serve(context: &RequestContext, files: Files, own_pages: Arc<OwnPages>) {
     if files.is_empty() {
         error!("this build contains no interface");
     }
-    let mut factory = InterfaceFiles::new(files);
+    let mut factory = InterfaceFiles::new(files, own_pages);
     let scheme = CefString::from(SCHEME);
     if context.register_scheme_handler_factory(Some(&scheme), None, Some(&mut factory)) == 0 {
         error!("cannot serve the interface");
@@ -69,6 +87,7 @@ pub(crate) fn menu_page(menu: Menu) -> &'static str {
 wrap_scheme_handler_factory! {
     struct InterfaceFiles {
         files: Files,
+        own_pages: Arc<OwnPages>,
     }
 
     impl SchemeHandlerFactory {
@@ -80,7 +99,11 @@ wrap_scheme_handler_factory! {
             request: Option<&mut Request>,
         ) -> Option<ResourceHandler> {
             let address = CefString::from(&request?.url()).to_string();
-            let (path, content) = find(self.files, &address)?;
+            let Some((path, content)) = find(self.files, &address) else {
+                let file = self.own_pages.answer(&address)?;
+                // The toolbar shows icons of modules.
+                return Some(Answer::create(Arc::new(file), Some(MAIN_PAGE)));
+            };
             // CEF copies the data.
             let stream = stream_reader_create_for_data(content.as_ptr().cast_mut(), content.len())?;
             let mime_type = mime_type(path).to_owned();
@@ -91,14 +114,16 @@ wrap_scheme_handler_factory! {
 
 fn find(files: Files, address: &str) -> Option<(&'static str, &'static [u8])> {
     let address = address.split(['?', '#']).next()?;
-    let path = match PAGES.iter().find(|(page, _)| *page == address) {
-        Some((_, file)) => file,
-        None => {
-            address
-                .strip_prefix(SCHEME)?
-                .strip_prefix("://")?
-                .split_once('/')?
-                .1
+    let known = PAGES.iter().find(|(page, _)| *page == address);
+    let path = if let Some((_, file)) = known {
+        file
+    } else {
+        let path = address.strip_prefix(SCHEME)?.strip_prefix("://")?;
+        let path = path.split_once('/')?.1;
+        if is_interface(address) {
+            path
+        } else {
+            path.strip_prefix(SHARED_FOLDER)?
         }
     };
     files.iter().copied().find(|(name, _)| *name == path)
@@ -136,6 +161,8 @@ mod tests {
         assert_eq!(content("meow://warning/?1"), Some(b"d".as_slice()));
         assert_eq!(content("meow://ui/../secret"), None);
         assert_eq!(content("https://ui/index.html"), None);
+        assert_eq!(content("meow://shelf/x.css"), None);
+        assert_eq!(content("meow://shelf/meow/x.css"), Some(b"c".as_slice()));
     }
 
     #[test]
@@ -143,5 +170,8 @@ mod tests {
         assert!(is_own_address("meow://ui/index.html"));
         assert!(!is_own_address("meowx://ui/index.html"));
         assert!(!is_own_address("https://example.org/meow://ui"));
+        assert!(is_interface("meow://settings/#privacy"));
+        assert!(!is_interface("meow://shelf/index?meow://ui/"));
+        assert!(!is_interface("meow://ui.shelf/"));
     }
 }

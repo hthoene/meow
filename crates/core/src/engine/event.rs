@@ -70,6 +70,11 @@ pub enum WindowEvent {
         address: String,
         foreground: bool,
     },
+    /// The panel of a module sent something to it.
+    PanelMessage {
+        address: String,
+        json: String,
+    },
     /// A key combination that is a shortcut of the browser.
     Shortcut(KeyPress),
     Changed(WindowState),
@@ -98,6 +103,11 @@ pub enum TabEvent {
     PageMessage {
         module: String,
         message: PageMessage,
+    },
+    /// The own page of a module sent something to it.
+    ModulePageMessage {
+        address: String,
+        json: String,
     },
 }
 
@@ -181,6 +191,7 @@ impl fmt::Debug for WindowEvent {
         formatter.write_str(match self {
             Self::InterfaceMessage(_) => "InterfaceMessage",
             Self::TabRequested { .. } => "TabRequested",
+            Self::PanelMessage { .. } => "PanelMessage",
             Self::Shortcut(_) => "Shortcut",
             Self::Changed(_) => "Changed",
             Self::CloseRequested => "CloseRequested",
@@ -198,6 +209,7 @@ impl fmt::Debug for TabEvent {
             Self::Navigation(_) => "Navigation",
             Self::PageBlocked { .. } => "PageBlocked",
             Self::PageMessage { .. } => "PageMessage",
+            Self::ModulePageMessage { .. } => "ModulePageMessage",
         })
     }
 }

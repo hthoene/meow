@@ -157,10 +157,12 @@ pub enum UiCommand {
         key: String,
         value: SettingValue,
     },
-    /// The user pressed the button of a module, which concerns the visible tab.
+    /// The user pressed the button of a module, which concerns the visible tab, or a module opens
+    /// the panel of the button.
     PressModuleButton {
         module: String,
         command: String,
+        anchor: Anchor,
     },
     /// Shows or hides the button of a module in the toolbar.
     ShowModuleButton {

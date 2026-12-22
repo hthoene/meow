@@ -4,7 +4,7 @@ use meow_module_api::{
     Event,
     ui::{CommandInvocation, CommandSource, CommandState},
 };
-use meow_ui_protocol::{TabId, UiEvent};
+use meow_ui_protocol::{Anchor, TabId, UiEvent};
 
 use super::Profile;
 use crate::{
@@ -48,11 +48,20 @@ impl<E: Engine> Profile<E> {
         }
     }
 
-    pub(super) fn press_module_button(&self, id: WindowId, module: &str, command: &str) {
+    pub(super) fn press_module_button(
+        &mut self,
+        id: WindowId,
+        module: &str,
+        command: &str,
+        anchor: Anchor,
+    ) {
         let Some(module) = self.data.modules.find(module) else {
             return;
         };
         if self.data.modules.find_button(module, command).is_none() {
+            return;
+        }
+        if self.open_module_panel(id, module, command, anchor) {
             return;
         }
         let active = self.window(id).and_then(|window| window.tabs.active());

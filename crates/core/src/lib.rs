@@ -21,9 +21,9 @@ mod window;
 
 pub use application::{Application, Environment, Preparation};
 pub use engine::{
-    Arguments, Engine, EngineEvent, EngineFolders, EventHandler, Insets, NavigationStep,
-    NewProfile, NewTab, PageCommand, ProfileEvent, TabChange, TabEvent, WindowContent, WindowEvent,
-    WindowId,
+    Arguments, Engine, EngineEvent, EngineFolders, EventHandler, Insets, ModulePlace,
+    NavigationStep, NewProfile, NewTab, PageCommand, ProfileEvent, TabChange, TabEvent,
+    WindowContent, WindowEvent, WindowId,
 };
 pub use extension::{Extension, ExtensionSource, ExtensionStatus, ManifestError};
 pub use folders::{Folders, ProfileFolder};
@@ -33,7 +33,7 @@ pub use meow_ui_protocol::{
     Rect, SecureDns, Site, TabId, UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings,
     UpdateStatus, WebsitePrivacy, WindowState,
 };
-pub use modules::{Additions, IsolatedScript, WebHooks};
+pub use modules::{Additions, IsolatedScript, OwnPages, WebHooks};
 pub use settings::{ApplicationSettings, Settings};
 pub use shortcut::{Key, KeyPress};
 pub use store::{Configuration, Store};

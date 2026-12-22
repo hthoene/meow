@@ -3,6 +3,8 @@
 use meow_module_api::{Error, EventKind, Manifest};
 use tracing::warn;
 
+use super::surfaces::can_open;
+
 /// The events that the browser sends to modules which ask for them.
 const SENT_EVENTS: [EventKind; 9] = [
     EventKind::TabCreated,
@@ -32,11 +34,9 @@ pub(super) fn report_gaps(manifest: &Manifest) {
     let parts = [
         ("a menu entry", shown.menus.is_empty()),
         (
-            "a panel of a toolbar button",
-            shown.toolbar.iter().all(|button| button.panel.is_none()),
+            "a panel that is no popup",
+            shown.panels.iter().all(can_open),
         ),
-        ("an own page", shown.pages.is_empty()),
-        ("a panel", shown.panels.is_empty()),
         ("a source of suggestions", !shown.suggestions),
     ];
     for (part, _) in parts.iter().filter(|(_, is_unused)| !is_unused) {

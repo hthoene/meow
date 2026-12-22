@@ -1,6 +1,9 @@
 //! Tabs for modules.
 
-use std::{sync::mpsc::channel, time::Duration};
+use std::{
+    sync::mpsc::{Receiver, channel},
+    time::Duration,
+};
 
 use meow_module_api::{
     Error, ErrorKind, Result,
@@ -13,8 +16,14 @@ use super::{
     tab_list::{to_module, window_from_module},
 };
 
-/// A new tab takes a moment on the UI thread. At the start and at the end nobody answers there.
+/// Opening something takes a moment on the UI thread. At the start and at the end nobody answers there.
 const OPENING_LIMIT: Duration = Duration::from_secs(5);
+
+/// The answer of the UI thread.
+pub(super) fn wait_for<T>(answer: &Receiver<T>) -> Result<T> {
+    let answer = answer.recv_timeout(OPENING_LIMIT);
+    answer.map_err(|_| Error::new(ErrorKind::Interrupted, "Meow did not open it in time"))
+}
 
 impl ModuleHost {
     fn change_tab(&self, tab: TabId, action: TabAction) -> Result<()> {
@@ -44,9 +53,7 @@ impl Tabs for ModuleHost {
         }
         let (opened, id) = channel();
         self.shared.mailbox.post(Task::OpenTab { tab, opened });
-        let id = id.recv_timeout(OPENING_LIMIT);
-        id.map(to_module)
-            .map_err(|_| Error::new(ErrorKind::Interrupted, "the tab did not open in time"))
+        Ok(to_module(wait_for(&id)?))
     }
 
     fn close(&self, tab: TabId) -> Result<()> {

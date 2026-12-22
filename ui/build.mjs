@@ -3,8 +3,18 @@ import { build } from 'esbuild';
 
 await rm('dist', { recursive: true, force: true });
 await mkdir('dist');
+const options = {
+  outdir: 'dist',
+  bundle: true,
+  minify: true,
+  target: 'chrome150',
+  loader: { '.woff2': 'file' },
+  assetNames: '[name]',
+};
 await Promise.all([
   build({
+    ...options,
+    format: 'esm',
     entryPoints: [
       { in: 'src/browser/main.ts', out: 'browser' },
       { in: 'src/browser/browser.css', out: 'browser' },
@@ -19,13 +29,15 @@ await Promise.all([
       { in: 'src/warning/main.ts', out: 'warning' },
       { in: 'src/warning/warning.css', out: 'warning' },
     ],
-    outdir: 'dist',
-    bundle: true,
-    format: 'esm',
-    minify: true,
-    target: 'chrome150',
-    loader: { '.woff2': 'file' },
-    assetNames: '[name]',
+  }),
+  // Modules would otherwise run their scripts first.
+  build({
+    ...options,
+    format: 'iife',
+    entryPoints: [
+      { in: 'src/module-page/main.ts', out: 'module-page' },
+      { in: 'src/module-page/module-page.css', out: 'module-page' },
+    ],
   }),
   cp('src/index.html', 'dist/index.html'),
   cp('src/profile-menu.html', 'dist/profile-menu.html'),
