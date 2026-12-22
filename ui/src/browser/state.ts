@@ -27,6 +27,8 @@ export function applyEvent(state: BrowserState, event: UiEvent): BrowserState {
       return { ...state, extensions: event.extensions };
     case 'appearanceChanged':
       return { ...state, appearance: event.appearance };
+    case 'privacyChanged':
+      return { ...state, privacy: event.privacy };
     case 'focusAddressBar':
       return state;
   }

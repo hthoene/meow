@@ -1,0 +1,61 @@
+import type { Texts } from '../languages/en.ts';
+
+/** The names of settings, whose explanation is the text with `Hint` at the end. */
+export type SettingName = {
+  [Name in keyof Texts]: `${Name}Hint` extends keyof Texts ? Name : never;
+}[keyof Texts];
+
+type TextName = { [Name in keyof Texts]: Texts[Name] extends string ? Name : never }[keyof Texts];
+
+/** Creates a SettingRow of the theme. The control gets its name and explanation from the texts. */
+export function createRow(name: SettingName, control: HTMLElement): HTMLElement {
+  const title = document.createElement(control instanceof HTMLDivElement ? 'div' : 'label');
+  const hint = createBox('s2g-form-field-hint');
+  title.id = `${name}-title`;
+  title.className = 'meow-row-label';
+  title.dataset['text'] = name;
+  hint.id = `${name}-hint`;
+  hint.dataset['text'] = `${name}Hint`;
+  control.id = name;
+  control.setAttribute('aria-labelledby', title.id);
+  control.setAttribute('aria-describedby', hint.id);
+  if (title instanceof HTMLLabelElement) title.htmlFor = name;
+  return createBox(
+    's2g-setting-row',
+    createBox('s2g-setting-row-text', title, hint),
+    createBox('s2g-setting-row-control', control),
+  );
+}
+
+export function createSwitch(): HTMLInputElement {
+  const input = document.createElement('input');
+  input.type = 'checkbox';
+  input.role = 'switch';
+  input.className = 's2g-switch';
+  return input;
+}
+
+/** The radio buttons of a `Choice` with this name. */
+export function createSegments(name: string, options: Record<string, TextName>): HTMLElement {
+  const segments = Object.entries(options).map(([value, text]) => {
+    const input = document.createElement('input');
+    const label = document.createElement('label');
+    const title = document.createElement('span');
+    input.type = 'radio';
+    input.name = name;
+    input.value = value;
+    title.dataset['text'] = text;
+    label.append(input, title);
+    return label;
+  });
+  const element = createBox('s2g-segmented-control meow-fitted-segments', ...segments);
+  element.role = 'radiogroup';
+  return element;
+}
+
+export function createBox(className: string, ...children: HTMLElement[]): HTMLElement {
+  const box = document.createElement('div');
+  box.className = className;
+  box.append(...children);
+  return box;
+}

@@ -7,7 +7,7 @@ use std::{
     thread::{self, JoinHandle},
 };
 
-use meow_ui_protocol::{Appearance, ColorMode};
+use meow_ui_protocol::{Appearance, ColorMode, Privacy};
 use serde::{Deserialize, Serialize};
 use tracing::{error, warn};
 
@@ -26,6 +26,7 @@ pub struct Settings {
     /// Otherwise an empty tab takes the place of the last one.
     pub close_window_with_last_tab: bool,
     pub updates: UpdateSettings,
+    pub privacy: Privacy,
 }
 
 /// How Meow gets new versions.
@@ -72,6 +73,7 @@ impl Default for Settings {
             new_tab_address: "about:blank".to_owned(),
             close_window_with_last_tab: true,
             updates: UpdateSettings::default(),
+            privacy: Privacy::default(),
         }
     }
 }

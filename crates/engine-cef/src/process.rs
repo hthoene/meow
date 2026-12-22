@@ -19,6 +19,8 @@ pub struct Config {
     pub profile: PathBuf,
     /// The language of Chromium's own texts, and the one that pages should prefer.
     pub language: String,
+    /// Tells websites not to share or sell data. Chromium reads it only while it starts.
+    pub send_opt_out: bool,
     /// The files of the interface by path, for example `index.html`.
     pub interface: &'static [(&'static str, &'static [u8])],
     pub start: StartBrowser,

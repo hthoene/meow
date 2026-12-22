@@ -4,6 +4,9 @@
 @import url('@slop2gether/theme/components/setting-row.css');
 @import url('@slop2gether/theme/components/slider.css');
 @import url('@slop2gether/theme/components/color-field.css');
+@import url('@slop2gether/theme/components/switch.css');
+@import url('@slop2gether/theme/components/textarea.css');
+@import url('@slop2gether/theme/components/form-field.css');
 
 .meow-page {
   display: grid;
@@ -21,6 +24,11 @@
 
 .s2g-segmented-control > label {
   flex: 1 1 0;
+}
+
+/* Long words get more space than short ones, so that none of them breaks. */
+.meow-fitted-segments > label {
+  flex-basis: auto;
 }
 
 .meow-group-head {
@@ -61,6 +69,16 @@
 
   & [data-part='error']:empty {
     display: none;
+  }
+}
+
+/* Entries such as addresses need the whole width. */
+.meow-wide-row > .s2g-setting-row-control {
+  flex: 1 0 100%;
+  max-inline-size: 100%;
+
+  & > .s2g-form-field {
+    flex: 1;
   }
 }
 

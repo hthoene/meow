@@ -1,5 +1,5 @@
 {
-  "commit": "d517d29758122d2ae6788a349ff44c2b7fc7cd6a",
+  "commit": "bc3c8d50ef91d438632f637cc2a183ff061232bc",
   "files": [
     "LICENSE",
     "base.css",
@@ -12,9 +12,11 @@
     "components/segmented-control.css",
     "components/setting-row.css",
     "components/slider.css",
+    "components/switch.css",
     "components/tabs.d.mts",
     "components/tabs.mjs",
     "components/text-field.css",
+    "components/textarea.css",
     "components/typography.css",
     "fonts/MonaSans.woff2",
     "fonts/OFL.txt",

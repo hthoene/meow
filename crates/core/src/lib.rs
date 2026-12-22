@@ -13,6 +13,8 @@ mod tabs;
 pub use browser::Browser;
 pub use engine::{Engine, EngineEvent, EventHandler, Insets, NewTab, TabChange};
 pub use extension::{Extension, ManifestError};
-pub use meow_ui_protocol::{ExtensionId, Platform, Rect, TabId, WindowState};
+pub use meow_ui_protocol::{
+    ExtensionId, HttpsMode, Platform, Privacy, Rect, SecureDns, Site, TabId, WindowState,
+};
 pub use settings::{Settings, SettingsStore, UpdateMode, UpdateSettings};
 pub use shortcut::{Key, KeyPress};

@@ -1,0 +1,18 @@
+@import './text-field.css';
+
+:where([data-s2g-theme='keynote'], [data-s2g-theme='daylight']) .s2g-textarea {
+  display: block;
+  padding-block: var(--s2g-space-2);
+  line-height: var(--s2g-line-height);
+  resize: vertical;
+  resize: block;
+
+  @supports (field-sizing: content) {
+    &[data-auto-grow='true'] {
+      field-sizing: content;
+      max-block-size: var(--s2g-textarea-max-height, 16rem);
+      overflow: auto;
+      resize: none;
+    }
+  }
+}

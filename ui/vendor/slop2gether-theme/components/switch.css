@@ -1,0 +1,84 @@
+:where([data-s2g-theme='keynote'], [data-s2g-theme='daylight']) .s2g-switch {
+  appearance: none;
+  display: inline-flex;
+  vertical-align: middle;
+  flex: none;
+  inline-size: var(--s2g-space-10);
+  block-size: var(--s2g-space-6);
+  padding: calc(var(--s2g-space-1) - var(--s2g-border-width));
+  border: var(--s2g-border-width) solid var(--s2g-border-control);
+  border-radius: var(--s2g-radius-pill);
+  background: var(--s2g-surface-raised);
+  color: var(--s2g-text-muted);
+  cursor: pointer;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition-property: border-color, background-color;
+    transition-duration: var(--s2g-motion-duration-fast);
+    transition-timing-function: var(--s2g-motion-easing);
+  }
+
+  &::before {
+    content: '';
+    aspect-ratio: 1;
+    block-size: 100%;
+    border-radius: inherit;
+    background: currentColor;
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition: translate var(--s2g-motion-duration-fast) var(--s2g-motion-easing);
+    }
+  }
+
+  &:enabled[aria-readonly='true'] {
+    cursor: default;
+  }
+
+  &:enabled:where(:not([aria-readonly='true'], [aria-disabled='true'])):hover {
+    border-color: var(--s2g-text-secondary);
+    background: var(--s2g-surface-sunken);
+  }
+
+  &[aria-disabled='true'] {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  &:checked {
+    border-color: var(--s2g-accent);
+    background: var(--s2g-accent);
+    color: var(--s2g-on-accent);
+
+    &::before {
+      translate: calc(var(--s2g-space-10) - var(--s2g-space-6));
+    }
+
+    &:dir(rtl)::before {
+      translate: calc(var(--s2g-space-6) - var(--s2g-space-10));
+    }
+
+    &:enabled:where(:not([aria-readonly='true'], [aria-disabled='true'])):hover {
+      border-color: var(--s2g-accent-hover);
+      background: var(--s2g-accent-hover);
+    }
+  }
+
+  @media (forced-colors: active) {
+    appearance: auto;
+
+    &::before {
+      content: none;
+    }
+  }
+}
+
+:where([data-s2g-theme='keynote'], [data-s2g-theme='daylight']) label:where(:has(> .s2g-switch)) {
+  min-inline-size: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+
+  &:has(> .s2g-switch:is(:disabled, [aria-disabled='true'])) {
+    color: var(--s2g-text-muted);
+    cursor: not-allowed;
+  }
+}
