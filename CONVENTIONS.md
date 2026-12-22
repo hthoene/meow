@@ -13,7 +13,8 @@ where every warning is an error. The others are part of every review.
 | `cargo xtask rules`      | Only the rules of this file that no existing tool knows              |
 
 The checks need [rustup](https://rustup.rs), Node.js 22.18 or later,
-[gitleaks](https://github.com/gitleaks/gitleaks) and `cargo install --locked cargo-deny`.
+[gitleaks](https://github.com/gitleaks/gitleaks) and
+`cargo install --locked cargo-deny cargo-semver-checks`.
 `cargo fmt --all` and `npm --prefix ui run format` format everything.
 
 A new check goes into `xtask/src/steps.rs`, so that it runs locally and in CI alike. A check may be
@@ -29,6 +30,7 @@ made faster, but not weaker.
 | `crates/platform`   | `meow-platform`      | Windows, Linux and macOS specifics                            |
 | `crates/module-api` | `meow-module-api`    | Interface for all features                                    |
 | `crates/ui-protocol` | `meow-ui-protocol`  | Messages between core and interface, source of the TypeScript types |
+| `crates/addon-runtime` | `meow-addon-runtime` | Runs external WebAssembly add-ons as modules               |
 | `modules/<name>`    | `meow-module-<name>` | One feature each                                              |
 | `ui`                |                      | Interface in HTML, CSS and TypeScript, slop2gether theme      |
 | `xtask`             | `xtask`              | Checks and automation, never shipped                          |
@@ -37,9 +39,9 @@ Dependencies point in one direction ✓:
 
 ```mermaid
 flowchart LR
-  app --> engine-cef & platform & core & modules
+  app --> engine-cef & platform & core & modules & addon-runtime
   engine-cef & platform --> core
-  core & modules --> module-api
+  core & modules & addon-runtime --> module-api
   core & engine-cef & platform --> ui-protocol
 ```
 
@@ -62,6 +64,8 @@ Modules written for an older Meow keep working on a newer one. The interface onl
 removed, renamed or changed in meaning. A better replacement is added next to the old item, which is
 marked `#[deprecated]` and keeps working. Public enums and structs that may grow are
 `#[non_exhaustive]`, new trait methods have a default. Every public item is documented ✓.
+`cargo xtask api-check` and the tests of `addon-runtime` compare with every released version ✓.
+[COMPATIBILITY.md](crates/module-api/COMPATIBILITY.md) has the details, also for external add-ons.
 
 ## Size and naming
 
