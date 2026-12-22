@@ -10,7 +10,7 @@ use cef::{
     ImplWindowDelegate, Point, Rect, RuntimeStyle, Size, View, Window, WindowDelegate,
     WrapWindowDelegate, image_create, rc::Rc as _, window_create_top_level, wrap_window_delegate,
 };
-use meow_core::{Insets, TabId, WindowEvent, WindowId};
+use meow_core::{Insets, TabId, WindowContent, WindowEvent, WindowId};
 
 use crate::{
     interface,
@@ -23,6 +23,11 @@ const FIRST_SIZE: Size = Size {
     width: 1280,
     height: 800,
 };
+/// For the question which profile to use.
+const CHOICE_SIZE: Size = Size {
+    width: 480,
+    height: 480,
+};
 const MIN_SIZE: Size = Size {
     width: 480,
     height: 320,
@@ -34,6 +39,7 @@ const CASCADE: i32 = 32;
 pub(crate) struct BrowserWindow {
     pub(crate) id: WindowId,
     pub(crate) profile: Rc<Profile>,
+    pub(crate) content: WindowContent,
     /// None until the system created it.
     window: RefCell<Option<Window>>,
     interface: RefCell<Option<View>>,
@@ -45,10 +51,11 @@ pub(crate) struct BrowserWindow {
 }
 
 impl BrowserWindow {
-    pub(crate) fn new(id: WindowId, profile: Rc<Profile>) -> Self {
+    pub(crate) fn new(id: WindowId, profile: Rc<Profile>, content: WindowContent) -> Self {
         Self {
             id,
             profile,
+            content,
             window: RefCell::default(),
             interface: RefCell::default(),
             interface_pages: RefCell::default(),
@@ -83,8 +90,15 @@ impl BrowserWindow {
         }
     }
 
+    fn first_size(&self) -> Size {
+        match self.content {
+            WindowContent::Browser => FIRST_SIZE,
+            WindowContent::ProfileChoice => CHOICE_SIZE,
+        }
+    }
+
     fn fill(&self, state: &State, window: &Window) {
-        window.center_window(Some(&FIRST_SIZE));
+        window.center_window(Some(&self.first_size()));
         let previous = state.previous_window(self.id);
         if let Some(previous) = previous.filter(|previous| previous.is_maximized() == 0) {
             let Rect { x, y, .. } = previous.bounds();
@@ -162,11 +176,13 @@ wrap_window_delegate! {
         }
 
         fn initial_bounds(&self, _window: Option<&mut Window>) -> Rect {
+            let window = state::with(|state| state.window(self.id)).flatten();
+            let size = window.map_or(FIRST_SIZE, |window| window.first_size());
             Rect {
                 x: 0,
                 y: 0,
-                width: FIRST_SIZE.width,
-                height: FIRST_SIZE.height,
+                width: size.width,
+                height: size.height,
             }
         }
 

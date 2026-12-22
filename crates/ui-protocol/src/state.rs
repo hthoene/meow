@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     Appearance, ExtensionAction, ExtensionSettings, ExternalExtension, ModuleSettings, Privacy,
+    Profiles,
 };
 
 /// Identifies a tab for as long as the browser runs.
@@ -71,6 +72,7 @@ pub struct BrowserState {
     /// Modules that have settings.
     pub modules: Vec<ModuleSettings>,
     pub privacy: Privacy,
+    pub profiles: Profiles,
     /// Whether this Meow was built with a key for Google Safe Browsing. Without one it stays off.
     pub has_safe_browsing: bool,
 }

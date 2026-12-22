@@ -1,0 +1,45 @@
+:where([data-s2g-theme='keynote'], [data-s2g-theme='daylight']) .s2g-keyboard-shortcut {
+  display: inline-flex;
+  flex: none;
+  flex-wrap: wrap;
+  max-inline-size: 100%;
+  gap: var(--s2g-space-1);
+  vertical-align: middle;
+  font-family: var(--s2g-font-sans);
+  font-size: var(--s2g-font-size-sm);
+  font-weight: var(--s2g-weight-medium);
+  line-height: var(--s2g-line-height-tight);
+  white-space: normal;
+  overflow-wrap: anywhere;
+
+  & > .s2g-keyboard-shortcut-spoken {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  & > .s2g-keyboard-shortcut-step {
+    flex-wrap: wrap;
+  }
+
+  & > span,
+  & > .s2g-keyboard-shortcut-step > span {
+    display: inline-flex;
+    align-items: center;
+    max-inline-size: 100%;
+    gap: var(--s2g-space-1);
+  }
+
+  & span > kbd {
+    box-sizing: border-box;
+    min-inline-size: var(--s2g-space-6);
+    padding: calc(var(--s2g-space-1) / 2) calc(var(--s2g-space-3) / 2);
+    border: var(--s2g-border-width) solid color-mix(in srgb, currentColor 32%, transparent);
+    border-radius: var(--s2g-radius-xs);
+    font: inherit;
+    text-align: center;
+  }
+}

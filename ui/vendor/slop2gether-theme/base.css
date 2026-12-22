@@ -43,3 +43,17 @@
     }
   }
 }
+
+/* A whole-page theme has to win over the html and body rules of starter styles. */
+:is(html, body)[data-s2g-theme],
+html[data-s2g-theme] > body:not([data-s2g-theme]) {
+  margin: 0;
+  background-color: var(--s2g-page);
+  color: var(--s2g-text);
+  font-family: var(--s2g-font-sans);
+  font-size: var(--s2g-font-size-body);
+  font-weight: var(--s2g-weight-normal);
+  line-height: var(--s2g-line-height);
+  letter-spacing: normal;
+  font-variant-numeric: tabular-nums;
+}

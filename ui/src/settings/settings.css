@@ -9,6 +9,10 @@
 @import url('@slop2gether/theme/components/number-field.css');
 @import url('@slop2gether/theme/components/textarea.css');
 @import url('@slop2gether/theme/components/form-field.css');
+@import url('@slop2gether/theme/components/dialog.css');
+@import url('@slop2gether/theme/components/select.css');
+@import url('../profiles/mark.css');
+@import url('./profiles.css');
 
 .meow-page {
   display: grid;

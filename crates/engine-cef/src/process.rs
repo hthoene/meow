@@ -9,7 +9,7 @@ use cef::{
 use meow_core::EventHandler;
 use tracing::info;
 
-use crate::{CefEngine, EngineError, app::MeowApp, profile, state};
+use crate::{CefEngine, EngineError, app::MeowApp, local_state, profile, state};
 
 /// The icon of windows on Linux, as PNG files with 16 and 128 pixels.
 pub type Icon = [&'static [u8]; 2];
@@ -19,6 +19,9 @@ const PROGRAM_ICON: i32 = 1;
 
 /// Creates the browser once the engine is ready.
 pub type StartBrowser = Box<dyn FnOnce(CefEngine) -> Box<dyn EventHandler>>;
+
+/// Runs after Chromium has ended and closed all files.
+pub type AfterEnd = Box<dyn FnOnce()>;
 
 /// What the main process needs. Helper processes never ask for it.
 pub struct Config {
@@ -34,6 +37,7 @@ pub struct Config {
     pub interface: &'static [(&'static str, &'static [u8])],
     pub icon: Icon,
     pub start: StartBrowser,
+    pub after_end: AfterEnd,
 }
 
 impl std::fmt::Debug for Config {
@@ -172,7 +176,7 @@ fn accepted_languages(language: &str) -> String {
 fn run_browser(
     args: &Args,
     sandbox: *mut u8,
-    config: Config,
+    mut config: Config,
     app: &mut App,
 ) -> Result<i32, EngineError> {
     let profiles = config.profiles.to_string_lossy();
@@ -195,6 +199,8 @@ fn run_browser(
         ..Settings::default()
     };
     profile::prepare_unused(&config.profiles).map_err(EngineError::Folder)?;
+    let folder = config.profiles.clone();
+    let after_end = std::mem::replace(&mut config.after_end, Box::new(|| ()));
     state::prepare(config);
     if initialize(
         Some(args.as_main_args()),
@@ -216,6 +222,8 @@ fn run_browser(
     run_message_loop();
     state::clear();
     shutdown();
+    after_end();
+    local_state::forget_removed_profiles(&folder);
     // Missing in the log after a crash.
     info!("ended");
     Ok(0)

@@ -1,23 +1,35 @@
-//! Opens two profiles at the same time and then the first one again. A cookie tells them apart. It has to
-//! outlive the restart, like extensions and their data.
+//! Creates a second profile, opens both at the same time and then the first one again. A cookie tells
+//! them apart. It has to outlive the restart, like extensions and their data. At last, the second one is
+//! opened with the menu and deleted.
 
 use std::path::Path;
 
+use serde_json::{Value, json};
+
 use super::{
-    SET_COOKIE, SHOW_COOKIE, Start, close, external, supervise, targets, wait, wait_for_end,
+    SET_COOKIE, SHOW_COOKIE, Start, close, external, page::evaluate, supervise, targets, wait,
+    wait_for_end,
 };
 use crate::{error::Error, files};
 
-const TWO_PROFILES: &str = r#"{ "profiles": [{ "id": 1 }, { "id": 2 }] }"#;
+const INTERFACE: &str = "meow://ui/index.html";
+const MENU: &str = "meow://ui/profile-menu.html";
+/// The first tab of a new profile.
+const EMPTY: &str = "about:blank";
+const SECOND: &str = "profile-2";
 
 pub(super) fn check(start: &Start<'_>, address: &str) -> Result<(), Error> {
-    files::write(&start.data.join("application.json"), TWO_PROFILES)?;
     let meow = start.meow(&[format!("{address}{SET_COOKIE}"), external::page()])?;
     supervise(meow, |meow| {
         let first = format!("{address}{SET_COOKIE}#meow=1");
         expect(start, &first)?;
         external::store(start.devtools)?;
         close(start.devtools, "url", &external::page())?;
+        send(
+            start,
+            &json!({ "type": "createProfile", "look": { "name": "Second" } }),
+        )?;
+        wait_for_windows(start, 2)?;
         // Another process hands this over and ends.
         let page = format!("{address}{SHOW_COOKIE}");
         let mut second = start.meow(&["--profile=2".to_owned(), page.clone()])?;
@@ -26,10 +38,9 @@ pub(super) fn check(start: &Start<'_>, address: &str) -> Result<(), Error> {
         expect(start, &page)?;
         // The other profile goes on when all windows of the first one are closed.
         close(start.devtools, "url", &first)?;
-        wait("the end of the first profile", || {
-            (count(start, "meow://ui/index.html") == 1).then_some(())
-        })?;
+        wait_for_windows(start, 1)?;
         close(start.devtools, "url", &page)?;
+        close(start.devtools, "url", EMPTY)?;
         wait_for_end(meow)
     })?;
     check_shared_files(start.data)?;
@@ -42,9 +53,67 @@ pub(super) fn check(start: &Start<'_>, address: &str) -> Result<(), Error> {
         expect(start, &page)?;
         external::check_kept(start.devtools)?;
         close(start.devtools, "url", &external::page())?;
+        open_with_menu(start)?;
+        send(start, &json!({ "type": "deleteProfile", "id": 2 }))?;
+        wait_for_windows(start, 1)?;
         close(start.devtools, "url", &page)?;
         wait_for_end(meow)
+    })?;
+    check_deleted(start.data)
+}
+
+/// Chooses the second profile in the menu of the only window.
+fn open_with_menu(start: &Start<'_>) -> Result<(), Error> {
+    let anchor = json!({ "x": 400, "y": 40, "width": 30, "height": 30 });
+    send(
+        start,
+        &json!({ "type": "openProfileMenu", "anchor": anchor }),
+    )?;
+    // The menu closes with the click, so it has to answer before.
+    let click = "{ const entry = document.querySelectorAll('[role=menuitemradio]')[1]; \
+                 if (entry) setTimeout(() => entry.click(), 100); Boolean(entry) }";
+    wait("the second profile in the menu", || {
+        let menu = target(start, MENU)?;
+        (evaluate(start.devtools, &menu, click)? == true).then_some(())
+    })?;
+    wait_for_windows(start, 2)?;
+    wait("the end of the menu", || {
+        target(start, MENU).is_none().then_some(())
     })
+}
+
+/// Sends a message of the interface.
+fn send(start: &Start<'_>, command: &Value) -> Result<(), Error> {
+    let message = Value::from(command.to_string());
+    let script = format!("window.meow.send({message}); true");
+    wait("the interface", || {
+        let interface = target(start, INTERFACE)?;
+        evaluate(start.devtools, &interface, &script).map(drop)
+    })
+}
+
+fn target(start: &Start<'_>, address: &str) -> Option<Value> {
+    let mut targets = targets(start.devtools).into_iter();
+    targets.find(|target| target["url"] == *address)
+}
+
+fn wait_for_windows(start: &Start<'_>, number: usize) -> Result<(), Error> {
+    wait(&format!("{number} window(s)"), || {
+        (count(start, INTERFACE) == number).then_some(())
+    })
+}
+
+/// Neither the data of the second profile nor Chromium's entry about it may be left.
+fn check_deleted(data: &Path) -> Result<(), Error> {
+    let profiles = data.join("profiles");
+    if profiles.join(SECOND).exists() {
+        return Err(Error::Smoke("no data of a deleted profile".to_owned()));
+    }
+    let state = files::read_bytes(&profiles.join("Local State"))?;
+    if String::from_utf8_lossy(&state).contains(SECOND) {
+        return Err(Error::Smoke("no entry of a deleted profile".to_owned()));
+    }
+    Ok(())
 }
 
 /// Deleting or locking a profile must leave no trace of the visited websites. An update of Chromium

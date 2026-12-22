@@ -4,6 +4,7 @@ import type {
   BrowserState,
   ExternalExtension,
   ModuleSetting,
+  Profiles,
   Tab,
   UiCommand,
   UiEvent,
@@ -116,8 +117,42 @@ function run(command: UiCommand): void {
       broadcast({ type: 'windowChanged', window: state.window });
       return;
     default:
+      runOnProfiles(command);
       if ('id' in command && typeof command.id === 'number') runOnTab(command.id, command);
   }
+}
+
+function runOnProfiles(command: UiCommand): void {
+  switch (command.type) {
+    case 'createProfile':
+      changeProfiles({ all: [...state.profiles.all, { id: nextProfile(), look: command.look }] });
+      return;
+    case 'changeProfile':
+      changeProfiles({
+        all: state.profiles.all.map((profile) =>
+          profile.id === command.id ? { ...profile, look: command.look } : profile,
+        ),
+      });
+      return;
+    case 'deleteProfile':
+      changeProfiles({ all: state.profiles.all.filter(({ id }) => id !== command.id) });
+      return;
+    case 'switchProfile':
+      changeProfiles({ current: command.id });
+      return;
+    case 'setProfileOptions':
+      changeProfiles({ options: command.options });
+      return;
+  }
+}
+
+function nextProfile(): number {
+  return Math.max(...state.profiles.all.map(({ id }) => id)) + 1;
+}
+
+function changeProfiles(change: Partial<Profiles>): void {
+  state.profiles = { ...state.profiles, ...change };
+  broadcast({ type: 'profilesChanged', profiles: state.profiles });
 }
 
 function openWarning(url: string): void {

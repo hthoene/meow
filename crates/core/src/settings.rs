@@ -3,11 +3,12 @@
 use std::collections::BTreeMap;
 
 use meow_ui_protocol::{
-    Appearance, ColorMode, ConnectionPrivacy, ExtensionSettings, WebsitePrivacy,
+    Appearance, ColorMode, ConnectionPrivacy, ExtensionSettings, FirstProfile, ProfileEntry,
+    ProfileId, ProfileLook, ProfileOptions, WebsitePrivacy,
 };
 use serde::{Deserialize, Serialize};
 
-use crate::{ProfileId, modules::Values};
+use crate::modules::Values;
 
 /// Settings of one profile. New fields need a default, because older files do not have them.
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
@@ -61,15 +62,13 @@ pub struct ApplicationSettings {
     pub connections: ConnectionPrivacy,
     /// All stored profiles. There is always one.
     pub profiles: Vec<ProfileEntry>,
-    /// The profile that was used last. Meow starts with it.
+    pub profile_options: ProfileOptions,
+    /// The profile that was used last.
     pub last_profile: ProfileId,
-}
-
-/// A stored profile.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ProfileEntry {
-    pub id: ProfileId,
+    /// The highest number a profile ever had.
+    pub(crate) newest_profile: ProfileId,
+    /// Profiles that the user deleted, as long as something of them may be left on the disk.
+    pub(crate) deleted_profiles: Vec<ProfileId>,
 }
 
 impl Default for ApplicationSettings {
@@ -79,8 +78,12 @@ impl Default for ApplicationSettings {
             connections: ConnectionPrivacy::default(),
             profiles: vec![ProfileEntry {
                 id: ProfileId::FIRST,
+                look: ProfileLook::default(),
             }],
+            profile_options: ProfileOptions::default(),
             last_profile: ProfileId::FIRST,
+            newest_profile: ProfileId::FIRST,
+            deleted_profiles: Vec::new(),
         }
     }
 }
@@ -90,13 +93,54 @@ impl ApplicationSettings {
         self.profiles.iter().any(|profile| profile.id == id)
     }
 
-    /// The profile to start with, even if someone edited the file.
-    pub(crate) fn first_profile(&self) -> ProfileId {
+    /// The profile that was used last, even if someone edited the file.
+    pub(crate) fn last_profile(&self) -> ProfileId {
         if self.has_profile(self.last_profile) {
             return self.last_profile;
         }
         let first = self.profiles.first();
         first.map_or(ProfileId::FIRST, |profile| profile.id)
+    }
+
+    /// The profile to start with, or none if the user has to be asked.
+    pub(crate) fn first_profile(&self) -> Option<ProfileId> {
+        match self.profile_options.first {
+            FirstProfile::Ask if self.profiles.len() > 1 => None,
+            FirstProfile::Fixed { id } if self.has_profile(id) => Some(id),
+            _ => Some(self.last_profile()),
+        }
+    }
+
+    /// `is_free` tells whether a number has no data yet. Others appear if this file was lost.
+    pub(crate) fn create_profile(
+        &mut self,
+        look: ProfileLook,
+        is_free: impl Fn(ProfileId) -> bool,
+    ) -> ProfileId {
+        let known = self.profiles.iter().map(|profile| profile.id.0);
+        let newest = known.fold(self.newest_profile.0, u32::max);
+        let mut id = ProfileId(newest + 1);
+        while !is_free(id) {
+            id.0 += 1;
+        }
+        self.newest_profile = id;
+        self.profiles.push(ProfileEntry { id, look });
+        id
+    }
+
+    /// Returns false if the profile does not exist or is the last one.
+    pub(crate) fn delete_profile(&mut self, id: ProfileId) -> bool {
+        if self.profiles.len() < 2 || !self.has_profile(id) {
+            return false;
+        }
+        // It may have been created before Meow counted.
+        self.newest_profile = self.newest_profile.max(id);
+        self.profiles.retain(|profile| profile.id != id);
+        self.deleted_profiles.push(id);
+        if self.profile_options.first == (FirstProfile::Fixed { id }) {
+            self.profile_options.first = FirstProfile::default();
+        }
+        true
     }
 }
 

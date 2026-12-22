@@ -1,0 +1,35 @@
+@import url('@slop2gether/theme/components/avatar.css');
+
+:root {
+  --mark-size: 1.75rem;
+}
+
+.meow-drawing {
+  flex: none;
+  inline-size: var(--s2g-icon-size);
+  block-size: var(--s2g-icon-size);
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.meow-mark {
+  --s2g-avatar-size: var(--mark-size);
+  --s2g-avatar-radius: var(--s2g-radius-sm);
+
+  user-select: none;
+
+  &[data-colored] {
+    --s2g-avatar-background: var(--mark-color);
+    --s2g-avatar-color: contrast-color(var(--mark-color));
+
+    box-shadow: none;
+  }
+
+  & > .meow-drawing {
+    inline-size: 62.5%;
+    block-size: 62.5%;
+  }
+}

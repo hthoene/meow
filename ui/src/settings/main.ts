@@ -33,6 +33,7 @@ import { ExtensionSection } from './extension-section.ts';
 import { ModuleSection } from './module-section.ts';
 import { accentPresets } from './palette.ts';
 import { PrivacySection } from './privacy-section.ts';
+import { ProfileSection } from './profile-section.ts';
 
 const READABLE_CONTRAST = 4.5;
 /** The value of the language option that stands for `null`. */
@@ -54,6 +55,7 @@ const fields = new Map(COLOR_NAMES.map((name) => [name, createField(name)]));
 byId('colors', HTMLElement).append(...[...fields.values()].map((field) => field.element));
 const privacy = new PrivacySection(send);
 const extensions = new ExtensionSection(send);
+const profiles = new ProfileSection(send);
 const mode = new Choice<ColorMode>('mode', (value) => {
   if (appearance) change({ ...appearance, mode: value });
   showFields();
@@ -95,6 +97,10 @@ function receive(event: UiEvent): void {
     extensions.showSettings(event.settings);
     return;
   }
+  if (event.type === 'profilesChanged') {
+    profiles.show(event.profiles);
+    return;
+  }
   const isSnapshot = event.type === 'snapshot';
   if (!isSnapshot && event.type !== 'appearanceChanged' && event.type !== 'privacyChanged') return;
   // While someone edits here, this page is ahead of what the browser reports back.
@@ -116,6 +122,7 @@ function receive(event: UiEvent): void {
     showModules(event.state.modules);
   }
   page.hidden = false;
+  if (isSnapshot) profiles.show(event.state.profiles);
 }
 
 function createField(name: ColorName): ColorField {
@@ -172,6 +179,7 @@ function showAppearance(current: Appearance): void {
     document.title = texts().settings;
     for (const [name, field] of fields) field.describe(texts().colors[name]);
     extensions.translate();
+    profiles.translate();
   }
   language.show(configuredLanguage(current.language) ?? SYSTEM);
   mode.show(current.mode);

@@ -2,6 +2,7 @@
 
 use std::{fs, rc::Rc};
 
+use meow_ui_protocol::ProfileLook;
 use serde_json::json;
 
 use super::fixture::Fixture;
@@ -10,21 +11,26 @@ use crate::{
     TabChange, TabEvent, TabId, WindowEvent, store::Store,
 };
 
-const SECOND: ProfileId = ProfileId(2);
+pub(super) const SECOND: ProfileId = ProfileId(2);
 const TEMPORARY: ProfileId = ProfileId(u32::MAX);
 
 impl Fixture {
     /// A data folder that already knows two profiles.
-    fn with_two_profiles(arguments: &[&str]) -> Self {
+    pub(super) fn with_two_profiles(arguments: &[&str]) -> Self {
         let folder = Rc::new(tempfile::tempdir().unwrap());
         let file = Folders::new(folder.path().to_owned()).application();
         let mut settings = Store::<crate::ApplicationSettings>::open(file);
-        settings.update(|settings| settings.profiles.push(ProfileEntry { id: SECOND }));
+        settings.update(|settings| {
+            settings.profiles.push(ProfileEntry {
+                id: SECOND,
+                look: ProfileLook::default(),
+            });
+        });
         drop(settings);
         Self::start(folder, arguments)
     }
 
-    fn relaunch(&mut self, arguments: &[&str]) {
+    pub(super) fn relaunch(&mut self, arguments: &[&str]) {
         let arguments = arguments.iter().map(|text| (*text).to_owned()).collect();
         self.browser
             .handle(EngineEvent::Relaunched(Arguments(arguments)));
@@ -32,7 +38,7 @@ impl Fixture {
 }
 
 /// Window 1 with tab 1 belongs to the first profile, window 2 with tab 2 to the second one.
-fn two_open_profiles() -> Fixture {
+pub(super) fn two_open_profiles() -> Fixture {
     let mut fixture = Fixture::with_two_profiles(&[]);
     fixture.ready(ProfileId::FIRST);
     fixture.draw(1);

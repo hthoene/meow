@@ -2,7 +2,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     Appearance, BrowserState, ExtensionAction, ExtensionSettings, ExternalExtension,
-    ModuleSettings, PageAddress, Privacy, Tab, TabId, Warning, WarningId, WindowState,
+    ModuleSettings, PageAddress, Privacy, ProfileChoice, Profiles, Tab, TabId, Warning, WarningId,
+    WindowState,
 };
 
 /// What the core reports to the interface.
@@ -12,7 +13,7 @@ use crate::{
 pub enum UiEvent {
     /// The whole state, sent in answer to [`UiCommand::Ready`](crate::UiCommand::Ready).
     Snapshot {
-        state: BrowserState,
+        state: Box<BrowserState>,
     },
     TabOpened {
         tab: Tab,
@@ -55,6 +56,17 @@ pub enum UiEvent {
     PrivacyChanged {
         privacy: Privacy,
     },
+    ProfilesChanged {
+        profiles: Profiles,
+    },
+    /// The whole state of the window that asks for a profile, sent in answer to
+    /// [`UiCommand::Ready`](crate::UiCommand::Ready) and after every change.
+    ProfileChoice {
+        choice: ProfileChoice,
+    },
+    /// The user pressed the shortcut for the menu with the profiles. The interface knows where it
+    /// belongs and answers with [`UiCommand::OpenProfileMenu`](crate::UiCommand::OpenProfileMenu).
+    ProfileMenuRequested,
     Warning {
         warning: Warning,
     },

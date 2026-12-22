@@ -1,6 +1,6 @@
 //! The page with the settings and what it changes.
 
-use meow_ui_protocol::{Appearance, UiEvent};
+use meow_ui_protocol::{Appearance, SettingsPlace, UiEvent};
 
 use super::Profile;
 use crate::{WindowId, engine::Engine};
@@ -8,15 +8,25 @@ use crate::{WindowId, engine::Engine};
 pub(crate) const SETTINGS_PAGE: &str = "meow://settings/";
 
 impl<E: Engine> Profile<E> {
-    pub(super) fn open_settings(&mut self, id: WindowId) {
+    pub(super) fn open_settings(&mut self, id: WindowId, place: SettingsPlace) {
+        self.engine().close_popup(id);
         let Some(window) = self.window(id) else {
             return;
         };
+        let category = match place {
+            SettingsPlace::Anywhere => "",
+            SettingsPlace::Profiles => "#profiles",
+            SettingsPlace::NewProfile => "#profiles/new",
+        };
+        let address = format!("{SETTINGS_PAGE}{category}");
         let mut tabs = window.tabs.all().iter();
         let open = tabs.find(|tab| tab.url.starts_with(SETTINGS_PAGE));
-        match open.map(|tab| tab.id) {
-            Some(tab) => self.activate(tab),
-            None => self.open_tab(id, SETTINGS_PAGE, window.tabs.active()),
+        let Some(tab) = open.map(|tab| tab.id) else {
+            return self.open_tab(id, &address, window.tabs.active());
+        };
+        self.activate(tab);
+        if !category.is_empty() {
+            self.engine().navigate(tab, &address);
         }
     }
 

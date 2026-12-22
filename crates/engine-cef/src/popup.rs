@@ -1,4 +1,4 @@
-//! The popup of an extension, in a small window below its icon.
+//! Small windows below a button of the interface: the popup of an extension or the menu for profiles.
 //!
 //! Extensions may exchange or remove their popup at any time, and only a page of the extension can
 //! ask which one is set. The window therefore starts with the manifest, a page every extension has,
@@ -16,6 +16,7 @@ use meow_core::{ExtensionId, WindowId};
 
 use crate::{
     client::Role,
+    interface,
     state::{self, Job, State, post},
     tab,
     window::{BrowserWindow, set_icon},
@@ -59,21 +60,29 @@ pub(crate) struct Popup {
     pub(crate) click_observer: Cell<Option<Registration>>,
 }
 
-pub(crate) fn open(
+pub(crate) fn open_extension(
     state: &State,
     window: &BrowserWindow,
     extension: &ExtensionId,
     anchor: meow_core::Rect,
 ) {
-    close(window);
     // Extensions ask for the tab that had the focus last, which can be one of another window.
     let active = window.active.get().and_then(|tab| state.tab_window(tab));
     if let Some(active) = active.filter(|_| state.has_other_window(window)) {
         active.activate();
     }
     let address = format!("chrome-extension://{}{FIRST_PAGE}", extension.0);
-    let role = Role::ExtensionPopup(window.id);
-    let view = tab::create_view(&window.profile, role, &address, RuntimeStyle::ALLOY);
+    open(window, Role::ExtensionPopup(window.id), &address, anchor);
+}
+
+pub(crate) fn open_menu(window: &BrowserWindow, anchor: meow_core::Rect) {
+    let role = Role::ProfileMenu(window.id);
+    open(window, role, interface::PROFILE_MENU, anchor);
+}
+
+fn open(window: &BrowserWindow, role: Role, address: &str, anchor: meow_core::Rect) {
+    close(window);
+    let view = tab::create_view(&window.profile, role, address, RuntimeStyle::ALLOY);
     if let Some(view) = view {
         window.popup.anchor.set(Some(anchor));
         let mut popup = PopupWindow::new(window.id, View::from(&view));
@@ -124,6 +133,13 @@ pub(crate) fn resize(window: &BrowserWindow, size: &Size) {
     let popup = window.popup.window.borrow().clone();
     if let (Some(popup), Some(bounds)) = (popup, bounds(window, size)) {
         popup.set_bounds(Some(&bounds));
+    }
+}
+
+/// Shows the menu as soon as its page has content, so that it never flashes empty.
+pub(crate) fn show_filled(window: &BrowserWindow, size: &Size) {
+    if size.height > MIN_SIZE.height && !window.popup.is_loaded.replace(true) {
+        post(Job::ShowPopup(window.id));
     }
 }
 

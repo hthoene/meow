@@ -5,7 +5,7 @@ use cef::{
 };
 use meow_core::{
     ConnectionPrivacy, Engine, EngineEvent, ExtensionId, Insets, NewProfile, PageCommand,
-    ProfileEvent, ProfileId, Rect, TabId, WebsitePrivacy, WindowId,
+    ProfileEvent, ProfileId, Rect, TabId, WebsitePrivacy, WindowContent, WindowId,
 };
 use meow_module_api::network::{FetchId, FetchRequest};
 
@@ -112,8 +112,8 @@ impl Engine for CefEngine {
         self.state.cancel_fetch(profile, id);
     }
 
-    fn open_window(&self, profile: ProfileId) -> WindowId {
-        self.state.open_window(profile)
+    fn open_window(&self, profile: ProfileId, content: WindowContent) -> WindowId {
+        self.state.open_window(profile, content)
     }
 
     fn show_window(&self, window: WindowId) {
@@ -149,7 +149,11 @@ impl Engine for CefEngine {
     }
 
     fn close_window(&self, window: WindowId) {
-        self.with_window(window, |window| self.state.close_window(window));
+        self.with_window(window, |window| self.state.close_window(window, false));
+    }
+
+    fn discard_window(&self, window: WindowId) {
+        self.with_window(window, |window| self.state.close_window(window, true));
     }
 
     fn set_page_insets(&self, window: WindowId, insets: Insets) {
@@ -166,8 +170,16 @@ impl Engine for CefEngine {
 
     fn open_extension_popup(&self, window: WindowId, extension: &ExtensionId, anchor: Rect) {
         self.with_window(window, |window| {
-            popup::open(&self.state, window, extension, anchor);
+            popup::open_extension(&self.state, window, extension, anchor);
         });
+    }
+
+    fn open_profile_menu(&self, window: WindowId, anchor: Rect) {
+        self.with_window(window, |window| popup::open_menu(window, anchor));
+    }
+
+    fn close_popup(&self, window: WindowId) {
+        self.with_window(window, popup::close);
     }
 
     fn remove_extension(&self, window: WindowId, extension: &ExtensionId) {
@@ -187,7 +199,7 @@ impl Engine for CefEngine {
     }
 
     fn close_tab(&self, tab: TabId) {
-        self.state.close_tab(tab);
+        self.state.close_tab(tab, false);
     }
 
     fn show_tab(&self, tab: TabId) {

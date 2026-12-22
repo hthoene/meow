@@ -35,7 +35,11 @@ export function applyEvent(state: BrowserState, event: UiEvent): BrowserState {
       return { ...state, modules: event.modules };
     case 'privacyChanged':
       return { ...state, privacy: event.privacy };
-    // Only for the page of a warning.
+    case 'profilesChanged':
+      return { ...state, profiles: event.profiles };
+    // These change nothing, or are for other pages.
+    case 'profileMenuRequested':
+    case 'profileChoice':
     case 'warning':
     case 'warningIgnored':
     case 'focusAddressBar':

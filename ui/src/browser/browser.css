@@ -1,5 +1,6 @@
 @import url('../theme/appearance.css');
 @import url('@slop2gether/theme/components/button.css');
+@import url('../profiles/mark.css');
 @import url('./tab-bar.css');
 @import url('./tool-bar.css');
 @import url('./extension-questions.css');

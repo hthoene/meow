@@ -18,7 +18,10 @@ use std::{
 
 use tracing::warn;
 
-use crate::ProfileId;
+use crate::{
+    ApplicationSettings, ProfileId, Store,
+    removal::{self, Removal},
+};
 
 const OWN_FOLDER: &str = "Meow";
 
@@ -63,6 +66,21 @@ impl Folders {
         remove(&self.temporary());
     }
 
+    /// Removes what is left of deleted profiles. Called after the engine has ended, which may write
+    /// into their folders until then.
+    pub fn remove_deleted_profiles(&self) {
+        let settings = Store::<ApplicationSettings>::read(&self.application());
+        for id in settings.deleted_profiles {
+            let folder = self.profile(id);
+            if folder
+                .engine()
+                .is_some_and(|folder| !removal::remove(folder))
+            {
+                warn!("data of a deleted profile stays until the next start");
+            }
+        }
+    }
+
     fn temporary(&self) -> PathBuf {
         self.data.join("temporary")
     }
@@ -92,6 +110,15 @@ impl ProfileFolder {
 
     pub fn modules(&self) -> PathBuf {
         self.own.join("modules")
+    }
+
+    pub(crate) fn exists(&self) -> bool {
+        self.engine.as_deref().is_some_and(Path::exists)
+    }
+
+    /// Removes everything about a stored profile that is not open any more.
+    pub(crate) fn remove(&self) -> Option<Removal> {
+        self.engine.clone().map(Removal::start)
     }
 
     pub(crate) fn is_temporary(&self) -> bool {
