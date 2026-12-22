@@ -4,22 +4,24 @@
 
 use std::{
     cell::{Cell, RefCell},
-    collections::VecDeque,
+    collections::{HashMap, VecDeque},
     path::PathBuf,
     rc::Rc,
+    sync::Arc,
     time::{Duration, Instant},
 };
 
 use cef::{
     Browser, BrowserView, ImplBrowser, ImplBrowserHost, ImplTask, ImplView, ImplWindow,
-    Registration, Task, ThreadId, View, Window, WrapTask, post_delayed_task, quit_message_loop,
-    rc::Rc as _, wrap_task,
+    Registration, Task, ThreadId, Urlrequest, View, Window, WrapTask, post_delayed_task,
+    quit_message_loop, rc::Rc as _, wrap_task,
 };
 use meow_core::{EngineEvent, EventHandler, Extension, Insets, Rect as Anchor, TabId, WindowState};
+use meow_module_api::network::FetchId;
 
 use crate::{
-    CefEngine, Config, bridge, client::Role, extensions, interface, popup, process::StartBrowser,
-    tab::Tab, window,
+    CefEngine, Config, bridge, client::Role, extensions, inspector::Inspector, interface, popup,
+    process::StartBrowser, tab::Tab, web_requests, window,
 };
 
 mod layout;
@@ -40,6 +42,10 @@ pub(crate) struct State {
     pub(crate) popup_size: Cell<Option<(i32, i32)>>,
     /// CEF reports to the observer as long as this exists.
     pub(crate) click_observer: RefCell<Option<Registration>>,
+    /// Connections to tabs in which modules run scripts.
+    pub(crate) inspectors: RefCell<HashMap<TabId, Inspector>>,
+    /// Running requests of modules.
+    pub(crate) fetches: RefCell<HashMap<FetchId, Urlrequest>>,
     pub(crate) send_opt_out: bool,
     profile: PathBuf,
     interface_files: interface::Files,
@@ -70,6 +76,8 @@ pub(crate) fn prepare(config: Config) {
         popup_is_loaded: Cell::default(),
         popup_size: Cell::default(),
         click_observer: RefCell::default(),
+        inspectors: RefCell::default(),
+        fetches: RefCell::default(),
         send_opt_out: config.send_opt_out,
         profile: config.profile,
         interface_files: config.interface,
@@ -185,7 +193,25 @@ impl State {
         self.open_browsers.set(self.open_browsers.get() + 1);
         match role {
             Role::Chrome => self.chrome_windows.borrow_mut().push(browser.clone()),
-            Role::Tab(_) | Role::Interface | Role::ExtensionPopup => {}
+            Role::Tab(tab) => {
+                let hooks = web_requests::hooks();
+                let scripts = hooks.map_or_default(meow_core::WebHooks::isolated_scripts);
+                self.inspect(tab, browser, &scripts);
+            }
+            Role::Interface | Role::ExtensionPopup => {}
+        }
+    }
+
+    pub(crate) fn update_isolated_scripts(&self) {
+        let Some(hooks) = web_requests::hooks() else {
+            return;
+        };
+        let scripts = hooks.isolated_scripts();
+        let tabs: Vec<_> = self.tabs.borrow().iter().map(|tab| tab.id).collect();
+        for tab in tabs {
+            if let Some(browser) = self.tab_browser(tab) {
+                self.inspect(tab, &browser, &scripts);
+            }
         }
     }
 
@@ -204,6 +230,8 @@ impl State {
     }
 
     fn forget_tab(&self, id: TabId) {
+        let inspector = self.inspectors.borrow_mut().remove(&id);
+        drop(inspector);
         let tab = {
             let mut tabs = self.tabs.borrow_mut();
             let index = tabs.iter().position(|tab| tab.id == id);
@@ -290,6 +318,8 @@ pub(crate) enum Job {
     FindExtensions,
     ReportExtensions(Vec<Extension>),
     TakeOverNewTab(Browser),
+    /// Reports what happened on another thread.
+    Emit(Arc<dyn Fn() -> EngineEvent>),
 }
 
 pub(crate) fn post(job: Job) {
@@ -322,6 +352,7 @@ wrap_task! {
                     extensions::find(&state.profile);
                 }
                 Job::TakeOverNewTab(browser) => state.take_over_new_tab(browser),
+                Job::Emit(event) => state.emit(event()),
                 Job::ReportExtensions(extensions) => {
                     state.emit(EngineEvent::ExtensionsChanged(extensions.clone()));
                 }

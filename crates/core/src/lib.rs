@@ -6,15 +6,21 @@ mod address;
 mod browser;
 mod engine;
 mod extension;
+mod modules;
 mod settings;
 mod shortcut;
 mod tabs;
+mod website;
 
 pub use browser::Browser;
-pub use engine::{Engine, EngineEvent, EventHandler, Insets, NewTab, TabChange};
+pub use engine::{
+    Engine, EngineEvent, EventHandler, Insets, NavigationStep, NewTab, PageCommand, TabChange,
+};
 pub use extension::{Extension, ManifestError};
 pub use meow_ui_protocol::{
     ExtensionId, HttpsMode, Platform, Privacy, Rect, SecureDns, Site, TabId, WindowState,
 };
+pub use modules::{Additions, Environment, IsolatedScript, Modules, WebHooks};
 pub use settings::{Settings, SettingsStore, UpdateMode, UpdateSettings};
 pub use shortcut::{Key, KeyPress};
+pub use website::{host_of, is_third_party};

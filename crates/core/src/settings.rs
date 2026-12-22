@@ -1,6 +1,7 @@
 //! What the user configured, stored as one JSON file.
 
 use std::{
+    collections::BTreeMap,
     fs, io,
     path::{Path, PathBuf},
     sync::mpsc::{Sender, channel},
@@ -11,8 +12,10 @@ use meow_ui_protocol::{Appearance, ColorMode, Privacy};
 use serde::{Deserialize, Serialize};
 use tracing::{error, warn};
 
+use crate::modules::Values;
+
 /// Settings of the user. New fields need a default, because older files do not have them.
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 #[expect(
     missing_debug_implementations,
@@ -25,6 +28,8 @@ pub struct Settings {
     pub new_tab_address: String,
     /// Otherwise an empty tab takes the place of the last one.
     pub close_window_with_last_tab: bool,
+    /// Changed settings of the modules, by the identifier of the module.
+    pub(crate) modules: BTreeMap<String, Values>,
     pub updates: UpdateSettings,
     pub privacy: Privacy,
 }
@@ -72,6 +77,7 @@ impl Default for Settings {
             search_address: "https://www.google.com/search?q=".to_owned(),
             new_tab_address: "about:blank".to_owned(),
             close_window_with_last_tab: true,
+            modules: BTreeMap::new(),
             updates: UpdateSettings::default(),
             privacy: Privacy::default(),
         }

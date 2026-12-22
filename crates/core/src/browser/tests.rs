@@ -1,11 +1,17 @@
-use std::{cell::RefCell, rc::Rc};
+use std::{cell::RefCell, rc::Rc, sync::Arc};
 
+use meow_module_api::{
+    ApiVersion, Manifest, Module, ModuleEntry,
+    contribute::{Contributions, Setting},
+    network::{FetchId, FetchRequest},
+    settings::SettingKind,
+};
 use meow_ui_protocol::{ExtensionId, Rect};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
 use super::*;
-use crate::{Key, KeyPress};
+use crate::{Environment, Key, KeyPress, PageCommand, Settings, WebHooks};
 
 /// Records what the browser asks for.
 #[derive(Default)]
@@ -81,6 +87,35 @@ impl Engine for FakeEngine {
     fn open_extension_popup(&self, extension: &ExtensionId, _anchor: Rect) {
         self.log(format!("popup {}", extension.0));
     }
+    fn waker(&self) -> Box<dyn Fn() + Send + Sync> {
+        Box::new(|| {})
+    }
+    fn set_web_hooks(&self, _hooks: Arc<WebHooks>) {}
+    fn update_isolated_scripts(&self) {}
+    fn run_in_page(&self, tab: TabId, module: &str, _command: PageCommand) {
+        self.log(format!("run in {} for {module}", tab.0));
+    }
+    fn fetch(&self, _id: FetchId, request: FetchRequest) {
+        self.log(format!("fetch {}", request.url));
+    }
+    fn cancel_fetch(&self, _id: FetchId) {}
+}
+
+/// A module with one setting.
+struct Silent;
+
+impl Module for Silent {}
+
+impl Silent {
+    const ENTRY: ModuleEntry = ModuleEntry::new(Self::manifest, || Box::new(Self));
+
+    fn manifest() -> Manifest {
+        let kind = SettingKind::Toggle { default: true };
+        let german = [("Loud".to_owned(), "Laut".to_owned())];
+        Manifest::new("silent", "Silent", "1.0.0", ApiVersion::CURRENT)
+            .contributes(Contributions::new().settings([Setting::new("loud", "Loud", kind)]))
+            .translations([meow_module_api::Translation::new("de").texts(german)])
+    }
 }
 
 struct Fixture {
@@ -104,7 +139,14 @@ impl Fixture {
         // Tests run at the same time and must not see each other's settings.
         let folder = tempfile::tempdir().unwrap();
         let settings = SettingsStore::open(folder.path().join("settings.json"));
-        let browser = Browser::start(engine.clone(), settings, Platform::Linux, &[]);
+        let environment = Environment {
+            folder: folder.path().join("modules"),
+            platform: Platform::Linux,
+            language: "en-US".to_owned(),
+            version: "0.0.0",
+        };
+        let modules = Modules::start(&[Silent::ENTRY], &environment, &Settings::default());
+        let browser = Browser::start(engine.clone(), settings, modules, Platform::Linux, &[]);
         Self {
             browser,
             engine,
@@ -323,4 +365,35 @@ fn events_do_not_reveal_addresses_in_logs() {
         foreground: true,
     };
     assert_eq!(format!("{event:?}"), "TabRequested");
+}
+
+#[test]
+fn module_settings_are_shown_translated_and_changed() {
+    let mut fixture = Fixture::new();
+    fixture.send(&json!({
+        "type": "setModuleSetting", "module": "silent", "key": "loud", "value": false,
+    }));
+    let shown = |fixture: &Fixture| {
+        let messages = fixture.take().1;
+        let last = messages.last().unwrap();
+        assert_eq!(last["type"], "modulesChanged");
+        last["modules"][0]["settings"][0].clone()
+    };
+    let setting = shown(&fixture);
+    assert_eq!(setting["title"], "Loud");
+    assert_eq!(
+        (&setting["value"], &setting["default"]),
+        (&json!(false), &json!(true))
+    );
+    let stored = &fixture.browser.settings.get().modules["silent"];
+    assert_eq!(stored["loud"], false.into());
+
+    let mut appearance = serde_json::to_value(Appearance::default()).unwrap();
+    appearance["language"] = "de".into();
+    fixture.send(&json!({"type": "setAppearance", "appearance": appearance}));
+    assert_eq!(shown(&fixture)["title"], "Laut");
+
+    fixture.send(&json!({"type": "resetModuleSettings", "module": "silent"}));
+    assert_eq!(shown(&fixture)["value"], true);
+    assert!(fixture.browser.settings.get().modules.is_empty());
 }

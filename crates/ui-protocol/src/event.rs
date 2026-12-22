@@ -1,6 +1,8 @@
 use serde::{Deserialize, Serialize};
 
-use crate::{Appearance, BrowserState, ExtensionAction, Privacy, Tab, TabId, WindowState};
+use crate::{
+    Appearance, BrowserState, ExtensionAction, ModuleSettings, Privacy, Tab, TabId, WindowState,
+};
 
 /// What the core reports to the interface.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -38,6 +40,10 @@ pub enum UiEvent {
     },
     AppearanceChanged {
         appearance: Appearance,
+    },
+    /// Settings of modules have other values, or their texts another language.
+    ModulesChanged {
+        modules: Vec<ModuleSettings>,
     },
     PrivacyChanged {
         privacy: Privacy,

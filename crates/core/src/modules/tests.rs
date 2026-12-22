@@ -1,0 +1,100 @@
+use std::{env, fs, process, sync::Mutex};
+
+use meow_module_api::{
+    Context, Module, Permission, Result, StartReason,
+    contribute::{Contributions, Setting},
+    network::{Request, RequestAction, RequestFilter},
+    settings::SettingKind,
+};
+
+use super::*;
+
+/// What the module below received, by the name of the test that runs it.
+static RECEIVED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+struct Probe;
+
+struct Nothing;
+
+impl RequestFilter for Nothing {
+    fn on_request(&self, _request: &Request<'_>) -> RequestAction {
+        RequestAction::Allow
+    }
+}
+
+impl Module for Probe {
+    fn start(&mut self, context: &Context, _reason: &StartReason) -> Result<()> {
+        context.network()?.set_filter(Some(Arc::new(Nothing)))?;
+        context.settings()?.set("size", 3.into())?;
+        context.timers()?.set("soon", Duration::ZERO, false)
+    }
+
+    fn on_event(&mut self, context: &Context, event: &Event) -> Result<()> {
+        let text = match event {
+            Event::TimerFired(name) => format!("timer {name}, ui {}", context.ui().is_ok()),
+            Event::SettingChanged(change) => format!("setting {}", change.key),
+            _ => break_down(),
+        };
+        RECEIVED.lock().unwrap().push(text);
+        Ok(())
+    }
+}
+
+fn break_down() -> String {
+    panic!("the module breaks here")
+}
+
+fn manifest() -> Manifest {
+    let kind = SettingKind::Integer {
+        default: 1,
+        min: 1,
+        max: 9,
+    };
+    let settings = [Setting::new("size", "Size", kind)];
+    Manifest::new("probe", "Probe", "1.0.0", ApiVersion::CURRENT)
+        .permissions([Permission::Network, Permission::Tabs])
+        .events([EventKind::TabClosed])
+        .start(StartMode::BeforePages)
+        .contributes(Contributions::new().settings(settings))
+}
+
+#[test]
+fn a_module_runs_until_it_panics_and_then_leaves_nothing_behind() {
+    let folder = env::temp_dir().join(format!("meow-modules-{}", process::id()));
+    let environment = Environment {
+        folder: folder.clone(),
+        platform: Platform::Linux,
+        language: "en-US".to_owned(),
+        version: "0.0.0",
+    };
+    let entry = ModuleEntry::new(manifest, || Box::new(Probe));
+    let modules = Modules::start(&[entry], &environment, &Settings::default());
+    modules.wait_for_start();
+    assert!(modules.hooks().filters_requests());
+    let (id, values) = modules.stored_values(0).unwrap();
+    assert_eq!(
+        (id.as_str(), values.get("size")),
+        ("probe", Some(&3.into()))
+    );
+    let tasks = modules.take_tasks();
+    assert!(matches!(
+        tasks.as_slice(),
+        [Task::SaveSettings { module: 0 }]
+    ));
+
+    let change = meow_module_api::event::SettingChange::new("size", 4);
+    modules.send(0, Event::SettingChanged(change));
+    let closing = meow_module_api::event::Closing::new(WINDOW);
+    modules.publish(&Event::TabClosed(closing));
+    // The thread ends because of the panic.
+    let running = &modules.running[0].alive;
+    assert!(running.recv().is_err());
+    assert_eq!(
+        *RECEIVED.lock().unwrap(),
+        ["timer soon, ui false", "setting size"]
+    );
+    assert!(!modules.hooks().filters_requests());
+
+    drop(modules);
+    fs::remove_dir_all(folder).unwrap();
+}
