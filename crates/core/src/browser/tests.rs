@@ -67,6 +67,9 @@ impl Engine for FakeEngine {
         self.log(format!("top {}", insets.top));
     }
     fn set_dark(&self, _dark: bool) {}
+    fn set_privacy(&self, privacy: &Privacy) {
+        self.log(format!("cookies {}", privacy.block_third_party_cookies));
+    }
     fn focus_interface(&self) {
         self.log("focus interface".to_owned());
     }
@@ -133,7 +136,7 @@ impl Fixture {
 #[test]
 fn the_window_appears_when_the_interface_is_drawn() {
     let mut fixture = Fixture::hidden();
-    assert_eq!(fixture.calls(), ["open about:blank"]);
+    assert_eq!(fixture.calls(), ["cookies true", "open about:blank"]);
     fixture.send(&json!({"type": "ready"}));
     let (calls, messages) = fixture.take();
     assert!(calls.is_empty());
@@ -152,6 +155,22 @@ fn the_window_appears_when_the_interface_is_drawn() {
 #[test]
 fn typing_an_address_loads_it_in_that_tab() {
     let mut fixture = Fixture::new();
+    fixture.send(&json!({"type": "navigate", "id": 1, "input": "example.org"}));
+    assert_eq!(fixture.calls(), ["navigate 1 http://example.org"]);
+}
+
+#[test]
+fn changed_privacy_reaches_the_engine_and_the_interface() {
+    let mut fixture = Fixture::new();
+    fixture.send(&json!({
+        "type": "setPrivacy",
+        "privacy": {"blockThirdPartyCookies": false, "https": "off"},
+    }));
+    let (calls, messages) = fixture.take();
+    assert_eq!(calls, ["cookies false"]);
+    assert_eq!(messages[0]["type"], "privacyChanged");
+    assert_eq!(messages[0]["privacy"]["hideLocalAddresses"], true);
+
     fixture.send(&json!({"type": "navigate", "id": 1, "input": "example.org"}));
     assert_eq!(fixture.calls(), ["navigate 1 https://example.org"]);
 }

@@ -25,6 +25,7 @@ mod interface;
 mod keys;
 mod navigation;
 mod popup;
+mod privacy;
 mod process;
 mod state;
 mod tab;

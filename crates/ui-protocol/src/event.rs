@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::{Appearance, BrowserState, ExtensionAction, Tab, TabId, WindowState};
+use crate::{Appearance, BrowserState, ExtensionAction, Privacy, Tab, TabId, WindowState};
 
 /// What the core reports to the interface.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -38,6 +38,9 @@ pub enum UiEvent {
     },
     AppearanceChanged {
         appearance: Appearance,
+    },
+    PrivacyChanged {
+        privacy: Privacy,
     },
     /// Moves the keyboard focus into the address bar and selects its text.
     FocusAddressBar,

@@ -19,7 +19,9 @@ const SCHEMES: [&str; 10] = [
 
 /// The address for an input of the address bar: the input itself, a completed host or a search.
 /// None if there is nothing to load. Search terms are appended to `search_address`.
-pub(crate) fn resolve(input: &str, search_address: &str) -> Option<String> {
+///
+/// Hosts get `https`, or `http` if the engine `upgrades` that. Its way also reaches sites without HTTPS.
+pub(crate) fn resolve(input: &str, search_address: &str, upgrades: bool) -> Option<String> {
     let input = input.trim();
     if input.is_empty() {
         return None;
@@ -33,6 +35,8 @@ pub(crate) fn resolve(input: &str, search_address: &str) -> Option<String> {
     let authority = input.split(['/', '?', '#']).next().unwrap_or_default();
     Some(match host_kind(authority) {
         Host::Local => format!("http://{input}"),
+        // The engine leaves other ports than the usual one alone.
+        Host::Public if upgrades && !authority.contains(':') => format!("http://{input}"),
         Host::Public => format!("https://{input}"),
         Host::None => search(input, search_address),
     })
@@ -112,7 +116,7 @@ mod tests {
     use super::resolve;
 
     fn resolved(input: &str) -> String {
-        resolve(input, "https://search.example/?q=").unwrap()
+        resolve(input, "https://search.example/?q=", false).unwrap()
     }
 
     #[test]
@@ -143,6 +147,13 @@ mod tests {
     }
 
     #[test]
+    fn the_engine_upgrades_hosts_at_the_usual_port() {
+        let resolved = |input| resolve(input, "", true).unwrap();
+        assert_eq!(resolved("example.org/a:b"), "http://example.org/a:b");
+        assert_eq!(resolved("example.org:8443"), "https://example.org:8443");
+    }
+
+    #[test]
     fn everything_else_is_searched() {
         let search = |terms: &str| format!("https://search.example/?q={terms}");
         assert_eq!(resolved("cats"), search("cats"));
@@ -159,6 +170,6 @@ mod tests {
 
     #[test]
     fn an_empty_input_loads_nothing() {
-        assert_eq!(resolve("  ", ""), None);
+        assert_eq!(resolve("  ", "", false), None);
     }
 }

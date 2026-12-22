@@ -75,6 +75,10 @@ function run(command: UiCommand): void {
       state.appearance = command.appearance;
       broadcast({ type: 'appearanceChanged', appearance: state.appearance });
       return;
+    case 'setPrivacy':
+      state.privacy = command.privacy;
+      broadcast({ type: 'privacyChanged', privacy: state.privacy });
+      return;
     case 'toggleMaximizeWindow':
       state.window.maximized = !state.window.maximized;
       broadcast({ type: 'windowChanged', window: state.window });
