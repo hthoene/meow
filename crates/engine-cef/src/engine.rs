@@ -14,6 +14,7 @@ use crate::{
     manage::Change,
     popup, privacy,
     profile::Profile,
+    quiet::Purpose,
     state::{Job, State, post, post_delayed},
     tab,
     window::BrowserWindow,
@@ -251,7 +252,15 @@ impl Engine for CefEngine {
     }
 
     fn reload_unless_edited(&self, tab: TabId) {
-        self.state.reload_unless_edited(tab);
+        self.state.ask_if_unused(tab, Purpose::Reload);
+    }
+
+    fn ask_if_unused(&self, tab: TabId) {
+        self.state.ask_if_unused(tab, Purpose::Tell);
+    }
+
+    fn close_quietly(&self, tab: TabId) {
+        self.state.close_quietly(tab);
     }
 
     fn stop(&self, tab: TabId) {

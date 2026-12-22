@@ -19,6 +19,7 @@ meow-module-ad-blocking = { path = "modules/ad-blocking" }
 meow-module-api = { path = "crates/module-api" }
 meow-module-dangerous-websites = { path = "modules/dangerous-websites" }
 meow-module-lists = { path = "crates/module-lists" }
+meow-module-tidy-tabs = { path = "modules/tidy-tabs" }
 meow-platform = { path = "crates/platform" }
 meow-ui-protocol = { path = "crates/ui-protocol" }
 meow-updater = { path = "crates/updater" }

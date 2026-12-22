@@ -14,6 +14,7 @@ mod shortcuts;
 mod tab_changes;
 mod tab_menu;
 mod tabs;
+mod tidying;
 mod warnings;
 
 use std::rc::Rc;
@@ -25,6 +26,7 @@ use tracing::error;
 use self::{
     external_extensions::ExtensionChanges,
     session::{Memory, Saved},
+    tidying::Tidying,
     warnings::Warnings,
 };
 use crate::{
@@ -107,6 +109,7 @@ pub(crate) struct Profile<E: Engine> {
     /// The one that was used last comes first.
     windows: Vec<Window>,
     memory: Memory,
+    tidying: Tidying,
     /// The last [`OpenTab::key`](crate::tabs::OpenTab::key).
     last_key: u64,
     /// Addresses of the windows that open as soon as the engine is ready, or none if it is. The
@@ -136,6 +139,7 @@ impl<E: Engine> Profile<E> {
             warnings: Warnings::default(),
             windows: Vec::new(),
             memory: Memory::default(),
+            tidying: Tidying::default(),
             last_key: 0,
             requested: Some(Vec::new()),
             is_deleted: false,

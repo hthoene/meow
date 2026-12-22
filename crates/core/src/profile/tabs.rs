@@ -161,7 +161,7 @@ impl<E: Engine> Profile<E> {
         }
     }
 
-    fn is_asleep(&self, tab: TabId) -> bool {
+    pub(super) fn is_asleep(&self, tab: TabId) -> bool {
         self.tab(tab).is_some_and(|tab| tab.shown.asleep)
     }
 
@@ -188,6 +188,7 @@ impl<E: Engine> Profile<E> {
         let window = self.window_mut(id);
         if let Some(index) = window.and_then(|window| window.tabs.pin(tab, pinned)) {
             self.report_update(id, &before);
+            self.settle_gathered(id);
             self.report_move(id, tab, index);
         }
     }
@@ -219,6 +220,7 @@ impl<E: Engine> Profile<E> {
         let Some(tab) = self.window(id).and_then(|window| window.tabs.active()) else {
             return;
         };
+        self.settle_gathered(id);
         self.tell_modules_activated(id, tab);
         self.load(tab);
         self.emit(id, &UiEvent::TabActivated { id: tab });
@@ -249,6 +251,8 @@ impl<E: Engine> Profile<E> {
         };
         let closable = tabs.all().iter().skip(skipped);
         let closable = closable.filter(|tab| tab.id() != kept && !tab.shown.pinned);
+        // Nobody sees what else is behind them.
+        let closable = closable.filter(|tab| skipped == 0 || tab.is_in_bar());
         let closable: Vec<_> = closable.map(OpenTab::id).collect();
         // Otherwise the neighbours would load one after the other, only to close as well.
         if tabs.active().is_some_and(|tab| closable.contains(&tab)) {
@@ -287,12 +291,13 @@ impl<E: Engine> Profile<E> {
         // The engine does not know those that sleep.
         let is_gone = |tab: &OpenTab| is_closing && tab.shown.asleep;
         let is_empty = window.tabs.all().iter().all(is_gone);
-        if let Some((index, removed)) = removed.filter(|_| !is_closing) {
-            self.remember_closed(id, index, &removed);
-        }
+        let removed = removed.filter(|_| !is_closing);
+        let closed = removed.and_then(|(index, tab)| self.remember_closed(id, index, &tab));
         self.warnings.forget(tab);
         self.tell_modules_closed(id, tab, is_closing);
         self.emit(id, &UiEvent::TabClosed { id: tab });
+        self.count_closed(tab, closed);
+        self.settle_gathered(id);
         self.remember_tabs();
         if is_empty {
             if is_closing || self.data.settings.get().close_window_with_last_tab {

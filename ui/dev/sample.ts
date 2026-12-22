@@ -46,6 +46,7 @@ export function createTab(title: string, url: string, icon: string | null = null
     canGoForward: false,
     pinned: false,
     asleep: false,
+    gathered: null,
   };
 }
 
@@ -196,6 +197,7 @@ function createModules(): ModuleSettings[] {
       id: 'sample',
       name: 'Sample module',
       description: 'Shows every kind of setting.',
+      area: 'own',
       settings: [
         setting('enabled', 'Enabled', { type: 'toggle' }, true),
         setting('size', 'Size', { type: 'choice', options }, 'Medium'),

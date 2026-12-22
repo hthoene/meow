@@ -8,6 +8,10 @@ export const en = {
   tabs: 'Tabs',
   newTab: 'New tab',
   closeTab: (title: string) => `Close ${title}`,
+  gatheredTabs: (name: string, count: number) => `${name}, ${String(count)} tabs`,
+  tabsTidied: (count: number) =>
+    count === 1 ? '1 unused tab closed' : `${String(count)} unused tabs closed`,
+  undo: 'Undo',
   tabMoved: (title: string, position: number, count: number) =>
     `${title} is now tab ${String(position)} of ${String(count)}`,
   close: 'Close',

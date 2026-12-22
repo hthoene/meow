@@ -1,9 +1,9 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Appearance, BrowserState, ExtensionAction, ExtensionSettings, ExternalExtension, ModuleButton,
-    ModuleSettings, PageAddress, Privacy, ProfileChoice, Profiles, Tab, TabId, TabMenu,
-    TabSettings, Updates, Warning, WarningId, WindowState,
+    Appearance, BrowserState, EntryName, ExtensionAction, ExtensionSettings, ExternalExtension,
+    ModuleButton, ModuleSettings, PageAddress, Privacy, ProfileChoice, Profiles, Tab, TabId,
+    TabMenu, TabSettings, Updates, Warning, WarningId, WindowState,
 };
 
 /// What the core reports to the interface.
@@ -33,6 +33,17 @@ pub enum UiEvent {
     },
     TabActivated {
         id: TabId,
+    },
+    /// The tabs are in this entry now, or in the bar itself.
+    TabsGathered {
+        ids: Vec<TabId>,
+        name: Option<EntryName>,
+    },
+    /// Meow closed tabs that nobody used. For some minutes, the interface offers
+    /// [`UiCommand::ReturnTidiedTabs`](crate::UiCommand::ReturnTidiedTabs). Zero tabs end that.
+    TabsTidied {
+        count: u32,
+        minutes: u32,
     },
     TabSettingsChanged {
         settings: TabSettings,

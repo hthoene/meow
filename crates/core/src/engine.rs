@@ -101,6 +101,11 @@ pub trait Engine {
     /// Loads the page again unless the user started to fill something in, or nobody can tell. The page
     /// asks nothing.
     fn reload_unless_edited(&self, tab: TabId);
+    /// Finds out whether a tab can go without a loss. It ends with a [`TabEvent::UseKnown`].
+    fn ask_if_unused(&self, tab: TabId);
+    /// Closes the tab, but the page asks nothing. It ends with [`TabEvent::Closed`] or
+    /// [`TabEvent::Kept`].
+    fn close_quietly(&self, tab: TabId);
     fn stop(&self, tab: TabId);
     /// Does something for a module in the page of a tab.
     fn run_in_page(&self, tab: TabId, module: &str, command: PageCommand);

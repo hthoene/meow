@@ -43,7 +43,10 @@ export class ModuleSection {
   }
 
   #build(module: ModuleSettings): void {
-    const heading = createText('h2', 'heading', module.name);
+    const heading =
+      module.area === 'own'
+        ? createText('h2', 'heading', module.name)
+        : createText('h3', 'body', module.name);
     heading.id = `${module.id}-title`;
     this.element.setAttribute('aria-labelledby', heading.id);
     const text = createBox('', heading, createText('p', 'caption', module.description));

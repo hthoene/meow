@@ -28,6 +28,20 @@ manifest_record! {
         /// Offer suggestions while the user types in the address bar, see
         /// [`Event::SuggestionsRequested`](crate::Event::SuggestionsRequested).
         suggestions: bool,
+        /// Where Meow shows the settings.
+        settings_area: SettingsArea,
+    }
+}
+
+names! {
+    /// A part of the settings page.
+    #[derive(Default)]
+    pub enum SettingsArea {
+        /// A part of its own with the name of the module.
+        #[default]
+        Own = "own",
+        /// Next to what Meow itself offers for tabs.
+        Tabs = "tabs",
     }
 }
 

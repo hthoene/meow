@@ -97,6 +97,14 @@ pub enum TabEvent {
     /// The page opened a tab that already exists in the engine.
     Opened(NewTab),
     Closed,
+    /// The answer to [`Engine::ask_if_unused`](crate::Engine::ask_if_unused).
+    UseKnown {
+        /// Something plays or records, a download runs, the user started to fill something in, or
+        /// nobody can tell.
+        is_used: bool,
+    },
+    /// The page wants to ask the user before it goes, so the tab stays.
+    Kept,
     Changed(TabChange),
     /// The page begins to load, changes or ends loading.
     Navigation(NavigationStep),
@@ -224,6 +232,8 @@ impl fmt::Debug for TabEvent {
         formatter.write_str(match self {
             Self::Opened(_) => "Opened",
             Self::Closed => "Closed",
+            Self::UseKnown { .. } => "UseKnown",
+            Self::Kept => "Kept",
             Self::Changed(_) => "Changed",
             Self::Navigation(_) => "Navigation",
             Self::PageBlocked { .. } => "PageBlocked",

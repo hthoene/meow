@@ -24,6 +24,7 @@ const ICON: Icon = [
 const MODULES: &[ModuleEntry] = &[
     meow_module_ad_blocking::MODULE,
     meow_module_dangerous_websites::MODULE,
+    meow_module_tidy_tabs::MODULE,
 ];
 
 /// Gives access to the lists of Google Safe Browsing. It is not part of the source code.

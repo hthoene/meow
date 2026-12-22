@@ -3,8 +3,11 @@ import { tabNavigationTarget } from '@slop2gether/theme/components/tabs.mjs';
 import { byId, setAttribute, setText } from '../dom.ts';
 import type { SendCommand } from '../host.ts';
 import { texts } from '../language.ts';
-import type { BrowserState, TabId, TabPlacement, UiEvent } from '../protocol.ts';
-import { TabDrag } from './tab-drag.ts';
+import type { BrowserState, Tab, TabId, TabPlacement, UiEvent } from '../protocol.ts';
+import { BarUse } from './bar-use.ts';
+import { EntryView } from './entry-view.ts';
+import { TabDrag, zoneOf } from './tab-drag.ts';
+import { arrange, isEntry, type Entry } from './tab-order.ts';
 import { pointOf, TabView, tabTitle } from './tab-view.ts';
 
 /** So many tabs on each side of the visible one are enough to fill a window. */
@@ -17,6 +20,7 @@ const FIRST_TABS = 60;
 export class TabBar {
   readonly #list = byId('tabs', HTMLElement);
   readonly #views = new Map<TabId, TabView>();
+  readonly #entries = new Map<string, EntryView>();
   readonly #status = byId('tab-status', HTMLElement);
   readonly #send: SendCommand;
   readonly #drag: TabDrag;
@@ -41,7 +45,9 @@ export class TabBar {
     byId('new-tab', HTMLButtonElement).addEventListener('click', () => {
       send({ type: 'newTab' });
     });
-    byId('tab-row', HTMLElement).addEventListener('contextmenu', (event) => {
+    const row = byId('tab-row', HTMLElement);
+    new BarUse(row, this.#list, send);
+    row.addEventListener('contextmenu', (event) => {
       event.preventDefault();
       send({ type: 'openTabMenu', topic: { type: 'bar' }, anchor: pointOf(event) });
     });
@@ -89,14 +95,15 @@ export class TabBar {
       this.#renderTabs(state, placement);
       this.#drag.redraw();
     }
-    if (isMove) this.#announce(state, event.index);
+    if (isMove) this.#announce(state, event.id);
   }
 
   /** Shows the window with the tabs that fit into it before it adds the others. */
   #renderInSteps(state: BrowserState, placement: TabPlacement): void {
-    const active = state.tabs.findIndex((tab) => tab.id === state.activeTab);
+    const items = arrange(state.tabs);
+    const active = items.findIndex((item) => !isEntry(item) && item.id === state.activeTab);
     const start = Math.max(0, active - FIRST_TABS);
-    this.#renderTabs({ ...state, tabs: state.tabs.slice(start, active + FIRST_TABS) }, placement);
+    this.#renderTabs(state, placement, items.slice(start, active + FIRST_TABS));
     requestAnimationFrame(() => {
       setTimeout(() => {
         // An event may have added them already.
@@ -106,13 +113,19 @@ export class TabBar {
     });
   }
 
-  #renderTabs(state: BrowserState, placement: TabPlacement): void {
+  #renderTabs(state: BrowserState, placement: TabPlacement, items = arrange(state.tabs)): void {
     const focusedIndex = this.#focusedIndex();
-    this.#removeClosed(state);
-    state.tabs.forEach((tab, index) => {
-      const view = this.#views.get(tab.id) ?? this.#open(new TabView(tab, this.#send), tab.id);
-      this.#place(view.element, index);
-      view.render(tab, tab.id === state.activeTab);
+    this.#removeGone(items);
+    items.forEach((item, index) => {
+      if (isEntry(item)) {
+        const view = this.#entries.get(item.name) ?? this.#openEntry(item.name);
+        this.#place(view.element, index);
+        view.render(item);
+      } else {
+        const view = this.#views.get(item.id) ?? this.#open(item);
+        this.#place(view.element, index);
+        view.render(item, item.id === state.activeTab);
+      }
     });
     setAttribute(this.#list, 'aria-orientation', placement === 'top' ? 'horizontal' : 'vertical');
     const switched = this.#active !== state.activeTab || this.#placement !== placement;
@@ -136,9 +149,12 @@ export class TabBar {
     button?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
-  #announce({ tabs }: BrowserState, index: number): void {
-    const tab = tabs[index];
-    if (tab) setText(this.#status, texts().tabMoved(tabTitle(tab), index + 1, tabs.length));
+  /** Tells the place among the tabs that the bar shows. */
+  #announce({ tabs }: BrowserState, id: TabId): void {
+    const shown = tabs.filter(({ gathered }) => gathered === null);
+    const index = shown.findIndex((tab) => tab.id === id);
+    const tab = shown[index];
+    if (tab) setText(this.#status, texts().tabMoved(tabTitle(tab), index + 1, shown.length));
   }
 
   /** Returns whether the key moves a tab, even if it is already at the end. */
@@ -149,7 +165,9 @@ export class TabBar {
     if (!isBack && event.key !== (top ? 'ArrowRight' : 'ArrowDown')) return false;
     const tab = this.#list.children[this.#focusedIndex()];
     const neighbour = isBack ? tab?.previousElementSibling : tab?.nextElementSibling;
-    if (tab && neighbour) this.#move(tab, isBack ? neighbour : neighbour.nextElementSibling);
+    if (tab && neighbour && zoneOf(tab) === zoneOf(neighbour)) {
+      this.#move(tab, isBack ? neighbour : neighbour.nextElementSibling);
+    }
     return true;
   }
 
@@ -171,17 +189,29 @@ export class TabBar {
     tab?.querySelector('button')?.focus();
   }
 
-  #open(view: TabView, id: TabId): TabView {
-    this.#views.set(id, view);
+  #open(tab: Tab): TabView {
+    const view = new TabView(tab, this.#send);
+    this.#views.set(tab.id, view);
     return view;
   }
 
-  #removeClosed(state: BrowserState): void {
-    const open = new Set(state.tabs.map((tab) => tab.id));
-    for (const [id, view] of this.#views) {
-      if (open.has(id)) continue;
-      view.element.remove();
-      this.#views.delete(id);
+  #openEntry(name: string): EntryView {
+    const view = new EntryView(name, this.#send);
+    this.#entries.set(name, view);
+    return view;
+  }
+
+  #removeGone(items: (Tab | Entry)[]): void {
+    const shown = new Set(items.map((item) => (isEntry(item) ? item.name : item.id)));
+    for (const views of [this.#views, this.#entries] as Map<
+      TabId | string,
+      TabView | EntryView
+    >[]) {
+      for (const [key, view] of views) {
+        if (shown.has(key)) continue;
+        view.element.remove();
+        views.delete(key);
+      }
     }
   }
 

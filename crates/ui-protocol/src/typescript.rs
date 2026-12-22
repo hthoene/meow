@@ -6,15 +6,15 @@ use ts_rs::{Config, TS};
 
 use crate::{
     AddressBarWidth, AddressInput, Anchor, Appearance, BrowserState, ClosedTab, ClosedTabId,
-    ColorMode, Colors, DnsServer, ExtensionAccess, ExtensionAction, ExtensionId,
-    ExtensionPermission, ExtensionSettings, ExternalExtension, FirstProfile, HexColor, HttpsMode,
-    Layout, Menu, ModuleButton, ModuleButtonChoice, ModuleSetting, ModuleSettings, PageAddress,
-    Platform, Privacy, ProfileButton, ProfileChoice, ProfileEntry, ProfileId, ProfileLook,
-    ProfileName, ProfileOptions, ProfileSymbol, Profiles, Rect, SecureDns, SettingControl,
-    SettingOption, SettingValue, SettingsPlace, Site, StartTabs, Tab, TabId, TabMenu,
-    TabMenuContent, TabMenuTopic, TabPlacement, TabSettings, Threat, UiCommand, UiEvent,
-    UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings, UpdateStatus, Updates, Warning,
-    WarningId, WindowState,
+    ColorMode, Colors, DnsServer, EntryName, ExtensionAccess, ExtensionAction, ExtensionId,
+    ExtensionPermission, ExtensionSettings, ExternalExtension, FirstProfile, GatheredTab, HexColor,
+    HttpsMode, Layout, Menu, ModuleButton, ModuleButtonChoice, ModuleSetting, ModuleSettings,
+    PageAddress, Platform, Privacy, ProfileButton, ProfileChoice, ProfileEntry, ProfileId,
+    ProfileLook, ProfileName, ProfileOptions, ProfileSymbol, Profiles, Rect, SecureDns,
+    SettingControl, SettingOption, SettingValue, SettingsArea, SettingsPlace, Site, StartTabs, Tab,
+    TabId, TabMenu, TabMenuContent, TabMenuTopic, TabPlacement, TabSettings, Threat, UiCommand,
+    UiEvent, UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings, UpdateStatus, Updates,
+    Warning, WarningId, WindowState,
 };
 
 const HEADER: &str = "// Generated from crates/ui-protocol. Do not edit.\n";
@@ -28,6 +28,7 @@ fn module_declarations(config: &Config) -> String {
     [
         declare::<ModuleButton>(config),
         declare::<ModuleSettings>(config),
+        declare::<SettingsArea>(config),
         declare::<ModuleButtonChoice>(config),
         declare::<ModuleSetting>(config),
         declare::<SettingControl>(config),
@@ -43,6 +44,8 @@ fn tab_declarations(config: &Config) -> String {
         declare::<TabSettings>(config),
         declare::<StartTabs>(config),
         declare::<ClosedTabId>(config),
+        declare::<EntryName>(config),
+        declare::<GatheredTab>(config),
         declare::<ClosedTab>(config),
         declare::<TabMenuTopic>(config),
         declare::<TabMenu>(config),

@@ -9,8 +9,10 @@ use tracing::warn;
 
 use crate::{WindowId, session::SavedTab, writer::Writer};
 
+/// How many the user can see, and how many are stored.
 const MAX_TABS: usize = 200;
-const MILLISECONDS_PER_DAY: u64 = 24 * 60 * 60 * 1000;
+const MILLISECONDS_PER_HOUR: u64 = 60 * 60 * 1000;
+const MILLISECONDS_PER_DAY: u64 = 24 * MILLISECONDS_PER_HOUR;
 
 /// The closed tabs of a profile, the one that was closed last at the end.
 #[derive(Default)]
@@ -63,6 +65,7 @@ impl ClosedTabs {
                 icon: None,
                 pinned: false,
                 last_used: at,
+                gathered: None,
             };
             closed.push(tab, at, None);
         }
@@ -70,16 +73,26 @@ impl ClosedTabs {
         closed
     }
 
-    pub(crate) fn add(&mut self, tab: SavedTab, now: Timestamp, place: Option<FormerPlace>) {
-        self.push(tab, now, place);
+    pub(crate) fn add(
+        &mut self,
+        tab: SavedTab,
+        now: Timestamp,
+        place: Option<FormerPlace>,
+    ) -> ClosedTabId {
+        let id = self.push(tab, now, place);
+        // Many can close together, and all of them have to come back together.
+        let is_old = |closed: &&Closed| now.0.saturating_sub(closed.at.0) > MILLISECONDS_PER_HOUR;
         let surplus = self.tabs.len().saturating_sub(MAX_TABS);
-        self.tabs.drain(..surplus);
+        let forgotten = self.tabs.iter().take(surplus).take_while(is_old).count();
+        self.tabs.drain(..forgotten);
+        id
     }
 
-    fn push(&mut self, tab: SavedTab, at: Timestamp, place: Option<FormerPlace>) {
+    fn push(&mut self, tab: SavedTab, at: Timestamp, place: Option<FormerPlace>) -> ClosedTabId {
         self.last_id += 1;
         let id = ClosedTabId(self.last_id);
         self.tabs.push(Closed { id, tab, at, place });
+        id
     }
 
     /// Takes a tab out of the list, or the one that was closed last.
@@ -101,7 +114,7 @@ impl ClosedTabs {
 
     /// The one that was closed last comes first.
     pub(crate) fn describe(&self) -> Vec<ClosedTab> {
-        let tabs = self.tabs.iter().rev();
+        let tabs = self.tabs.iter().rev().take(MAX_TABS);
         tabs.map(|Closed { id, tab, .. }| ClosedTab {
             id: *id,
             title: tab.title.clone(),
@@ -127,7 +140,8 @@ impl ClosedTabs {
     /// Stores the list, or an empty one if the user does not want to keep it.
     pub(crate) fn save(&self, keep: bool) {
         let Some(writer) = &self.writer else { return };
-        let tabs = self.tabs.iter().filter(|_| keep);
+        let surplus = self.tabs.len().saturating_sub(MAX_TABS);
+        let tabs = self.tabs.iter().skip(surplus).filter(|_| keep);
         let entries = tabs.map(|Closed { tab, at, .. }| Entry {
             title: tab.title.clone(),
             url: tab.url.clone(),
@@ -160,6 +174,7 @@ mod tests {
             icon: Some("data:icon".to_owned()),
             pinned: true,
             last_used: Timestamp(1),
+            gathered: None,
         }
     }
 
@@ -192,6 +207,26 @@ mod tests {
         closed.save(false);
         drop(closed);
         assert!(ClosedTabs::open(Some(path)).is_empty());
+    }
+
+    #[test]
+    fn many_tabs_that_close_together_can_all_come_back() {
+        let mut closed = ClosedTabs::default();
+        let mut add = |at| closed.add(tab("https://a.example/"), Timestamp(at), None);
+        let first = add(0);
+        for _ in 0..MAX_TABS {
+            add(1);
+        }
+        assert_eq!(closed.describe().len(), MAX_TABS);
+        assert!(closed.take(Some(first)).is_some());
+
+        let second = closed.describe().last().map(|tab| tab.id);
+        closed.add(
+            tab("https://b.example/"),
+            Timestamp(MILLISECONDS_PER_DAY),
+            None,
+        );
+        assert!(closed.take(second).is_none());
     }
 
     #[test]

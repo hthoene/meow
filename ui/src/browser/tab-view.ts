@@ -3,6 +3,7 @@ import type { SendCommand } from '../host.ts';
 import { texts } from '../language.ts';
 import type { Texts } from '../languages/en.ts';
 import type { Anchor, Tab, TabId } from '../protocol.ts';
+import { SiteIcon } from './site-icon.ts';
 
 /** What a tab is called, also while its page has no title. */
 export function tabTitle({ title, url }: Tab): string {
@@ -27,9 +28,8 @@ export class TabView {
   readonly element = document.createElement('div');
   readonly button = document.createElement('button');
   readonly #title = document.createElement('span');
-  readonly #icon = document.createElement('span');
+  readonly #icon = new SiteIcon();
   readonly #close = document.createElement('button');
-  #iconSource = '';
   #shown: { tab: Tab; active: boolean; language: Texts } | null = null;
 
   constructor(tab: Tab, send: SendCommand) {
@@ -37,12 +37,11 @@ export class TabView {
     this.id = id;
     this.element.className = 'meow-tab';
     this.element.role = 'presentation';
-    this.#icon.className = 'meow-tab-icon';
     this.#title.className = 'meow-tab-title';
     this.button.type = 'button';
     this.button.tabIndex = -1;
     this.button.role = 'tab';
-    this.button.append(this.#icon, this.#title);
+    this.button.append(this.#icon.element, this.#title);
     this.#close.type = 'button';
     this.#close.className = 'meow-tab-close';
     this.#close.tabIndex = -1;
@@ -84,7 +83,7 @@ export class TabView {
     setAttribute(this.button, 'aria-busy', String(tab.loading));
     this.#showPin(tab.pinned);
     setLabel(this.#close, language.closeTab(title));
-    this.#renderIcon(tab.icon, symbolOf(tab.url));
+    this.#icon.render(tab.icon, symbolOf(tab.url));
   }
 
   /** Pinned tabs have a pin instead of the close button. */
@@ -99,25 +98,5 @@ export class TabView {
     const pin = createIcon('pin');
     pin.classList.add('meow-tab-pin');
     this.element.append(pin);
-  }
-
-  /** Shows the site icon, or a symbol while there is none. */
-  #renderIcon(address: string | null, symbol: string): void {
-    const source = address ?? symbol;
-    if (source === this.#iconSource) return;
-    this.#iconSource = source;
-    if (address === null) {
-      this.#icon.replaceChildren(createIcon(symbol));
-      return;
-    }
-    const image = new Image();
-    image.alt = '';
-    // Otherwise the image would be dragged instead of the tab.
-    image.draggable = false;
-    image.src = address;
-    image.addEventListener('error', () => {
-      image.replaceWith(createIcon(symbol));
-    });
-    this.#icon.replaceChildren(image);
   }
 }

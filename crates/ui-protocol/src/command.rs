@@ -123,6 +123,12 @@ pub enum UiCommand {
     ReopenTab {
         id: Option<ClosedTabId>,
     },
+    /// The user is about to use the tab bar of this window, so nothing may move in it by itself.
+    SetTabBarBusy {
+        busy: bool,
+    },
+    /// Brings back what [`UiEvent::TabsTidied`](crate::UiEvent::TabsTidied) reported.
+    ReturnTidiedTabs,
     /// Opens a menu of the tab bar at `anchor`, which can be a point.
     OpenTabMenu {
         topic: TabMenuTopic,

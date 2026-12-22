@@ -6,6 +6,10 @@ export const de: Texts = {
   tabs: 'Tabs',
   newTab: 'Neuer Tab',
   closeTab: (title) => `${title} schließen`,
+  gatheredTabs: (name: string, count: number) => `${name}, ${String(count)} Tabs`,
+  tabsTidied: (count: number) =>
+    count === 1 ? '1 unbenutzter Tab geschlossen' : `${String(count)} unbenutzte Tabs geschlossen`,
+  undo: 'Rückgängig',
   tabMoved: (title: string, position: number, count: number) =>
     `${title} ist jetzt Tab ${String(position)} von ${String(count)}`,
   close: 'Schließen',

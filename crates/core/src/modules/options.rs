@@ -7,7 +7,7 @@ use std::{
 
 use meow_module_api::{
     Error, Manifest, Result,
-    contribute::Setting,
+    contribute::{Setting, SettingsArea},
     settings::{SettingKind, SettingValue},
 };
 use meow_ui_protocol as protocol;
@@ -83,6 +83,10 @@ impl ModuleOptions {
             id: manifest.id,
             name: manifest.name,
             description: manifest.description,
+            area: match manifest.contributes.settings_area {
+                SettingsArea::Tabs => protocol::SettingsArea::Tabs,
+                _ => protocol::SettingsArea::Own,
+            },
             buttons,
         }
     }

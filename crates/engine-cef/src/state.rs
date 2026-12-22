@@ -29,7 +29,7 @@ use crate::{
     interface, manage, popup,
     process::{Icon, StartBrowser},
     profile::Profile,
-    quiet::Question,
+    quiet::{Question, QuietTab},
     tab::Tab,
     window::BrowserWindow,
 };
@@ -65,8 +65,9 @@ pub(crate) struct State {
     last_form: Cell<Option<(TabId, Instant)>>,
     pub(crate) questions: RefCell<Vec<Question>>,
     pub(crate) last_question: Cell<i32>,
-    /// Tabs whose page Meow changes on its own, and since when.
-    pub(crate) quiet_tabs: RefCell<HashMap<TabId, Instant>>,
+    pub(crate) quiet_tabs: RefCell<Vec<QuietTab>>,
+    /// Running downloads with the tab they come from.
+    pub(crate) downloads: RefCell<Vec<(u32, TabId)>>,
     open_browsers: Cell<usize>,
     pub(crate) open_menu: RefCell<Option<OpenMenu>>,
     events: RefCell<VecDeque<EngineEvent>>,
@@ -94,6 +95,7 @@ pub(crate) fn prepare(config: Config) {
         questions: RefCell::default(),
         last_question: Cell::default(),
         quiet_tabs: RefCell::default(),
+        downloads: RefCell::default(),
         open_browsers: Cell::default(),
         open_menu: RefCell::default(),
         events: RefCell::default(),
@@ -240,7 +242,7 @@ impl State {
     fn forget_tab(&self, id: TabId) {
         let inspector = self.inspectors.borrow_mut().remove(&id);
         drop(inspector);
-        self.end_quiet(id);
+        self.forget_quiet(id);
         drop(self.take_unknown_tab(id));
         let tab = {
             let mut tabs = self.tabs.borrow_mut();
@@ -321,6 +323,7 @@ pub(crate) enum Job {
     FinishChange(u32, manage::Outcome),
     ExpireChange(u32),
     DropQuestion(i32),
+    EndQuiet(TabId, i32),
     ReportOpened(TabId),
     /// Reports what happened on another thread.
     Emit(Arc<dyn Fn() -> EngineEvent>),
@@ -366,7 +369,8 @@ impl State {
             Job::TakeOverNewTab(browser) => self.take_over_new_tab(browser),
             Job::FinishChange(number, outcome) => self.finish_change(*number, *outcome),
             Job::ExpireChange(number) => self.expire_change(*number),
-            Job::DropQuestion(number) => self.drop_question(*number),
+            Job::DropQuestion(number) => self.receive_answer(*number, true),
+            Job::EndQuiet(tab, number) => self.expire_quiet(*tab, *number),
             Job::ReportOpened(id) => self.report_unknown_tab(*id),
             Job::Emit(event) => self.emit(event()),
         }

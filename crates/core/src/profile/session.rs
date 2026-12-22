@@ -142,6 +142,7 @@ impl<E: Engine> Profile<E> {
                 None => self.open_new_tab_page(id),
             }
         }
+        self.settle_gathered(id);
         for (index, address) in addresses.iter().enumerate() {
             let wanted = self.wanted(address);
             match wanted.and_then(|wanted| self.find_open(&wanted, None)) {
@@ -309,10 +310,14 @@ impl<E: Engine> Profile<E> {
         self.save_closed_tabs();
     }
 
-    pub(super) fn remember_closed(&mut self, window: WindowId, index: usize, tab: &OpenTab) {
-        let Some(saved) = self.describe_tab(tab) else {
-            return;
-        };
+    /// Returns what can bring the tab back.
+    pub(super) fn remember_closed(
+        &mut self,
+        window: WindowId,
+        index: usize,
+        tab: &OpenTab,
+    ) -> Option<ClosedTabId> {
+        let saved = self.describe_tab(tab)?;
         let tabs = self.window(window).map(|window| window.tabs.all());
         let left = index.checked_sub(1).and_then(|left| tabs?.get(left));
         let place = FormerPlace {
@@ -320,8 +325,9 @@ impl<E: Engine> Profile<E> {
             left: left.map(|tab| tab.key),
             index,
         };
-        self.memory.closed.add(saved, self.now(), Some(place));
+        let closed = self.memory.closed.add(saved, self.now(), Some(place));
         self.save_closed_tabs();
+        Some(closed)
     }
 
     fn remember_window(&mut self, window: SavedWindow) {
@@ -330,7 +336,7 @@ impl<E: Engine> Profile<E> {
         }
     }
 
-    fn save_closed_tabs(&self) {
+    pub(super) fn save_closed_tabs(&self) {
         let settings = &self.data.settings.get().tabs;
         self.memory.closed.save(settings.keep_closed);
     }
@@ -348,16 +354,28 @@ impl<E: Engine> Profile<E> {
             return;
         };
         self.save_closed_tabs();
+        let target = self.bring_back(window, tab, place, true);
+        if target != window {
+            self.engine().focus_window(target);
+        }
+    }
+
+    /// Opens a closed tab at its place, or in `window` if that is gone. Returns the window.
+    pub(super) fn bring_back(
+        &mut self,
+        window: WindowId,
+        tab: SavedTab,
+        place: Option<FormerPlace>,
+        foreground: bool,
+    ) -> WindowId {
         let mut tab = tab.open(self.engine().next_tab_id());
         if tab.key == 0 {
             tab.key = self.next_key();
         }
         let place = place.filter(|place| self.has_window(place.window));
         let target = place.map_or(window, |place| place.window);
-        self.add(target, tab, self.place_of(place), true);
-        if target != window {
-            self.engine().focus_window(target);
-        }
+        self.add(target, tab, self.place_of(place), foreground);
+        target
     }
 
     fn place_of(&self, former: Option<FormerPlace>) -> Place {

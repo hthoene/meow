@@ -179,7 +179,8 @@ function showModules(all: ModuleSettings[]): void {
     const section = modules.get(module.id) ?? new ModuleSection(module, send);
     if (modules.has(module.id)) section.show(module);
     modules.set(module.id, section);
-    categories.add(section.element, module.name);
+    if (module.area === 'tabs') byId('tabs', HTMLElement).append(section.element);
+    else categories.add(section.element, module.name);
   }
 }
 
