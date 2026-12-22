@@ -22,12 +22,18 @@ meow-ui-protocol = { path = "crates/ui-protocol" }
 # The crate decides about the API, cef.toml about the build of CEF. Both crates have to stay equal.
 cef = { version = "=156.6.1", default-features = false }
 cef-dll-sys = { version = "=156.6.1", default-features = false }
+# Matches requests and page elements against filter lists. Maintained by Brave for its browser.
+adblock = { version = "0.14.0", default-features = false, features = ["embedded-domain-resolver", "full-regex-handling"] }
+# `adblock` exchanges replacement files in this encoding.
+base64 = "0.23.0"
 # Reads the public items of the module interface for `cargo xtask api-check`.
 public-api = { version = "0.53.1", default-features = false }
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.145"
 sha1_smol = "1.0.1"
 sys-locale = "0.3.2"
+# Checks that downloaded scripts are the reviewed ones.
+sha2 = "0.10.9"
 thiserror = "2.0.17"
 ts-rs = { version = "12.0.1", features = ["no-serde-warnings"] }
 # Runs external add-ons: compiled to machine code and isolated from the browser.
