@@ -33,6 +33,11 @@ pub(crate) fn return_unused_memory() -> bool {
     .all(|(parameter, value)| unsafe { libc::mallopt(parameter, value) == 1 })
 }
 
+/// Nothing to do: only Windows asks for this.
+pub(crate) fn give_up_foreground() -> bool {
+    true
+}
+
 #[expect(unsafe_code, reason = "the standard library cannot change priorities")]
 pub(crate) fn enter_background() -> bool {
     const LOWEST: libc::c_int = 19;
