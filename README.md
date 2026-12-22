@@ -8,13 +8,20 @@ Meow is in early development and not ready for use yet.
 ## Build
 
 You need [rustup](https://rustup.rs) and Node.js 22.18 or later. The Rust version is pinned in
-`rust-toolchain.toml` and installed on first use.
+`rust-toolchain.toml` and installed on first use. The environment variable `CEF_PATH` names a folder
+where the build of CEF is stored, up to 600 MB per system.
 
 ```sh
-npm --prefix ui ci
-npm --prefix ui run build
-cargo build
+cargo xtask bundle
 ```
+
+The command prints the folder with everything that Meow needs to run. Start `meow` there. With
+`cargo xtask bundle release` you get the fast version. For Windows, `cargo xtask bundle release
+x86_64-pc-windows-msvc` also works on Linux if [cargo-xwin](https://github.com/rust-cross/cargo-xwin),
+clang and lld are installed.
+
+Linux needs the libraries of Chromium: on Debian and Ubuntu `libnss3 libatk-bridge2.0-0 libcups2
+libxkbcommon0 libxcomposite1 libxdamage1 libxrandr2 libgbm1 libasound2 libpango-1.0-0 libgtk-3-0`.
 
 ## Contribute
 

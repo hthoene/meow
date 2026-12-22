@@ -1,5 +1,6 @@
 import { applyAppearance } from '../appearance.ts';
 import { connectHost } from '../host.ts';
+import { applyLanguage } from '../language.ts';
 import type { BrowserState, UiEvent } from '../protocol.ts';
 import { AddressBar } from './address-bar.ts';
 import { ExtensionBar } from './extension-bar.ts';
@@ -31,7 +32,10 @@ function receive(event: UiEvent): void {
   if (!state) return;
   const previous = state.appearance;
   state = applyEvent(state, event);
-  if (event.type === 'snapshot' || state.appearance !== previous) applyAppearance(state.appearance);
+  if (event.type === 'snapshot' || state.appearance !== previous) {
+    applyAppearance(state.appearance);
+    applyLanguage(state.appearance.language);
+  }
   if (event.type === 'snapshot') layout.show();
   for (const part of parts) part.render(state);
   if (event.type === 'focusAddressBar') addressBar.focus();

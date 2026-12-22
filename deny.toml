@@ -36,6 +36,15 @@ allow = [
   "Zlib",
 ]
 
+# The crate that can download CEF uses these while it builds. They are not part of Meow.
+[[licenses.exceptions]]
+crate = "libbz2-rs-sys"
+allow = ["bzip2-1.0.6"]
+
+[[licenses.exceptions]]
+crate = "webpki-roots"
+allow = ["CDLA-Permissive-2.0"]
+
 [sources]
 unknown-git = "deny"
 unknown-registry = "deny"

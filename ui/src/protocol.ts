@@ -72,10 +72,15 @@ export type AddressInput = string;
 export type Rect = { x: number, y: number, width: number, height: number, };
 
 /**
- * How Meow looks. Each mode keeps its own colours. This is also the stored form, so new fields
+ * How Meow looks, including its language. Each mode keeps its own colours. This is also the stored form, so new fields
  * need a default.
  */
-export type Appearance = { mode: ColorMode, dark: Colors, pitchBlack: Colors, light: Colors, layout: Layout, };
+export type Appearance = { mode: ColorMode, dark: Colors, pitchBlack: Colors, light: Colors, layout: Layout, 
+/**
+ * Tag of the language of the interface, such as `de`. `None` follows the system, and so does
+ * a language the interface does not know.
+ */
+language: string | null, };
 
 export type ColorMode = "dark" | "pitchBlack" | "light";
 

@@ -43,7 +43,7 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
         with:
-          tool: cargo-deny@0.20.2
+          tool: cargo-deny@0.20.2,cargo-semver-checks@0.51.0
           fallback: none
       - name: Install gitleaks
         env:
@@ -86,3 +86,11 @@ jobs:
       - run: cargo xtask cef
         if: hashFiles('cef.toml') != ''
       - run: cargo xtask check host
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: runner.os == 'Windows'
+        with:
+          node-version-file: ui/package.json
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - run: cargo xtask smoke
+        if: runner.os == 'Windows'

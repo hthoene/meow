@@ -7,46 +7,61 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:"
     />
-    <title>Settings</title>
+    <title>Meow</title>
     <link rel="stylesheet" href="settings.css" />
     <script type="module" src="settings.js"></script>
   </head>
   <body>
     <main id="settings" class="meow-page" hidden>
-      <h1 class="s2g-typography" data-variant="title">Settings</h1>
+      <h1 class="s2g-typography" data-variant="title" data-text="settings"></h1>
 
       <section class="meow-group" aria-labelledby="appearance-title">
-        <h2 id="appearance-title" class="s2g-typography" data-variant="heading">Appearance</h2>
-        <div id="modes" class="s2g-segmented-control" role="radiogroup" aria-label="Mode">
-          <label><input type="radio" name="mode" value="dark" />Dark</label>
-          <label><input type="radio" name="mode" value="pitchBlack" />Pitch black</label>
-          <label><input type="radio" name="mode" value="light" />Light</label>
+        <h2
+          id="appearance-title"
+          class="s2g-typography"
+          data-variant="heading"
+          data-text="appearance"
+        ></h2>
+        <div id="modes" class="s2g-segmented-control" role="radiogroup" data-label="mode">
+          <label>
+            <input type="radio" name="mode" value="dark" />
+            <span data-text="dark"></span>
+          </label>
+          <label>
+            <input type="radio" name="mode" value="pitchBlack" />
+            <span data-text="pitchBlack"></span>
+          </label>
+          <label>
+            <input type="radio" name="mode" value="light" />
+            <span data-text="light"></span>
+          </label>
         </div>
       </section>
 
       <section class="meow-group" aria-labelledby="colors-title">
         <div class="meow-group-head">
           <div>
-            <h2 id="colors-title" class="s2g-typography" data-variant="heading">Colours</h2>
-            <p class="s2g-typography" data-variant="caption">
-              Each mode keeps its own colours. Changes apply immediately.
-            </p>
+            <h2
+              id="colors-title"
+              class="s2g-typography"
+              data-variant="heading"
+              data-text="colorsTitle"
+            ></h2>
+            <p class="s2g-typography" data-variant="caption" data-text="colorsHint"></p>
           </div>
-          <button id="reset" class="s2g-button" type="button">Reset colours</button>
+          <button id="reset" class="s2g-button" type="button" data-text="resetColors"></button>
         </div>
         <div id="colors" class="meow-rows"></div>
         <p id="contrast" class="meow-contrast" role="status"></p>
       </section>
 
       <section class="meow-group" aria-labelledby="layout-title">
-        <h2 id="layout-title" class="s2g-typography" data-variant="heading">Layout</h2>
+        <h2 id="layout-title" class="s2g-typography" data-variant="heading" data-text="layout"></h2>
         <div class="meow-rows">
           <div class="s2g-setting-row">
             <div class="s2g-setting-row-text">
-              <div id="tabs-label" class="meow-row-label">Tabs</div>
-              <div id="tabs-hint" class="s2g-form-field-hint">
-                In a row at the top or as a list at the side
-              </div>
+              <div id="tabs-label" class="meow-row-label" data-text="tabs"></div>
+              <div id="tabs-hint" class="s2g-form-field-hint" data-text="tabsHint"></div>
             </div>
             <div class="s2g-setting-row-control">
               <div
@@ -55,18 +70,29 @@
                 aria-labelledby="tabs-label"
                 aria-describedby="tabs-hint"
               >
-                <label><input type="radio" name="tabs" value="top" />Top</label>
-                <label><input type="radio" name="tabs" value="left" />Left</label>
-                <label><input type="radio" name="tabs" value="right" />Right</label>
+                <label>
+                  <input type="radio" name="tabs" value="top" />
+                  <span data-text="top"></span>
+                </label>
+                <label>
+                  <input type="radio" name="tabs" value="left" />
+                  <span data-text="left"></span>
+                </label>
+                <label>
+                  <input type="radio" name="tabs" value="right" />
+                  <span data-text="right"></span>
+                </label>
               </div>
             </div>
           </div>
           <div class="s2g-setting-row">
             <div class="s2g-setting-row-text">
-              <div id="address-bar-label" class="meow-row-label">Address bar</div>
-              <div id="address-bar-hint" class="s2g-form-field-hint">
-                Across the window or shorter and centred
-              </div>
+              <div id="address-bar-label" class="meow-row-label" data-text="addressBar"></div>
+              <div
+                id="address-bar-hint"
+                class="s2g-form-field-hint"
+                data-text="addressBarHint"
+              ></div>
             </div>
             <div class="s2g-setting-row-control meow-stacked-control">
               <div
@@ -75,16 +101,51 @@
                 aria-labelledby="address-bar-label"
                 aria-describedby="address-bar-hint"
               >
-                <label><input type="radio" name="address-bar" value="full" />Full width</label>
-                <label><input type="radio" name="address-bar" value="centered" />Centred</label>
+                <label>
+                  <input type="radio" name="address-bar" value="full" />
+                  <span data-text="fullWidth"></span>
+                </label>
+                <label>
+                  <input type="radio" name="address-bar" value="centered" />
+                  <span data-text="centered"></span>
+                </label>
               </div>
               <label id="address-width-field" class="s2g-slider" hidden>
-                <span>Length</span>
+                <span data-text="length"></span>
                 <span id="address-width-value" aria-hidden="true"></span>
                 <input id="address-width" type="range" />
               </label>
             </div>
           </div>
+        </div>
+      </section>
+
+      <section class="meow-group" aria-labelledby="language-title">
+        <div>
+          <h2
+            id="language-title"
+            class="s2g-typography"
+            data-variant="heading"
+            data-text="language"
+          ></h2>
+          <p
+            id="language-hint"
+            class="s2g-typography"
+            data-variant="caption"
+            data-text="languageHint"
+          ></p>
+        </div>
+        <div
+          id="languages"
+          class="s2g-segmented-control"
+          role="radiogroup"
+          aria-labelledby="language-title"
+          aria-describedby="language-hint"
+        >
+          <label>
+            <input type="radio" name="language" value="system" />
+            <span data-text="systemLanguage"></span>
+          </label>
         </div>
       </section>
     </main>
@@ -104,15 +165,15 @@
               <div class="s2g-popover" popover="auto" role="group">
                 <div class="s2g-color-palette"></div>
                 <label class="s2g-slider">
-                  <span>Red</span><span aria-hidden="true"></span>
+                  <span data-text="red"></span><span aria-hidden="true"></span>
                   <input type="range" max="255" />
                 </label>
                 <label class="s2g-slider">
-                  <span>Green</span><span aria-hidden="true"></span>
+                  <span data-text="green"></span><span aria-hidden="true"></span>
                   <input type="range" max="255" />
                 </label>
                 <label class="s2g-slider">
-                  <span>Blue</span><span aria-hidden="true"></span>
+                  <span data-text="blue"></span><span aria-hidden="true"></span>
                   <input type="range" max="255" />
                 </label>
               </div>

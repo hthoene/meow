@@ -5,14 +5,21 @@
     reason = "a command line tool talks through its output"
 )]
 
+mod api;
+mod bundle;
+mod cef;
 mod error;
+mod files;
 mod rules;
 mod runner;
+mod smoke;
 mod steps;
 mod theme;
 
 use std::{env, path::Path, process::ExitCode};
 
+use bundle::Profile;
+use cef::Target;
 use error::Error;
 use steps::Scope;
 
@@ -24,8 +31,14 @@ commands:
   check full    everything, including doc tests and known vulnerabilities
   check host    only what depends on the operating system: Clippy and tests
   rules         only the structure rules of CONVENTIONS.md
+  cef [target]  loads the build of CEF from cef.toml into the folder CEF_PATH
+  bundle [release] [target]
+                builds a folder with Meow that is ready to start
+  smoke [args]  starts a bundle with these arguments and checks that pages and extensions work
   theme         updates the copy of the slop2gether theme in ui/vendor
-  theme check   only lists the used files that differ, with exit code 2 if there are any";
+  theme check   only lists the used files that differ, with exit code 2 if there are any
+  api-check     only whether the module interface is compatible with its last release
+  api-record    store the module interface as released, see COMPATIBILITY.md of module-api";
 
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
@@ -48,8 +61,25 @@ fn run(args: &[&str]) -> Result<(), Error> {
         ["check", "full"] => steps::check(root, Scope::Full),
         ["check", "host"] => steps::check(root, Scope::Host),
         ["rules"] => rules::check(root),
+        ["cef"] => cef::load(root, Target::host()?).map(drop),
+        ["cef", target] => cef::load(root, Target::find(target)?).map(drop),
+        ["bundle", "release", target @ ..] => bundle(root, target, Profile::Release),
+        ["bundle", target @ ..] => bundle(root, target, Profile::Debug),
+        ["smoke", args @ ..] => smoke::check(root, args),
         ["theme"] => theme::update(root),
         ["theme", "check"] => theme::check(root),
+        ["api-check"] => api::check(root),
+        ["api-record"] => api::record(root),
         _ => Err(Error::Usage(USAGE)),
     }
+}
+
+fn bundle(root: &Path, target: &[&str], profile: Profile) -> Result<(), Error> {
+    let target = match target {
+        [] => Target::host()?,
+        [target] => Target::find(target)?,
+        _ => return Err(Error::Usage(USAGE)),
+    };
+    println!("{}", bundle::create(root, target, profile)?.display());
+    Ok(())
 }

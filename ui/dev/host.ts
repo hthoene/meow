@@ -35,6 +35,15 @@ showPage();
 
 function post(channel: HostChannel, event: UiEvent): void {
   channel.onmessage?.(JSON.stringify(event));
+  updateTitle();
+}
+
+/** Settings name their tab themselves, in the language of the interface. */
+function updateTitle(): void {
+  const tab = state.tabs.find((open) => open.id === state.activeTab);
+  const title = page?.contentDocument?.title;
+  if (!tab?.url.startsWith('meow:') || !title || !page.src.endsWith('settings.html')) return;
+  if (tab.title !== title) update(tab, { title });
 }
 
 function broadcast(event: UiEvent): void {
@@ -51,7 +60,7 @@ function run(command: UiCommand): void {
       broadcast({ type: 'focusAddressBar' });
       return;
     case 'openSettings':
-      open(createTab('Settings', 'meow://settings/'));
+      open(createTab('', 'meow://settings/'));
       return;
     case 'closeTab':
       close(command.id);

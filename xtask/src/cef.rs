@@ -1,0 +1,198 @@
+//! Loads the build of CEF that `cef.toml` names.
+//!
+//! The crate `cef-dll-sys` can load CEF itself, but only the build it was released with, and it
+//! refuses newer ones. Security fixes must not wait for the crate, so this puts the newer build where
+//! the crate looks for its own. The API within a branch of CEF is frozen, so both fit together.
+
+use std::{
+    env, fs,
+    path::{Path, PathBuf},
+    process,
+};
+
+use serde_json::json;
+use sha1_smol::Sha1;
+
+use crate::{error::Error, files, runner};
+
+const DOWNLOADS: &str = "https://cef-builds.spotifycdn.com";
+/// Names the build in the folder, because the file of the crate has to name another one.
+const MARKER: &str = "meow-cef-version";
+
+/// An operating system and processor.
+pub(crate) struct Target {
+    pub(crate) triple: &'static str,
+    /// The name in the downloads.
+    download: &'static str,
+    /// The name the crate gives the folder.
+    folder: &'static str,
+}
+
+const TARGETS: [Target; 6] = [
+    Target {
+        triple: "x86_64-unknown-linux-gnu",
+        download: "linux64",
+        folder: "cef_linux_x86_64",
+    },
+    Target {
+        triple: "aarch64-unknown-linux-gnu",
+        download: "linuxarm64",
+        folder: "cef_linux_aarch64",
+    },
+    Target {
+        triple: "x86_64-pc-windows-msvc",
+        download: "windows64",
+        folder: "cef_windows_x86_64",
+    },
+    Target {
+        triple: "aarch64-pc-windows-msvc",
+        download: "windowsarm64",
+        folder: "cef_windows_aarch64",
+    },
+    Target {
+        triple: "x86_64-apple-darwin",
+        download: "macosx64",
+        folder: "cef_macos_x86_64",
+    },
+    Target {
+        triple: "aarch64-apple-darwin",
+        download: "macosarm64",
+        folder: "cef_macos_aarch64",
+    },
+];
+
+impl Target {
+    pub(crate) fn find(triple: &str) -> Result<&'static Self, Error> {
+        TARGETS
+            .iter()
+            .find(|target| target.triple == triple)
+            .ok_or_else(|| Error::Target(triple.to_owned()))
+    }
+
+    pub(crate) fn host() -> Result<&'static Self, Error> {
+        let system = match env::consts::OS {
+            "windows" => "pc-windows-msvc",
+            "macos" => "apple-darwin",
+            _ => "unknown-linux-gnu",
+        };
+        Self::find(&format!("{}-{system}", env::consts::ARCH))
+    }
+
+    pub(crate) fn is_windows(&self) -> bool {
+        self.triple.contains("windows")
+    }
+}
+
+/// Makes sure that the build is there and returns its folder.
+pub(crate) fn load(root: &Path, target: &Target) -> Result<PathBuf, Error> {
+    let config = files::read(&root.join("cef.toml"))?;
+    let version = setting(&config, "version")?;
+    let crate_version = setting(&config, "crate_version")?;
+    let store = env::var_os("CEF_PATH").ok_or(Error::CefPath)?;
+    let parent = Path::new(&store).join(crate_version);
+    let folder = parent.join(target.folder);
+    if fs::read_to_string(folder.join(MARKER)).is_ok_and(|found| found == version) {
+        return Ok(folder);
+    }
+    let temporary = parent.join(format!("loading-{}", process::id()));
+    files::create_folder(&temporary)?;
+    let result = install(
+        &temporary,
+        &folder,
+        &Build {
+            version,
+            crate_version,
+            target,
+            checksum: setting(&config, target.download)?,
+        },
+    );
+    files::remove_folder(&temporary)?;
+    result.map(|()| folder)
+}
+
+struct Build<'a> {
+    version: &'a str,
+    crate_version: &'a str,
+    target: &'a Target,
+    checksum: &'a str,
+}
+
+fn install(temporary: &Path, folder: &Path, build: &Build<'_>) -> Result<(), Error> {
+    let name = format!(
+        "cef_binary_{}_{}_minimal",
+        build.version, build.target.download
+    );
+    let archive = temporary.join("cef.tar.xz");
+    let address = format!("{DOWNLOADS}/{}.tar.xz", name.replace('+', "%2B"));
+    let archive_name = archive.to_string_lossy();
+    let options = ["--fail", "--silent", "--show-error", "--retry", "5"];
+    let output = ["--output", &archive_name, &address];
+    runner::run(temporary, "curl", &[&options[..], &output].concat())?;
+    let content = fs::read(&archive).map_err(Error::file(&archive))?;
+    if Sha1::from(&content).digest().to_string() != build.checksum {
+        return Err(Error::Checksum(name));
+    }
+    runner::run(temporary, "tar", &["-xf", "cef.tar.xz"])?;
+
+    let unpacked = temporary.join(&name);
+    let ready = temporary.join("ready");
+    arrange(&unpacked, &ready)?;
+    // The crate refuses builds that are newer than itself.
+    let description = json!({
+        "type": "minimal",
+        "name": format!("cef_binary_{}", build.crate_version),
+        "sha1": build.checksum,
+    });
+    files::write(&ready.join("archive.json"), &description.to_string())?;
+    files::write(&ready.join(MARKER), build.version)?;
+    if folder.exists() {
+        files::rename(folder, &temporary.join("old"))?;
+    }
+    files::rename(&ready, folder)
+}
+
+/// Puts the files where the crate expects them.
+fn arrange(unpacked: &Path, ready: &Path) -> Result<(), Error> {
+    files::rename(&unpacked.join("Release"), ready)?;
+    let resources = unpacked.join("Resources");
+    if resources.exists() {
+        for name in files::names(&resources)? {
+            files::rename(&resources.join(&name), &ready.join(&name))?;
+        }
+    }
+    for name in [
+        "CMakeLists.txt",
+        "CREDITS.html",
+        "LICENSE.txt",
+        "cmake",
+        "include",
+        "libcef_dll",
+    ] {
+        files::rename(&unpacked.join(name), &ready.join(name))?;
+    }
+    Ok(())
+}
+
+/// The value of `name = "value"`. The file has no other syntax, so a parser would be too much.
+fn setting<'a>(config: &'a str, name: &str) -> Result<&'a str, Error> {
+    config
+        .lines()
+        .filter_map(|line| line.split_once('='))
+        .find(|(key, _)| key.trim() == name)
+        .map(|(_, value)| value.trim().trim_matches('"'))
+        .ok_or_else(|| Error::Setting(name.to_owned()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_target_has_a_checksum() {
+        let config = include_str!("../../cef.toml");
+        for target in &TARGETS {
+            assert_eq!(setting(config, target.download).unwrap().len(), 40);
+        }
+        assert!(setting(config, "missing").is_err());
+    }
+}

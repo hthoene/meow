@@ -1,0 +1,132 @@
+//! Serves the files of the interface as `meow://ui` and `meow://settings`.
+
+use std::path::Path;
+
+use cef::{
+    Browser, BrowserView, CefString, Frame, ImplRequest, ImplSchemeHandlerFactory, Request,
+    ResourceHandler, RuntimeStyle, SchemeHandlerFactory, WrapSchemeHandlerFactory, rc::Rc,
+    register_scheme_handler_factory, stream_reader_create_for_data, sys::cef_scheme_options_t,
+    wrap_scheme_handler_factory, wrapper::stream_resource_handler::StreamResourceHandler,
+};
+use tracing::error;
+
+use crate::{
+    client::{MeowClient, Role},
+    tab,
+};
+
+pub(crate) const SCHEME: &str = "meow";
+const MAIN_PAGE: &str = "meow://ui/index.html";
+const SETTINGS: &str = "meow://settings/";
+
+/// Works like `https` for the pages themselves, but web pages cannot link to them or embed them.
+pub(crate) const SCHEME_OPTIONS: i32 = cef_scheme_options_t::CEF_SCHEME_OPTION_STANDARD as i32
+    | cef_scheme_options_t::CEF_SCHEME_OPTION_SECURE as i32
+    | cef_scheme_options_t::CEF_SCHEME_OPTION_DISPLAY_ISOLATED as i32
+    | cef_scheme_options_t::CEF_SCHEME_OPTION_CORS_ENABLED as i32
+    | cef_scheme_options_t::CEF_SCHEME_OPTION_FETCH_ENABLED as i32;
+
+pub(crate) type Files = &'static [(&'static str, &'static [u8])];
+
+pub(crate) fn is_own_address(address: &str) -> bool {
+    address
+        .strip_prefix(SCHEME)
+        .is_some_and(|rest| rest.starts_with("://"))
+}
+
+pub(crate) fn serve(files: Files) {
+    if files.is_empty() {
+        error!("this build contains no interface");
+    }
+    let mut factory = InterfaceFiles::new(files);
+    let scheme = CefString::from(SCHEME);
+    if register_scheme_handler_factory(Some(&scheme), None, Some(&mut factory)) == 0 {
+        error!("cannot serve the interface");
+    }
+}
+
+/// The view with the tab bar and the address bar. It fills the main window.
+pub(crate) fn create_view() -> Option<BrowserView> {
+    tab::create_view(
+        &mut MeowClient::new(Role::Interface),
+        MAIN_PAGE,
+        RuntimeStyle::ALLOY,
+    )
+}
+
+wrap_scheme_handler_factory! {
+    struct InterfaceFiles {
+        files: Files,
+    }
+
+    impl SchemeHandlerFactory {
+        fn create(
+            &self,
+            _browser: Option<&mut Browser>,
+            _frame: Option<&mut Frame>,
+            _scheme: Option<&CefString>,
+            request: Option<&mut Request>,
+        ) -> Option<ResourceHandler> {
+            let address = CefString::from(&request?.url()).to_string();
+            let (path, content) = find(self.files, &address)?;
+            // CEF copies the data.
+            let stream = stream_reader_create_for_data(content.as_ptr().cast_mut(), content.len())?;
+            let mime_type = mime_type(path).to_owned();
+            Some(StreamResourceHandler::new_with_stream(mime_type, stream))
+        }
+    }
+}
+
+fn find(files: Files, address: &str) -> Option<(&'static str, &'static [u8])> {
+    let address = address.split(['?', '#']).next()?;
+    let path = if address == SETTINGS {
+        "settings.html"
+    } else {
+        address
+            .strip_prefix(SCHEME)?
+            .strip_prefix("://")?
+            .split_once('/')?
+            .1
+    };
+    files.iter().copied().find(|(name, _)| *name == path)
+}
+
+fn mime_type(path: &str) -> &'static str {
+    let extension = Path::new(path).extension().and_then(|name| name.to_str());
+    match extension.unwrap_or_default() {
+        "html" => "text/html",
+        "js" => "text/javascript",
+        "css" => "text/css",
+        "svg" => "image/svg+xml",
+        "png" => "image/png",
+        "woff2" => "font/woff2",
+        _ => "text/plain",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn addresses_lead_to_files() {
+        const FILES: Files = &[
+            ("index.html", b"a"),
+            ("settings.html", b"b"),
+            ("x.css", b"c"),
+        ];
+        let content = |address: &str| find(FILES, address).map(|(_, content)| content);
+        assert_eq!(content("meow://ui/index.html?x#y"), Some(b"a".as_slice()));
+        assert_eq!(content("meow://settings/"), Some(b"b".as_slice()));
+        assert_eq!(content("meow://settings/x.css"), Some(b"c".as_slice()));
+        assert_eq!(content("meow://ui/../secret"), None);
+        assert_eq!(content("https://ui/index.html"), None);
+    }
+
+    #[test]
+    fn only_the_own_scheme_is_trusted() {
+        assert!(is_own_address("meow://ui/index.html"));
+        assert!(!is_own_address("meowx://ui/index.html"));
+        assert!(!is_own_address("https://example.org/meow://ui"));
+    }
+}
