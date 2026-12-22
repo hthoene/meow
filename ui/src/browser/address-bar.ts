@@ -13,6 +13,7 @@ export class AddressBar {
   readonly #drafts = new Map<TabId, string>();
   #tab: TabId | null = null;
   #url = '';
+  #entered = false;
 
   constructor(send: SendCommand) {
     this.#input.addEventListener('input', () => {
@@ -20,9 +21,25 @@ export class AddressBar {
       this.#showState();
     });
     this.#input.addEventListener('focus', () => {
+      this.#entered = true;
       this.#input.select();
     });
+    // Returning from the page, `focus` comes before the press, and pressing on a selection drops it after
+    // `click`. Without one, the press sets the caret and the click can select everything again.
+    this.#input.addEventListener('mousedown', () => {
+      if (this.#entered) this.#input.setSelectionRange(0, 0);
+    });
+    this.#input.addEventListener('click', () => {
+      const { selectionStart, selectionEnd } = this.#input;
+      if (this.#entered && selectionStart === selectionEnd) this.#input.select();
+      this.#entered = false;
+    });
+    // Chromium keeps painting the selection when the focus moves to the page, over the resting address.
+    this.#input.addEventListener('blur', () => {
+      this.#input.setSelectionRange(0, 0);
+    });
     this.#input.addEventListener('keydown', (event) => {
+      this.#entered = false;
       if (event.key === 'Escape' && !event.isComposing) this.#reset();
     });
     this.#form.addEventListener('submit', (event) => {
