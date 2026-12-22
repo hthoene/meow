@@ -13,9 +13,10 @@ use crate::{error::Error, files};
 
 /// May use the interface for tabs.
 const PAGE: &str = "chrome://bookmarks/strings.m.js";
+/// Chromium refuses a tab that already sleeps, so another attempt leaves it out.
 const SLEEP: &str = "chrome.tabs.query({}).then((tabs) => Promise.all(tabs
     .filter((tab) => tab.url.includes('/sleeping'))
-    .map((tab) => chrome.tabs.discard(tab.id))))
+    .map((tab) => tab.discarded ? tab : chrome.tabs.discard(tab.id))))
     .then((tabs) => tabs.length === 2 && tabs.every((tab) => tab.discarded))";
 const TABS: &str = "document.querySelectorAll('[role=tab]').length";
 const SHOW_SECOND: &str = "document.querySelectorAll('[role=tab]')[1].click(); true";
