@@ -5,6 +5,7 @@
 @import url('@slop2gether/theme/components/slider.css');
 @import url('@slop2gether/theme/components/color-field.css');
 @import url('@slop2gether/theme/components/switch.css');
+@import url('@slop2gether/theme/components/number-field.css');
 @import url('@slop2gether/theme/components/textarea.css');
 @import url('@slop2gether/theme/components/form-field.css');
 
@@ -61,7 +62,7 @@
     flex-basis: 8rem;
   }
 
-  & :is(.s2g-color-field, .s2g-segmented-control) {
+  & :is(.s2g-color-field, .s2g-segmented-control, .s2g-number-field) {
     box-sizing: border-box;
     inline-size: var(--s2g-popover-width);
     max-inline-size: 100%;

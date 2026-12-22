@@ -21,12 +21,14 @@ import type {
   Appearance,
   ColorMode,
   Layout,
+  ModuleSettings,
   TabPlacement,
   UiEvent,
 } from '../protocol.ts';
 import { contrastRatio } from './color.ts';
 import { Choice } from './choice.ts';
 import { ColorField } from './color-field.ts';
+import { ModuleSection } from './module-section.ts';
 import { accentPresets } from './palette.ts';
 import { PrivacySection } from './privacy-section.ts';
 
@@ -40,6 +42,7 @@ const addressWidth = byId('address-width', HTMLInputElement);
 const addressWidthField = byId('address-width-field', HTMLElement);
 const addressWidthValue = byId('address-width-value', HTMLElement);
 const contrast = byId('contrast', HTMLElement);
+const modules = new Map<string, ModuleSection>();
 let appearance: Appearance | null = null;
 let sending = false;
 
@@ -76,6 +79,10 @@ reset.addEventListener('click', () => {
 send({ type: 'ready' });
 
 function receive(event: UiEvent): void {
+  if (event.type === 'modulesChanged') {
+    showModules(event.modules);
+    return;
+  }
   const isSnapshot = event.type === 'snapshot';
   if (!isSnapshot && event.type !== 'appearanceChanged' && event.type !== 'privacyChanged') return;
   // While someone edits here, this page is ahead of what the browser reports back.
@@ -88,6 +95,7 @@ function receive(event: UiEvent): void {
   appearance = isSnapshot ? event.state.appearance : event.appearance;
   showAppearance(appearance);
   showFields();
+  if (isSnapshot) showModules(event.state.modules);
   page.hidden = false;
 }
 
@@ -112,6 +120,19 @@ function createLanguageOption(tag: LanguageTag): HTMLLabelElement {
   input.value = tag;
   option.append(input, LANGUAGES[tag].languageName);
   return option;
+}
+
+function showModules(all: ModuleSettings[]): void {
+  for (const module of all) {
+    const section = modules.get(module.id);
+    if (section) {
+      section.show(module);
+    } else {
+      const added = new ModuleSection(module, send);
+      modules.set(module.id, added);
+      page.append(added.element);
+    }
+  }
 }
 
 function changeLayout(layout: Partial<Layout>): void {

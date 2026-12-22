@@ -3,9 +3,11 @@
   "files": [
     "LICENSE",
     "base.css",
+    "components/affix-field.css",
     "components/button.css",
     "components/color-field.css",
     "components/form-field.css",
+    "components/number-field.css",
     "components/popover.css",
     "components/popover.d.mts",
     "components/popover.mjs",

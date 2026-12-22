@@ -126,4 +126,11 @@ export const en = {
   language: 'Language',
   languageHint: '“System” follows the language of your computer.',
   systemLanguage: 'System',
+
+  resetSettings: 'Reset settings',
+  undoReset: 'Undo reset',
+  oneEntryPerLine: 'One per line',
+  chooseColor: (setting: string) => `Choose colour for ${setting}`,
+  decrease: (setting: string) => `Decrease ${setting}`,
+  increase: (setting: string) => `Increase ${setting}`,
 };
