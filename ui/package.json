@@ -1,0 +1,29 @@
+{
+  "name": "meow-ui",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": "^22.18.0 || ^24.0.0"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "format": "prettier --write . --cache",
+    "format:check": "prettier --check . --cache",
+    "lint:css": "stylelint \"src/**/*.css\" --max-warnings 0",
+    "lint:js": "eslint . --max-warnings 0",
+    "test": "node --test \"src/**/*.test.ts\"",
+    "types": "tsc"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "22.20.8",
+    "esbuild": "0.28.2",
+    "eslint": "10.17.0",
+    "prettier": "3.10.3",
+    "stylelint": "18.2.0",
+    "stylelint-config-standard": "41.1.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0"
+  }
+}
