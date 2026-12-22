@@ -1,0 +1,854 @@
+{
+  "linux64": {
+    "versions": [
+      {
+        "cef_version": "160.1.0+g2ac1e63+chromium-160.0.8195.19",
+        "channel": "beta",
+        "chromium_version": "160.0.8195.19",
+        "files": [
+          {
+            "name": "cef_binary_160.1.0+g2ac1e63+chromium-160.0.8195.19_linux64_beta_client.tar.xz",
+            "sha1": "094206410c330ae2a219245a4d0744f653f48541",
+            "type": "client"
+          },
+          {
+            "name": "cef_binary_160.1.0+g2ac1e63+chromium-160.0.8195.19_linux64_beta_minimal.tar.xz",
+            "sha1": "b0c3676197c218b80d1ad1b66622b7245a40abbc",
+            "type": "minimal"
+          }
+        ],
+        "sandbox_compat": "2d6fa000c4862427"
+      },
+      {
+        "cef_version": "156.0.35+gee5e2fa+chromium-156.0.8078.149",
+        "channel": "stable",
+        "chromium_version": "156.0.8078.149",
+        "files": [
+          {
+            "name": "cef_binary_156.0.35+gee5e2fa+chromium-156.0.8078.149_linux64_client.tar.xz",
+            "sha1": "fdf42d7e03e7f93a98a5d85e3189824fee70264a",
+            "type": "client"
+          },
+          {
+            "name": "cef_binary_156.0.35+gee5e2fa+chromium-156.0.8078.149_linux64_minimal.tar.xz",
+            "sha1": "0a67d621190535e2c959dce5a8d8668cdbbf0fbd",
+            "type": "minimal"
+          }
+        ],
+        "sandbox_compat": "3b66cadf26145637"
+      },
+      {
+        "cef_version": "156.0.34+g69a489b+chromium-156.0.8078.129",
+        "channel": "stable",
+        "chromium_version": "156.0.8078.129",
+        "files": [
+          {
+            "name": "cef_binary_156.0.34+g69a489b+chromium-156.0.8078.129_linux64_client.tar.xz",
+            "sha1": "aba3b93ebf63116f25303fcc72434fe11f971a85",
+            "type": "client"
+          },
+          {
+            "name": "cef_binary_156.0.34+g69a489b+chromium-156.0.8078.129_linux64_minimal.tar.xz",
+            "sha1": "2ea87b60d94d0612bbbdcc6705f90008d92ec984",
+            "type": "minimal"
+          }
+        ],
+        "sandbox_compat": "3b66cadf26145637"
+      },
+      {
+        "cef_version": "158.0.7+g8900448+chromium-158.0.8127.108",
+        "channel": "stable",
+        "chromium_version": "158.0.8127.108",
+        "files": [
+          {
+            "name": "cef_binary_158.0.7+g8900448+chromium-158.0.8127.108_linux64_client.tar.bz2",
+            "sha1": "bb92ffd023bc4720e39f75a9fb3a4773dc4d6865",
+            "type": "client"
+          },
+          {
+            "name": "cef_binary_158.0.7+g8900448+chromium-158.0.8127.108_linux64_minimal.tar.bz2",
+            "sha1": "8254a68ce46a6eff19c76ad964dcab5f5d50b02d",
+            "type": "minimal"
+          }
+        ],
+        "sandbox_compat": "289b33a8be8a12a3"
+      },
+      {
+        "cef_version": "156.0.30+g6028375+chromium-156.0.8078.96",
+        "channel": "stable",
+        "chromium_version": "156.0.8078.96",
+        "files": [
+          {
+            "name": "cef_binary_156.0.30+g6028375+chromium-156.0.8078.96_linux64_client.tar.bz2",
+            "sha1": "ae4f2594842ef8555c4f19a1ff1baf92b9b7a4ad",
+            "type": "client"
+          },
+          {
+            "name": "cef_binary_156.0.30+g6028375+chromium-156.0.8078.96_linux64_minimal.tar.bz2",
+            "sha1": "0b4c2189e3b93033bbef13add1a86f66849c1e62",
+            "type": "minimal"
+          }
+        ],
+        "sandbox_compat": "3b66cadf26145637"
+      },
+      {
+        "cef_version": "156.0.7+g47dbc1d+chromium-156.0.8078.17",
+        "channel": "stable",
+        "chromium_version": "156.0.8078.17",
+        "files": [
+          {
+            "name": "cef_binary_156.0.7+g47dbc1d+chromium-156.0.8078.17_linux64_client.tar.bz2",
+            "sha1": "8b9656a34a83963a6cab865e17d7f1fd0a3b4292",
+            "type": "client"
+          },
+          {
+            "name": "cef_binary_156.0.7+g47dbc1d+chromium-156.0.8078.17_linux64_minimal.tar.bz2",
+            "sha1": "c8c8055f9ad040a42691be6f04fb6107e2309c8d",
+            "type": "minimal"
+          }
+        ],
+        "sandbox_compat": "3b66cadf26145637"
+      },
+      {
+        "cef_version": "152.0.15+gb3d72fb+chromium-152.0.7977.169",
+        "channel": "stable",
+        "chromium_version": "152.0.7977.169",
+        "files": [
+          {
+            "name": "cef_binary_152.0.15+gb3d72fb+chromium-152.0.7977.169_linux64_minimal.tar.bz2",
+            "sha1": "4c0f728ac43a5f70eaad13539649d14abf11f588",
+            "type": "minimal"
+          },
+          {
+            "name": "cef_binary_152.0.15+gb3d72fb+chromium-152.0.7977.169_linux64_client.tar.bz2",
+            "sha1": "684945d6aeb93938c9d59198ed1e73481fea7054",
+            "type": "client"
+          }
+        ],
+        "sandbox_compat": "1671cc913eeb4ecf"
+      },
+      {
+        "cef_version": "156.0.7+g47dbc1d+chromium-156.0.8078.17",
+        "channel": "beta",
+        "chromium_version": "156.0.8078.17",
+        "files": [
+          {
+            "name": "cef_binary_156.0.7+g47dbc1d+chromium-156.0.8078.17_linux64_beta_client.tar.bz2",
+            "sha1": "f117944fd888d1cbca7ec1dd47780ebece8693d5",
+            "type": "client"
+          },
+          {
+            "name": "cef_binary_156.0.7+g47dbc1d+chromium-156.0.8078.17_linux64_beta_minimal.tar.bz2",
+            "sha1": "7e9c0ee0e22ecfb3a513387def201b016fc89c84",
+            "type": "minimal"
+          }
+        ],
+        "sandbox_compat": "3b66cadf26145637"
+      }
+    ]
+  },
+  "linuxarm64": {
+    "versions": [
+      {
+        "cef_version": "160.1.0+g2ac1e63+chromium-160.0.8195.19",
+        "channel": "beta",
+        "chromium_version": "160.0.8195.19",
+        "files": [
+          {
+            "name": "cef_binary_160.1.0+g2ac1e63+chromium-160.0.8195.19_linuxarm64_beta_minimal.tar.xz",
+            "sha1": "552a84c9022129b60dd0fb1dd7c5972c10bf0507",
+            "type": "minimal"
+          },
+          {
+            "name": "cef_binary_160.1.0+g2ac1e63+chromium-160.0.8195.19_linuxarm64_beta_client.tar.xz",
+            "sha1": "2b3737d091aeaf4d0c68f36b245f20030a637e9d",
+            "type": "client"
+          }
+        ],
+        "sandbox_compat": "2d6fa000c4862427"
+      },
+      {
+        "cef_version": "156.0.35+gee5e2fa+chromium-156.0.8078.149",
+        "channel": "stable",
+        "chromium_version": "156.0.8078.149",
+        "files": [
+          {
+            "name": "cef_binary_156.0.35+gee5e2fa+chromium-156.0.8078.149_linuxarm64_client.tar.xz",
+            "sha1": "8f953c7ab30b527d2553f9e0a17b047347126d48",
+            "type": "client"
+          },
+          {
+            "name": "cef_binary_156.0.35+gee5e2fa+chromium-156.0.8078.149_linuxarm64_minimal.tar.xz",
+            "sha1": "367ce2e0ef2e4f61068cbe95efbdff3c0a4b2a52",
+            "type": "minimal"
+          }
+        ],
+        "sandbox_compat": "3b66cadf26145637"
+      },
+      {
+        "cef_version": "156.0.34+g69a489b+chromium-156.0.8078.129",
+        "channel": "stable",
+        "chromium_version": "156.0.8078.129",
+        "files": [
+          {
+            "name": "cef_binary_156.0.34+g69a489b+chromium-156.0.8078.129_linuxarm64_client.tar.xz",
+            "sha1": "d1aea8e248823feff975e37ca9102f483839cce4",
+            "type": "client"
+          },
+          {
+            "name": "cef_binary_156.0.34+g69a489b+chromium-156.0.8078.129_linuxarm64_minimal.tar.xz",
+            "sha1": "274275f5d80b9bda445efafc82b45371509f47f3",
+            "type": "minimal"
+          }
+        ],
+        "sandbox_compat": "3b66cadf26145637"
+      },
+      {
+        "cef_version": "158.0.7+g8900448+chromium-158.0.8127.108",
+        "channel": "stable",
+        "chromium_version": "158.0.8127.108",
+        "files": [
+          {
+            "name": "cef_binary_158.0.7+g8900448+chromium-158.0.8127.108_linuxarm64_client.tar.bz2",
+            "sha1": "3a1f842d8a18fc15bbc34b6ba118c7ab6a7077d8",
+            "type": "client"
+          },
+          {
+            "name": "cef_binary_158.0.7+g8900448+chromium-158.0.8127.108_linuxarm64_minimal.tar.bz2",
+            "sha1": "3631929f252895b585ed044fa4c3ee26d1d6727d",
+            "type": "minimal"
+          }
+        ],
+        "sandbox_compat": "289b33a8be8a12a3"
+      },
+      {
+        "cef_version": "156.0.30+g6028375+chromium-156.0.8078.96",
+        "channel": "stable",
+        "chromium_version": "156.0.8078.96",
+        "files": [
+          {
+            "name": "cef_binary_156.0.30+g6028375+chromium-156.0.8078.96_linuxarm64_minimal.tar.bz2",
+            "sha1": "ea8f06c33514f9f3d75ca003437f9ac45223e07d",
+            "type": "minimal"
+          },
+          {
+            "name": "cef_binary_156.0.30+g6028375+chromium-156.0.8078.96_linuxarm64_client.tar.bz2",
+            "sha1": "6074c11705d526034ef2a5a72b489ce79a8ba961",
+            "type": "client"
+          }
+        ],
+        "sandbox_compat": "3b66cadf26145637"
+      },
+      {
+        "cef_version": "156.0.7+g47dbc1d+chromium-156.0.8078.17",
+        "channel": "stable",
+        "chromium_version": "156.0.8078.17",
+        "files": [
+          {
+            "name": "cef_binary_156.0.7+g47dbc1d+chromium-156.0.8078.17_linuxarm64_client.tar.bz2",
+            "sha1": "a6693e9270c954a55f1ee6051807a602196fbec0",
+            "type": "client"
+          },
+          {
+            "name": "cef_binary_156.0.7+g47dbc1d+chromium-156.0.8078.17_linuxarm64_minimal.tar.bz2",
+            "sha1": "e6eb1644e8929409bdd9abf34c553c3c9ed0b4f7",
+            "type": "minimal"
+          }
+        ],
+        "sandbox_compat": "3b66cadf26145637"
+      },
+      {
+        "cef_version": "152.0.15+gb3d72fb+chromium-152.0.7977.169",
+        "channel": "stable",
+        "chromium_version": "152.0.7977.169",
+        "files": [
+          {
+            "name": "cef_binary_152.0.15+gb3d72fb+chromium-152.0.7977.169_linuxarm64_minimal.tar.bz2",
+            "sha1": "4f6f6c046c6643683e31f03590bcab605ea2fdcd",
+            "type": "minimal"
+          },
+          {
+            "name": "cef_binary_152.0.15+gb3d72fb+chromium-152.0.7977.169_linuxarm64_client.tar.bz2",
+            "sha1": "8249ac08676b3038edbaa416487b160b01058246",
+            "type": "client"
+          }
+        ],
+        "sandbox_compat": "1671cc913eeb4ecf"
+      },
+      {
+        "cef_version": "156.0.7+g47dbc1d+chromium-156.0.8078.17",
+        "channel": "beta",
+        "chromium_version": "156.0.8078.17",
+        "files": [
+          {
+            "name": "cef_binary_156.0.7+g47dbc1d+chromium-156.0.8078.17_linuxarm64_beta_client.tar.bz2",
+            "sha1": "dda58535f1de6f4fa57ea5e34b5631bccdfcaef8",
+            "type": "client"
+          },
+          {
+            "name": "cef_binary_156.0.7+g47dbc1d+chromium-156.0.8078.17_linuxarm64_beta_minimal.tar.bz2",
+            "sha1": "4ac3a6959c07f9295e2c966115355da28519e285",
+            "type": "minimal"
+          }
+        ],
+        "sandbox_compat": "3b66cadf26145637"
+      }
+    ]
+  },
+  "windows64": {
+    "versions": [
+      {
+        "cef_version": "160.1.0+g2ac1e63+chromium-160.0.8195.19",
+        "channel": "beta",
+        "chromium_version": "160.0.8195.19",
+        "files": [
+          {
+            "name": "cef_binary_160.1.0+g2ac1e63+chromium-160.0.8195.19_windows64_beta_minimal.tar.xz",
+            "sha1": "681f69681fad3e6d2705ed8237dca51420e1028b",
+            "type": "minimal"
+          },
+          {
+            "name": "cef_binary_160.1.0+g2ac1e63+chromium-160.0.8195.19_windows64_beta_client.tar.xz",
+            "sha1": "9573d6c84148490763abcb5af93567b06040742f",
+            "type": "client"
+          }
+        ],
+        "sandbox_compat": "2d6fa000c4862427"
+      },
+      {
+        "cef_version": "156.0.35+gee5e2fa+chromium-156.0.8078.149",
+        "channel": "stable",
+        "chromium_version": "156.0.8078.149",
+        "files": [
+          {
+            "name": "cef_binary_156.0.35+gee5e2fa+chromium-156.0.8078.149_windows64_minimal.tar.xz",
+            "sha1": "637c2ca5b4d0ba851a19dd906517ad4373f8eae6",
+            "type": "minimal"
+          },
+          {
+            "name": "cef_binary_156.0.35+gee5e2fa+chromium-156.0.8078.149_windows64_client.tar.xz",
+            "sha1": "f9ecea6c73d62e55c8dffc4aa38ff223956e8b1b",
+            "type": "client"
+          }
+        ],
+        "sandbox_compat": "3b66cadf26145637"
+      },
+      {
+        "cef_version": "156.0.34+g69a489b+chromium-156.0.8078.129",
+        "channel": "stable",
+        "chromium_version": "156.0.8078.129",
+        "files": [
+          {
+            "name": "cef_binary_156.0.34+g69a489b+chromium-156.0.8078.129_windows64_minimal.tar.xz",
+            "sha1": "e349d652bb2762df551f9b67535475ec89947841",
+            "type": "minimal"
+          },
+          {
+            "name": "cef_binary_156.0.34+g69a489b+chromium-156.0.8078.129_windows64_client.tar.xz",
+            "sha1": "ee7e9f41e255fc798ba115a4d914167fb815e26e",
+            "type": "client"
+          }
+        ],
+        "sandbox_compat": "3b66cadf26145637"
+      },
+      {
+        "cef_version": "158.0.7+g8900448+chromium-158.0.8127.108",
+        "channel": "stable",
+        "chromium_version": "158.0.8127.108",
+        "files": [
+          {
+            "name": "cef_binary_158.0.7+g8900448+chromium-158.0.8127.108_windows64_minimal.tar.bz2",
+            "sha1": "2b5634cb982bdac9463a161e009240fcb2601726",
+            "type": "minimal"
+          },
+          {
+            "name": "cef_binary_158.0.7+g8900448+chromium-158.0.8127.108_windows64_client.tar.bz2",
+            "sha1": "98dcc87ef261ada3c5ebbaf9bd4b8a65d096713f",
+            "type": "client"
+          }
+        ],
+        "sandbox_compat": "289b33a8be8a12a3"
+      },
+      {
+        "cef_version": "156.0.30+g6028375+chromium-156.0.8078.96",
+        "channel": "stable",
+        "chromium_version": "156.0.8078.96",
+        "files": [
+          {
+            "name": "cef_binary_156.0.30+g6028375+chromium-156.0.8078.96_windows64_minimal.tar.bz2",
+            "sha1": "1fedfc8dd0274caec9183a709ad1ed7856867b91",
+            "type": "minimal"
+          },
+          {
+            "name": "cef_binary_156.0.30+g6028375+chromium-156.0.8078.96_windows64_client.tar.bz2",
+            "sha1": "2a37bd01ef5a0fd18e2ac8bd28886ba672087e5e",
+            "type": "client"
+          }
+        ],
+        "sandbox_compat": "3b66cadf26145637"
+      },
+      {
+        "cef_version": "152.0.15+gb3d72fb+chromium-152.0.7977.169",
+        "channel": "stable",
+        "chromium_version": "152.0.7977.169",
+        "files": [
+          {
+            "name": "cef_binary_152.0.15+gb3d72fb+chromium-152.0.7977.169_windows64_minimal.tar.bz2",
+            "sha1": "ae27849451c72b9a472867fae2676c466ea71d4c",
+            "type": "minimal"
+          },
+          {
+            "name": "cef_binary_152.0.15+gb3d72fb+chromium-152.0.7977.169_windows64_client.tar.bz2",
+            "sha1": "17f2be758225170e556007514b852df5939ec0d8",
+            "type": "client"
+          }
+        ],
+        "sandbox_compat": "1671cc913eeb4ecf"
+      },
+      {
+        "cef_version": "156.0.7+g47dbc1d+chromium-156.0.8078.17",
+        "channel": "stable",
+        "chromium_version": "156.0.8078.17",
+        "files": [
+          {
+            "name": "cef_binary_156.0.7+g47dbc1d+chromium-156.0.8078.17_windows64_minimal.tar.bz2",
+            "sha1": "e13cb97c5be44784c2dba6df960791ea5cf6d406",
+            "type": "minimal"
+          },
+          {
+            "name": "cef_binary_156.0.7+g47dbc1d+chromium-156.0.8078.17_windows64_client.tar.bz2",
+            "sha1": "084f7d6129b1c3ecf675cb21247e93ac11894840",
+            "type": "client"
+          }
+        ],
+        "sandbox_compat": "3b66cadf26145637"
+      },
+      {
+        "cef_version": "156.0.7+g47dbc1d+chromium-156.0.8078.17",
+        "channel": "beta",
+        "chromium_version": "156.0.8078.17",
+        "files": [
+          {
+            "name": "cef_binary_156.0.7+g47dbc1d+chromium-156.0.8078.17_windows64_beta_minimal.tar.bz2",
+            "sha1": "6ff797fb8454a3b0d83526f0b710798ed67e733b",
+            "type": "minimal"
+          },
+          {
+            "name": "cef_binary_156.0.7+g47dbc1d+chromium-156.0.8078.17_windows64_beta_client.tar.bz2",
+            "sha1": "37b3168fb6c1f3167b1c575d2cf9a3a81bae2c97",
+            "type": "client"
+          }
+        ],
+        "sandbox_compat": "3b66cadf26145637"
+      }
+    ]
+  },
+  "windowsarm64": {
+    "versions": [
+      {
+        "cef_version": "160.1.0+g2ac1e63+chromium-160.0.8195.19",
+        "channel": "beta",
+        "chromium_version": "160.0.8195.19",
+        "files": [
+          {
+            "name": "cef_binary_160.1.0+g2ac1e63+chromium-160.0.8195.19_windowsarm64_beta_minimal.tar.xz",
+            "sha1": "5fd395ed06fc12c877cde9ee6e814e4ac66606aa",
+            "type": "minimal"
+          },
+          {
+            "name": "cef_binary_160.1.0+g2ac1e63+chromium-160.0.8195.19_windowsarm64_beta_client.tar.xz",
+            "sha1": "60425f089f3ca57733979123d1f489b99968af8a",
+            "type": "client"
+          }
+        ],
+        "sandbox_compat": "2d6fa000c4862427"
+      },
+      {
+        "cef_version": "156.0.35+gee5e2fa+chromium-156.0.8078.149",
+        "channel": "stable",
+        "chromium_version": "156.0.8078.149",
+        "files": [
+          {
+            "name": "cef_binary_156.0.35+gee5e2fa+chromium-156.0.8078.149_windowsarm64_minimal.tar.xz",
+            "sha1": "d1dab54342616791468857749e3a247ff0d8689b",
+            "type": "minimal"
+          },
+          {
+            "name": "cef_binary_156.0.35+gee5e2fa+chromium-156.0.8078.149_windowsarm64_client.tar.xz",
+            "sha1": "6f1ed1648cda32b643d32843ab174f5ac732181d",
+            "type": "client"
+          }
+        ],
+        "sandbox_compat": "3b66cadf26145637"
+      },
+      {
+        "cef_version": "156.0.34+g69a489b+chromium-156.0.8078.129",
+        "channel": "stable",
+        "chromium_version": "156.0.8078.129",
+        "files": [
+          {
+            "name": "cef_binary_156.0.34+g69a489b+chromium-156.0.8078.129_windowsarm64_minimal.tar.xz",
+            "sha1": "4eb19f4fba2c04f42876bd41a3b33966d5577afa",
+            "type": "minimal"
+          },
+          {
+            "name": "cef_binary_156.0.34+g69a489b+chromium-156.0.8078.129_windowsarm64_client.tar.xz",
+            "sha1": "d40e5ad2a43884059c8d9586179efebafba113ed",
+            "type": "client"
+          }
+        ],
+        "sandbox_compat": "3b66cadf26145637"
+      },
+      {
+        "cef_version": "158.0.7+g8900448+chromium-158.0.8127.108",
+        "channel": "stable",
+        "chromium_version": "158.0.8127.108",
+        "files": [
+          {
+            "name": "cef_binary_158.0.7+g8900448+chromium-158.0.8127.108_windowsarm64_minimal.tar.bz2",
+            "sha1": "070e9ff0131b1e973848aebaccf9711ce5491b08",
+            "type": "minimal"
+          },
+          {
+            "name": "cef_binary_158.0.7+g8900448+chromium-158.0.8127.108_windowsarm64_client.tar.bz2",
+            "sha1": "60e58155aabcb9e7c3e373c75593dbea9488ebf9",
+            "type": "client"
+          }
+        ],
+        "sandbox_compat": "289b33a8be8a12a3"
+      },
+      {
+        "cef_version": "156.0.30+g6028375+chromium-156.0.8078.96",
+        "channel": "stable",
+        "chromium_version": "156.0.8078.96",
+        "files": [
+          {
+            "name": "cef_binary_156.0.30+g6028375+chromium-156.0.8078.96_windowsarm64_minimal.tar.bz2",
+            "sha1": "51e6db48702d76858b1ee7f7be478a20ecb27f4f",
+            "type": "minimal"
+          },
+          {
+            "name": "cef_binary_156.0.30+g6028375+chromium-156.0.8078.96_windowsarm64_client.tar.bz2",
+            "sha1": "e0ac8b0e8703a3ba947e3d0716956634259e944f",
+            "type": "client"
+          }
+        ],
+        "sandbox_compat": "3b66cadf26145637"
+      },
+      {
+        "cef_version": "156.0.7+g47dbc1d+chromium-156.0.8078.17",
+        "channel": "stable",
+        "chromium_version": "156.0.8078.17",
+        "files": [
+          {
+            "name": "cef_binary_156.0.7+g47dbc1d+chromium-156.0.8078.17_windowsarm64_minimal.tar.bz2",
+            "sha1": "479a064e0351bde80276ae54e0077c8b05ff1afe",
+            "type": "minimal"
+          },
+          {
+            "name": "cef_binary_156.0.7+g47dbc1d+chromium-156.0.8078.17_windowsarm64_client.tar.bz2",
+            "sha1": "45f85dd6029cd7f5ae5dd5680b5bd9310938a8e6",
+            "type": "client"
+          }
+        ],
+        "sandbox_compat": "3b66cadf26145637"
+      },
+      {
+        "cef_version": "152.0.15+gb3d72fb+chromium-152.0.7977.169",
+        "channel": "stable",
+        "chromium_version": "152.0.7977.169",
+        "files": [
+          {
+            "name": "cef_binary_152.0.15+gb3d72fb+chromium-152.0.7977.169_windowsarm64_minimal.tar.bz2",
+            "sha1": "1691617a5fee056909710b168bb9ce6307d223c4",
+            "type": "minimal"
+          },
+          {
+            "name": "cef_binary_152.0.15+gb3d72fb+chromium-152.0.7977.169_windowsarm64_client.tar.bz2",
+            "sha1": "f414eb1475da1549261e946062365e6b40e4aa02",
+            "type": "client"
+          }
+        ],
+        "sandbox_compat": "1671cc913eeb4ecf"
+      },
+      {
+        "cef_version": "156.0.7+g47dbc1d+chromium-156.0.8078.17",
+        "channel": "beta",
+        "chromium_version": "156.0.8078.17",
+        "files": [
+          {
+            "name": "cef_binary_156.0.7+g47dbc1d+chromium-156.0.8078.17_windowsarm64_beta_minimal.tar.bz2",
+            "sha1": "92b4c18c6b3e5c2cd5936f11f85950f6ad81e80a",
+            "type": "minimal"
+          },
+          {
+            "name": "cef_binary_156.0.7+g47dbc1d+chromium-156.0.8078.17_windowsarm64_beta_client.tar.bz2",
+            "sha1": "af447d9b916a97f06704c7ac9d0179d28bef7727",
+            "type": "client"
+          }
+        ],
+        "sandbox_compat": "3b66cadf26145637"
+      }
+    ]
+  },
+  "macosx64": {
+    "versions": [
+      {
+        "cef_version": "160.1.0+g2ac1e63+chromium-160.0.8195.19",
+        "channel": "beta",
+        "chromium_version": "160.0.8195.19",
+        "files": [
+          {
+            "name": "cef_binary_160.1.0+g2ac1e63+chromium-160.0.8195.19_macosx64_beta_client.tar.xz",
+            "sha1": "2c0eacb318a28914ceba6809028edcf571f11e4e",
+            "type": "client"
+          },
+          {
+            "name": "cef_binary_160.1.0+g2ac1e63+chromium-160.0.8195.19_macosx64_beta_minimal.tar.xz",
+            "sha1": "1dc3a65f62ad854da7fc855b2a66e876a9a544e8",
+            "type": "minimal"
+          }
+        ],
+        "sandbox_compat": "2d6fa000c4862427"
+      },
+      {
+        "cef_version": "156.0.35+gee5e2fa+chromium-156.0.8078.149",
+        "channel": "stable",
+        "chromium_version": "156.0.8078.149",
+        "files": [
+          {
+            "name": "cef_binary_156.0.35+gee5e2fa+chromium-156.0.8078.149_macosx64_minimal.tar.xz",
+            "sha1": "877b403623f9b138dd01eee54d83998d5022dca4",
+            "type": "minimal"
+          },
+          {
+            "name": "cef_binary_156.0.35+gee5e2fa+chromium-156.0.8078.149_macosx64_client.tar.xz",
+            "sha1": "881db999410aa786f7dda00672dcc4bc24f5c83d",
+            "type": "client"
+          }
+        ],
+        "sandbox_compat": "3b66cadf26145637"
+      },
+      {
+        "cef_version": "156.0.34+g69a489b+chromium-156.0.8078.129",
+        "channel": "stable",
+        "chromium_version": "156.0.8078.129",
+        "files": [
+          {
+            "name": "cef_binary_156.0.34+g69a489b+chromium-156.0.8078.129_macosx64_minimal.tar.xz",
+            "sha1": "16601020841a212343a7f0f2d0ee7d9f4e3d6f07",
+            "type": "minimal"
+          },
+          {
+            "name": "cef_binary_156.0.34+g69a489b+chromium-156.0.8078.129_macosx64_client.tar.xz",
+            "sha1": "4ea926093915383a9946ff8a6ba095c63aa9f330",
+            "type": "client"
+          }
+        ],
+        "sandbox_compat": "3b66cadf26145637"
+      },
+      {
+        "cef_version": "158.0.7+g8900448+chromium-158.0.8127.108",
+        "channel": "stable",
+        "chromium_version": "158.0.8127.108",
+        "files": [
+          {
+            "name": "cef_binary_158.0.7+g8900448+chromium-158.0.8127.108_macosx64_client.tar.bz2",
+            "sha1": "aaa9457671ed097a197ef14fa68cf47a2e43698d",
+            "type": "client"
+          },
+          {
+            "name": "cef_binary_158.0.7+g8900448+chromium-158.0.8127.108_macosx64_minimal.tar.bz2",
+            "sha1": "7bbdda4e68b311ad5b62aa163b64e3afbfd870c1",
+            "type": "minimal"
+          }
+        ],
+        "sandbox_compat": "289b33a8be8a12a3"
+      },
+      {
+        "cef_version": "156.0.30+g6028375+chromium-156.0.8078.96",
+        "channel": "stable",
+        "chromium_version": "156.0.8078.96",
+        "files": [
+          {
+            "name": "cef_binary_156.0.30+g6028375+chromium-156.0.8078.96_macosx64_minimal.tar.bz2",
+            "sha1": "d66ae063959536c86637c63560797713937f5116",
+            "type": "minimal"
+          },
+          {
+            "name": "cef_binary_156.0.30+g6028375+chromium-156.0.8078.96_macosx64_client.tar.bz2",
+            "sha1": "e503556931a8c20687f30cbd8a69a6cb058d9dd8",
+            "type": "client"
+          }
+        ],
+        "sandbox_compat": "3b66cadf26145637"
+      },
+      {
+        "cef_version": "156.0.7+g47dbc1d+chromium-156.0.8078.17",
+        "channel": "stable",
+        "chromium_version": "156.0.8078.17",
+        "files": [
+          {
+            "name": "cef_binary_156.0.7+g47dbc1d+chromium-156.0.8078.17_macosx64_client.tar.bz2",
+            "sha1": "50f68e2b68b0102c16e410c9372508179783cf80",
+            "type": "client"
+          },
+          {
+            "name": "cef_binary_156.0.7+g47dbc1d+chromium-156.0.8078.17_macosx64_minimal.tar.bz2",
+            "sha1": "b30522a37e82de588f837a30acb55f0a99139dff",
+            "type": "minimal"
+          }
+        ],
+        "sandbox_compat": "3b66cadf26145637"
+      },
+      {
+        "cef_version": "156.0.7+g47dbc1d+chromium-156.0.8078.17",
+        "channel": "beta",
+        "chromium_version": "156.0.8078.17",
+        "files": [
+          {
+            "name": "cef_binary_156.0.7+g47dbc1d+chromium-156.0.8078.17_macosx64_beta_minimal.tar.bz2",
+            "sha1": "cad79e00e34d85da72c285a00b5e8ee2cae0aaa4",
+            "type": "minimal"
+          },
+          {
+            "name": "cef_binary_156.0.7+g47dbc1d+chromium-156.0.8078.17_macosx64_beta_client.tar.bz2",
+            "sha1": "2c6a643186a70dc5d045e5e6e7ef835f25303150",
+            "type": "client"
+          }
+        ],
+        "sandbox_compat": "3b66cadf26145637"
+      }
+    ]
+  },
+  "macosarm64": {
+    "versions": [
+      {
+        "cef_version": "160.1.0+g2ac1e63+chromium-160.0.8195.19",
+        "channel": "beta",
+        "chromium_version": "160.0.8195.19",
+        "files": [
+          {
+            "name": "cef_binary_160.1.0+g2ac1e63+chromium-160.0.8195.19_macosarm64_beta_client.tar.xz",
+            "sha1": "69c27308fe64f48f359942ff61e6c5feb21e8f90",
+            "type": "client"
+          },
+          {
+            "name": "cef_binary_160.1.0+g2ac1e63+chromium-160.0.8195.19_macosarm64_beta_minimal.tar.xz",
+            "sha1": "410dbb172645042c4a77c17f007bdc3f30983fae",
+            "type": "minimal"
+          }
+        ],
+        "sandbox_compat": "2d6fa000c4862427"
+      },
+      {
+        "cef_version": "156.0.35+gee5e2fa+chromium-156.0.8078.149",
+        "channel": "stable",
+        "chromium_version": "156.0.8078.149",
+        "files": [
+          {
+            "name": "cef_binary_156.0.35+gee5e2fa+chromium-156.0.8078.149_macosarm64_minimal.tar.xz",
+            "sha1": "14032aaff696366d738ad54868cb7e52f4c610cb",
+            "type": "minimal"
+          },
+          {
+            "name": "cef_binary_156.0.35+gee5e2fa+chromium-156.0.8078.149_macosarm64_client.tar.xz",
+            "sha1": "a08770596d9914473edec83c8f2feadc4320234b",
+            "type": "client"
+          }
+        ],
+        "sandbox_compat": "3b66cadf26145637"
+      },
+      {
+        "cef_version": "156.0.34+g69a489b+chromium-156.0.8078.129",
+        "channel": "stable",
+        "chromium_version": "156.0.8078.129",
+        "files": [
+          {
+            "name": "cef_binary_156.0.34+g69a489b+chromium-156.0.8078.129_macosarm64_minimal.tar.xz",
+            "sha1": "6403eee9228056869299b493835e4db73e30bcfa",
+            "type": "minimal"
+          },
+          {
+            "name": "cef_binary_156.0.34+g69a489b+chromium-156.0.8078.129_macosarm64_client.tar.xz",
+            "sha1": "063af14add290c8d6c90eee3f87cb98ddc815e08",
+            "type": "client"
+          }
+        ],
+        "sandbox_compat": "3b66cadf26145637"
+      },
+      {
+        "cef_version": "158.0.7+g8900448+chromium-158.0.8127.108",
+        "channel": "stable",
+        "chromium_version": "158.0.8127.108",
+        "files": [
+          {
+            "name": "cef_binary_158.0.7+g8900448+chromium-158.0.8127.108_macosarm64_minimal.tar.bz2",
+            "sha1": "065a3f6ef3b792f634a000043e66904435a40b9f",
+            "type": "minimal"
+          },
+          {
+            "name": "cef_binary_158.0.7+g8900448+chromium-158.0.8127.108_macosarm64_client.tar.bz2",
+            "sha1": "1cd67eb8e443a80c78ae5833473c184e315ec1dd",
+            "type": "client"
+          }
+        ],
+        "sandbox_compat": "289b33a8be8a12a3"
+      },
+      {
+        "cef_version": "156.0.30+g6028375+chromium-156.0.8078.96",
+        "channel": "stable",
+        "chromium_version": "156.0.8078.96",
+        "files": [
+          {
+            "name": "cef_binary_156.0.30+g6028375+chromium-156.0.8078.96_macosarm64_minimal.tar.bz2",
+            "sha1": "6393d8a838d3b29f6b6939b970b5931dde2082aa",
+            "type": "minimal"
+          },
+          {
+            "name": "cef_binary_156.0.30+g6028375+chromium-156.0.8078.96_macosarm64_client.tar.bz2",
+            "sha1": "a18ae672a88fd89a02c49680fbcd7924ace8c7a3",
+            "type": "client"
+          }
+        ],
+        "sandbox_compat": "3b66cadf26145637"
+      },
+      {
+        "cef_version": "156.0.7+g47dbc1d+chromium-156.0.8078.17",
+        "channel": "stable",
+        "chromium_version": "156.0.8078.17",
+        "files": [
+          {
+            "name": "cef_binary_156.0.7+g47dbc1d+chromium-156.0.8078.17_macosarm64_client.tar.bz2",
+            "sha1": "f75e578d04c67fbcdd8d12419d2224ca525bbcbc",
+            "type": "client"
+          },
+          {
+            "name": "cef_binary_156.0.7+g47dbc1d+chromium-156.0.8078.17_macosarm64_minimal.tar.bz2",
+            "sha1": "038a6ce70a814181f6a507d40155c81e80b328e3",
+            "type": "minimal"
+          }
+        ],
+        "sandbox_compat": "3b66cadf26145637"
+      },
+      {
+        "cef_version": "156.0.7+g47dbc1d+chromium-156.0.8078.17",
+        "channel": "beta",
+        "chromium_version": "156.0.8078.17",
+        "files": [
+          {
+            "name": "cef_binary_156.0.7+g47dbc1d+chromium-156.0.8078.17_macosarm64_beta_minimal.tar.bz2",
+            "sha1": "23b8ae1c84ff70d4088b353cde0d13bb673b4fa0",
+            "type": "minimal"
+          },
+          {
+            "name": "cef_binary_156.0.7+g47dbc1d+chromium-156.0.8078.17_macosarm64_beta_client.tar.bz2",
+            "sha1": "ddab30243ea0ffb3958a9dbfeeaaacd6e97c6496",
+            "type": "client"
+          }
+        ],
+        "sandbox_compat": "3b66cadf26145637"
+      }
+    ]
+  }
+}

@@ -19,8 +19,13 @@ The checks need [rustup](https://rustup.rs), Node.js 22.18 or later,
 `cargo fmt --all` and `npm --prefix ui run format` format everything.
 
 The environment variable `CEF_PATH` names a folder for builds of CEF, best shared by all clones.
-`cargo xtask cef` loads the build from `cef.toml` into it. For a newer build within the same branch of
-CEF, only `cef.toml` changes. A new branch also needs the matching version of the crate `cef`.
+`cargo xtask cef` loads the build from `cef.toml` into it. `cargo xtask cef check` looks for newer
+builds and ends with exit code 2 if there are any. `cargo xtask cef update` writes the newest stable
+build of the same branch into `cef.toml`, once all platforms have it. Test it with
+`cargo xtask smoke` before you commit it. Meow uses the Extended branches of Chromium only (156, 160
+and so on), because they get security fixes for the longest. A new one is reported, but not taken
+over: it needs the matching versions of the crates `cef` and `cef-dll-sys`, `crate_version` in
+`cef.toml` and possibly changes in `engine-cef`.
 
 A new check goes into `xtask/src/steps.rs`, so that it runs locally and in CI alike. A check may be
 made faster, but not weaker.

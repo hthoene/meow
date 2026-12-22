@@ -4,6 +4,9 @@
 //! refuses newer ones. Security fixes must not wait for the crate, so this puts the newer build where
 //! the crate looks for its own. The API within a branch of CEF is frozen, so both fit together.
 
+mod index;
+mod update;
+
 use std::{
     env, fs,
     path::{Path, PathBuf},
@@ -13,8 +16,11 @@ use std::{
 use serde_json::json;
 use sha1_smol::Sha1;
 
+pub(crate) use update::{CefError, check, update};
+
 use crate::{error::Error, files, runner};
 
+const CONFIG: &str = "cef.toml";
 const DOWNLOADS: &str = "https://cef-builds.spotifycdn.com";
 /// Names the build in the folder, because the file of the crate has to name another one.
 const MARKER: &str = "meow-cef-version";
@@ -91,6 +97,11 @@ impl Target {
         format!("{system}-{architecture}")
     }
 
+    /// The name of the archive with a build, without its extension.
+    fn archive_name(&self, version: &str) -> String {
+        format!("cef_binary_{version}_{}_minimal", self.download)
+    }
+
     pub(crate) fn is_windows(&self) -> bool {
         self.triple.contains("windows")
     }
@@ -98,7 +109,7 @@ impl Target {
 
 /// Makes sure that the build is there and returns its folder.
 pub(crate) fn load(root: &Path, target: &Target) -> Result<PathBuf, Error> {
-    let config = files::read(&root.join("cef.toml"))?;
+    let config = files::read(&root.join(CONFIG))?;
     let version = setting(&config, "version")?;
     let crate_version = setting(&config, "crate_version")?;
     let store = env::var_os("CEF_PATH").ok_or(Error::CefPath)?;
@@ -131,10 +142,7 @@ struct Build<'a> {
 }
 
 fn install(temporary: &Path, folder: &Path, build: &Build<'_>) -> Result<(), Error> {
-    let name = format!(
-        "cef_binary_{}_{}_minimal",
-        build.version, build.target.download
-    );
+    let name = build.target.archive_name(build.version);
     let archive = temporary.join("cef.tar.xz");
     let address = format!("{DOWNLOADS}/{}.tar.xz", name.replace('+', "%2B"));
     let archive_name = archive.to_string_lossy();

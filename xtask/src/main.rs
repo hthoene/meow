@@ -34,6 +34,8 @@ commands:
   check host    only what depends on the operating system: Clippy and tests
   rules         only the structure rules of CONVENTIONS.md
   cef [target]  loads the build of CEF from cef.toml into the folder CEF_PATH
+  cef check     only lists newer builds of CEF, with exit code 2 if there are any
+  cef update    writes the newest build of the same branch into cef.toml
   bundle [release] [target]
                 builds a folder with Meow that is ready to start
   package [target]
@@ -69,6 +71,8 @@ fn run(args: &[&str]) -> Result<(), Error> {
         ["check", "host"] => steps::check(root, Scope::Host),
         ["rules"] => rules::check(root),
         ["cef"] => cef::load(root, Target::host()?).map(drop),
+        ["cef", "check"] => cef::check(root),
+        ["cef", "update"] => cef::update(root),
         ["cef", target] => cef::load(root, Target::find(target)?).map(drop),
         ["bundle", "release", target @ ..] => bundle(root, target, Profile::Release),
         ["bundle", target @ ..] => bundle(root, target, Profile::Debug),
