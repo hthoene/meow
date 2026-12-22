@@ -61,6 +61,7 @@ pub(super) fn check(start: &Start<'_>, address: &str) -> Result<(), Error> {
         // Meow refuses passwords there.
         return Ok(());
     }
+    let _entry = external::Entry::create(start.root, start.data)?;
     let sets = format!("{address}{SET_COOKIE}?{SECRET}");
     let shows = format!("{address}{SHOW_COOKIE}?{SECRET}");
     let id = create(start, address, &sets)?;

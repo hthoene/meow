@@ -1,5 +1,5 @@
 name: Prepare
-description: Installs Rust and CEF and restores what earlier runs have built
+description: Installs Rust, CEF and the command xtask, and restores what earlier runs have built
 
 inputs:
   key:
@@ -15,6 +15,12 @@ runs:
       if: runner.os == 'Windows'
       shell: pwsh
       run: fsutil 8dot3name set 1
+    - name: Keep Rust and the crates on the fast drive
+      if: runner.os == 'Windows'
+      shell: bash
+      run: |
+        echo "CARGO_HOME=$RUNNER_TEMP\\cargo" >> "$GITHUB_ENV"
+        echo "RUSTUP_HOME=$RUNNER_TEMP\\rustup" >> "$GITHUB_ENV"
     - name: Install Rust without the parts that only the checks on Linux need
       if: runner.os != 'Linux'
       shell: bash
@@ -29,13 +35,43 @@ runs:
         key: ${{ inputs.key }}-${{ hashFiles('cef.toml') }}
         save-if: ${{ github.ref == 'refs/heads/dev' }}
         cache-on-failure: true
+    # Cargo unpacks the crates again. The build script of ring takes its new folders for a change, which
+    # would build everything that makes connections in every run.
+    - shell: bash
+      run: |
+        cargo fetch --locked --target "$(rustc --print host-tuple)"
+        find "${CARGO_HOME:-$HOME/.cargo}/registry/src" -type d -path '*/ring-*' -exec touch -d 2020-01-01 {} +
     - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       id: cef
       with:
         path: .cef
         key: cef-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('cef.toml') }}
+    # Building xtask takes longer than some checks, so it is kept until something it consists of changes.
     - shell: bash
-      run: cargo xtask cef
+      id: sources
+      run: |
+        crates="$(cargo tree --locked --package xtask --edges normal,build --prefix none \
+          | grep -oE 'crates[\\/][a-z-]+' | tr '\\' / | sort -u)"
+        # shellcheck disable=SC2086 # Several folders.
+        hash="$(git ls-tree HEAD xtask $crates Cargo.toml Cargo.lock .cargo rust-toolchain.toml | git hash-object --stdin)"
+        echo "hash=$hash" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      id: xtask
+      with:
+        path: ${{ runner.temp }}/xtask
+        key: xtask-${{ runner.os }}-${{ runner.arch }}-${{ steps.sources.outputs.hash }}
+    - shell: bash
+      env:
+        IS_BUILT: ${{ steps.xtask.outputs.cache-hit }}
+        PROGRAM: xtask${{ runner.os == 'Windows' && '.exe' || '' }}
+      run: |
+        if [ "$IS_BUILT" != true ]; then
+          cargo build --quiet --package xtask --target-dir target/xtask --locked
+          mkdir -p "$RUNNER_TEMP/xtask"
+          cp "target/xtask/debug/$PROGRAM" "$RUNNER_TEMP/xtask/"
+        fi
+        echo "$RUNNER_TEMP/xtask" >> "$GITHUB_PATH"
+        "$RUNNER_TEMP/xtask/$PROGRAM" cef
     - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       if: steps.cef.outputs.cache-hit != 'true'
       with:

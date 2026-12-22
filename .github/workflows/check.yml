@@ -53,7 +53,7 @@ jobs:
           curl -fsSL -o "$archive" "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz"
           echo "$SHA256  $archive" | sha256sum --check
           sudo tar -xzf "$archive" -C /usr/local/bin gitleaks
-      - run: cargo xtask check full
+      - run: xtask check full
 
   # Side by side, because they share almost nothing that takes long to build.
   windows:
@@ -83,7 +83,7 @@ jobs:
       - uses: ./.github/actions/prepare
         with:
           key: ${{ matrix.check }}
-      - run: cargo xtask ${{ matrix.command }}
+      - run: xtask ${{ matrix.command }}
 
   macos:
     name: macOS
@@ -96,4 +96,4 @@ jobs:
           persist-credentials: false
           ref: ${{ github.event_name == 'schedule' && 'dev' || '' }} # Schedules start on main.
       - uses: ./.github/actions/prepare
-      - run: cargo xtask check host
+      - run: xtask check host
