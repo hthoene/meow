@@ -90,14 +90,13 @@ fn restart(devtools: u16) -> Result<(), Error> {
     wait("the button for the new version", || {
         (run(INTERFACE, open)? == true).then_some(())
     })?;
-    // The card disappears with the click, so it has to answer before.
-    let click = "{ const step = document.getElementById('step'); \
-                 const isShown = !document.getElementById('card').hidden; \
-                 if (isShown) setTimeout(() => step.click()); \
-                 isShown }";
+    let is_shown = "!document.getElementById('card').hidden";
     wait("the card for the new version", || {
-        (run(CARD, click)? == true).then_some(())
-    })
+        (run(CARD, is_shown)? == true).then_some(())
+    })?;
+    // The card closes with the click, often before it can answer. The rejected version proves the restart.
+    run(CARD, "document.getElementById('step').click()");
+    Ok(())
 }
 
 /// Moves `bundle` into an installation.
