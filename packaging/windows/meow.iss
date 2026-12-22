@@ -19,6 +19,8 @@ DefaultDirName={autopf}\Meow
 DisableProgramGroupPage=yes
 DisableReadyPage=yes
 UninstallDisplayIcon={app}\{#Launcher}
+; The language of Windows, without asking.
+ShowLanguageDialog=auto
 WizardStyle=modern dynamic
 Compression=lzma2/ultra64
 SolidCompression=yes
