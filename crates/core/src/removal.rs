@@ -19,6 +19,10 @@ const PAUSE: Duration = Duration::from_millis(500);
 /// Chromium closes a profile up to 25 seconds after it was opened.
 const LONGEST_USE: Duration = Duration::from_secs(40);
 const LONGEST_TRY: Duration = Duration::from_mins(3);
+const LAST_PAUSE: Duration = Duration::from_millis(50);
+/// Longer than the processes of the engine and virus scanners need to let go of files, and short enough
+/// for the end of Meow.
+const LONGEST_LAST_TRY: Duration = Duration::from_secs(3);
 
 /// A running removal, which ends when this is dropped.
 pub(crate) struct Removal {
@@ -32,7 +36,7 @@ impl Removal {
         let thread = thread::spawn(move || {
             let start = Instant::now();
             loop {
-                let is_gone = remove(&folder);
+                let is_gone = remove(&folder).is_ok();
                 let elapsed = start.elapsed();
                 if is_gone && elapsed > LONGEST_USE {
                     return;
@@ -67,10 +71,23 @@ impl Drop for Removal {
     }
 }
 
-/// Returns whether nothing is left.
-pub(crate) fn remove(folder: &Path) -> bool {
+/// Removes the folder after the engine has ended. Its other processes end a moment later, and Windows
+/// keeps their files until then.
+pub(crate) fn finish(folder: &Path) -> io::Result<()> {
+    let end = Instant::now() + LONGEST_LAST_TRY;
+    loop {
+        let removed = remove(folder);
+        if removed.is_ok() || Instant::now() >= end {
+            return removed;
+        }
+        thread::sleep(LAST_PAUSE);
+    }
+}
+
+/// Succeeds if nothing is left.
+fn remove(folder: &Path) -> io::Result<()> {
     match fs::remove_dir_all(folder) {
-        Ok(()) => true,
-        Err(cause) => cause.kind() == io::ErrorKind::NotFound,
+        Err(cause) if cause.kind() != io::ErrorKind::NotFound => Err(cause),
+        _ => Ok(()),
     }
 }
