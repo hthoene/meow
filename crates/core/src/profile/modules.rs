@@ -300,6 +300,10 @@ impl<E: Engine> Profile<E> {
         self.window(self.window_of(id)?)?.tabs.get(id)
     }
 
+    pub(super) fn tab_mut(&mut self, id: TabId) -> Option<&mut OpenTab> {
+        self.window_mut(self.window_of(id)?)?.tabs.get_mut(id)
+    }
+
     fn wants_navigations(&self) -> bool {
         let mut kinds = NAVIGATION_EVENTS.into_iter();
         kinds.any(|kind| self.data.modules.wants(kind))

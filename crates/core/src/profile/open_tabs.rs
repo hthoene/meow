@@ -1,0 +1,137 @@
+//! Shows an open tab instead of opening the same address again.
+
+use std::cmp::Reverse;
+
+use meow_ui_protocol::{HttpsMode, TabId};
+
+use super::Profile;
+use crate::{
+    WindowId,
+    engine::{Engine, NewTab},
+    route::Wanted,
+    tabs::Place,
+};
+
+impl<E: Engine> Profile<E> {
+    /// Whether the engine tries HTTPS first and knows a way on for websites without it.
+    pub(super) fn upgrades(&self) -> bool {
+        self.data.settings.get().privacy.https != HttpsMode::Off
+    }
+
+    /// None if a new tab has to open, because no other one could show the address or the user does
+    /// not want that.
+    pub(super) fn wanted(&self, address: &str) -> Option<Wanted> {
+        let avoids = self.data.settings.get().tabs.avoid_duplicates;
+        avoids.then(|| Wanted::new(address, self.upgrades()))?
+    }
+
+    /// The tab with this address that was used last, apart from `except`.
+    pub(super) fn find_open(&self, wanted: &Wanted, except: Option<TabId>) -> Option<TabId> {
+        let staying = self
+            .windows
+            .iter()
+            .filter(|window| window.closing.is_none());
+        let tabs = staying.flat_map(|window| {
+            let active = window.tabs.active();
+            let tabs = window.tabs.all().iter();
+            tabs.map(move |tab| (active == Some(tab.id()), tab))
+        });
+        let mut found: Vec<_> = tabs
+            .filter(|(_, tab)| Some(tab.id()) != except)
+            .filter(|(_, tab)| tab.route.leads_to(wanted, &tab.shown.url))
+            .collect();
+        // Of equal ones, the first belongs to the window that was used last.
+        found.sort_by_key(|(is_active, tab)| Reverse((*is_active, tab.last_used)));
+        found.first().map(|(_, tab)| tab.id())
+    }
+
+    /// Shows a tab, in front of the other windows if it is in another one than `current`.
+    fn show_open(&mut self, tab: TabId, current: Option<WindowId>) {
+        let Some(id) = self.window_of(tab) else {
+            return;
+        };
+        let is_shown = self.window(id).is_some_and(|window| window.shown);
+        if is_shown && current != Some(id) {
+            self.engine().focus_window(id);
+        }
+        self.activate(tab);
+    }
+
+    /// Opens addresses from another program in the last window, or only brings it to the front.
+    pub(crate) fn launch(&mut self, addresses: Vec<String>) {
+        let Some(window) = self.windows.first() else {
+            if !addresses.is_empty() {
+                self.open_window(addresses);
+            }
+            return;
+        };
+        let (window, is_shown) = (window.id, window.shown);
+        if addresses.is_empty() && is_shown {
+            self.engine().focus_window(window);
+        }
+        for address in addresses {
+            let wanted = self.wanted(&address);
+            let open = wanted
+                .as_ref()
+                .and_then(|wanted| self.find_open(wanted, None));
+            if let Some(open) = open {
+                self.show_open(open, None);
+                if wanted.is_some_and(|wanted| wanted.is_local()) {
+                    self.reload_local(open);
+                }
+            } else {
+                if is_shown {
+                    self.engine().focus_window(window);
+                }
+                self.open_tab(window, &address, Place::End, true);
+            }
+        }
+    }
+
+    /// Someone who opens a page of their own computer again mostly changed it.
+    fn reload_local(&mut self, tab: TabId) {
+        let is_loading = self.tab(tab).is_none_or(|tab| tab.shown.loading);
+        if self.data.settings.get().tabs.reload_local && !is_loading {
+            self.engine().reload_unless_edited(tab);
+        }
+    }
+
+    /// Shows an address that the user entered.
+    pub(super) fn enter(&mut self, tab: TabId, address: &str) {
+        let wanted = self.wanted(address).filter(|_| self.is_unused(tab));
+        let open = wanted.and_then(|wanted| self.find_open(&wanted, Some(tab)));
+        if let Some(open) = open {
+            self.show_open(open, self.window_of(tab));
+            self.close_tab(tab);
+        } else {
+            self.navigate(tab, address);
+        }
+    }
+
+    /// Whether a tab still shows what new ones show.
+    fn is_unused(&self, tab: TabId) -> bool {
+        let start = &self.data.settings.get().new_tab_address;
+        let start = Wanted::new(start, self.upgrades());
+        self.tab(tab).is_some_and(|tab| {
+            let url = &tab.shown.url;
+            url.is_empty() || start.is_some_and(|start| tab.route.leads_to(&start, url))
+        })
+    }
+
+    /// A page opened a tab. It goes again if a link leads to a page that is already open.
+    pub(super) fn add_opened(&mut self, opener: TabId, new: &NewTab) {
+        let Some(window) = self.window_of(opener) else {
+            return;
+        };
+        let wanted = new.link.as_deref().and_then(|link| self.wanted(link));
+        // A link to the page itself asks for a second one.
+        let open = wanted.and_then(|wanted| self.find_open(&wanted, Some(opener)));
+        if let Some(open) = open {
+            self.engine().close_tab(new.id);
+            self.show_open(open, Some(window));
+        } else {
+            let tab = self.describe_new_tab(new.id, "");
+            self.add(window, tab, Place::After(opener), new.foreground);
+        }
+    }
+}

@@ -6,7 +6,7 @@ use meow_module_api::tabs::Timestamp;
 use meow_ui_protocol::TabId;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-use crate::tabs::OpenTab;
+use crate::{route::Wanted, tabs::OpenTab};
 
 /// Pages can put their whole content into an address. Those are not worth keeping.
 const MAX_ADDRESS_BYTES: usize = 32 * 1024;
@@ -30,6 +30,8 @@ pub(crate) struct SavedWindow {
 pub(crate) struct SavedTab {
     pub(crate) key: u64,
     pub(crate) url: String,
+    /// The address that led to this one, if it was another.
+    pub(crate) asked: Option<String>,
     pub(crate) title: String,
     pub(crate) icon: Option<String>,
     pub(crate) pinned: bool,
@@ -41,14 +43,21 @@ impl SavedTab {
     pub(crate) fn new(tab: &OpenTab) -> Option<Self> {
         let shown = &tab.shown;
         let is_useful = !shown.url.is_empty() && shown.url.len() <= MAX_ADDRESS_BYTES;
+        let asked = tab.route.asked.as_ref();
+        let asked = asked.filter(|asked| **asked != shown.url && asked.len() <= MAX_ADDRESS_BYTES);
         is_useful.then(|| Self {
             key: tab.key,
             url: shown.url.clone(),
+            asked: asked.cloned(),
             title: shown.title.clone(),
             icon: shown.icon.clone(),
             pinned: shown.pinned,
             last_used: tab.last_used,
         })
+    }
+
+    pub(crate) fn leads_to(&self, wanted: &Wanted) -> bool {
+        wanted.is(&self.url) || self.asked.as_deref().is_some_and(|url| wanted.is(url))
     }
 
     /// A tab that loads its page once it is shown.
@@ -58,6 +67,9 @@ impl SavedTab {
         tab.shown.icon = self.icon;
         tab.shown.pinned = self.pinned;
         tab.shown.asleep = true;
+        if self.asked.is_some() {
+            tab.route.asked = self.asked;
+        }
         tab
     }
 }
@@ -83,6 +95,8 @@ struct WindowEntry {
 struct TabEntry {
     key: u64,
     url: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    asked: Option<String>,
     title: String,
     /// Position in the list of icons.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -99,6 +113,7 @@ impl Serialize for Session {
         let mut entry = |tab: &SavedTab| TabEntry {
             key: tab.key,
             url: tab.url.clone(),
+            asked: tab.asked.clone(),
             title: tab.title.clone(),
             icon: tab.icon.as_ref().map(|icon| {
                 *known.entry(icon.clone()).or_insert_with(|| {
@@ -130,6 +145,7 @@ impl<'de> Deserialize<'de> for Session {
         let tab = |entry: TabEntry| SavedTab {
             key: entry.key,
             url: entry.url,
+            asked: entry.asked,
             title: entry.title,
             icon: entry.icon.and_then(|icon| icons.get(icon).cloned()),
             pinned: entry.pinned,
@@ -155,6 +171,7 @@ mod tests {
         let tab = |key, icon: Option<&str>| SavedTab {
             key,
             url: format!("https://example.org/{key}"),
+            asked: (key == 3).then(|| "https://example.org/".to_owned()),
             title: "Title".to_owned(),
             icon: icon.map(str::to_owned),
             pinned: key == 1,
@@ -178,6 +195,8 @@ mod tests {
         let icons: Vec<_> = window.tabs.iter().map(|tab| tab.icon.as_deref()).collect();
         assert_eq!(icons, [Some("data:a"), Some("data:a"), None]);
         let last = &window.tabs[2];
+        assert_eq!(last.asked.as_deref(), Some("https://example.org/"));
+        assert_eq!(window.tabs[0].asked, None);
         assert_eq!(
             (last.key, last.last_used, last.pinned),
             (3, Timestamp(30), false)

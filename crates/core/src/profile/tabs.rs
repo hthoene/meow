@@ -2,16 +2,17 @@
 
 use std::mem::take;
 
-use meow_ui_protocol::{Tab, TabId, UiEvent};
+use meow_ui_protocol::{TabId, UiEvent};
 
 use super::Profile;
 use crate::{
-    WindowId, address,
-    engine::{Engine, Insets, TabChange},
+    WindowId,
+    engine::{Engine, Insets},
+    route::Route,
     tabs::{OpenTab, Place},
 };
 
-const EMPTY_PAGE: &str = "about:blank";
+pub(super) const EMPTY_PAGE: &str = "about:blank";
 
 impl<E: Engine> Profile<E> {
     /// The first height arrives once the interface is drawn, so the window never flashes empty.
@@ -143,6 +144,9 @@ impl<E: Engine> Profile<E> {
             self.keep_window(window);
         }
         if self.is_asleep(tab) {
+            if let Some(sleeping) = self.tab_mut(tab) {
+                sleeping.route = Route::new(address);
+            }
             self.update_tab(tab, |tab| address.clone_into(&mut tab.url));
         } else {
             self.engine().navigate(tab, address);
@@ -315,69 +319,6 @@ impl<E: Engine> Profile<E> {
         if loaded.is_some_and(|tab| window.tabs.activate(tab, now)) {
             self.show_active(id);
         }
-    }
-
-    pub(super) fn update_tab(&mut self, id: TabId, change: impl FnOnce(&mut Tab)) {
-        let Some(window) = self.window_of(id) else {
-            return;
-        };
-        let known = self.window_mut(window);
-        let Some(tab) = known.and_then(|window| window.tabs.get_mut(id)) else {
-            return;
-        };
-        let before = tab.clone();
-        change(&mut tab.shown);
-        self.report_update(window, &before);
-    }
-
-    /// Reports what is different from `before`.
-    fn report_update(&mut self, window: WindowId, before: &OpenTab) {
-        let Some(tab) = self.tab(before.id()) else {
-            return;
-        };
-        let (old, new) = (&before.shown, &tab.shown);
-        if old == new {
-            return;
-        }
-        // Many pages change their title all the time, for example to count messages.
-        let is_worth_keeping = old.url != new.url
-            || old.pinned != new.pinned
-            || old.title.is_empty() != new.title.is_empty()
-            || old.icon.is_none() != new.icon.is_none();
-        let tab = tab.clone();
-        self.tell_modules_updated(before, &tab);
-        self.emit(window, &UiEvent::TabUpdated { tab: tab.shown });
-        if is_worth_keeping {
-            self.remember_tabs();
-        }
-    }
-
-    pub(super) fn change_tab(&mut self, id: TabId, change: TabChange) {
-        // The interface expects no title and address for an empty tab.
-        self.update_tab(id, |tab| match change {
-            TabChange::Title(_) if tab.url.is_empty() => tab.title.clear(),
-            TabChange::Title(title) => tab.title = title,
-            TabChange::Address(address) => {
-                // Pages without an icon never report that. Within a site the icon mostly stays.
-                if address::site(&tab.url) != address::site(&address) {
-                    tab.icon = None;
-                }
-                tab.url = address;
-                if tab.url == EMPTY_PAGE {
-                    tab.url.clear();
-                }
-            }
-            TabChange::Icon(icon) => tab.icon = icon,
-            TabChange::Loading {
-                loading,
-                can_go_back,
-                can_go_forward,
-            } => {
-                tab.loading = loading;
-                tab.can_go_back = can_go_back;
-                tab.can_go_forward = can_go_forward;
-            }
-        });
     }
 
     fn focus_address_bar_if_empty(&self, window: WindowId, tab: TabId) {

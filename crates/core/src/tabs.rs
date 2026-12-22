@@ -3,6 +3,8 @@
 use meow_module_api::tabs::Timestamp;
 use meow_ui_protocol::{Tab, TabId};
 
+use crate::route::Route;
+
 /// An open tab together with what only the core knows about it.
 #[derive(Clone)]
 pub(crate) struct OpenTab {
@@ -12,6 +14,7 @@ pub(crate) struct OpenTab {
     pub(crate) key: u64,
     /// When it was last visible.
     pub(crate) last_used: Timestamp,
+    pub(crate) route: Route,
 }
 
 impl OpenTab {
@@ -31,6 +34,7 @@ impl OpenTab {
             },
             key,
             last_used: now,
+            route: Route::new(address),
         }
     }
 

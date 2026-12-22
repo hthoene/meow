@@ -7,6 +7,7 @@ use std::{
     collections::{HashMap, VecDeque},
     rc::Rc,
     sync::Arc,
+    time::Instant,
 };
 
 use cef::{
@@ -28,6 +29,7 @@ use crate::{
     interface, manage, popup,
     process::{Icon, StartBrowser},
     profile::Profile,
+    quiet::Question,
     tab::Tab,
     window::BrowserWindow,
 };
@@ -35,6 +37,8 @@ use crate::{
 mod layout;
 mod new_tabs;
 mod windows;
+
+pub(crate) use self::new_tabs::Link;
 
 thread_local! {
     static STATE: RefCell<Option<Rc<State>>> = const { RefCell::new(None) };
@@ -57,6 +61,12 @@ pub(crate) struct State {
     last_window_id: Cell<u32>,
     last_tab_id: Cell<u32>,
     expected_tabs: RefCell<Vec<new_tabs::ExpectedTab>>,
+    unknown_tabs: RefCell<Vec<new_tabs::UnknownTab>>,
+    last_form: Cell<Option<(TabId, Instant)>>,
+    pub(crate) questions: RefCell<Vec<Question>>,
+    pub(crate) last_question: Cell<i32>,
+    /// Tabs whose page Meow changes on its own, and since when.
+    pub(crate) quiet_tabs: RefCell<HashMap<TabId, Instant>>,
     open_browsers: Cell<usize>,
     pub(crate) open_menu: RefCell<Option<OpenMenu>>,
     events: RefCell<VecDeque<EngineEvent>>,
@@ -79,6 +89,11 @@ pub(crate) fn prepare(config: Config) {
         last_window_id: Cell::default(),
         last_tab_id: Cell::default(),
         expected_tabs: RefCell::default(),
+        unknown_tabs: RefCell::default(),
+        last_form: Cell::default(),
+        questions: RefCell::default(),
+        last_question: Cell::default(),
+        quiet_tabs: RefCell::default(),
         open_browsers: Cell::default(),
         open_menu: RefCell::default(),
         events: RefCell::default(),
@@ -225,6 +240,8 @@ impl State {
     fn forget_tab(&self, id: TabId) {
         let inspector = self.inspectors.borrow_mut().remove(&id);
         drop(inspector);
+        self.end_quiet(id);
+        drop(self.take_unknown_tab(id));
         let tab = {
             let mut tabs = self.tabs.borrow_mut();
             let index = tabs.iter().position(|tab| tab.id == id);
@@ -239,6 +256,7 @@ impl State {
     }
 
     pub(crate) fn close_tab(&self, id: TabId, force: bool) {
+        self.end_quiet(id);
         if let Some(browser) = self.tab_browser(id) {
             close_browser(&browser, force);
         }
@@ -302,6 +320,8 @@ pub(crate) enum Job {
     TakeOverNewTab(Browser),
     FinishChange(u32, manage::Outcome),
     ExpireChange(u32),
+    DropQuestion(i32),
+    ReportOpened(TabId),
     /// Reports what happened on another thread.
     Emit(Arc<dyn Fn() -> EngineEvent>),
 }
@@ -346,6 +366,8 @@ impl State {
             Job::TakeOverNewTab(browser) => self.take_over_new_tab(browser),
             Job::FinishChange(number, outcome) => self.finish_change(*number, *outcome),
             Job::ExpireChange(number) => self.expire_change(*number),
+            Job::DropQuestion(number) => self.drop_question(*number),
+            Job::ReportOpened(id) => self.report_unknown_tab(*id),
             Job::Emit(event) => self.emit(event()),
         }
     }

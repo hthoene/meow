@@ -3,10 +3,10 @@
 use cef::{
     Browser, BrowserSettings, CefString, Client, CommandHandler, ContextMenuHandler,
     DictionaryValue, DisplayHandler, DragHandler, DraggableRegion, Frame, ImplClient,
-    ImplDragHandler, ImplLifeSpanHandler, ImplWindow, KeyboardHandler, LifeSpanHandler,
-    LoadHandler, PopupFeatures, ProcessId, ProcessMessage, RequestHandler, WindowInfo,
-    WindowOpenDisposition, WrapClient, WrapDragHandler, WrapLifeSpanHandler, rc::Rc, wrap_client,
-    wrap_drag_handler, wrap_life_span_handler,
+    ImplDragHandler, ImplLifeSpanHandler, ImplWindow, JsdialogHandler, KeyboardHandler,
+    LifeSpanHandler, LoadHandler, PopupFeatures, ProcessId, ProcessMessage, RequestHandler,
+    WindowInfo, WindowOpenDisposition, WrapClient, WrapDragHandler, WrapLifeSpanHandler, rc::Rc,
+    wrap_client, wrap_drag_handler, wrap_life_span_handler,
 };
 use meow_core::{TabId, WindowId};
 
@@ -15,9 +15,11 @@ use crate::{
     canvas,
     commands::{Commands, Keyboard},
     context_menu::ContextMenu,
+    edits,
     hooks::Hooks,
     navigation::{Display, Load, Requests, is_foreground},
-    state,
+    quiet::Dialogs,
+    state::{self, Link},
 };
 
 /// What a browser is used for.
@@ -49,6 +51,10 @@ wrap_client! {
 
         fn display_handler(&self) -> Option<DisplayHandler> {
             Some(Display::new(self.role))
+        }
+
+        fn jsdialog_handler(&self) -> Option<JsdialogHandler> {
+            Some(Dialogs::new(self.role))
         }
 
         fn load_handler(&self) -> Option<LoadHandler> {
@@ -94,6 +100,16 @@ wrap_client! {
                 }
                 return 1;
             }
+            if edits::is_sent_form(message.as_deref()) {
+                if let Role::Tab(tab) = self.role {
+                    state::with(|state| state.form_sent(tab));
+                }
+                return 1;
+            }
+            if let Some((question, is_edited)) = edits::received(message.as_deref()) {
+                state::with(|state| state.receive_answer(question, is_edited));
+                return 1;
+            }
             let received = bridge::received(frame.as_deref(), message.as_deref());
             let handled = received.is_some();
             state::with(|state| match (received, browser) {
@@ -120,7 +136,7 @@ wrap_life_span_handler! {
         fn on_before_popup(
             &self,
             browser: Option<&mut Browser>,
-            _frame: Option<&mut Frame>,
+            frame: Option<&mut Frame>,
             popup_id: i32,
             target: Option<&CefString>,
             _target_name: Option<&CefString>,
@@ -148,7 +164,8 @@ wrap_life_span_handler! {
             };
             // The page keeps the connection to the window it opens, which many logins need.
             if let Some(client) = client {
-                let id = state::with(|state| state.expect_tab(popup_id, opener, foreground));
+                let link = Link::new(target, disposition, frame.as_deref());
+                let id = state::with(|state| state.expect_tab(popup_id, opener, foreground, link));
                 let id = id.flatten();
                 *client = id.map(|id| MeowClient::new(Role::Tab(id), self.hooks.clone()));
             }

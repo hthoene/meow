@@ -9,7 +9,7 @@ use cef::{
     TransitionType, V8Context, V8Value, WrapLoadHandler, rc::Rc, wrap_load_handler,
 };
 
-use crate::{canvas, interface, page_code::LOAD_ADDITIONS};
+use crate::{canvas, edits, interface, page_code::LOAD_ADDITIONS};
 
 wrap_load_handler! {
     pub(crate) struct Documents;
@@ -25,14 +25,14 @@ wrap_load_handler! {
             let Some(frame) = frame else { return };
             let address = CefString::from(&frame.url()).to_string();
             let is_website = address.starts_with("https://") || address.starts_with("http://");
-            let has_canvas = frame.is_main() != 0 && !interface::is_own_address(&address);
-            if !is_website && !has_canvas {
+            if interface::is_own_address(&address) {
                 return;
             }
             if let Some(context) = frame.v8_context().filter(|context| context.enter() != 0) {
-                if has_canvas {
+                if frame.is_main() != 0 {
                     canvas::watch(&context);
                 }
+                edits::watch(frame, &context);
                 if is_website {
                     add(&context);
                 }

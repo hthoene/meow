@@ -90,8 +90,13 @@ impl<E: Engine> Profile<E> {
         let tabs = session.windows.iter().flat_map(|window| &window.tabs);
         self.last_key = tabs.map(|tab| tab.key).max().unwrap_or_default();
         let continues = self.data.settings.get().tabs.start == StartTabs::Continue;
-        let mut windows = session.windows.into_iter();
-        let first = if continues || session.is_restarting {
+        let continues = continues || session.is_restarting;
+        let mut windows = session.windows;
+        if let Some(address) = addresses.first().filter(|_| continues) {
+            self.bring_to_front(&mut windows, address);
+        }
+        let mut windows = windows.into_iter();
+        let first = if continues {
             windows.next().unwrap_or_default()
         } else {
             for window in windows.by_ref() {
@@ -102,6 +107,19 @@ impl<E: Engine> Profile<E> {
         self.memory.restoring = windows.collect();
         self.forget_old_tabs();
         self.restore_window(first, addresses);
+    }
+
+    /// The window with this address comes first, because its tab is about to be shown.
+    fn bring_to_front(&self, windows: &mut [SavedWindow], address: &str) {
+        let Some(wanted) = self.wanted(address) else {
+            return;
+        };
+        let has_it = |window: &SavedWindow| window.tabs.iter().any(|tab| tab.leads_to(&wanted));
+        if let Some(position) = windows.iter().position(has_it)
+            && let Some(windows) = windows.get_mut(..=position)
+        {
+            windows.rotate_right(1);
+        }
     }
 
     fn restore_window(&mut self, saved: SavedWindow, addresses: &[String]) -> WindowId {
@@ -125,7 +143,12 @@ impl<E: Engine> Profile<E> {
             }
         }
         for (index, address) in addresses.iter().enumerate() {
-            self.open_tab(id, address, Place::End, index == 0);
+            let wanted = self.wanted(address);
+            match wanted.and_then(|wanted| self.find_open(&wanted, None)) {
+                Some(open) if index == 0 => self.activate(open),
+                Some(_) => {}
+                None => drop(self.open_tab(id, address, Place::End, index == 0)),
+            }
         }
         id
     }

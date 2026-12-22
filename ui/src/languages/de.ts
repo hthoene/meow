@@ -153,6 +153,12 @@ export const de: Texts = {
   startTabsHint:
     'Seiten laden erst, wenn du ihren Tab öffnest. So bremsen viele Tabs den Start nicht.',
   lastTabs: 'Tabs vom letzten Mal',
+  avoidDuplicates: 'Offene Tabs wieder zeigen',
+  avoidDuplicatesHint:
+    'Eine Adresse, die schon offen ist, führt zu ihrem Tab statt zu einem zweiten. Strg oder Cmd + Klick öffnet weiterhin einen neuen Tab.',
+  reloadLocal: 'Lokale Seiten neu laden',
+  reloadLocalHint:
+    'Öffnet ein anderes Programm erneut eine Seite dieses Computers, zum Beispiel localhost, lädt ihr Tab neu. Hast du dort schon etwas eingegeben, bleibt er unverändert.',
   keepClosed: 'Geschlossene Tabs merken',
   keepClosedHint:
     'Du kannst sie auch nach einem Neustart wieder öffnen, mit Strg + Umschalt + T oder auf dem Mac mit Cmd + Umschalt + T. Meow behält nur Titel und Adresse.',

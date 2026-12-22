@@ -98,6 +98,9 @@ pub trait Engine {
     fn go_back(&self, tab: TabId);
     fn go_forward(&self, tab: TabId);
     fn reload(&self, tab: TabId);
+    /// Loads the page again unless the user started to fill something in, or nobody can tell. The page
+    /// asks nothing.
+    fn reload_unless_edited(&self, tab: TabId);
     fn stop(&self, tab: TabId);
     /// Does something for a module in the page of a tab.
     fn run_in_page(&self, tab: TabId, module: &str, command: PageCommand);

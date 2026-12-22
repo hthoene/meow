@@ -167,6 +167,9 @@ impl Engine for FakeEngine {
     fn reload(&self, tab: TabId) {
         self.log(format!("reload {}", tab.0));
     }
+    fn reload_unless_edited(&self, tab: TabId) {
+        self.log(format!("reload {} unless edited", tab.0));
+    }
     fn stop(&self, tab: TabId) {
         self.log(format!("stop {}", tab.0));
     }

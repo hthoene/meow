@@ -71,15 +71,10 @@ impl<E: Engine> Profile<E> {
 
     pub(crate) fn tab_event(&mut self, tab: TabId, event: TabEvent) {
         match event {
-            TabEvent::Opened(new) => {
-                if let Some(window) = self.window_of(tab) {
-                    let opened = self.describe_new_tab(new.id, "");
-                    self.add(window, opened, Place::After(tab), new.foreground);
-                }
-            }
+            TabEvent::Opened(new) => self.add_opened(tab, &new),
             TabEvent::Closed => self.close(tab),
             TabEvent::Changed(change) => self.change_tab(tab, change),
-            TabEvent::Navigation(step) => self.tell_modules_navigation(tab, step),
+            TabEvent::Navigation(step) => self.follow(tab, step),
             TabEvent::PageBlocked { address, warning } => self.warn(tab, address, warning),
             TabEvent::PageMessage { module, message } => self.receive_message(&module, message),
             TabEvent::MenuChosen { choice, target } => self.choose_from_menu(tab, choice, target),

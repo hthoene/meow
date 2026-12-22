@@ -71,6 +71,14 @@ asleep: boolean, };
  */
 export type TabSettings = { start: StartTabs, 
 /**
+ * Whether an address that is already open leads to its tab instead of a second one.
+ */
+avoidDuplicates: boolean, 
+/**
+ * Whether that also reloads the tab if this computer serves the page.
+ */
+reloadLocal: boolean, 
+/**
  * Whether closed tabs can still be reopened after a restart.
  */
 keepClosed: boolean, 

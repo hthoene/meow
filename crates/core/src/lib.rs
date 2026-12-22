@@ -13,6 +13,7 @@ mod launch;
 mod modules;
 mod profile;
 mod removal;
+mod route;
 mod session;
 mod settings;
 mod shortcut;

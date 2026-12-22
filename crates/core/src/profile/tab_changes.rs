@@ -1,0 +1,88 @@
+//! Follows what the pages of the tabs do.
+
+use meow_ui_protocol::{Tab, TabId, UiEvent};
+
+use super::{Profile, tabs::EMPTY_PAGE};
+use crate::{
+    WindowId, address,
+    engine::{Engine, NavigationStep, TabChange},
+    tabs::OpenTab,
+};
+
+impl<E: Engine> Profile<E> {
+    pub(super) fn update_tab(&mut self, id: TabId, change: impl FnOnce(&mut Tab)) {
+        let Some(window) = self.window_of(id) else {
+            return;
+        };
+        let Some(tab) = self.tab_mut(id) else {
+            return;
+        };
+        let before = tab.clone();
+        change(&mut tab.shown);
+        self.report_update(window, &before);
+    }
+
+    /// Reports what is different from `before`.
+    pub(super) fn report_update(&mut self, window: WindowId, before: &OpenTab) {
+        let Some(tab) = self.tab(before.id()) else {
+            return;
+        };
+        let (old, new) = (&before.shown, &tab.shown);
+        if old == new {
+            return;
+        }
+        // Many pages change their title all the time, for example to count messages.
+        let is_worth_keeping = old.url != new.url
+            || old.pinned != new.pinned
+            || old.title.is_empty() != new.title.is_empty()
+            || old.icon.is_none() != new.icon.is_none();
+        let tab = tab.clone();
+        self.tell_modules_updated(before, &tab);
+        self.emit(window, &UiEvent::TabUpdated { tab: tab.shown });
+        if is_worth_keeping {
+            self.remember_tabs();
+        }
+    }
+
+    /// Has to happen before the modules hear of it, which may use the tab at once.
+    pub(super) fn follow(&mut self, id: TabId, step: NavigationStep) {
+        if let Some(tab) = self.tab_mut(id) {
+            tab.route.follow(&step);
+        }
+        self.tell_modules_navigation(id, step);
+    }
+
+    pub(super) fn change_tab(&mut self, id: TabId, change: TabChange) {
+        if let TabChange::Address(address) = &change
+            && let Some(tab) = self.tab_mut(id)
+            && tab.shown.url != *address
+        {
+            tab.route.leave();
+        }
+        // The interface expects no title and address for an empty tab.
+        self.update_tab(id, |tab| match change {
+            TabChange::Title(_) if tab.url.is_empty() => tab.title.clear(),
+            TabChange::Title(title) => tab.title = title,
+            TabChange::Address(address) => {
+                // Pages without an icon never report that. Within a site the icon mostly stays.
+                if address::site(&tab.url) != address::site(&address) {
+                    tab.icon = None;
+                }
+                tab.url = address;
+                if tab.url == EMPTY_PAGE {
+                    tab.url.clear();
+                }
+            }
+            TabChange::Icon(icon) => tab.icon = icon,
+            TabChange::Loading {
+                loading,
+                can_go_back,
+                can_go_forward,
+            } => {
+                tab.loading = loading;
+                tab.can_go_back = can_go_back;
+                tab.can_go_forward = can_go_forward;
+            }
+        });
+    }
+}
