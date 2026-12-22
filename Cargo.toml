@@ -22,6 +22,9 @@ serde_json = "1.0.145"
 thiserror = "2.0.17"
 tracing = { version = "0.1.41", default-features = false, features = ["std", "attributes"] }
 
+[workspace.lints.cargo]
+unused_workspace_dependencies = "allow"
+
 [workspace.lints.rust]
 missing_debug_implementations = "warn"
 unreachable_pub = "warn"
@@ -60,5 +63,4 @@ debug = "line-tables-only"
 [profile.release]
 codegen-units = 1
 lto = "fat"
-panic = "abort"
 strip = "symbols"
