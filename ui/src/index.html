@@ -45,10 +45,11 @@
     </svg>
 
     <header id="bar" class="meow-bar" hidden>
-      <div class="meow-tab-row">
+      <div id="tab-row" class="meow-tab-row">
         <div id="tabs" class="meow-tabs" role="tablist" aria-label="Tabs"></div>
         <button id="new-tab" class="meow-tool" type="button" aria-label="New tab" title="New tab">
           <svg aria-hidden="true"><use href="#icon-plus" /></svg>
+          <span class="meow-new-tab-label">New tab</span>
         </button>
         <div id="window-controls" class="meow-window-controls" role="group" aria-label="Window">
           <button id="minimize" type="button" aria-label="Minimize">
@@ -63,7 +64,7 @@
         </div>
       </div>
 
-      <div class="meow-tool-row">
+      <div id="tool-row" class="meow-tool-row">
         <nav class="meow-tools" aria-label="Navigation">
           <button id="back" class="meow-tool" type="button" aria-label="Back" title="Back">
             <svg aria-hidden="true"><use href="#icon-back" /></svg>
@@ -100,16 +101,18 @@
           </div>
         </form>
 
-        <div id="extensions" class="meow-tools" role="group" aria-label="Extensions" hidden></div>
-        <button
-          id="settings"
-          class="meow-tool"
-          type="button"
-          aria-label="Settings"
-          title="Settings"
-        >
-          <svg aria-hidden="true"><use href="#icon-settings" /></svg>
-        </button>
+        <div id="tool-end" class="meow-tool-end">
+          <div id="extensions" class="meow-tools" role="group" aria-label="Extensions" hidden></div>
+          <button
+            id="settings"
+            class="meow-tool"
+            type="button"
+            aria-label="Settings"
+            title="Settings"
+          >
+            <svg aria-hidden="true"><use href="#icon-settings" /></svg>
+          </button>
+        </div>
       </div>
     </header>
   </body>

@@ -11,7 +11,9 @@ mod state;
 #[cfg(test)]
 mod typescript;
 
-pub use appearance::{Appearance, ColorMode, Colors, HexColor, InvalidColor};
+pub use appearance::{
+    AddressBarWidth, Appearance, ColorMode, Colors, HexColor, InvalidColor, Layout, TabPlacement,
+};
 pub use command::{AddressInput, Rect, UiCommand};
 pub use event::UiEvent;
 pub use state::{BrowserState, ExtensionAction, ExtensionId, Platform, Tab, TabId, WindowState};

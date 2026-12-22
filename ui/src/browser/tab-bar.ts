@@ -1,16 +1,17 @@
 import { tabNavigationTarget } from '@slop2gether/theme/components/tabs.mjs';
 
-import { byId } from '../dom.ts';
+import { byId, setAttribute } from '../dom.ts';
 import type { SendCommand } from '../host.ts';
-import type { BrowserState, TabId } from '../protocol.ts';
+import type { BrowserState, TabId, TabPlacement } from '../protocol.ts';
 import { TabView } from './tab-view.ts';
 
-/** The row of tabs. Arrow keys move the focus, Enter switches, Delete closes. */
+/** The row or list of tabs. Arrow keys move the focus, Enter switches, Delete closes. */
 export class TabBar {
   readonly #list = byId('tabs', HTMLElement);
   readonly #views = new Map<TabId, TabView>();
   readonly #send: SendCommand;
   #active: TabId | null = null;
+  #placement: TabPlacement | null = null;
 
   constructor(send: SendCommand) {
     this.#send = send;
@@ -49,7 +50,10 @@ export class TabBar {
       if (place !== view.element) this.#list.insertBefore(view.element, place ?? null);
       view.render(tab, tab.id === state.activeTab);
     });
-    const switched = this.#active !== state.activeTab;
+    const { tabs: placement } = state.appearance.layout;
+    setAttribute(this.#list, 'aria-orientation', placement === 'top' ? 'horizontal' : 'vertical');
+    const switched = this.#active !== state.activeTab || this.#placement !== placement;
+    this.#placement = placement;
     this.#active = state.activeTab;
     const button = this.#activeButton();
     if (switched) button?.scrollIntoView({ block: 'nearest', inline: 'nearest' });

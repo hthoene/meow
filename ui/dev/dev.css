@@ -4,20 +4,13 @@ body {
   margin: 0;
 }
 
-body {
-  display: flex;
-  flex-direction: column;
-}
-
 iframe {
-  flex: none;
-  inline-size: 100%;
+  position: absolute;
   border: 0;
 }
 
-#page {
-  flex: 1;
-  min-block-size: 0;
+#bar {
+  inline-size: 100%;
 }
 
 .sample {

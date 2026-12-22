@@ -39,8 +39,15 @@ pub enum UiCommand {
     Ready,
     /// The bar has this height in CSS pixels. Web pages start below it. The first message comes
     /// after the snapshot was applied, so the window can be shown without a flash of other colours.
+    ///
+    /// `left` and `right` are the widths of a tab list at that side, `0` without one. While one of
+    /// them is set, the interface needs the whole window and web pages cover the rest of it.
     Resized {
         height: f64,
+        #[serde(default)]
+        left: f64,
+        #[serde(default)]
+        right: f64,
     },
     NewTab,
     CloseTab {

@@ -4,7 +4,7 @@
  * What the interface asks the core to do. Commands have no direct answer. Their effect comes
  * back as a [`UiEvent`](crate::UiEvent).
  */
-export type UiCommand = { "type": "ready" } | { "type": "resized", height: number, } | { "type": "newTab" } | { "type": "closeTab", id: TabId, } | { "type": "activateTab", id: TabId, } | { "type": "navigate", id: TabId, input: AddressInput, } | { "type": "back", id: TabId, } | { "type": "forward", id: TabId, } | { "type": "reload", id: TabId, } | { "type": "stop", id: TabId, } | { "type": "openSettings" } | { "type": "activateExtension", id: ExtensionId, anchor: Rect, } | { "type": "minimizeWindow" } | { "type": "toggleMaximizeWindow" } | { "type": "closeWindow" } | { "type": "setAppearance", appearance: Appearance, };
+export type UiCommand = { "type": "ready" } | { "type": "resized", height: number, left: number, right: number, } | { "type": "newTab" } | { "type": "closeTab", id: TabId, } | { "type": "activateTab", id: TabId, } | { "type": "navigate", id: TabId, input: AddressInput, } | { "type": "back", id: TabId, } | { "type": "forward", id: TabId, } | { "type": "reload", id: TabId, } | { "type": "stop", id: TabId, } | { "type": "openSettings" } | { "type": "activateExtension", id: ExtensionId, anchor: Rect, } | { "type": "minimizeWindow" } | { "type": "toggleMaximizeWindow" } | { "type": "closeWindow" } | { "type": "setAppearance", appearance: Appearance, };
 
 /**
  * What the core reports to the interface.
@@ -75,7 +75,7 @@ export type Rect = { x: number, y: number, width: number, height: number, };
  * How Meow looks. Each mode keeps its own colours. This is also the stored form, so new fields
  * need a default.
  */
-export type Appearance = { mode: ColorMode, dark: Colors, pitchBlack: Colors, light: Colors, };
+export type Appearance = { mode: ColorMode, dark: Colors, pitchBlack: Colors, light: Colors, layout: Layout, };
 
 export type ColorMode = "dark" | "pitchBlack" | "light";
 
@@ -92,3 +92,12 @@ background: HexColor | null, text: HexColor | null, };
  * A colour written as `#rrggbb`.
  */
 export type HexColor = string;
+
+/**
+ * Where the parts of the interface are.
+ */
+export type Layout = { tabs: TabPlacement, addressBar: AddressBarWidth, };
+
+export type TabPlacement = "top" | "left" | "right";
+
+export type AddressBarWidth = "full" | "centered";
