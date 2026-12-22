@@ -6,6 +6,11 @@ pub(crate) fn data_folder() -> Option<PathBuf> {
     Some(folder("HOME")?.join("Library/Application Support/Meow"))
 }
 
+/// Nothing to do: the system recognises programs by other means.
+pub(crate) fn identify() -> bool {
+    true
+}
+
 #[expect(unsafe_code, reason = "the standard library cannot change priorities")]
 pub(crate) fn enter_background() -> bool {
     // SAFETY: The call takes no pointers and affects only the calling thread.

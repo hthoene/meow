@@ -9,7 +9,7 @@ use cef::{
 use meow_core::EventHandler;
 use tracing::info;
 
-use crate::{CefEngine, EngineError, app::MeowApp, state};
+use crate::{CefEngine, EngineError, app::MeowApp, profile::Profile, state};
 
 /// Creates the browser once the engine is ready.
 pub type StartBrowser = Box<dyn FnOnce(CefEngine) -> Box<dyn EventHandler>>;
@@ -165,6 +165,7 @@ fn run_browser(
     config: Config,
     app: &mut App,
 ) -> Result<i32, EngineError> {
+    let _in_use = Profile::open(&config.profile, sys::CHROME_VERSION_MAJOR);
     let profile = config.profile.to_string_lossy();
     let wants_sandbox = args
         .as_cmd_line()

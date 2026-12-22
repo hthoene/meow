@@ -22,6 +22,9 @@ fn config() -> Config {
     if !is_named {
         warn!("the system names no folder for data, using a temporary one");
     }
+    if !meow_platform::identify() {
+        warn!("an icon in the taskbar will not follow updates");
+    }
     let settings = SettingsStore::open(data.join("settings.json"));
     let installed = updates::Installed::find();
     Config {

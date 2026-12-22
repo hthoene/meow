@@ -27,6 +27,7 @@ mod navigation;
 mod popup;
 mod privacy;
 mod process;
+mod profile;
 mod state;
 mod tab;
 mod window;

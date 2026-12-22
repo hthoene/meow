@@ -1390,6 +1390,7 @@ dependencies = [
  "cef-dll-sys",
  "meow-core",
  "serde_json",
+ "tempfile",
  "thiserror",
  "tracing",
 ]

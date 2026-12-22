@@ -19,6 +19,12 @@ pub fn language() -> Option<String> {
     sys_locale::get_locale()
 }
 
+/// Tells the system that all windows of this process belong to the installed Meow. Has to happen before
+/// the first one opens. Returns whether the system agreed.
+pub fn identify() -> bool {
+    system::identify()
+}
+
 /// Lets the calling thread work only while nothing else needs the processor or the disk. Returns
 /// whether the system agreed.
 pub fn enter_background() -> bool {
