@@ -9,7 +9,7 @@ use cef::{
     WrapWindowDelegate, browser_view_create, rc::Rc as _, window_create_top_level,
     wrap_browser_view_delegate, wrap_window_delegate,
 };
-use meow_core::{TabEvent, TabId, WindowId};
+use meow_core::{TabId, WindowId};
 use tracing::error;
 
 use crate::{
@@ -118,8 +118,9 @@ wrap_browser_view_delegate! {
             };
             let opened = state::with(|state| {
                 let expected = state.take_expected_tab()?;
-                open_window(&state, expected.tab.id, expected.owner, popup.clone());
-                state.emit_for_tab(expected.opener, TabEvent::Opened(expected.tab));
+                let owner = Rc::clone(&expected.owner);
+                open_window(&state, expected.tab.id, owner, popup.clone());
+                state.report_opened(expected);
                 Some(())
             });
             opened.flatten().is_some().into()

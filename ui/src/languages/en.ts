@@ -153,6 +153,12 @@ export const en = {
   startTabs: 'When Meow starts',
   startTabsHint: 'Pages load once you open their tab, so many tabs do not slow down the start.',
   lastTabs: 'Tabs from last time',
+  avoidDuplicates: 'Show open tabs again',
+  avoidDuplicatesHint:
+    'An address that is already open leads to its tab instead of a second one. Ctrl or Cmd + click still opens a new tab.',
+  reloadLocal: 'Reload local pages',
+  reloadLocalHint:
+    'When another program opens a page of this computer again, such as localhost, its tab reloads. It stays as it is if you started to type something.',
   keepClosed: 'Remember closed tabs',
   keepClosedHint:
     'You can also reopen them after a restart, with Ctrl + Shift + T or Cmd + Shift + T on a Mac. Meow only keeps their title and address.',

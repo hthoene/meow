@@ -250,6 +250,10 @@ impl Engine for CefEngine {
         self.with_browser(tab, ImplBrowser::reload);
     }
 
+    fn reload_unless_edited(&self, tab: TabId) {
+        self.state.reload_unless_edited(tab);
+    }
+
     fn stop(&self, tab: TabId) {
         self.with_browser(tab, ImplBrowser::stop_load);
     }

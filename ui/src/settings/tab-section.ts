@@ -8,10 +8,13 @@ import { createRow, createSegments, createSwitch } from './row.ts';
 
 const MAX_DAYS = 90;
 
-/** How tabs start and what stays of closed ones. */
+/** How tabs start, when a second one opens and what stays of closed ones. */
 export class TabSection {
   readonly #send: SendCommand;
   readonly #start: Choice<StartTabs>;
+  readonly #avoid = createSwitch();
+  readonly #reload = createSwitch();
+  readonly #reloadRow = createRow('reloadLocal', this.#reload);
   readonly #keep = createSwitch();
   readonly #days = new NumberField({
     id: 'closedDays',
@@ -32,11 +35,19 @@ export class TabSection {
         'startTabs',
         createSegments('start-tabs', { continue: 'lastTabs', newTab: 'newTab' }),
       ),
+      createRow('avoidDuplicates', this.#avoid),
+      this.#reloadRow,
       createRow('keepClosed', this.#keep),
       this.#daysRow,
     );
     this.#start = new Choice<StartTabs>('start-tabs', (start) => {
       this.#change({ start });
+    });
+    this.#avoid.addEventListener('change', () => {
+      this.#change({ avoidDuplicates: this.#avoid.checked });
+    });
+    this.#reload.addEventListener('change', () => {
+      this.#change({ reloadLocal: this.#reload.checked });
     });
     this.#keep.addEventListener('change', () => {
       this.#change({ keepClosed: this.#keep.checked });
@@ -46,6 +57,9 @@ export class TabSection {
   show(settings: TabSettings): void {
     this.#settings = settings;
     this.#start.show(settings.start);
+    this.#avoid.checked = settings.avoidDuplicates;
+    this.#reload.checked = settings.reloadLocal;
+    this.#reloadRow.hidden = !settings.avoidDuplicates;
     this.#keep.checked = settings.keepClosed;
     this.#days.show(settings.closedDays);
     this.#daysRow.hidden = !settings.keepClosed;

@@ -49,6 +49,10 @@ impl fmt::Debug for Tab {
 #[serde(default, rename_all = "camelCase")]
 pub struct TabSettings {
     pub start: StartTabs,
+    /// Whether an address that is already open leads to its tab instead of a second one.
+    pub avoid_duplicates: bool,
+    /// Whether that also reloads the tab if this computer serves the page.
+    pub reload_local: bool,
     /// Whether closed tabs can still be reopened after a restart.
     pub keep_closed: bool,
     /// How long, in days.
@@ -59,6 +63,8 @@ impl Default for TabSettings {
     fn default() -> Self {
         Self {
             start: StartTabs::default(),
+            avoid_duplicates: true,
+            reload_local: true,
             keep_closed: true,
             closed_days: 3,
         }

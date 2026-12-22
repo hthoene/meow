@@ -143,7 +143,10 @@ wrap_load_handler! {
         ) {
             let frame = frame.filter(|frame| frame.is_main() != 0);
             if let (Role::Tab(tab), Some(frame)) = (self.role, frame) {
-                state::with(|state| state.page_replaced(tab));
+                state::with(|state| {
+                    state.end_quiet(tab);
+                    state.page_replaced(tab);
+                });
                 let address = CefString::from(&frame.url()).to_string();
                 let transition = kind_of(transition);
                 report_step(tab, NavigationStep::Committed { address, transition });
@@ -219,6 +222,11 @@ wrap_request_handler! {
             };
             let is_main = frame.is_main() != 0;
             let address = CefString::from(&request.url()).to_string();
+            if let (Role::Tab(tab), true) = (self.role, is_main) {
+                let is_get = CefString::from(&request.method()).to_string() == "GET";
+                let is_plain = is_get && kind_of(request.transition_type()) == Transition::Link;
+                state::with(|state| state.begin_first_page(tab, frame, is_plain));
+            }
             if let Role::Tab(tab) = self.role
                 && is_dangerous(&self.hooks, tab, &address, is_main)
             {

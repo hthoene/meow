@@ -13,7 +13,7 @@ use crate::{ProfileEvent, ProfileId, TabChange, TabEvent, WindowEvent};
 const DAY: u64 = 24 * 60 * 60 * 1000;
 
 impl Fixture {
-    fn open(&mut self, window: u32, address: &str) {
+    pub(super) fn open(&mut self, window: u32, address: &str) {
         let event = WindowEvent::TabRequested {
             address: address.to_owned(),
             foreground: true,
@@ -22,7 +22,7 @@ impl Fixture {
     }
 
     /// A visible window with the tabs a, b and c. The empty tab before them is gone.
-    fn with_tabs() -> Self {
+    pub(super) fn with_tabs() -> Self {
         let mut fixture = Self::new();
         for name in ["a", "b", "c"] {
             fixture.open(1, &format!("https://{name}.example/"));
@@ -34,7 +34,7 @@ impl Fixture {
     }
 
     /// Window 1 with the tabs a to c and window 2 with the tab d.
-    fn with_two_windows() -> Self {
+    pub(super) fn with_two_windows() -> Self {
         let mut fixture = Self::start(Rc::new(tempfile::tempdir().unwrap()), &[]);
         fixture.relaunch(&["https://d.example/"]);
         fixture.ready(ProfileId::FIRST);
@@ -55,7 +55,7 @@ impl Fixture {
     }
 
     /// The addresses in the bar, with a star for the visible one and brackets around sleeping ones.
-    fn bar(&mut self, window: u32) -> Vec<String> {
+    pub(super) fn bar(&mut self, window: u32) -> Vec<String> {
         let state = self.state(window);
         let tabs = state["tabs"].as_array().unwrap().iter();
         tabs.map(|tab| {
@@ -72,7 +72,7 @@ impl Fixture {
     }
 
     /// The user closes a window, whose loaded tabs disappear one after the other.
-    fn close(&mut self, window: u32, tabs: &[u32]) {
+    pub(super) fn close(&mut self, window: u32, tabs: &[u32]) {
         self.window(window, WindowEvent::CloseRequested);
         self.closed(window, tabs);
     }

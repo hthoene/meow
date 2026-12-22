@@ -7,9 +7,11 @@ mod module_buttons;
 mod module_commands;
 mod module_pages;
 mod modules;
+mod open_tabs;
 mod session;
 mod settings_page;
 mod shortcuts;
+mod tab_changes;
 mod tab_menu;
 mod tabs;
 mod warnings;
@@ -238,23 +240,6 @@ impl<E: Engine> Profile<E> {
         }
         for (index, address) in addresses.iter().enumerate() {
             self.open_tab(window, address, Place::End, index == 0);
-        }
-    }
-
-    /// Opens addresses from another program in the last window, or only brings it to the front.
-    pub(crate) fn launch(&mut self, addresses: Vec<String>) {
-        let Some(window) = self.windows.first() else {
-            if !addresses.is_empty() {
-                self.open_window(addresses);
-            }
-            return;
-        };
-        let (window, is_shown) = (window.id, window.shown);
-        if is_shown {
-            self.engine().focus_window(window);
-        }
-        for address in addresses {
-            self.open_tab(window, &address, Place::End, true);
         }
     }
 

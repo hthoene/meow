@@ -170,10 +170,16 @@ pub enum TabChange {
 }
 
 /// A tab the engine created on its own, in the window of the tab whose page opened it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
+#[expect(
+    missing_debug_implementations,
+    reason = "addresses must not be printed"
+)]
 pub struct NewTab {
     pub id: TabId,
     pub foreground: bool,
+    /// Where it leads if the user followed a link and the new page has no connection to the old one.
+    pub link: Option<String>,
 }
 
 // `Debug` leaves out addresses, titles and messages, which must never reach a log.

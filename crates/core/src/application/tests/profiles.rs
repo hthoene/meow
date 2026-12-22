@@ -155,6 +155,7 @@ fn tabs_stay_in_their_window() {
     let new = crate::NewTab {
         id: TabId(9),
         foreground: true,
+        link: None,
     };
     fixture.tab(1, TabEvent::Opened(new));
     assert_eq!(fixture.told("tabOpened"), [1]);

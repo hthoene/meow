@@ -14,7 +14,7 @@ use cef::{
     wrap_render_process_handler, wrap_v8_handler,
 };
 
-use crate::{documents::Documents, interface};
+use crate::{documents::Documents, edits, interface};
 
 const MESSAGE: &str = "meow";
 const SEND: &str = "send";
@@ -39,6 +39,27 @@ wrap_render_process_handler! {
             {
                 add_channel(context);
             }
+        }
+
+        fn on_context_released(
+            &self,
+            _browser: Option<&mut Browser>,
+            frame: Option<&mut Frame>,
+            context: Option<&mut V8Context>,
+        ) {
+            if let (Some(frame), Some(context)) = (frame, context) {
+                edits::forget(frame, context);
+            }
+        }
+
+        fn on_process_message_received(
+            &self,
+            _browser: Option<&mut Browser>,
+            frame: Option<&mut Frame>,
+            _source: ProcessId,
+            message: Option<&mut ProcessMessage>,
+        ) -> i32 {
+            edits::answer(frame.as_deref(), message.as_deref()).into()
         }
     }
 }

@@ -56,6 +56,7 @@ impl ClosedTabs {
         for Entry { title, url, at } in load(&path) {
             let at = Timestamp(at);
             let tab = SavedTab {
+                asked: None,
                 key: 0,
                 url,
                 title,
@@ -152,6 +153,7 @@ mod tests {
 
     fn tab(address: &str) -> SavedTab {
         SavedTab {
+            asked: None,
             key: 7,
             url: address.to_owned(),
             title: "Title".to_owned(),

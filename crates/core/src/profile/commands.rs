@@ -1,6 +1,6 @@
 //! Does what the user wants in the interface.
 
-use meow_ui_protocol::{HttpsMode, TabId, UiCommand};
+use meow_ui_protocol::{TabId, UiCommand};
 
 use super::Profile;
 use crate::{WindowId, address, engine::Engine};
@@ -71,10 +71,9 @@ impl<E: Engine> Profile<E> {
     /// Opens what the user typed into the address bar.
     fn open_input(&mut self, tab: TabId, input: &str) {
         let settings = self.data.settings.get();
-        // The engine tries HTTPS first and knows a way on for sites without it.
-        let upgrades = settings.privacy.https != HttpsMode::Off;
-        if let Some(address) = address::resolve(input, &settings.search_address, upgrades) {
-            self.navigate(tab, &address);
+        let address = address::resolve(input, &settings.search_address, self.upgrades());
+        if let Some(address) = address {
+            self.enter(tab, &address);
         }
     }
 
