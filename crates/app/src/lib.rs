@@ -1,11 +1,13 @@
 //! Connects the parts of Meow.
 
+mod instance;
 mod log;
 mod updates;
 
 use std::env;
 
-use meow_core::{Browser, Environment, Modules, Platform, SettingsStore};
+use instance::Instance;
+use meow_core::{Application, Environment, Folders, Launch, Platform};
 use meow_engine_cef::{Config, Icon, entry_point};
 use meow_module_api::ModuleEntry;
 use tracing::warn;
@@ -35,29 +37,32 @@ fn config() -> Config {
         warn!("an icon in the taskbar will not follow updates");
     }
     let language = meow_platform::language().unwrap_or_else(|| "en-US".to_owned());
-    let settings = SettingsStore::open(data.join("settings.json"));
+    let folders = Folders::new(data.clone());
+    let profiles = folders.profiles();
     let environment = Environment {
-        folder: data.join("profiles/default/modules"),
+        folders,
         platform: platform(),
         language: language.clone(),
         version: env!("CARGO_PKG_VERSION"),
+        modules: MODULES,
     };
-    // They get ready while the engine starts.
-    let modules = Modules::start(MODULES, &environment, settings.get());
+    let arguments = env::args_os().skip(1);
+    let arguments = arguments.map(|argument| argument.to_string_lossy().into_owned());
+    // The modules get ready while the engine starts.
+    let instance = Instance::new(&data, environment, Launch::from_arguments(arguments));
+    let settings = instance.settings();
     let installed = updates::Installed::find();
     Config {
-        profile: data.join("profile"),
+        profiles,
         language,
-        send_opt_out: settings.get().privacy.send_opt_out,
+        send_opt_out: settings.connections.send_opt_out,
         interface: INTERFACE,
         icon: ICON,
         start: Box::new(move |engine| {
-            let addresses = addresses();
-            let updates = settings.get().updates.clone();
-            let browser = Browser::start(engine, settings, modules, platform(), &addresses);
+            let application = Application::start(engine, instance.prepare());
             match installed {
-                Some(installed) => installed.watch(Box::new(browser), updates),
-                None => Box::new(browser),
+                Some(installed) => installed.watch(Box::new(application), settings.updates),
+                None => Box::new(application),
             }
         }),
     }
@@ -71,12 +76,4 @@ fn platform() -> Platform {
     } else {
         Platform::Linux
     }
-}
-
-/// What the user wants to open, for example from another program.
-fn addresses() -> Vec<String> {
-    let arguments = env::args().skip(1);
-    arguments
-        .filter(|argument| !argument.starts_with('-'))
-        .collect()
 }

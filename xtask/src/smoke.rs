@@ -1,10 +1,11 @@
 //! Starts the bundled Meow and checks from outside that it works: the interface, pages, an
 //! extension with a background worker and a content script, an extension from another program, hidden
-//! tabs, and a clean end. Then checks the launcher.
+//! tabs, and a clean end. Then checks profiles and the launcher.
 
 mod external;
 mod installed;
 mod page;
+mod profiles;
 
 use std::{
     env,
@@ -39,26 +40,59 @@ pub(crate) fn check(root: &Path, args: &[&str]) -> Result<(), Error> {
         .with_extension(env::consts::EXE_EXTENSION);
     let extension = root.join("xtask/fixtures/extension");
     let _entry = external::Entry::create(root, &data)?;
-    let mut meow = Command::new(&program)
-        .args(args)
-        .arg(format!("--remote-debugging-port={devtools}"))
-        .arg(format!("--load-extension={}", extension.display()))
-        .arg(format!("{address}/first"))
-        .arg(format!("{address}/start"))
-        .env("MEOW_DATA", &data)
-        .spawn()
-        .map_err(|source| Error::Start {
-            program: program.display().to_string(),
-            source,
-        })?;
-    let result = drive(&mut meow, devtools);
+    let start = Start {
+        program: &program,
+        args,
+        data: &data,
+        devtools,
+    };
+    let result = start
+        .meow(&[
+            format!("--load-extension={}", extension.display()),
+            format!("{address}/first"),
+            format!("{address}/start"),
+        ])
+        .and_then(|meow| supervise(meow, |meow| drive(meow, devtools)))
+        .and_then(|()| profiles::check(&start, &address))
+        .and_then(|()| installed::check(root, &bundle, args, &data, devtools));
+    files::remove_folder(&data)?;
+    result
+}
+
+/// How this test starts Meow.
+struct Start<'a> {
+    program: &'a Path,
+    args: &'a [&'a str],
+    data: &'a Path,
+    devtools: u16,
+}
+
+impl Start<'_> {
+    fn meow(&self, more: &[String]) -> Result<Child, Error> {
+        Command::new(self.program)
+            .args(self.args)
+            .arg(format!("--remote-debugging-port={}", self.devtools))
+            .args(more)
+            .env("MEOW_DATA", self.data)
+            .spawn()
+            .map_err(|source| Error::Start {
+                program: self.program.display().to_string(),
+                source,
+            })
+    }
+}
+
+/// Never leaves Meow running after a failure.
+fn supervise(
+    mut meow: Child,
+    action: impl FnOnce(&mut Child) -> Result<(), Error>,
+) -> Result<(), Error> {
+    let result = action(&mut meow);
     if result.is_err() {
         // It already ended if this fails.
         drop(meow.kill());
         drop(meow.wait());
     }
-    let result = result.and_then(|()| installed::check(root, &bundle, args, &data, devtools));
-    files::remove_folder(&data)?;
     result
 }
 
@@ -86,14 +120,24 @@ fn drive(meow: &mut Child, devtools: u16) -> Result<(), Error> {
         },
     )?;
     external::check(devtools)?;
-    for (name, _, title) in &expected[1..] {
-        wait(name, || {
-            let targets = targets(devtools);
-            let target = targets.iter().find(|target| target["title"] == *title)?;
-            request(devtools, &format!("/json/close/{}", target["id"].as_str()?))
-        })?;
+    for (_, key, title) in &expected[1..] {
+        close(devtools, key, title)?;
     }
-    // The window closes with its last tab, and Meow ends with its last window.
+    wait_for_end(meow)
+}
+
+/// Closes the tab with this address or title.
+fn close(devtools: u16, key: &str, value: &str) -> Result<(), Error> {
+    wait(value, || {
+        let targets = targets(devtools);
+        let target = targets.iter().find(|target| target[key] == *value)?;
+        request(devtools, &format!("/json/close/{}", target["id"].as_str()?))
+    })
+    .map(drop)
+}
+
+/// The window closes with its last tab, and Meow ends with its last window.
+fn wait_for_end(meow: &mut Child) -> Result<(), Error> {
     let status: ExitStatus = wait("the end of Meow", || meow.try_wait().ok().flatten())?;
     if status.success() {
         Ok(())
@@ -150,7 +194,11 @@ fn port(listener: &TcpListener) -> Result<u16, Error> {
     Ok(listener.local_addr().map_err(Error::Network)?.port())
 }
 
-/// Answers every request with an empty page. Browsers open connections that they never use, so each
+/// Pages that show their cookies in their address. The first one also sets one.
+const SET_COOKIE: &str = "/set-cookie";
+const SHOW_COOKIE: &str = "/show-cookie";
+
+/// Answers every other request with an empty page. Browsers open connections that they never use, so each
 /// one gets its own thread.
 fn serve(site: &TcpListener) {
     for stream in site.incoming().flatten() {
@@ -160,8 +208,23 @@ fn serve(site: &TcpListener) {
 
 fn answer(mut stream: TcpStream) -> std::io::Result<()> {
     let mut lines = BufReader::new(stream.try_clone()?).lines();
+    let request = lines.next().transpose()?.unwrap_or_default();
     while !lines.next().transpose()?.unwrap_or_default().is_empty() {}
-    stream.write_all(
-        b"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 15\r\nConnection: close\r\n\r\n<!doctype html>",
+    let path = request.split(' ').nth(1).unwrap_or_default();
+    let header = if path == SET_COOKIE {
+        "Set-Cookie: meow=1; Max-Age=86400\r\n"
+    } else {
+        ""
+    };
+    let body = if path == SET_COOKIE || path.starts_with(SHOW_COOKIE) {
+        "<!doctype html><script>location.hash = document.cookie || 'none'</script>"
+    } else {
+        "<!doctype html>"
+    };
+    write!(
+        stream,
+        "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n{header}Content-Length: {}\r\n\
+         Connection: close\r\n\r\n{body}",
+        body.len()
     )
 }

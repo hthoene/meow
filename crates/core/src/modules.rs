@@ -17,7 +17,7 @@ mod worker;
 
 use std::{
     collections::HashMap,
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{
         Arc,
         mpsc::{Receiver, Sender, channel},
@@ -41,7 +41,7 @@ pub(crate) use self::{
     mailbox::{TabAction, Task},
     navigations::Navigations,
     options::{Values, from_protocol},
-    tab_list::{WINDOW, to_module},
+    tab_list::{to_module, window_from_module, window_to_module},
 };
 use self::{
     host::{ModuleHost, Shared},
@@ -51,7 +51,7 @@ use self::{
     web_hooks::matches_any,
     worker::{Message, Worker},
 };
-use crate::Settings;
+use crate::{Environment, Settings};
 
 /// How long the first page waits for modules that have to see every request.
 const START_LIMIT: Duration = Duration::from_secs(2);
@@ -70,20 +70,8 @@ const SENT_EVENTS: [EventKind; 8] = [
     EventKind::NavigationFailed,
 ];
 
-/// What modules have to know about this Meow.
-#[derive(Debug)]
-pub struct Environment {
-    /// Where every module gets a folder for its data.
-    pub folder: PathBuf,
-    pub platform: Platform,
-    /// Language of the system as a BCP 47 tag.
-    pub language: String,
-    pub version: &'static str,
-}
-
-/// The modules that are part of this Meow.
-#[expect(missing_debug_implementations, reason = "it consists of threads")]
-pub struct Modules {
+/// The modules that run in one profile.
+pub(crate) struct Modules {
     running: Vec<Running>,
     shared: Shared,
     language: String,
@@ -104,8 +92,10 @@ struct Running {
 
 impl Modules {
     /// Starts the modules that have to run before the first page. The others follow with
-    /// `start_others`. Returns at once, so that the engine can start meanwhile.
-    pub fn start(entries: &[ModuleEntry], environment: &Environment, settings: &Settings) -> Self {
+    /// [`Self::start_others`]. Returns at once, so that the engine can start meanwhile.
+    ///
+    /// Every module gets a folder for its data in `folder`.
+    pub(crate) fn start(environment: &Environment, folder: &Path, settings: &Settings) -> Self {
         let language = settings.appearance.language.clone();
         let info = HostInfo::new(
             ApiVersion::CURRENT,
@@ -132,14 +122,14 @@ impl Modules {
             fetches: HashMap::new(),
             script_runs: HashMap::new(),
         };
-        for entry in entries {
+        for entry in environment.modules {
             let manifest = entry.manifest();
             if let Err(cause) = info.check(&manifest) {
                 error!(module = manifest.id, %cause, "the module does not fit this Meow");
                 continue;
             }
             let values = settings.modules.get(&manifest.id).cloned();
-            let folder = environment.folder.join(&manifest.id);
+            let folder = folder.join(&manifest.id);
             modules.add(*entry, manifest, &info, folder, values.unwrap_or_default());
         }
         for module in &modules.running {

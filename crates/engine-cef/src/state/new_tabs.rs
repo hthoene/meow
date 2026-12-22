@@ -1,12 +1,17 @@
 //! Tabs that pages open on their own. CEF announces them and then creates the view.
 
+use std::rc::Rc;
+
 use meow_core::{NewTab, TabId};
 
 use super::State;
+use crate::window::BrowserWindow;
 
 pub(crate) struct ExpectedTab {
     popup_id: i32,
-    tab: NewTab,
+    pub(crate) opener: TabId,
+    pub(crate) owner: Rc<BrowserWindow>,
+    pub(crate) tab: NewTab,
 }
 
 impl State {
@@ -16,17 +21,21 @@ impl State {
         TabId(id)
     }
 
-    pub(crate) fn expect_tab(&self, popup_id: i32, opener: TabId, foreground: bool) -> TabId {
+    pub(crate) fn expect_tab(
+        &self,
+        popup_id: i32,
+        opener: TabId,
+        foreground: bool,
+    ) -> Option<TabId> {
+        let owner = self.window_of(opener)?;
         let id = self.next_tab_id();
         self.expected_tabs.borrow_mut().push(ExpectedTab {
             popup_id,
-            tab: NewTab {
-                id,
-                opener,
-                foreground,
-            },
+            opener,
+            owner,
+            tab: NewTab { id, foreground },
         });
-        id
+        Some(id)
     }
 
     pub(crate) fn forget_expected_tab(&self, popup_id: i32) {
@@ -37,7 +46,7 @@ impl State {
 
     /// The tab for the view that CEF just created. It does so right after the announcement, or
     /// reports that it will not.
-    pub(crate) fn take_expected_tab(&self) -> Option<NewTab> {
-        Some(self.expected_tabs.borrow_mut().pop()?.tab)
+    pub(crate) fn take_expected_tab(&self) -> Option<ExpectedTab> {
+        self.expected_tabs.borrow_mut().pop()
     }
 }

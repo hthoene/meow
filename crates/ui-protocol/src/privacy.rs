@@ -106,12 +106,23 @@ pub enum SecureDns {
     /// Uses the DNS server of the system, encrypted if it supports that.
     #[default]
     Automatic,
-    /// Uses only [`Privacy::dns_server`].
+    /// Uses only [`ConnectionPrivacy::dns_server`].
     Custom,
     Off,
 }
 
-/// Protection against tracking and connections that Meow opens on its own. This is also the stored
+/// The privacy settings as the interface shows them. They are stored in two places, because Chromium
+/// has some of them only once for all profiles.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct Privacy {
+    #[serde(flatten)]
+    pub websites: WebsitePrivacy,
+    #[serde(flatten)]
+    pub connections: ConnectionPrivacy,
+}
+
+/// Protection against tracking and connections to Google, for each profile. This is also the stored
 /// form, so new fields need a default.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
@@ -120,20 +131,16 @@ pub enum SecureDns {
     clippy::struct_excessive_bools,
     reason = "each one is a setting of its own"
 )]
-pub struct Privacy {
+pub struct WebsitePrivacy {
     pub block_third_party_cookies: bool,
     /// Websites that may use third-party cookies anyway.
     pub cookie_exceptions: Vec<Site>,
     pub https: HttpsMode,
     /// Websites that open without HTTPS.
     pub http_exceptions: Vec<Site>,
-    /// Global Privacy Control. Changes need a restart.
-    pub send_opt_out: bool,
     /// Keeps websites from learning the addresses in the local network through WebRTC.
     pub hide_local_addresses: bool,
     pub safe_browsing: bool,
-    pub secure_dns: SecureDns,
-    pub dns_server: Option<DnsServer>,
     /// Loads pages in advance if the current one suggests it.
     pub preload_pages: bool,
     /// Loads a dictionary from Google once for each language.
@@ -142,21 +149,39 @@ pub struct Privacy {
     pub detect_network_sign_in: bool,
 }
 
-impl Default for Privacy {
+/// How all profiles connect to websites. This is also the stored form, so new fields need a default.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(default, rename_all = "camelCase")]
+pub struct ConnectionPrivacy {
+    /// Global Privacy Control. Changes need a restart.
+    pub send_opt_out: bool,
+    pub secure_dns: SecureDns,
+    pub dns_server: Option<DnsServer>,
+}
+
+impl Default for WebsitePrivacy {
     fn default() -> Self {
         Self {
             block_third_party_cookies: true,
             cookie_exceptions: Vec::new(),
             https: HttpsMode::default(),
             http_exceptions: Vec::new(),
-            send_opt_out: true,
             hide_local_addresses: true,
             safe_browsing: false,
-            secure_dns: SecureDns::default(),
-            dns_server: None,
             preload_pages: true,
             check_spelling: true,
             detect_network_sign_in: false,
+        }
+    }
+}
+
+impl Default for ConnectionPrivacy {
+    fn default() -> Self {
+        Self {
+            send_opt_out: true,
+            secure_dns: SecureDns::default(),
+            dns_server: None,
         }
     }
 }
@@ -201,6 +226,6 @@ mod tests {
     fn settings_from_before_privacy_existed_get_the_protection() {
         let privacy = serde_json::from_str::<Privacy>("{}").unwrap();
         assert_eq!(privacy, Privacy::default());
-        assert!(privacy.block_third_party_cookies);
+        assert!(privacy.websites.block_third_party_cookies);
     }
 }

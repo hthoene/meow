@@ -3,24 +3,35 @@
 //! This crate defines the traits that the engine and the platform implement. It knows neither of them.
 
 mod address;
-mod browser;
+mod application;
 mod engine;
 mod extension;
+mod folders;
+mod launch;
 mod modules;
+mod profile;
 mod settings;
 mod shortcut;
+mod store;
 mod tabs;
 mod website;
+mod window;
 
-pub use browser::Browser;
+pub use application::{Application, Environment, Preparation};
 pub use engine::{
-    Engine, EngineEvent, EventHandler, Insets, NavigationStep, NewTab, PageCommand, TabChange,
+    Arguments, Engine, EngineEvent, EngineFolders, EventHandler, Insets, NavigationStep,
+    NewProfile, NewTab, PageCommand, ProfileEvent, ProfileId, TabChange, TabEvent, WindowEvent,
+    WindowId,
 };
 pub use extension::{Extension, ExtensionSource, ExtensionStatus, ManifestError};
+pub use folders::{Folders, ProfileFolder};
+pub use launch::Launch;
 pub use meow_ui_protocol::{
-    ExtensionId, HttpsMode, Platform, Privacy, Rect, SecureDns, Site, TabId, WindowState,
+    ConnectionPrivacy, ExtensionId, HttpsMode, Platform, Rect, SecureDns, Site, TabId,
+    WebsitePrivacy, WindowState,
 };
-pub use modules::{Additions, Environment, IsolatedScript, Modules, WebHooks};
-pub use settings::{Settings, SettingsStore, UpdateMode, UpdateSettings};
+pub use modules::{Additions, IsolatedScript, WebHooks};
+pub use settings::{ApplicationSettings, ProfileEntry, Settings, UpdateMode, UpdateSettings};
 pub use shortcut::{Key, KeyPress};
+pub use store::{Configuration, Store};
 pub use website::{host_of, is_third_party};

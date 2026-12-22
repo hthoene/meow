@@ -1,8 +1,8 @@
 use meow_ui_protocol::{ExtensionAccess, ExtensionId};
 use serde_json::{Value, json};
 
-use super::Fixture;
-use crate::{EngineEvent, EventHandler, Extension, ExtensionSource, ExtensionStatus};
+use super::fixture::Fixture;
+use crate::{Extension, ExtensionSource, ExtensionStatus, ProfileEvent, ProfileId};
 
 fn extension(id: &str, is_enabled: bool, is_confirmed: bool) -> Extension {
     Extension {
@@ -20,8 +20,8 @@ fn extension(id: &str, is_enabled: bool, is_confirmed: bool) -> Extension {
 
 impl Fixture {
     fn find(&mut self, extensions: Vec<Extension>) {
-        let event = EngineEvent::ExtensionsChanged(extensions);
-        self.browser.handle(event);
+        let event = ProfileEvent::ExtensionsChanged(extensions);
+        self.profile(ProfileId::FIRST, event);
     }
 
     fn set_enabled(&mut self, id: &str, enabled: bool) {
@@ -29,7 +29,7 @@ impl Fixture {
     }
 
     fn questions(&self) -> Vec<String> {
-        let all = self.browser.external_extensions().into_iter();
+        let all = self.browser.profiles[0].external_extensions().into_iter();
         all.filter(|extension| extension.is_question)
             .map(|extension| extension.id.0)
             .collect()
@@ -121,12 +121,11 @@ fn without_questions_extensions_stay_off_silently() {
 fn a_failure_is_shown_until_the_next_try() {
     let mut fixture = Fixture::new();
     fixture.find(vec![extension("a", false, false)]);
-    let failed = |fixture: &Fixture| fixture.browser.external_extensions()[0].has_failed;
+    let failed =
+        |fixture: &Fixture| fixture.browser.profiles[0].external_extensions()[0].has_failed;
     fixture.set_enabled("a", true);
     let id = ExtensionId("a".to_owned());
-    fixture
-        .browser
-        .handle(EngineEvent::ExtensionChangeFailed(id));
+    fixture.profile(ProfileId::FIRST, ProfileEvent::ExtensionChangeFailed(id));
     assert!(failed(&fixture));
     fixture.set_enabled("a", true);
     assert!(!failed(&fixture));

@@ -5,108 +5,77 @@
 use std::{
     cell::{Cell, RefCell},
     collections::{HashMap, VecDeque},
-    path::PathBuf,
     rc::Rc,
     sync::Arc,
-    time::{Duration, Instant},
 };
 
 use cef::{
-    Browser, BrowserView, ImplBrowser, ImplBrowserHost, ImplTask, ImplView, ImplWindow,
-    Registration, Task, ThreadId, Urlrequest, View, Window, WrapTask, post_delayed_task,
-    quit_message_loop, rc::Rc as _, wrap_task,
+    Browser, ImplBrowser, ImplBrowserHost, ImplTask, ImplWindow, Task, ThreadId, WrapTask,
+    post_delayed_task, quit_message_loop, rc::Rc as _, wrap_task,
 };
-use meow_core::{EngineEvent, EventHandler, Extension, Insets, Rect as Anchor, TabId, WindowState};
-use meow_module_api::network::FetchId;
+use meow_core::{
+    EngineEvent, EventHandler, Extension, ProfileEvent, ProfileId, TabEvent, TabId, WebHooks,
+    WindowEvent, WindowId,
+};
 
 use crate::{
-    CefEngine, Config, bridge,
+    CefEngine, Config,
     client::Role,
     extensions,
+    hooks::Hooks,
     inspector::Inspector,
     interface, manage, popup,
     process::{Icon, StartBrowser},
+    profile::Profile,
     tab::Tab,
-    web_requests, window,
+    window::BrowserWindow,
 };
 
 mod layout;
 mod new_tabs;
-
-/// Chrome opens its windows for an installed extension within this time.
-const INSTALLATION: Duration = Duration::from_secs(5);
+mod windows;
 
 thread_local! {
     static STATE: RefCell<Option<Rc<State>>> = const { RefCell::new(None) };
 }
 
 pub(crate) struct State {
+    pub(crate) profiles: RefCell<Vec<Rc<Profile>>>,
+    windows: RefCell<Vec<Rc<BrowserWindow>>>,
     pub(crate) tabs: RefCell<Vec<Tab>>,
-    pub(crate) popup: RefCell<Option<Window>>,
-    pub(crate) popup_anchor: Cell<Option<Anchor>>,
-    pub(crate) popup_is_loaded: Cell<bool>,
-    pub(crate) popup_size: Cell<Option<(i32, i32)>>,
-    /// CEF reports to the observer as long as this exists.
-    pub(crate) click_observer: RefCell<Option<Registration>>,
     /// Connections to tabs in which modules run scripts.
     pub(crate) inspectors: RefCell<HashMap<TabId, Inspector>>,
-    /// Running requests of modules.
-    pub(crate) fetches: RefCell<HashMap<FetchId, Urlrequest>>,
     /// Changes of extensions that are being made.
     pub(crate) changes: RefCell<Vec<manage::Running>>,
     pub(crate) last_change: Cell<u32>,
     pub(crate) send_opt_out: bool,
-    profile: PathBuf,
-    interface_files: interface::Files,
+    pub(crate) interface_files: interface::Files,
     pub(crate) icon: Icon,
     start: Cell<Option<StartBrowser>>,
-    window: RefCell<Option<Window>>,
-    interface: RefCell<Option<View>>,
-    /// Browsers that show a page of the interface.
-    interface_pages: RefCell<Vec<Browser>>,
-    /// Windows that Chrome opened on its own.
-    chrome_windows: RefCell<Vec<Browser>>,
-    active: Cell<Option<TabId>>,
-    insets: Cell<Insets>,
+    last_window_id: Cell<u32>,
     last_tab_id: Cell<u32>,
     expected_tabs: RefCell<Vec<new_tabs::ExpectedTab>>,
     open_browsers: Cell<usize>,
-    extensions: Cell<Option<Registration>>,
-    extensions_expected: Cell<bool>,
-    extensions_changed: Cell<Option<Instant>>,
     events: RefCell<VecDeque<EngineEvent>>,
     handler: RefCell<Option<Box<dyn EventHandler>>>,
 }
 
 pub(crate) fn prepare(config: Config) {
     let state = State {
+        profiles: RefCell::default(),
+        windows: RefCell::default(),
         tabs: RefCell::default(),
-        popup: RefCell::default(),
-        popup_anchor: Cell::default(),
-        popup_is_loaded: Cell::default(),
-        popup_size: Cell::default(),
-        click_observer: RefCell::default(),
         inspectors: RefCell::default(),
-        fetches: RefCell::default(),
         changes: RefCell::default(),
         last_change: Cell::default(),
         send_opt_out: config.send_opt_out,
-        profile: config.profile,
         interface_files: config.interface,
         icon: config.icon,
         start: Cell::new(Some(config.start)),
-        window: RefCell::default(),
-        interface: RefCell::default(),
-        interface_pages: RefCell::default(),
-        chrome_windows: RefCell::default(),
-        active: Cell::default(),
-        insets: Cell::default(),
+        last_window_id: Cell::default(),
         last_tab_id: Cell::default(),
         expected_tabs: RefCell::default(),
         open_browsers: Cell::default(),
-        extensions: Cell::default(),
-        extensions_expected: Cell::default(),
-        extensions_changed: Cell::default(),
         events: RefCell::default(),
         handler: RefCell::default(),
     };
@@ -115,6 +84,9 @@ pub(crate) fn prepare(config: Config) {
 
 /// Releases all objects of CEF, which has to happen before it shuts down.
 pub(crate) fn clear() {
+    // The core stores what is left, and it holds the state as well.
+    let handler = with(|state| state.handler.take()).flatten();
+    drop(handler);
     STATE.set(None);
 }
 
@@ -126,9 +98,6 @@ pub(crate) fn with<T>(action: impl FnOnce(Rc<State>) -> T) -> Option<T> {
 
 impl State {
     pub(crate) fn start(self: Rc<Self>) {
-        interface::serve(self.interface_files);
-        window::create();
-        self.extensions.set(extensions::watch());
         if let Some(start) = self.start.take() {
             let handler = start(CefEngine::new(Rc::clone(&self)));
             self.handler.replace(Some(handler));
@@ -140,6 +109,18 @@ impl State {
     pub(crate) fn emit(&self, event: EngineEvent) {
         self.events.borrow_mut().push_back(event);
         self.deliver_events();
+    }
+
+    pub(crate) fn emit_for_profile(&self, profile: ProfileId, event: ProfileEvent) {
+        self.emit(EngineEvent::Profile { profile, event });
+    }
+
+    pub(crate) fn emit_for_window(&self, window: WindowId, event: WindowEvent) {
+        self.emit(EngineEvent::Window { window, event });
+    }
+
+    pub(crate) fn emit_for_tab(&self, tab: TabId, event: TabEvent) {
+        self.emit(EngineEvent::Tab { tab, event });
     }
 
     fn deliver_events(&self) {
@@ -154,80 +135,36 @@ impl State {
         }
     }
 
-    pub(crate) fn window(&self) -> Option<Window> {
-        self.window.borrow().clone()
-    }
-
-    pub(crate) fn set_window(&self, window: &Window) {
-        self.window.replace(Some(window.clone()));
-    }
-
-    pub(crate) fn set_interface(&self, view: Option<View>) {
-        self.interface.replace(view);
-    }
-
-    pub(crate) fn interface(&self) -> Option<View> {
-        self.interface.borrow().clone()
-    }
-
-    pub(crate) fn active_tab(&self) -> Option<TabId> {
-        self.active.get()
-    }
-
-    pub(crate) fn clear_window(&self) {
-        self.window.take();
-        self.interface.take();
-    }
-
-    pub(crate) fn focus_interface(&self) {
-        if let (Some(window), Some(interface)) = (self.window(), self.interface()) {
-            window.activate();
-            interface.request_focus();
-        }
-    }
-
-    pub(crate) fn add_interface_page(&self, browser: &Browser) {
-        let mut pages = self.interface_pages.borrow_mut();
-        if !pages
-            .iter()
-            .any(|page| page.identifier() == browser.identifier())
-        {
-            pages.push(browser.clone());
-        }
-    }
-
-    pub(crate) fn send_to_interface(&self, message: &str) {
-        let pages = self.interface_pages.borrow().clone();
-        for frame in pages.iter().filter_map(ImplBrowser::main_frame) {
-            bridge::deliver(&frame, message);
-        }
-    }
-
-    pub(crate) fn tab_view(&self, id: TabId) -> Option<BrowserView> {
-        let tabs = self.tabs.borrow();
-        let tab = tabs.iter().find(|tab| tab.id == id)?;
-        Some(tab.view.clone())
-    }
-
-    pub(crate) fn browser_created(&self, role: Role, browser: &Browser) {
+    pub(crate) fn browser_created(&self, role: Role, hooks: &Hooks, browser: &Browser) {
         self.open_browsers.set(self.open_browsers.get() + 1);
         match role {
-            Role::Chrome => self.chrome_windows.borrow_mut().push(browser.clone()),
+            Role::Chrome => {
+                if let Some(profile) = self.profile_of_browser(browser) {
+                    hooks.follow(&profile.hooks);
+                    profile.chrome_windows.borrow_mut().push(browser.clone());
+                }
+            }
             Role::Tab(tab) => {
-                let hooks = web_requests::hooks();
-                let scripts = hooks.map_or_default(meow_core::WebHooks::isolated_scripts);
+                let scripts = hooks.get().map_or_default(WebHooks::isolated_scripts);
                 self.inspect(tab, browser, &scripts);
             }
-            Role::Interface | Role::ExtensionPopup | Role::ExtensionChange(_) => {}
+            Role::Interface(_) | Role::ExtensionPopup(_) | Role::ExtensionChange(_) => {}
         }
     }
 
-    pub(crate) fn update_isolated_scripts(&self) {
-        let Some(hooks) = web_requests::hooks() else {
+    pub(crate) fn update_isolated_scripts(&self, profile: ProfileId) {
+        let Some(profile) = self.profile(profile) else {
             return;
         };
-        let scripts = hooks.isolated_scripts();
-        let tabs: Vec<_> = self.tabs.borrow().iter().map(|tab| tab.id).collect();
+        let scripts = profile
+            .hooks
+            .get()
+            .map_or_default(WebHooks::isolated_scripts);
+        let tabs: Vec<_> = {
+            let tabs = self.tabs.borrow();
+            let own = tabs.iter().filter(|tab| tab.owner.profile.id == profile.id);
+            own.map(|tab| tab.id).collect()
+        };
         for tab in tabs {
             if let Some(browser) = self.tab_browser(tab) {
                 self.inspect(tab, &browser, &scripts);
@@ -237,14 +174,25 @@ impl State {
 
     pub(crate) fn browser_closed(&self, role: Role, browser: &Browser) {
         let other = |known: &Browser| known.identifier() != browser.identifier();
-        self.interface_pages.borrow_mut().retain(other);
+        for window in self.windows.borrow().iter() {
+            window.interface_pages.borrow_mut().retain(other);
+        }
         match role {
-            Role::Chrome => self.chrome_windows.borrow_mut().retain(other),
+            Role::Chrome => {
+                for profile in self.profiles.borrow().iter() {
+                    profile.chrome_windows.borrow_mut().retain(other);
+                }
+            }
             Role::Tab(id) => self.forget_tab(id),
-            Role::Interface | Role::ExtensionPopup | Role::ExtensionChange(_) => {}
+            Role::Interface(_) | Role::ExtensionPopup(_) | Role::ExtensionChange(_) => {}
         }
         self.open_browsers.set(self.open_browsers.get() - 1);
-        if self.open_browsers.get() == 0 {
+        self.quit_if_unused();
+    }
+
+    /// Ends the engine once the last profile and all browsers are gone.
+    pub(crate) fn quit_if_unused(&self) {
+        if self.open_browsers.get() == 0 && self.profiles.borrow().is_empty() {
             quit_message_loop();
         }
     }
@@ -262,23 +210,7 @@ impl State {
         {
             window.close();
         }
-        self.emit(EngineEvent::TabClosed(id));
-    }
-
-    /// Asks all pages to close. The window follows once none is left.
-    pub(crate) fn close_window(&self) {
-        popup::close(self);
-        self.abandon_changes();
-        for browser in self.chrome_windows.borrow().clone() {
-            close_browser(&browser, true);
-        }
-        let tabs: Vec<_> = self.tabs.borrow().iter().map(|tab| tab.id).collect();
-        for tab in &tabs {
-            self.close_tab(*tab);
-        }
-        if let Some(window) = self.window().filter(|_| tabs.is_empty()) {
-            window.close();
-        }
+        self.emit_for_tab(id, TabEvent::Closed);
     }
 
     pub(crate) fn close_tab(&self, id: TabId) {
@@ -287,43 +219,45 @@ impl State {
         }
     }
 
-    /// Closes a new tab in a window of Chrome. It moves to Meow, unless Chrome only opened it because
-    /// of an installation.
-    fn take_over_new_tab(&self, browser: &Browser) {
-        close_browser(browser, true);
-        let changed = self.extensions_changed.get();
-        if changed.is_none_or(|changed| changed.elapsed() > INSTALLATION) {
-            self.emit(EngineEvent::TabRequested {
-                address: String::new(),
-                foreground: true,
-            });
+    /// Asks the core for a new tab next to what `browser` shows.
+    pub(crate) fn request_tab(
+        &self,
+        role: Role,
+        browser: &Browser,
+        address: String,
+        foreground: bool,
+    ) {
+        if let Some(window) = self.window_of_role(role) {
+            let event = WindowEvent::TabRequested {
+                address,
+                foreground,
+            };
+            self.emit_for_window(window.id, event);
+        } else if let Some(profile) = self.profile_of_browser(browser) {
+            let event = ProfileEvent::TabRequested {
+                address,
+                foreground,
+            };
+            self.emit_for_profile(profile.id, event);
         }
     }
 
-    pub(crate) fn expect_extensions(&self) -> bool {
-        self.extensions_changed.set(Some(Instant::now()));
-        !self.extensions_expected.replace(true)
-    }
-
-    fn report_window(&self) {
-        let Some(window) = self.window() else { return };
-        let mut windows: Vec<Window> = self.popup.borrow().iter().cloned().collect();
-        windows.extend(
-            self.tabs
-                .borrow()
-                .iter()
-                .filter_map(|tab| tab.window.clone()),
-        );
-        windows.push(window.clone());
-        let focused = windows.iter().any(|window| window.is_active() != 0);
-        self.emit(EngineEvent::WindowChanged(WindowState {
-            maximized: window.is_maximized() != 0,
-            focused,
-        }));
+    /// Closes a new tab in a window of Chrome. It moves to Meow, unless Chrome only opened it because
+    /// of an installation.
+    fn take_over_new_tab(&self, browser: &Browser) {
+        let profile = self.profile_of_browser(browser);
+        close_browser(browser, true);
+        if let Some(profile) = profile.filter(|profile| !extensions::has_just_changed(profile)) {
+            let event = ProfileEvent::TabRequested {
+                address: String::new(),
+                foreground: true,
+            };
+            self.emit_for_profile(profile.id, event);
+        }
     }
 }
 
-fn close_browser(browser: &Browser, force: bool) {
+pub(crate) fn close_browser(browser: &Browser, force: bool) {
     if let Some(host) = browser.host() {
         host.close_browser(force.into());
     }
@@ -332,13 +266,14 @@ fn close_browser(browser: &Browser, force: bool) {
 /// Work for the UI thread that has to wait until CEF is done with the current call.
 #[derive(Clone)]
 pub(crate) enum Job {
-    Layout,
+    BeginProfile(ProfileId),
+    Layout(WindowId),
     HideBackground,
-    ReportWindow,
-    ShowPopup,
-    ClosePopup,
-    FindExtensions,
-    ReportExtensions(Vec<Extension>),
+    ReportWindow(WindowId),
+    ShowPopup(WindowId),
+    ClosePopup(WindowId),
+    FindExtensions(ProfileId),
+    ReportExtensions(ProfileId, Vec<Extension>),
     TakeOverNewTab(Browser),
     FinishChange(u32, manage::Outcome),
     ExpireChange(u32),
@@ -359,6 +294,38 @@ pub(crate) fn post_delayed(job: Job, delay_milliseconds: i64) {
     );
 }
 
+impl State {
+    /// What it is for may be gone by now.
+    fn run(&self, job: &Job) {
+        let for_window = |id: &WindowId, action: fn(&Self, &BrowserWindow)| {
+            if let Some(window) = self.window(*id) {
+                action(self, &window);
+            }
+        };
+        match job {
+            Job::BeginProfile(id) => self.begin_profile(*id),
+            Job::Layout(id) => for_window(id, Self::layout),
+            Job::HideBackground => self.hide_background(),
+            Job::ReportWindow(id) => for_window(id, Self::report_window),
+            Job::ShowPopup(id) => for_window(id, |_, window| popup::show(window)),
+            Job::ClosePopup(id) => for_window(id, |_, window| popup::close(window)),
+            Job::FindExtensions(id) => {
+                if let Some(profile) = self.profile(*id) {
+                    extensions::find(&profile);
+                }
+            }
+            Job::ReportExtensions(id, extensions) => {
+                let event = ProfileEvent::ExtensionsChanged(extensions.clone());
+                self.emit_for_profile(*id, event);
+            }
+            Job::TakeOverNewTab(browser) => self.take_over_new_tab(browser),
+            Job::FinishChange(number, outcome) => self.finish_change(*number, *outcome),
+            Job::ExpireChange(number) => self.expire_change(*number),
+            Job::Emit(event) => self.emit(event()),
+        }
+    }
+}
+
 wrap_task! {
     struct RunJob {
         job: Job,
@@ -366,24 +333,7 @@ wrap_task! {
 
     impl Task {
         fn execute(&self) {
-            with(|state| match &self.job {
-                Job::Layout => state.layout(),
-                Job::HideBackground => state.hide_background(),
-                Job::ReportWindow => state.report_window(),
-                Job::ShowPopup => popup::show(&state),
-                Job::ClosePopup => popup::close(&state),
-                Job::FindExtensions => {
-                    state.extensions_expected.set(false);
-                    extensions::find(&state.profile);
-                }
-                Job::TakeOverNewTab(browser) => state.take_over_new_tab(browser),
-                Job::FinishChange(number, outcome) => state.finish_change(*number, *outcome),
-                Job::ExpireChange(number) => state.expire_change(*number),
-                Job::Emit(event) => state.emit(event()),
-                Job::ReportExtensions(extensions) => {
-                    state.emit(EngineEvent::ExtensionsChanged(extensions.clone()));
-                }
-            });
+            with(|state| state.run(&self.job));
         }
     }
 }

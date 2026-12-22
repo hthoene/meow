@@ -24,5 +24,8 @@ pub use extension::{
     ExternalExtension,
 };
 pub use module::{ModuleSetting, ModuleSettings, SettingControl, SettingOption, SettingValue};
-pub use privacy::{DnsServer, HttpsMode, InvalidDnsServer, InvalidSite, Privacy, SecureDns, Site};
+pub use privacy::{
+    ConnectionPrivacy, DnsServer, HttpsMode, InvalidDnsServer, InvalidSite, Privacy, SecureDns,
+    Site, WebsitePrivacy,
+};
 pub use state::{BrowserState, Platform, Tab, TabId, WindowState};

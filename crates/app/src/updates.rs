@@ -7,7 +7,7 @@ use std::{
     time::Duration,
 };
 
-use meow_core::{EngineEvent, EventHandler, UpdateMode, UpdateSettings};
+use meow_core::{EngineEvent, EventHandler, UpdateMode, UpdateSettings, WindowEvent};
 use meow_updater::{
     Error, HttpTransport, Installation, Mode, Running, Settings, TrustedKeys, Updater, Version,
 };
@@ -121,7 +121,13 @@ struct Watched {
 
 impl EventHandler for Watched {
     fn handle(&mut self, event: EngineEvent) {
-        let works = matches!(event, EngineEvent::InterfaceMessage(_));
+        let works = matches!(
+            event,
+            EngineEvent::Window {
+                event: WindowEvent::InterfaceMessage(_),
+                ..
+            }
+        );
         self.handler.handle(event);
         if works
             && let Some(usable) = self.usable.take()

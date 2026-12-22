@@ -5,25 +5,36 @@
 //! closes the window again. Address and call are fixed, only the identifier of the extension is
 //! filled in.
 
+use std::rc::Rc;
+
 use cef::{
     Browser, CefString, DevToolsMessageObserver, Frame, ImplBrowser, ImplBrowserHost,
     ImplDevToolsMessageObserver, ImplFrame, ImplPanel, ImplPanelDelegate, ImplViewDelegate,
     ImplWindow, ImplWindowDelegate, Rect, Registration, RuntimeStyle, View, Window, WindowDelegate,
-    WrapDevToolsMessageObserver, WrapWindowDelegate, rc::Rc, window_create_top_level,
+    WrapDevToolsMessageObserver, WrapWindowDelegate, rc::Rc as _, window_create_top_level,
     wrap_dev_tools_message_observer, wrap_window_delegate,
 };
-use meow_core::{EngineEvent, ExtensionId};
+use meow_core::{ExtensionId, ProfileEvent, ProfileId, WindowId};
 use serde_json::{Value, json};
 use tracing::error;
 
 use crate::{
-    client::{MeowClient, Role},
+    client::Role,
+    profile::Profile,
     state::{self, Job, State, post, post_delayed},
     tab,
+    window::BrowserWindow,
 };
 
 /// The smallest file of the page that Chromium offers the interface to.
 const PAGE: &str = "chrome://extensions/strings.m.js";
+/// Where the page is laid out if nobody ever sees anything of it.
+const HIDDEN: Rect = Rect {
+    x: 0,
+    y: 0,
+    width: 640,
+    height: 480,
+};
 const REQUEST_ID: i32 = 1;
 const TIMEOUT_MILLISECONDS: i64 = 15_000;
 /// How Chromium reports that the user did not confirm the removal.
@@ -33,13 +44,16 @@ const CANCELED: &str = "canceled by user";
 pub(crate) enum Change {
     Enable,
     Disable,
-    /// Chromium asks the user to confirm it.
-    Remove,
+    /// Chromium asks the user in this window to confirm it.
+    Remove {
+        asks_in: WindowId,
+    },
 }
 
 /// A change that is being made, or waits for an earlier one of the same extension.
 pub(crate) struct Running {
     number: u32,
+    profile: Rc<Profile>,
     extension: ExtensionId,
     change: Change,
     is_started: bool,
@@ -65,7 +79,7 @@ fn call(extension: &ExtensionId, change: Change) -> String {
     match change {
         Change::Enable => format!("chrome.management.setEnabled('{id}', true)"),
         Change::Disable => format!("chrome.management.setEnabled('{id}', false)"),
-        Change::Remove => format!("chrome.management.uninstall('{id}')"),
+        Change::Remove { .. } => format!("chrome.management.uninstall('{id}')"),
     }
 }
 
@@ -88,32 +102,44 @@ fn outcome(succeeded: bool, answer: &Value) -> Outcome {
 }
 
 impl State {
-    pub(crate) fn change_extension(&self, extension: &ExtensionId, change: Change) {
+    pub(crate) fn change_extension(
+        &self,
+        profile: ProfileId,
+        extension: &ExtensionId,
+        change: Change,
+    ) {
+        let Some(profile) = self.profile(profile) else {
+            return;
+        };
         if !is_identifier(&extension.0) {
             error!("an extension without a valid identifier cannot be changed");
-            self.emit(EngineEvent::ExtensionChangeFailed(extension.clone()));
+            let event = ProfileEvent::ExtensionChangeFailed(extension.clone());
+            self.emit_for_profile(profile.id, event);
             return;
         }
         let number = self.last_change.get() + 1;
         self.last_change.set(number);
         self.changes.borrow_mut().push(Running {
             number,
+            profile: Rc::clone(&profile),
             extension: extension.clone(),
             change,
             is_started: false,
             window: None,
             registration: None,
         });
-        self.start_next_change(extension);
+        self.start_next_change(&profile, extension);
     }
 
     /// Loads the page for the oldest change of an extension, so that the newest one wins.
-    fn start_next_change(&self, extension: &ExtensionId) {
+    fn start_next_change(&self, profile: &Rc<Profile>, extension: &ExtensionId) {
         let next = {
             let mut changes = self.changes.borrow_mut();
             let next = changes
                 .iter_mut()
-                .find(|running| running.extension == *extension)
+                .find(|running| {
+                    Rc::ptr_eq(&running.profile, profile) && running.extension == *extension
+                })
                 .filter(|running| !running.is_started);
             next.map(|running| {
                 running.is_started = true;
@@ -122,8 +148,8 @@ impl State {
         };
         let Some(number) = next else { return };
         post_delayed(Job::ExpireChange(number), TIMEOUT_MILLISECONDS);
-        let mut client = MeowClient::new(Role::ExtensionChange(number));
-        let view = tab::create_view(&mut client, PAGE, RuntimeStyle::CHROME);
+        let role = Role::ExtensionChange(number);
+        let view = tab::create_view(profile, role, PAGE, RuntimeStyle::CHROME);
         match view {
             Some(view) => {
                 window_create_top_level(Some(&mut ChangeWindow::new(number, View::from(&view))));
@@ -163,7 +189,8 @@ impl State {
     /// Gives up on a change, unless it waits for the user.
     pub(crate) fn expire_change(&self, number: u32) {
         let waits_for_user = self.changes.borrow().iter().any(|running| {
-            let is_asking = running.change == Change::Remove && running.registration.is_some();
+            let is_asking =
+                matches!(running.change, Change::Remove { .. }) && running.registration.is_some();
             running.number == number && is_asking
         });
         if !waits_for_user {
@@ -183,17 +210,42 @@ impl State {
         }
         if matches!(outcome, Outcome::Failed) {
             error!(change = ?finished.change, "an extension could not be changed");
-            let extension = finished.extension.clone();
-            self.emit(EngineEvent::ExtensionChangeFailed(extension));
+            let event = ProfileEvent::ExtensionChangeFailed(finished.extension.clone());
+            self.emit_for_profile(finished.profile.id, event);
         }
-        self.start_next_change(&finished.extension);
+        self.start_next_change(&finished.profile, &finished.extension);
     }
 
-    /// Meow ends, so nobody waits for the result any more.
-    pub(crate) fn abandon_changes(&self) {
-        let changes = self.changes.take();
+    /// The window closes in which Chromium asks the user.
+    pub(crate) fn cancel_questions(&self, window: WindowId) {
+        let questions: Vec<_> = {
+            let changes = self.changes.borrow();
+            let own = changes
+                .iter()
+                .filter(|running| running.change == Change::Remove { asks_in: window });
+            own.map(|running| running.number).collect()
+        };
+        for number in questions {
+            self.finish_change(number, Outcome::Canceled);
+        }
+    }
+
+    /// The profile closes, so nobody waits for the result any more.
+    pub(crate) fn abandon_changes(&self, profile: &Rc<Profile>) {
+        let is_own = |running: &mut Running| Rc::ptr_eq(&running.profile, profile);
+        let changes: Vec<_> = self.changes.borrow_mut().extract_if(.., is_own).collect();
         for window in changes.into_iter().filter_map(|running| running.window) {
             window.close();
+        }
+    }
+
+    /// The window in which Chromium asks about a change.
+    fn asks_in(&self, number: u32) -> Option<Rc<BrowserWindow>> {
+        let changes = self.changes.borrow();
+        let running = changes.iter().find(|running| running.number == number)?;
+        match running.change {
+            Change::Remove { asks_in } => self.window(asks_in),
+            Change::Enable | Change::Disable => None,
         }
     }
 }
@@ -252,12 +304,13 @@ wrap_window_delegate! {
             _is_menu: Option<&mut i32>,
             _can_activate_menu: Option<&mut i32>,
         ) -> Option<Window> {
-            state::with(|state| state.window()).flatten()
+            state::with(|state| state.asks_in(self.number)?.native()).flatten()
         }
 
         /// Chromium shows its question about a removal in the middle of this area.
         fn initial_bounds(&self, _window: Option<&mut Window>) -> Rect {
-            state::with(|state| state.page_area()).unwrap_or_default()
+            let area = state::with(|state| Some(state.asks_in(self.number)?.page_area()));
+            area.flatten().unwrap_or(HIDDEN)
         }
 
         fn on_window_created(&self, window: Option<&mut Window>) {

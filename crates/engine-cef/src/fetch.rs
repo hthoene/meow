@@ -8,7 +8,7 @@ use cef::{
     UrlrequestStatus, WrapUrlrequestClient, post_data_create, post_data_element_create, rc::Rc,
     request_create, sys::cef_urlrequest_flags_t, urlrequest_create, wrap_urlrequest_client,
 };
-use meow_core::EngineEvent;
+use meow_core::{ProfileEvent, ProfileId};
 use meow_module_api::{
     Error, ErrorKind,
     network::{FetchId, FetchRequest, FetchResponse, FetchResult},
@@ -31,37 +31,48 @@ const RETRIES: u8 = 2;
 const MAX_SIZE_BYTES: u64 = 256 * 1024 * 1024;
 
 impl State {
-    pub(crate) fn fetch(&self, id: FetchId, request: FetchRequest) {
-        self.try_fetch(id, Arc::new(request), RETRIES);
+    pub(crate) fn fetch(&self, profile: ProfileId, id: FetchId, request: FetchRequest) {
+        self.try_fetch(profile, id, Arc::new(request), RETRIES);
     }
 
-    fn try_fetch(&self, id: FetchId, request: Arc<FetchRequest>, retries: u8) {
+    fn try_fetch(&self, profile: ProfileId, id: FetchId, request: Arc<FetchRequest>, retries: u8) {
+        let Some(owner) = self.profile(profile) else {
+            return;
+        };
         let limit = request
             .max_size
             .unwrap_or(MAX_SIZE_BYTES)
             .min(MAX_SIZE_BYTES);
         let described = describe(&request);
-        let mut client = Download::new(id, limit, Arc::default(), request, retries);
-        let running = described
-            .and_then(|mut request| urlrequest_create(Some(&mut request), Some(&mut client), None));
+        let mut client = Download::new(profile, id, limit, Arc::default(), request, retries);
+        let running = described.and_then(|mut request| {
+            let mut context = owner.context();
+            urlrequest_create(Some(&mut request), Some(&mut client), Some(&mut context))
+        });
         if let Some(running) = running {
-            self.fetches.borrow_mut().insert(id, running);
+            owner.fetches.borrow_mut().insert(id, running);
         } else {
             let cause = Error::new(ErrorKind::Io, "the request could not be sent");
-            self.emit(EngineEvent::FetchFinished(FetchResult::new(id, Err(cause))));
+            let result = FetchResult::new(id, Err(cause));
+            self.emit_for_profile(profile, ProfileEvent::FetchFinished(result));
         }
     }
 
-    pub(crate) fn cancel_fetch(&self, id: FetchId) {
-        let running = self.fetches.borrow().get(&id).cloned();
+    pub(crate) fn cancel_fetch(&self, profile: ProfileId, id: FetchId) {
+        let profile = self.profile(profile);
+        let running = profile.and_then(|profile| profile.fetches.borrow().get(&id).cloned());
         if let Some(running) = running {
             running.cancel();
         }
     }
 
-    fn finish_fetch(&self, id: FetchId, outcome: Result<FetchResponse, Error>) {
-        self.fetches.borrow_mut().remove(&id);
-        self.emit(EngineEvent::FetchFinished(FetchResult::new(id, outcome)));
+    fn finish_fetch(&self, profile: ProfileId, id: FetchId, outcome: Result<FetchResponse, Error>) {
+        let Some(owner) = self.profile(profile) else {
+            return;
+        };
+        owner.fetches.borrow_mut().remove(&id);
+        let result = FetchResult::new(id, outcome);
+        self.emit_for_profile(profile, ProfileEvent::FetchFinished(result));
     }
 }
 
@@ -96,6 +107,7 @@ fn describe(request: &FetchRequest) -> Option<Request> {
 
 wrap_urlrequest_client! {
     struct Download {
+        profile: ProfileId,
         id: FetchId,
         limit_bytes: u64,
         body: Arc<Mutex<Body>>,
@@ -129,11 +141,11 @@ wrap_urlrequest_client! {
             };
             if self.retries > 0 && self.request.body.is_empty() && lost_connection(request) {
                 let again = self.request.clone();
-                state::with(|state| state.try_fetch(self.id, again, self.retries - 1));
+                state::with(|state| state.try_fetch(self.profile, self.id, again, self.retries - 1));
                 return;
             }
             let outcome = outcome(request, body);
-            state::with(|state| state.finish_fetch(self.id, outcome));
+            state::with(|state| state.finish_fetch(self.profile, self.id, outcome));
         }
     }
 }

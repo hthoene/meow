@@ -5,7 +5,7 @@ use cef::{
     ImplBrowserHost, ImplDownloadImageCallback, ImplImage, WrapDownloadImageCallback,
     base64_encode, rc::Rc, wrap_download_image_callback,
 };
-use meow_core::{EngineEvent, TabChange, TabId};
+use meow_core::{TabChange, TabEvent, TabId};
 
 use crate::state;
 
@@ -38,9 +38,7 @@ wrap_download_image_callback! {
             image: Option<&mut Image>,
         ) {
             let change = TabChange::Icon(image.and_then(|image| encode(image)));
-            state::with(|state| {
-                state.emit(EngineEvent::TabChanged { tab: self.tab, change });
-            });
+            state::with(|state| state.emit_for_tab(self.tab, TabEvent::Changed(change)));
         }
     }
 }

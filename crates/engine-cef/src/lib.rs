@@ -1,13 +1,16 @@
 //! Implements the engine traits of `meow-core` with CEF. No other crate uses CEF.
 //!
-//! The window consists of several native windows, because CEF allows only one view of a complete
-//! Chrome browser per window, and only such views support extensions:
+//! A window consists of several native windows, because CEF allows only one view of a complete Chrome
+//! browser per window, and only such views support extensions:
 //!
-//! - The main window shows the interface.
-//! - Every tab is a frameless window of its own. It belongs to the main window and lies exactly on
+//! - The main one shows the interface.
+//! - Every tab is a frameless window of its own. It belongs to the main one and lies exactly on
 //!   the area for the page. Only the active one is visible.
 //! - The popup of an extension is a third kind of window that closes when it loses the focus.
 //! - A window that never appears lets Meow switch extensions on and off, see `manage`.
+//!
+//! All profiles run in one process. Each one is a request context with a folder of its own. That
+//! opens a second one much faster than another process would, and costs less memory.
 #![expect(
     clippy::transmute_ptr_to_ptr,
     reason = "comes from the macros of the cef crate that implement its interfaces"
@@ -20,11 +23,13 @@ mod bridge;
 mod click;
 mod client;
 mod commands;
+mod databases;
 mod documents;
 mod engine;
 mod error;
 mod extensions;
 mod fetch;
+mod hooks;
 mod icon;
 mod inspector;
 mod interface;

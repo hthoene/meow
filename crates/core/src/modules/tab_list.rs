@@ -4,100 +4,198 @@ use std::sync::{PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
 use meow_module_api::{
     Error, Result,
-    tabs::{TabId, TabInfo, WindowId},
+    tabs::{self as api, TabId, TabInfo},
 };
 use meow_ui_protocol::{self as protocol, Tab};
 
-/// Meow has a single window.
-pub(crate) const WINDOW: WindowId = WindowId::from_raw(1);
+use crate::WindowId;
 
 /// A copy that the UI thread keeps up to date, so that modules never wait for it.
 #[derive(Default)]
-pub(crate) struct TabList(RwLock<State>);
+pub(crate) struct TabList(RwLock<Vec<Window>>);
 
-#[derive(Default)]
-struct State {
+/// The tabs of a window in their order.
+struct Window {
+    id: WindowId,
     tabs: Vec<Tab>,
     active: Option<protocol::TabId>,
 }
 
 impl TabList {
-    pub(crate) fn insert(&self, index: usize, tab: Tab) {
-        let mut state = self.write();
-        let index = index.min(state.tabs.len());
-        state.tabs.insert(index, tab);
+    pub(crate) fn insert(&self, window: WindowId, index: usize, tab: Tab) {
+        let mut windows = self.write();
+        if let Some(window) = windows.iter_mut().find(|known| known.id == window) {
+            let index = index.min(window.tabs.len());
+            window.tabs.insert(index, tab);
+        } else {
+            windows.push(Window {
+                id: window,
+                tabs: vec![tab],
+                active: None,
+            });
+        }
     }
 
     pub(crate) fn update(&self, tab: &Tab) {
-        let mut state = self.write();
-        if let Some(known) = state.tabs.iter_mut().find(|known| known.id == tab.id) {
+        let mut windows = self.write();
+        let mut tabs = windows.iter_mut().flat_map(|window| &mut window.tabs);
+        if let Some(known) = tabs.find(|known| known.id == tab.id) {
             known.clone_from(tab);
         }
     }
 
     pub(crate) fn move_to(&self, id: protocol::TabId, index: usize) {
-        let mut state = self.write();
-        if let Some(current) = state.tabs.iter().position(|tab| tab.id == id) {
-            let tab = state.tabs.remove(current);
-            let index = index.min(state.tabs.len());
-            state.tabs.insert(index, tab);
+        for window in self.write().iter_mut() {
+            if let Some(current) = window.position(id) {
+                let tab = window.tabs.remove(current);
+                let index = index.min(window.tabs.len());
+                window.tabs.insert(index, tab);
+            }
         }
     }
 
     pub(crate) fn remove(&self, id: protocol::TabId) {
-        self.write().tabs.retain(|tab| tab.id != id);
+        for window in self.write().iter_mut() {
+            window.tabs.retain(|tab| tab.id != id);
+        }
     }
 
-    /// Returns the tab that was active before.
+    pub(crate) fn remove_window(&self, id: WindowId) {
+        self.write().retain(|window| window.id != id);
+    }
+
+    /// Returns the tab that was active in the same window before.
     pub(crate) fn activate(&self, id: protocol::TabId) -> Option<protocol::TabId> {
-        let mut state = self.write();
-        let previous = state.active.replace(id);
-        previous.filter(|previous| state.tabs.iter().any(|tab| tab.id == *previous))
+        let mut windows = self.write();
+        let window = windows
+            .iter_mut()
+            .find(|window| window.position(id).is_some())?;
+        let previous = window.active.replace(id);
+        previous.filter(|previous| window.position(*previous).is_some())
     }
 
-    pub(crate) fn all(&self) -> Vec<TabInfo> {
-        let state = self.read();
-        let tabs = state.tabs.iter().enumerate();
-        tabs.map(|(index, tab)| state.describe(index, tab))
-            .collect()
+    /// All tabs, or those of one window.
+    pub(crate) fn all(&self, window: Option<WindowId>) -> Result<Vec<TabInfo>> {
+        let windows = self.read();
+        if let Some(window) = window
+            && !windows.iter().any(|known| known.id == window)
+        {
+            return Err(no_window());
+        }
+        let shown = windows
+            .iter()
+            .filter(|known| window.is_none_or(|window| known.id == window));
+        Ok(shown.flat_map(Window::describe).collect())
     }
 
     pub(crate) fn get(&self, id: TabId) -> Result<TabInfo> {
-        let state = self.read();
-        let index = state.tabs.iter().position(|tab| to_module(tab.id) == id);
-        let found = index.and_then(|index| Some(state.describe(index, state.tabs.get(index)?)));
-        found.ok_or_else(|| Error::not_found("the tab"))
+        let windows = self.read();
+        let mut tabs = windows.iter().flat_map(Window::describe);
+        tabs.find(|tab| tab.id == id).ok_or_else(no_tab)
     }
 
     /// The identifier of a tab for the rest of the browser, if the tab exists.
     pub(crate) fn resolve(&self, id: TabId) -> Result<protocol::TabId> {
-        let state = self.read();
-        let tab = state.tabs.iter().find(|tab| to_module(tab.id) == id);
-        tab.map(|tab| tab.id)
-            .ok_or_else(|| Error::not_found("the tab"))
+        Ok(self.find(id)?.1)
     }
 
-    fn read(&self) -> RwLockReadGuard<'_, State> {
+    /// The window of a tab.
+    pub(crate) fn window_of(&self, id: TabId) -> Result<WindowId> {
+        Ok(self.find(id)?.0)
+    }
+
+    fn find(&self, id: TabId) -> Result<(WindowId, protocol::TabId)> {
+        let windows = self.read();
+        let mut tabs = windows
+            .iter()
+            .flat_map(|window| window.tabs.iter().map(|tab| (window.id, tab.id)));
+        tabs.find(|(_, tab)| to_module(*tab) == id)
+            .ok_or_else(no_tab)
+    }
+
+    fn read(&self) -> RwLockReadGuard<'_, Vec<Window>> {
         self.0.read().unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn write(&self) -> RwLockWriteGuard<'_, State> {
+    fn write(&self) -> RwLockWriteGuard<'_, Vec<Window>> {
         self.0.write().unwrap_or_else(PoisonError::into_inner)
     }
 }
 
-impl State {
-    fn describe(&self, index: usize, tab: &Tab) -> TabInfo {
-        TabInfo::new(to_module(tab.id), WINDOW)
-            .index(u32::try_from(index).unwrap_or(u32::MAX))
-            .url(tab.url.as_str())
-            .title(tab.title.as_str())
-            .favicon(tab.icon.clone())
-            .loading(tab.loading)
-            .active(self.active == Some(tab.id))
+impl Window {
+    fn position(&self, id: protocol::TabId) -> Option<usize> {
+        self.tabs.iter().position(|tab| tab.id == id)
     }
+
+    fn describe(&self) -> impl Iterator<Item = TabInfo> {
+        self.tabs.iter().enumerate().map(|(index, tab)| {
+            TabInfo::new(to_module(tab.id), window_to_module(self.id))
+                .index(u32::try_from(index).unwrap_or(u32::MAX))
+                .url(tab.url.as_str())
+                .title(tab.title.as_str())
+                .favicon(tab.icon.clone())
+                .loading(tab.loading)
+                .active(self.active == Some(tab.id))
+        })
+    }
+}
+
+fn no_tab() -> Error {
+    Error::not_found("the tab")
+}
+
+fn no_window() -> Error {
+    Error::not_found("the window")
 }
 
 pub(crate) fn to_module(id: protocol::TabId) -> TabId {
     TabId::from_raw(id.0.into())
+}
+
+pub(crate) fn window_to_module(id: WindowId) -> api::WindowId {
+    api::WindowId::from_raw(id.0.into())
+}
+
+/// Numbers that Meow never gave out lead to a window that does not exist.
+pub(crate) fn window_from_module(id: api::WindowId) -> WindowId {
+    WindowId(u32::try_from(id.raw()).unwrap_or_default())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_window_has_its_own_order_and_active_tab() {
+        let list = TabList::default();
+        let tab = |id| Tab {
+            id: protocol::TabId(id),
+            title: String::new(),
+            url: String::new(),
+            icon: None,
+            loading: false,
+            can_go_back: false,
+            can_go_forward: false,
+        };
+        let (first, second) = (WindowId(1), WindowId(2));
+        list.insert(first, 0, tab(1));
+        list.insert(second, 0, tab(2));
+        list.insert(second, 0, tab(3));
+        assert_eq!(list.activate(protocol::TabId(1)), None);
+        assert_eq!(list.activate(protocol::TabId(2)), None);
+        assert_eq!(list.activate(protocol::TabId(3)), Some(protocol::TabId(2)));
+
+        let second = Some(second);
+        let tabs = list.all(second).unwrap();
+        let tabs: Vec<_> = tabs
+            .iter()
+            .map(|tab| (tab.id.raw(), tab.index, tab.active))
+            .collect();
+        assert_eq!(tabs, [(3, 0, true), (2, 1, false)]);
+        assert!(list.get(TabId::from_raw(1)).unwrap().active);
+        assert_eq!(list.all(None).unwrap().len(), 3);
+
+        list.remove_window(WindowId(2));
+        assert!(list.all(second).is_err());
+    }
 }

@@ -1543,6 +1543,7 @@ dependencies = [
  "meow-module-api",
  "meow-platform",
  "meow-updater",
+ "tempfile",
  "tracing",
  "tracing-subscriber",
 ]

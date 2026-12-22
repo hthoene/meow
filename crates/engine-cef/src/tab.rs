@@ -1,24 +1,28 @@
 //! The window of a tab.
 
+use std::rc::Rc;
+
 use cef::{
-    BrowserSettings, BrowserView, BrowserViewDelegate, CefString, ChromeToolbarType, Client,
+    BrowserSettings, BrowserView, BrowserViewDelegate, CefString, ChromeToolbarType,
     ImplBrowserViewDelegate, ImplPanel, ImplPanelDelegate, ImplViewDelegate, ImplWindowDelegate,
     Rect, RuntimeStyle, Size, View, Window, WindowDelegate, WrapBrowserViewDelegate,
-    WrapWindowDelegate, browser_view_create, rc::Rc, window_create_top_level,
+    WrapWindowDelegate, browser_view_create, rc::Rc as _, window_create_top_level,
     wrap_browser_view_delegate, wrap_window_delegate,
 };
-use meow_core::TabId;
+use meow_core::{TabEvent, TabId, WindowId};
 use tracing::error;
 
 use crate::{
     client::{MeowClient, Role},
-    state::{self, Job, post},
-    window::set_icon,
+    profile::Profile,
+    state::{self, Job, State, post},
+    window::{BrowserWindow, set_icon},
 };
 
 /// A tab in the engine. The window is missing while it is created.
 pub(crate) struct Tab {
     pub(crate) id: TabId,
+    pub(crate) owner: Rc<BrowserWindow>,
     pub(crate) view: BrowserView,
     pub(crate) window: Option<Window>,
     pub(crate) title: String,
@@ -36,16 +40,17 @@ pub(crate) fn pixels(length: f64) -> i32 {
 }
 
 pub(crate) fn create_view(
-    client: &mut Client,
+    profile: &Profile,
+    role: Role,
     address: &str,
     style: RuntimeStyle,
 ) -> Option<BrowserView> {
     let view = browser_view_create(
-        Some(client),
+        Some(&mut MeowClient::new(role, profile.hooks.clone())),
         Some(&CefString::from(address)),
         Some(&BrowserSettings::default()),
         None,
-        None,
+        Some(&mut profile.context()),
         Some(&mut TabView::new(style)),
     );
     if view.is_none() {
@@ -55,24 +60,23 @@ pub(crate) fn create_view(
 }
 
 /// Creates the hidden window of a new tab.
-pub(crate) fn open(id: TabId, address: &str) {
-    let before = state::with(|state| state.pages()).unwrap_or_default();
-    let mut client = MeowClient::new(Role::Tab(id));
-    if let Some(view) = create_view(&mut client, address, RuntimeStyle::CHROME) {
-        open_window(id, view);
-        state::with(|state| state.expect_background(id, &before));
+pub(crate) fn open(state: &State, id: TabId, owner: &Rc<BrowserWindow>, address: &str) {
+    let before = owner.pages();
+    let view = create_view(&owner.profile, Role::Tab(id), address, RuntimeStyle::CHROME);
+    if let Some(view) = view {
+        open_window(state, id, Rc::clone(owner), view);
+        state.expect_background(id, owner, &before);
     }
 }
 
-fn open_window(id: TabId, view: BrowserView) {
-    state::with(|state| {
-        state.tabs.borrow_mut().push(Tab {
-            id,
-            view,
-            window: None,
-            title: String::new(),
-            never_shown: None,
-        });
+fn open_window(state: &State, id: TabId, owner: Rc<BrowserWindow>, view: BrowserView) {
+    state.tabs.borrow_mut().push(Tab {
+        id,
+        owner,
+        view,
+        window: None,
+        title: String::new(),
+        never_shown: None,
     });
     window_create_top_level(Some(&mut TabWindow::new(id)));
 }
@@ -103,11 +107,13 @@ wrap_browser_view_delegate! {
             let Some(popup) = popup.filter(|_| is_devtools == 0) else {
                 return 0;
             };
-            let expected = state::with(|state| state.take_expected_tab()).flatten();
-            let Some(expected) = expected else { return 0 };
-            open_window(expected.id, popup.clone());
-            state::with(|state| state.emit(meow_core::EngineEvent::TabOpened(expected)));
-            1
+            let opened = state::with(|state| {
+                let expected = state.take_expected_tab()?;
+                open_window(&state, expected.tab.id, expected.owner, popup.clone());
+                state.emit_for_tab(expected.opener, TabEvent::Opened(expected.tab));
+                Some(())
+            });
+            opened.flatten().is_some().into()
         }
     }
 }
@@ -145,11 +151,12 @@ wrap_window_delegate! {
             _is_menu: Option<&mut i32>,
             _can_activate_menu: Option<&mut i32>,
         ) -> Option<Window> {
-            state::with(|state| state.window()).flatten()
+            state::with(|state| state.window_of(self.id)?.native()).flatten()
         }
 
         fn initial_bounds(&self, _window: Option<&mut Window>) -> Rect {
-            state::with(|state| state.page_area()).unwrap_or_default()
+            let area = state::with(|state| Some(state.window_of(self.id)?.page_area()));
+            area.flatten().unwrap_or_default()
         }
 
         fn on_window_created(&self, window: Option<&mut Window>) {
@@ -161,14 +168,14 @@ wrap_window_delegate! {
         }
 
         fn on_window_activation_changed(&self, _window: Option<&mut Window>, _active: i32) {
-            post(Job::ReportWindow);
+            self.post_for_window(Job::ReportWindow);
         }
 
         /// Window managers may place the window on their own, for example after the full screen.
         fn on_window_bounds_changed(&self, _window: Option<&mut Window>, bounds: Option<&Rect>) {
             let is_misplaced = state::with(|state| state.is_misplaced(self.id, bounds));
             if is_misplaced == Some(true) {
-                post(Job::Layout);
+                self.post_for_window(Job::Layout);
             }
         }
 
@@ -179,8 +186,16 @@ wrap_window_delegate! {
             is_completed: i32,
         ) {
             if is_completed != 0 {
-                post(Job::Layout);
+                self.post_for_window(Job::Layout);
             }
+        }
+    }
+}
+
+impl TabWindow {
+    fn post_for_window(&self, job: fn(WindowId) -> Job) {
+        if let Some(window) = state::with(|state| state.window_of(self.id)).flatten() {
+            post(job(window.id));
         }
     }
 }

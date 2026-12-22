@@ -18,28 +18,17 @@ use meow_core::TabId;
 use serde_json::{Value, json};
 use tracing::warn;
 
-use crate::state::{Job, State, post};
+use crate::{
+    state::{Job, State, post},
+    window::BrowserWindow,
+};
 
 const REQUEST_ID: i32 = 1;
 
 impl State {
-    /// The names that the protocol gives to all open pages.
-    pub(crate) fn pages(&self) -> Vec<String> {
-        let targets = self.request("Target.getTargets", &json!({}), None);
-        let targets = targets
-            .as_ref()
-            .and_then(|result| result.get("targetInfos")?.as_array());
-        targets
-            .into_iter()
-            .flatten()
-            .filter(|target| target.get("type").is_some_and(|kind| kind == "page"))
-            .filter_map(|target| target.get("targetId")?.as_str().map(str::to_owned))
-            .collect()
-    }
-
     /// Remembers the page of a new tab, the only one that is not among the pages from `before`.
-    pub(crate) fn expect_background(&self, id: TabId, before: &[String]) {
-        let mut new = self.pages();
+    pub(crate) fn expect_background(&self, id: TabId, window: &BrowserWindow, before: &[String]) {
+        let mut new = window.pages();
         new.retain(|page| !before.contains(page));
         let mut tabs = self.tabs.borrow_mut();
         let tab = tabs.iter_mut().find(|tab| tab.id == id);
@@ -63,23 +52,41 @@ impl State {
         }
     }
 
-    /// Until the first tab is shown, it is open which one that will be.
+    /// Until the first tab of a window is shown, it is open which one that will be.
     pub(crate) fn hide_background(&self) {
-        let Some(active) = self.active_tab() else {
-            return;
-        };
         let pages: Vec<_> = self
             .tabs
             .borrow_mut()
             .iter_mut()
-            .filter(|tab| tab.id != active)
-            .filter_map(|tab| tab.never_shown.take())
+            .filter(|tab| {
+                tab.owner
+                    .active
+                    .get()
+                    .is_some_and(|active| active != tab.id)
+            })
+            .filter_map(|tab| Some((Shared::clone(&tab.owner), tab.never_shown.take()?)))
             .collect();
-        for page in pages {
-            if self.hide_page(&page).is_none() {
+        for (window, page) in pages {
+            if window.hide_page(&page).is_none() {
                 warn!("a tab in the background is not slowed down");
             }
         }
+    }
+}
+
+impl BrowserWindow {
+    /// The names that the protocol gives to all open pages.
+    pub(crate) fn pages(&self) -> Vec<String> {
+        let targets = self.request("Target.getTargets", &json!({}), None);
+        let targets = targets
+            .as_ref()
+            .and_then(|result| result.get("targetInfos")?.as_array());
+        targets
+            .into_iter()
+            .flatten()
+            .filter(|target| target.get("type").is_some_and(|kind| kind == "page"))
+            .filter_map(|target| target.get("targetId")?.as_str().map(str::to_owned))
+            .collect()
     }
 
     fn hide_page(&self, page: &str) -> Option<()> {

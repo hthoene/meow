@@ -2,10 +2,9 @@
 
 use cef::{
     CefString, CommandLine, ImplCommandLine, ImplPreferenceManager, JsonParserOptions,
-    JsonWriterOptions, parse_json, preference_manager_get_global,
-    request_context_get_global_context, write_json,
+    JsonWriterOptions, RequestContext, parse_json, preference_manager_get_global, write_json,
 };
-use meow_core::{HttpsMode, Privacy, SecureDns, Site};
+use meow_core::{ConnectionPrivacy, HttpsMode, SecureDns, Site, WebsitePrivacy};
 use serde_json::{Map, Value, json};
 use tracing::error;
 
@@ -22,6 +21,12 @@ const UNUSED_FEATURES: [&str; 7] = [
     "OptimizationHints",
     "OptimizationTargetPrediction",
 ];
+/// Collect the visited addresses of all profiles in one database outside of their folders, only to
+/// decide which features to advertise. The second one crashes without the first.
+const SHARED_RECORDS: [&str; 2] = [
+    "SegmentationPlatformUkmEngine",
+    "SegmentationPlatformUmaFromSqlDb",
+];
 /// Lets developers start Meow with an unpacked extension.
 const RELEASE_ONLY_FEATURE: &str = "DisableLoadExtensionCommandLineSwitch";
 /// The signal is sent with every request and visible to scripts.
@@ -36,7 +41,7 @@ type Preferences = Vec<(&'static str, Value)>;
 
 /// Chromium reads its features only once, while it starts.
 pub(crate) fn configure(command_line: &CommandLine, send_opt_out: bool) {
-    let mut disabled = UNUSED_FEATURES.to_vec();
+    let mut disabled = [&UNUSED_FEATURES[..], &SHARED_RECORDS].concat();
     if cfg!(debug_assertions) {
         disabled.push(RELEASE_ONLY_FEATURE);
     }
@@ -60,18 +65,19 @@ fn add_features(command_line: &CommandLine, switch: &str, features: &[&str]) {
     command_line.append_switch_with_value(Some(&switch), Some(&all));
 }
 
-pub(crate) fn apply(privacy: &Privacy) {
-    if let Some(profile) = request_context_get_global_context() {
-        let exceptions = read(&profile, COOKIE_EXCEPTIONS);
-        write(&profile, profile_preferences(privacy, exceptions));
-    }
+pub(crate) fn protect_profile(profile: &RequestContext, privacy: &WebsitePrivacy) {
+    let exceptions = read(profile, COOKIE_EXCEPTIONS);
+    write(profile, profile_preferences(privacy, exceptions));
+}
+
+pub(crate) fn protect_connections(privacy: &ConnectionPrivacy) {
     if let Some(browser) = preference_manager_get_global() {
         write(&browser, browser_preferences(privacy));
     }
 }
 
 /// `cookie_exceptions` are the ones Chromium has now.
-fn profile_preferences(privacy: &Privacy, cookie_exceptions: Value) -> Preferences {
+fn profile_preferences(privacy: &WebsitePrivacy, cookie_exceptions: Value) -> Preferences {
     let blocks_cookies = privacy.block_third_party_cookies;
     let preload = if privacy.preload_pages { 1 } else { 2 };
     let local_addresses = if privacy.hide_local_addresses {
@@ -129,7 +135,7 @@ fn profile_preferences(privacy: &Privacy, cookie_exceptions: Value) -> Preferenc
 }
 
 /// Preferences that apply to all profiles.
-fn browser_preferences(privacy: &Privacy) -> Preferences {
+fn browser_preferences(privacy: &ConnectionPrivacy) -> Preferences {
     let (mode, server) = match (privacy.secure_dns, &privacy.dns_server) {
         (SecureDns::Off, _) => ("off", ""),
         (SecureDns::Custom, Some(server)) => ("secure", server.as_str()),
@@ -220,9 +226,9 @@ mod tests {
     #[test]
     fn https_can_be_preferred_required_and_ignored() {
         let modes = [HttpsMode::Automatic, HttpsMode::Ask, HttpsMode::Off].map(|https| {
-            let privacy = Privacy {
+            let privacy = WebsitePrivacy {
                 https,
-                ..Privacy::default()
+                ..WebsitePrivacy::default()
             };
             let preferences = profile_preferences(&privacy, Value::Null);
             (
@@ -236,9 +242,9 @@ mod tests {
 
     #[test]
     fn a_custom_dns_server_that_is_missing_does_not_cut_the_connection() {
-        let privacy = Privacy {
+        let privacy = ConnectionPrivacy {
             secure_dns: SecureDns::Custom,
-            ..Privacy::default()
+            ..ConnectionPrivacy::default()
         };
         let mode = value(&browser_preferences(&privacy), "dns_over_https.mode");
         assert_eq!(mode, "automatic");

@@ -1,0 +1,88 @@
+//! What the engine reports about a profile, its windows and its tabs.
+
+use meow_ui_protocol::{TabId, UiEvent};
+
+use super::Profile;
+use crate::{
+    WindowId,
+    engine::{Engine, ProfileEvent, TabEvent, WindowEvent},
+};
+
+impl<E: Engine> Profile<E> {
+    pub(crate) fn profile_event(&mut self, event: ProfileEvent) {
+        match event {
+            ProfileEvent::Ready => self.begin(),
+            ProfileEvent::TabRequested {
+                address,
+                foreground,
+            } => match self.windows.first().map(|window| window.id) {
+                Some(window) => self.open_requested(window, &address, foreground),
+                None if address.is_empty() => self.open_window(Vec::new()),
+                None => self.open_window(vec![address]),
+            },
+            ProfileEvent::ExtensionsChanged(extensions) => self.change_extensions(extensions),
+            ProfileEvent::ExtensionChangeFailed(id) => self.report_failed_extension(id),
+            ProfileEvent::Woken => self.run_module_tasks(),
+            ProfileEvent::FetchFinished(result) => self.data.modules.finish_fetch(result),
+            ProfileEvent::ScriptFinished(result) => self.data.modules.finish_script(result),
+        }
+    }
+
+    pub(crate) fn window_event(&mut self, window: WindowId, event: WindowEvent) {
+        match event {
+            // The application decodes them, because some do not concern this profile alone.
+            WindowEvent::InterfaceMessage(_) => {}
+            WindowEvent::TabRequested {
+                address,
+                foreground,
+            } => self.open_requested(window, &address, foreground),
+            WindowEvent::Shortcut(key) => {
+                if let Some(shortcut) = key.shortcut() {
+                    self.shortcut(window, shortcut);
+                }
+            }
+            WindowEvent::Changed(state) => {
+                let Some(position) = self.windows.iter().position(|known| known.id == window)
+                else {
+                    return;
+                };
+                let mut changed = self.windows.remove(position);
+                let is_new = changed.state != state;
+                changed.state = state;
+                let position = if state.focused { 0 } else { position };
+                self.windows.insert(position, changed);
+                if is_new {
+                    self.emit(window, &UiEvent::WindowChanged { window: state });
+                }
+            }
+            WindowEvent::CloseRequested => self.close_window(window),
+            WindowEvent::Closed => {
+                self.windows.retain(|known| known.id != window);
+                self.data.modules.tabs().remove_window(window);
+            }
+        }
+    }
+
+    pub(crate) fn tab_event(&mut self, tab: TabId, event: TabEvent) {
+        match event {
+            TabEvent::Opened(new) => {
+                if let Some(window) = self.window_of(tab) {
+                    self.add(window, new.id, Some(tab), new.foreground);
+                }
+            }
+            TabEvent::Closed => self.close(tab),
+            TabEvent::Changed(change) => self.change_tab(tab, change),
+            TabEvent::Navigation(step) => self.tell_modules_navigation(tab, step),
+            TabEvent::PageMessage { module, message } => self.receive_message(&module, message),
+        }
+    }
+
+    fn open_requested(&mut self, window: WindowId, address: &str, foreground: bool) {
+        if address.is_empty() {
+            self.open_new_tab_page(window);
+        } else {
+            let opener = self.window(window).and_then(|window| window.tabs.active());
+            self.open_tab_in(window, address, opener, foreground);
+        }
+    }
+}

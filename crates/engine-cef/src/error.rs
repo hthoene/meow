@@ -11,4 +11,6 @@ pub enum EngineError {
     Version(i32),
     #[error("the CEF framework is missing in the application bundle")]
     Framework,
+    #[error("the folder of the profiles cannot be written: {0}")]
+    Folder(#[source] std::io::Error),
 }

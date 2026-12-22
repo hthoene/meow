@@ -7,6 +7,7 @@ use cef::{
     Browser, DevToolsMessageObserver, ImplBrowser, ImplBrowserHost, ImplDevToolsMessageObserver,
     WrapDevToolsMessageObserver, rc::Rc, wrap_dev_tools_message_observer,
 };
+use meow_core::WindowId;
 use serde_json::{Value, json};
 
 use crate::state::{self, Job, post};
@@ -18,10 +19,13 @@ chrome.tabs.query({ active: true, lastFocusedWindow: true })
   .then(([tab]) => { chrome.action.onClicked.dispatch(tab); });";
 
 /// `page` shows any page of the extension whose worker runs.
-pub(crate) fn dispatch(page: &Browser) {
+pub(crate) fn dispatch(window: WindowId, page: &Browser) {
     let Some(host) = page.host() else { return };
-    let registration = host.add_dev_tools_message_observer(Some(&mut Worker::new()));
-    state::with(|state| state.click_observer.replace(registration));
+    let registration = host.add_dev_tools_message_observer(Some(&mut Worker::new(window)));
+    let window = state::with(|state| state.window(window)).flatten();
+    if let Some(window) = window {
+        window.popup.click_observer.set(registration);
+    }
     send(
         page,
         &json!({
@@ -39,7 +43,9 @@ fn send(page: &Browser, message: &Value) {
 }
 
 wrap_dev_tools_message_observer! {
-    struct Worker;
+    struct Worker {
+        window: WindowId,
+    }
 
     impl DevToolsMessageObserver {
         fn on_dev_tools_message(
@@ -53,7 +59,7 @@ wrap_dev_tools_message_observer! {
             let message: Value = serde_json::from_slice(message).unwrap_or_default();
             let text = |path| message.pointer(path).and_then(Value::as_str);
             if message.get("id") == Some(&DISPATCH_ID.into()) {
-                post(Job::ClosePopup);
+                post(Job::ClosePopup(self.window));
             } else if text("/method") == Some("Target.attachedToTarget")
                 && text("/params/targetInfo/type") == Some("service_worker")
             {

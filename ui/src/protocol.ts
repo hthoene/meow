@@ -196,8 +196,8 @@ export type SettingOption = { value: string, title: string, };
 export type SettingValue = boolean | number | string | Array<string>;
 
 /**
- * Protection against tracking and connections that Meow opens on its own. This is also the stored
- * form, so new fields need a default.
+ * The privacy settings as the interface shows them. They are stored in two places, because Chromium
+ * has some of them only once for all profiles.
  */
 export type Privacy = { blockThirdPartyCookies: boolean, 
 /**
@@ -209,13 +209,9 @@ cookieExceptions: Array<Site>, https: HttpsMode,
  */
 httpExceptions: Array<Site>, 
 /**
- * Global Privacy Control. Changes need a restart.
- */
-sendOptOut: boolean, 
-/**
  * Keeps websites from learning the addresses in the local network through WebRTC.
  */
-hideLocalAddresses: boolean, safeBrowsing: boolean, secureDns: SecureDns, dnsServer: DnsServer | null, 
+hideLocalAddresses: boolean, safeBrowsing: boolean, 
 /**
  * Loads pages in advance if the current one suggests it.
  */
@@ -227,7 +223,11 @@ checkSpelling: boolean,
 /**
  * Asks Google whether a network wants a sign-in when secure pages fail to load.
  */
-detectNetworkSignIn: boolean, };
+detectNetworkSignIn: boolean, 
+/**
+ * Global Privacy Control. Changes need a restart.
+ */
+sendOptOut: boolean, secureDns: SecureDns, dnsServer: DnsServer | null, };
 
 /**
  * The host of a website in lower case, such as `example.org`. It stands for its subdomains too.

@@ -4,19 +4,21 @@
 //! ask which one is set. The window therefore starts with the manifest, a page every extension has,
 //! and moves on from there. Only then does it become visible.
 
+use std::cell::{Cell, RefCell};
+
 use cef::{
     Browser, CefString, Frame, ImplBrowser, ImplBrowserHost, ImplFrame, ImplPanel,
     ImplPanelDelegate, ImplView, ImplViewDelegate, ImplWindow, ImplWindowDelegate, Rect,
-    RuntimeStyle, Size, View, Window, WindowDelegate, WrapWindowDelegate, rc::Rc,
+    Registration, RuntimeStyle, Size, View, Window, WindowDelegate, WrapWindowDelegate, rc::Rc,
     window_create_top_level, wrap_window_delegate,
 };
-use meow_core::ExtensionId;
+use meow_core::{ExtensionId, WindowId};
 
 use crate::{
-    client::{MeowClient, Role},
+    client::Role,
     state::{self, Job, State, post},
     tab,
-    window::set_icon,
+    window::{BrowserWindow, set_icon},
 };
 
 /// The limits Chrome has for popups.
@@ -46,19 +48,42 @@ chrome.tabs.query({ active: true, lastFocusedWindow: true })
     location.replace('#no-popup');
   });";
 
-pub(crate) fn open(state: &State, extension: &ExtensionId, anchor: meow_core::Rect) {
-    close(state);
+/// The popup of a window of Meow. There is one at a time.
+#[derive(Default)]
+pub(crate) struct Popup {
+    pub(crate) window: RefCell<Option<Window>>,
+    anchor: Cell<Option<meow_core::Rect>>,
+    is_loaded: Cell<bool>,
+    size: Cell<Option<(i32, i32)>>,
+    /// CEF reports to the observer as long as this exists.
+    pub(crate) click_observer: Cell<Option<Registration>>,
+}
+
+pub(crate) fn open(
+    state: &State,
+    window: &BrowserWindow,
+    extension: &ExtensionId,
+    anchor: meow_core::Rect,
+) {
+    close(window);
+    // Extensions ask for the tab that had the focus last, which can be one of another window.
+    let active = window.active.get().and_then(|tab| state.tab_window(tab));
+    if let Some(active) = active.filter(|_| state.has_other_window(window)) {
+        active.activate();
+    }
     let address = format!("chrome-extension://{}{FIRST_PAGE}", extension.0);
-    let mut client = MeowClient::new(Role::ExtensionPopup);
-    if let Some(view) = tab::create_view(&mut client, &address, RuntimeStyle::ALLOY) {
-        state.popup_anchor.set(Some(anchor));
-        window_create_top_level(Some(&mut PopupWindow::new(View::from(&view))));
+    let role = Role::ExtensionPopup(window.id);
+    let view = tab::create_view(&window.profile, role, &address, RuntimeStyle::ALLOY);
+    if let Some(view) = view {
+        window.popup.anchor.set(Some(anchor));
+        let mut popup = PopupWindow::new(window.id, View::from(&view));
+        window_create_top_level(Some(&mut popup));
     }
 }
 
-pub(crate) fn close(state: &State) {
-    state.click_observer.take();
-    let popup = state.popup.take();
+pub(crate) fn close(window: &BrowserWindow) {
+    window.popup.click_observer.take();
+    let popup = window.popup.window.take();
     if let Some(popup) = popup {
         popup.close();
     }
@@ -72,13 +97,15 @@ pub(crate) fn follow_page_size(browser: &Browser) {
     }
 }
 
-pub(crate) fn continue_loading(frame: &Frame) {
+pub(crate) fn continue_loading(window: WindowId, frame: &Frame) {
     let is_first = is_first_page(&CefString::from(&frame.url()).to_string());
     if is_first && frame.is_main() != 0 {
         frame.execute_java_script(Some(&CefString::from(OPEN_POPUP)), None, 0);
     } else if frame.is_main() != 0 {
-        state::with(|state| state.popup_is_loaded.set(true));
-        post(Job::ShowPopup);
+        if let Some(window) = state::with(|state| state.window(window)).flatten() {
+            window.popup.is_loaded.set(true);
+        }
+        post(Job::ShowPopup(window));
     }
 }
 
@@ -92,26 +119,26 @@ pub(crate) fn is_missing(address: &str) -> bool {
 }
 
 /// Follows the size of the page.
-pub(crate) fn resize(state: &State, size: &Size) {
-    state.popup_size.set(Some((size.width, size.height)));
-    let popup = state.popup.borrow().clone();
-    if let (Some(popup), Some(bounds)) = (popup, bounds(state, size)) {
+pub(crate) fn resize(window: &BrowserWindow, size: &Size) {
+    window.popup.size.set(Some((size.width, size.height)));
+    let popup = window.popup.window.borrow().clone();
+    if let (Some(popup), Some(bounds)) = (popup, bounds(window, size)) {
         popup.set_bounds(Some(&bounds));
     }
 }
 
-pub(crate) fn show(state: &State) {
-    let popup = state.popup.borrow().clone();
-    if let Some(popup) = popup.filter(|_| state.popup_is_loaded.get()) {
+pub(crate) fn show(window: &BrowserWindow) {
+    let popup = window.popup.window.borrow().clone();
+    if let Some(popup) = popup.filter(|_| window.popup.is_loaded.get()) {
         popup.show();
         popup.activate();
     }
 }
 
-/// Right-aligned below the icon, but always inside the main window.
-fn bounds(state: &State, size: &Size) -> Option<Rect> {
-    let window = state.window()?.client_area_bounds_in_screen();
-    let anchor = state.popup_anchor.get()?;
+/// Right-aligned below the icon, but always inside the window.
+fn bounds(window: &BrowserWindow, size: &Size) -> Option<Rect> {
+    let anchor = window.popup.anchor.get()?;
+    let window = window.native()?.client_area_bounds_in_screen();
     let x = tab::pixels(anchor.x + anchor.width) - size.width;
     let limit = (window.width - size.width).max(0);
     Some(Rect {
@@ -124,13 +151,14 @@ fn bounds(state: &State, size: &Size) -> Option<Rect> {
 
 wrap_window_delegate! {
     struct PopupWindow {
+        owner: WindowId,
         view: View,
     }
 
     impl ViewDelegate {
         /// On Linux, windows that the user cannot resize only accept this size.
         fn preferred_size(&self, _view: Option<&mut View>) -> Size {
-            state::with(|state| state.popup_size.get())
+            state::with(|state| state.window(self.owner)?.popup.size.get())
                 .flatten()
                 .map_or(MIN_SIZE, |(width, height)| Size { width, height })
         }
@@ -157,22 +185,22 @@ wrap_window_delegate! {
             _is_menu: Option<&mut i32>,
             _can_activate_menu: Option<&mut i32>,
         ) -> Option<Window> {
-            state::with(|state| state.window()).flatten()
+            state::with(|state| state.window(self.owner)?.native()).flatten()
         }
 
         fn initial_bounds(&self, _window: Option<&mut Window>) -> Rect {
-            state::with(|state| bounds(&state, &MIN_SIZE))
+            state::with(|state| bounds(&*state.window(self.owner)?, &MIN_SIZE))
                 .flatten()
                 .unwrap_or_default()
         }
 
         fn on_window_created(&self, window: Option<&mut Window>) {
             let Some(window) = window else { return };
-            state::with(|state| {
-                state.popup_is_loaded.set(false);
-                state.popup_size.set(None);
-                state.popup.replace(Some(window.clone()));
-            });
+            if let Some(owner) = state::with(|state| state.window(self.owner)).flatten() {
+                owner.popup.is_loaded.set(false);
+                owner.popup.size.set(None);
+                owner.popup.window.replace(Some(window.clone()));
+            }
             window.set_to_fill_layout();
             set_icon(window);
             window.add_child_view(Some(&mut self.view.clone()));
@@ -181,13 +209,14 @@ wrap_window_delegate! {
         fn on_window_activation_changed(&self, window: Option<&mut Window>, active: i32) {
             // An older popup may still report this while the next one opens.
             let is_current = window.is_some_and(|window| {
-                let popup = state::with(|state| state.popup.borrow().clone()).flatten();
+                let owner = state::with(|state| state.window(self.owner)).flatten();
+                let popup = owner.and_then(|owner| owner.popup.window.borrow().clone());
                 popup.is_some_and(|popup| popup.is_same(Some(&mut View::from(&*window))) != 0)
             });
             if active == 0 && is_current {
-                post(Job::ClosePopup);
+                post(Job::ClosePopup(self.owner));
             }
-            post(Job::ReportWindow);
+            post(Job::ReportWindow(self.owner));
         }
     }
 }
