@@ -10,6 +10,7 @@ where every warning is an error. The others are part of every review.
 | `cargo xtask check`      | Fast checks, run before every push                                  |
 | `cargo xtask check full` | Adds doc tests, documentation and known vulnerabilities, runs in CI |
 | `cargo xtask check host` | Clippy and tests only, for the systems that CI checks besides Linux |
+|                          | `clippy` or `tests` behind it runs just that one                    |
 | `cargo xtask rules`      | Only the rules of this file that no existing tool knows             |
 | `cargo xtask smoke`      | Starts Meow with an extension and as installed, in CI on Windows    |
 

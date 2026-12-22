@@ -36,6 +36,8 @@ pub(crate) enum Error {
     Rules(Vec<String>),
     #[error("failed: {}", .0.join(", "))]
     Checks(Vec<&'static str>),
+    #[error("there is no check with the name {0}")]
+    Step(String),
     #[error(
         "CEF_PATH is not set. It names the folder for builds of CEF, best shared by all clones"
     )]

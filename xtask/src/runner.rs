@@ -23,6 +23,10 @@ impl Step {
         }
     }
 
+    pub(crate) fn name(&self) -> &'static str {
+        self.name
+    }
+
     /// Adds an argument that is only known at run time or contains spaces.
     pub(crate) fn arg(mut self, arg: impl Into<Cow<'static, str>>) -> Self {
         self.args.push(arg.into());

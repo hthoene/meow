@@ -33,7 +33,8 @@ usage: cargo xtask <command>
 commands:
   check         fast checks, run before every push
   check full    everything, including doc tests and known vulnerabilities
-  check host    only what depends on the operating system: Clippy and tests
+  check host [clippy | tests]
+                only what depends on the operating system: Clippy and tests, or one of them
   rules         only the structure rules of CONVENTIONS.md
   cef [target]  loads the build of CEF from cef.toml into the folder CEF_PATH
   cef check     only lists newer builds of CEF, with exit code 2 if there are any
@@ -72,6 +73,7 @@ fn run(args: &[&str]) -> Result<(), Error> {
         ["check"] => steps::check(root, Scope::Fast),
         ["check", "full"] => steps::check(root, Scope::Full),
         ["check", "host"] => steps::check(root, Scope::Host),
+        ["check", "host", step] => steps::check_host_step(root, step),
         ["rules"] => rules::check(root),
         ["cef"] => cef::load(root, Target::host()?).map(drop),
         ["cef", "check"] => cef::check(root),
