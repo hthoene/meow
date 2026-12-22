@@ -1,6 +1,19 @@
+use std::fmt;
+
 use serde::{Deserialize, Serialize};
 
 use crate::{Appearance, ExtensionId, TabId};
+
+/// What someone typed into the address bar. `Debug` hides it to keep it out of logs.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct AddressInput(pub String);
+
+impl fmt::Debug for AddressInput {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("AddressInput(..)")
+    }
+}
 
 /// A position inside the interface, in CSS pixels.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -39,7 +52,7 @@ pub enum UiCommand {
     /// Loads what was typed into the address bar. The core decides between address and search.
     Navigate {
         id: TabId,
-        input: String,
+        input: AddressInput,
     },
     Back {
         id: TabId,

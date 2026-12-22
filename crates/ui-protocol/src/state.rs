@@ -1,3 +1,5 @@
+use std::fmt;
+
 use serde::{Deserialize, Serialize};
 
 use crate::Appearance;
@@ -12,7 +14,8 @@ pub struct TabId(pub u32);
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct ExtensionId(pub String);
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+/// One tab. `Debug` hides what the user visits to keep it out of logs.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct Tab {
@@ -26,6 +29,15 @@ pub struct Tab {
     pub loading: bool,
     pub can_go_back: bool,
     pub can_go_forward: bool,
+}
+
+impl fmt::Debug for Tab {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Tab")
+            .field("id", &self.id)
+            .field("loading", &self.loading)
+            .finish_non_exhaustive()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

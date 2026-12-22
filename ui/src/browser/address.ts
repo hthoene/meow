@@ -8,7 +8,7 @@ export interface AddressParts {
 export function splitAddress(address: string): AddressParts {
   const url = URL.canParse(address) ? new URL(address) : null;
   if (!url?.host || !/^https?:$/.test(url.protocol))
-    return { before: '', host: address, after: '' };
+    return { before: '', host: address.replace(/^(meow:.*)\/$/, '$1'), after: '' };
   const prefix = url.host.startsWith('www.') ? 'www.' : '';
   const path = url.pathname === '/' && !url.search && !url.hash ? '' : url.pathname;
   return {

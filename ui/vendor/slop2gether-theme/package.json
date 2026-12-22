@@ -3,12 +3,38 @@
   "version": "0.1.0",
   "private": true,
   "license": "Apache-2.0",
+  "bin": {
+    "s2g-component-imports": "bin/component-imports.mjs",
+    "s2g-find-component": "bin/find-component.mjs",
+    "s2g-find-token": "bin/find-token.mjs"
+  },
+  "files": [
+    "bin/*.mjs",
+    "*.css",
+    "fonts/*",
+    "THIRD_PARTY_NOTICES.txt",
+    "catalog/manifest.json",
+    "catalog/*.md",
+    "components/*.mjs",
+    "components/*.d.mts",
+    "components/*.css",
+    "modes/*.css",
+    "modes/*.mjs",
+    "modes/*.d.mts"
+  ],
   "exports": {
+    ".": "./index.css",
+    "./index.css": "./index.css",
     "./base.css": "./base.css",
+    "./catalog/manifest.json": "./catalog/manifest.json",
+    "./catalog/*.md": "./catalog/*.md",
+    "./tokens.css": "./tokens.css",
+    "./modes/*.css": "./modes/*.css",
+    "./modes/system.mjs": "./modes/system.mjs",
     "./components/*.css": "./components/*.css",
-    "./components/*.mjs": {
-      "types": "./components/*.d.mts",
-      "default": "./components/*.mjs"
-    }
+    "./components/*.mjs": "./components/*.mjs"
+  },
+  "scripts": {
+    "prepack": "node ../../tools/components.mjs"
   }
 }

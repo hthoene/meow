@@ -31,6 +31,10 @@
 }
 
 .meow-colors {
+  /* The picker is as wide as the field, so it stays inside the card. */
+  --s2g-popover-width: 20rem;
+  --s2g-setting-control-max-width: var(--s2g-popover-width);
+
   border: var(--s2g-border-width) solid var(--s2g-border);
   border-radius: var(--s2g-radius-md);
   background: var(--s2g-surface);
@@ -41,6 +45,11 @@
 
   & > .s2g-setting-row + .s2g-setting-row {
     border-block-start: var(--s2g-border-width) solid var(--s2g-border);
+  }
+
+  & .s2g-color-field {
+    inline-size: var(--s2g-popover-width);
+    max-inline-size: 100%;
   }
 
   & [data-part='error']:empty {

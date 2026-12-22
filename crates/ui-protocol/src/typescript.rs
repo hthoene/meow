@@ -5,8 +5,8 @@ use std::{env, fs, path::Path};
 use ts_rs::{Config, TS};
 
 use crate::{
-    Appearance, BrowserState, ColorMode, Colors, ExtensionAction, ExtensionId, HexColor, Platform,
-    Rect, Tab, TabId, UiCommand, UiEvent, WindowState,
+    AddressInput, Appearance, BrowserState, ColorMode, Colors, ExtensionAction, ExtensionId,
+    HexColor, Platform, Rect, Tab, TabId, UiCommand, UiEvent, WindowState,
 };
 
 const HEADER: &str = "// Generated from crates/ui-protocol. Do not edit.\n";
@@ -28,6 +28,7 @@ fn declarations() -> String {
         declare::<Tab>(&config),
         declare::<ExtensionId>(&config),
         declare::<ExtensionAction>(&config),
+        declare::<AddressInput>(&config),
         declare::<Rect>(&config),
         declare::<Appearance>(&config),
         declare::<ColorMode>(&config),

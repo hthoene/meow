@@ -2,6 +2,11 @@
 
 @import url('@slop2gether/theme/base.css');
 
+/* The size of the whole interface. Every size of the theme is a multiple of it. */
+:root {
+  font-size: 87.5%;
+}
+
 :root[data-mode='pitchBlack'] {
   --s2g-page: #000;
   --s2g-surface: #0a0a0a;

@@ -4,7 +4,7 @@
  * What the interface asks the core to do. Commands have no direct answer. Their effect comes
  * back as a [`UiEvent`](crate::UiEvent).
  */
-export type UiCommand = { "type": "ready" } | { "type": "resized", height: number, } | { "type": "newTab" } | { "type": "closeTab", id: TabId, } | { "type": "activateTab", id: TabId, } | { "type": "navigate", id: TabId, input: string, } | { "type": "back", id: TabId, } | { "type": "forward", id: TabId, } | { "type": "reload", id: TabId, } | { "type": "stop", id: TabId, } | { "type": "openSettings" } | { "type": "activateExtension", id: ExtensionId, anchor: Rect, } | { "type": "minimizeWindow" } | { "type": "toggleMaximizeWindow" } | { "type": "closeWindow" } | { "type": "setAppearance", appearance: Appearance, };
+export type UiCommand = { "type": "ready" } | { "type": "resized", height: number, } | { "type": "newTab" } | { "type": "closeTab", id: TabId, } | { "type": "activateTab", id: TabId, } | { "type": "navigate", id: TabId, input: AddressInput, } | { "type": "back", id: TabId, } | { "type": "forward", id: TabId, } | { "type": "reload", id: TabId, } | { "type": "stop", id: TabId, } | { "type": "openSettings" } | { "type": "activateExtension", id: ExtensionId, anchor: Rect, } | { "type": "minimizeWindow" } | { "type": "toggleMaximizeWindow" } | { "type": "closeWindow" } | { "type": "setAppearance", appearance: Appearance, };
 
 /**
  * What the core reports to the interface.
@@ -29,6 +29,9 @@ export type WindowState = { maximized: boolean, focused: boolean, };
  */
 export type TabId = number;
 
+/**
+ * One tab. `Debug` hides what the user visits to keep it out of logs.
+ */
 export type Tab = { id: TabId, 
 /**
  * Empty until the page has a title.
@@ -57,6 +60,11 @@ icon: string | null,
  * A few characters shown on the icon. Empty for none.
  */
 badge: string, enabled: boolean, };
+
+/**
+ * What someone typed into the address bar. `Debug` hides it to keep it out of logs.
+ */
+export type AddressInput = string;
 
 /**
  * A position inside the interface, in CSS pixels.

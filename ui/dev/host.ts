@@ -51,7 +51,7 @@ function run(command: UiCommand): void {
       broadcast({ type: 'focusAddressBar' });
       return;
     case 'openSettings':
-      open(createTab('Settings', 'meow://ui/settings.html'));
+      open(createTab('Settings', 'meow://settings/'));
       return;
     case 'closeTab':
       close(command.id);

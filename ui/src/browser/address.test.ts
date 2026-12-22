@@ -11,6 +11,6 @@ test('emphasises the real site of an address made to look like another one', () 
   });
 });
 
-test('keeps addresses that name no site unchanged', () => {
-  assert.equal(splitAddress('meow://ui/settings.html').host, 'meow://ui/settings.html');
+test('shows pages of Meow without the slash the engine appends', () => {
+  assert.equal(splitAddress('meow://settings/').host, 'meow://settings');
 });

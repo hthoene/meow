@@ -12,6 +12,6 @@ mod state;
 mod typescript;
 
 pub use appearance::{Appearance, ColorMode, Colors, HexColor, InvalidColor};
-pub use command::{Rect, UiCommand};
+pub use command::{AddressInput, Rect, UiCommand};
 pub use event::UiEvent;
 pub use state::{BrowserState, ExtensionAction, ExtensionId, Platform, Tab, TabId, WindowState};
