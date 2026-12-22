@@ -63,6 +63,8 @@ manifest_record! {
         ;
         /// One sentence for the user.
         description: String,
+        /// Who made it, shown to the user.
+        author: String,
         /// Permissions it cannot work without. The user grants them when enabling it.
         permissions: Vec<Permission>,
         /// Permissions it may ask for later with

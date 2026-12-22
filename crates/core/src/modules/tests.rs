@@ -90,9 +90,14 @@ fn a_module_runs_until_it_panics_and_then_leaves_nothing_behind() {
         clock: crate::system_time,
         file_opener: &crate::file_opener::NoFiles,
         modules: &[ENTRY],
+        add_ons: &crate::add_ons::testing::TestRunner,
         clipboard: Arc::new(NoClipboard),
     };
-    let modules = Modules::start(&environment, folder.path(), &Settings::default());
+    let modules = Modules::start(
+        &environment,
+        &environment.folders.profile(crate::ProfileId(1)),
+        &Settings::default(),
+    );
     modules.wait_for_start();
     assert!(modules.hooks().filters_requests());
     let (id, values) = modules.stored_values(0).unwrap();
@@ -111,7 +116,7 @@ fn a_module_runs_until_it_panics_and_then_leaves_nothing_behind() {
     let closing = meow_module_api::event::Closing::new(window_to_module(WindowId(1)));
     modules.publish(&Event::TabClosed(closing));
     // The thread ends because of the panic.
-    let running = &modules.running[0].alive;
+    let running = &modules.running[&0].alive;
     assert!(running.recv().is_err());
     assert_eq!(
         *RECEIVED.lock().unwrap(),

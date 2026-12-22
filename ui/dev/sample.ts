@@ -1,4 +1,6 @@
 import type {
+  AddOn,
+  AddOnInstallation,
   Appearance,
   BrowserState,
   Colors,
@@ -98,6 +100,7 @@ function createDownloads(count: number): DownloadPart {
 
 /**
  * Reads options such as `?tabs=30&mode=pitchBlack&platform=macOs&side=left&address=centered&external=2&safeBrowsing&profiles=3&downloads=4&language=de`.
+ * `addOns=running,off,failed,unusable` shows add-ons, `offer=first`, `more`, `older` or `failed` is the chosen file.
  * `guest` shows a guest window, `update=ready&updates=notify` shows an update, and `update=noKey` an obstacle.
  */
 export function createState(options: URLSearchParams): BrowserState {
@@ -134,7 +137,9 @@ export function createState(options: URLSearchParams): BrowserState {
         badge: '',
       },
     ],
-    modules: createModules(),
+    modules: [...createModules(), ...createAddOnSettings(options)],
+    addOns: createAddOns(options),
+    addOnInstallation: { type: 'idle' },
     privacy: createPrivacy(options),
     profiles: createProfiles(options),
     ...createDownloads(Number(options.get('downloads') ?? '0')),
@@ -259,6 +264,58 @@ function createExtensions(): ExtensionAction[] {
     { id: 'vault', title: 'Vault', icon: letterIcon('V', 160), badge: '', enabled: true },
     { id: 'notes', title: 'Notes', icon: letterIcon('N', 45), badge: '3', enabled: true },
   ];
+}
+
+const NOTES: Omit<AddOn, 'state'> = {
+  id: 'example.notes',
+  name: 'Page notes',
+  version: '1.2',
+  description: 'Keeps a note for every website.',
+  author: 'Ada Example',
+  access: {
+    permissions: ['changePages', 'controlTabs'],
+    other: [],
+    allSites: false,
+    sites: ['*.railguide.example'],
+  },
+};
+
+function createAddOns(options: URLSearchParams): AddOn[] {
+  const states = (options.get('addOns') ?? '').split(',').filter(Boolean) as AddOn['state'][];
+  return states.map((state, index) => {
+    if (index === 0) return { ...NOTES, state };
+    const id = `example.other-${String(index)}`;
+    const access = { ...NOTES.access, permissions: [], sites: [] };
+    return { ...NOTES, id, name: `Add-on ${String(index)}`, access, state };
+  });
+}
+
+function createAddOnSettings(options: URLSearchParams): ModuleSettings[] {
+  if (!options.get('addOns')?.startsWith('running')) return [];
+  const [sample] = createModules();
+  if (!sample) return [];
+  const { id, name, description } = NOTES;
+  return [{ ...sample, id, name, description, area: 'addOn' }];
+}
+
+/** What the file contains that the stand-in always chooses. */
+export function createInstallation(options: URLSearchParams): AddOnInstallation {
+  const answer = options.get('offer') ?? 'first';
+  if (answer === 'failed') return { type: 'failed', problem: 'needsNewerMeow' };
+  const { name, version, description, author, access } = NOTES;
+  const offer = { number: 1, name, version, description, author, access };
+  if (answer === 'first') return { type: 'offered', offer: { ...offer, replaces: null } };
+  const isOlder = answer === 'older';
+  const nothing = { permissions: [], other: [], allSites: false, sites: [] };
+  const added = isOlder
+    ? nothing
+    : { ...nothing, permissions: ['changePages' as const], sites: ['*.railguide.example'] };
+  const replaces = {
+    version: isOlder ? '2.0' : '1.0',
+    order: isOlder ? ('older' as const) : ('newer' as const),
+    added,
+  };
+  return { type: 'offered', offer: { ...offer, replaces } };
 }
 
 /** Extensions that other programs added and about which Meow asks. */

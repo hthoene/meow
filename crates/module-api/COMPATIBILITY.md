@@ -24,6 +24,34 @@ flowchart LR
   api --> host[Host, implemented by meow-core]
 ```
 
+## The file of an add-on
+
+Users install an add-on from one file, `<name>.meow`. It is the WebAssembly component itself, with everything
+else in custom sections:
+
+| Section            | Content                                                                 |
+| ------------------ | ----------------------------------------------------------------------- |
+| `meow-module.json` | The manifest, exactly once                                              |
+| `meow-file:<path>` | A file for pages, panels and icons, such as `meow-file:pages/list.html` |
+
+Nothing is compressed and nothing gets unpacked. This command checks an add-on like Meow does and packs it. The
+folder holds `meow-module.json` and the other files under the paths that the manifest and the pages use:
+
+```sh
+cargo xtask add-on add-on.wasm folder notes.meow
+```
+
+Limits that apply in addition to those of the manifest format:
+
+- The file has at most 32 MiB, its manifest 256 KiB.
+- Name and author have at most 60 characters, the version 40 and the description 300, in every language.
+  Control characters and invisible ones are refused.
+- The last part of the ID starts with a letter, and no part is a name that Windows reserves for devices.
+- Files that the manifest names for pages and panels are in the file.
+
+A file with the ID of an installed add-on replaces it and keeps its data and settings. Meow compares versions such
+as `1.10.2` by their numbers and points out older ones, so use numbers. `author` is optional and only shown.
+
 ## Why old add-ons keep running
 
 - An add-on imports only the functions it uses. WebAssembly components are linked by compatible version, so

@@ -24,7 +24,8 @@ use crate::{
     EngineEvent, Environment, EventHandler, Folders, Insets, Key, KeyPress, Launch, Menu,
     ModulePlace, NewProfile, PageCommand, Platform, Preparation, ProfileEvent, ProfileId, TabEvent,
     TabId, UpdateService, UpdateSettings, UpdateStatus, WebsitePrivacy, WindowContent, WindowEvent,
-    WindowId, WindowState, file_opener::NoFiles, modules::NoClipboard,
+    WindowId, WindowState, add_ons::testing::TestRunner, file_opener::NoFiles,
+    modules::NoClipboard,
 };
 
 thread_local! {
@@ -283,6 +284,7 @@ impl Fixture {
             language: "en-US".to_owned(),
             version: "0.0.0",
             modules,
+            add_ons: &TestRunner,
             clipboard: Arc::new(NoClipboard),
             has_safe_browsing: false,
             clock: || Timestamp(NOW.get()),

@@ -25,6 +25,8 @@ pub(crate) enum Error {
     Write { path: PathBuf, source: io::Error },
     #[error("cannot read the documentation data: {0}")]
     PublicApi(#[from] public_api::Error),
+    #[error("the add-on cannot be used: {0}")]
+    AddOn(#[from] meow_addon_file::FileError),
     #[error("the module interface has no released version in {0}")]
     NoRelease(&'static str),
     #[error(

@@ -60,6 +60,7 @@ impl<E: Engine> Profile<E> {
                 Task::ModuleEnded { module } => {
                     self.data.modules.remove_buttons(module);
                     self.engine().update_isolated_scripts(self.id());
+                    self.show_add_ons();
                 }
                 Task::SaveSettings { module } => self.save_module_settings(module),
                 Task::Fetch {

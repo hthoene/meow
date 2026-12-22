@@ -88,8 +88,12 @@ impl NavigationGuard for Guard {
 fn leaving_does_not_return_to_a_page_that_is_dangerous_as_well() {
     let mut fixture = Fixture::new();
     let hooks = fixture.engine.0.borrow().profiles[0].hooks.clone();
-    hooks.add("guard".into(), [UrlPattern::all()].as_slice().into());
-    hooks.update("guard", |hooks| hooks.set_guard(Some(Arc::new(Guard))));
+    hooks.add(
+        usize::MAX,
+        "guard".into(),
+        [UrlPattern::all()].as_slice().into(),
+    );
+    hooks.update(usize::MAX, |hooks| hooks.set_guard(Some(Arc::new(Guard))));
 
     let address = TabChange::Address("https://bad.example/".to_owned());
     fixture.tab(1, TabEvent::Changed(address));

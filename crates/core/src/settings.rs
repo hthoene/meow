@@ -1,6 +1,6 @@
 //! What the user configured.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use meow_ui_protocol::{
     Appearance, ColorMode, ConnectionPrivacy, DownloadSettings, ExtensionSettings, FirstProfile,
@@ -29,6 +29,8 @@ pub struct Settings {
     /// Changed settings of the modules, by the identifier of the module.
     pub(crate) modules: BTreeMap<String, Values>,
     pub(crate) module_buttons: ButtonChoices,
+    /// Installed add-ons that the user switched off, by their identifiers.
+    pub(crate) disabled_add_ons: BTreeSet<String>,
     pub privacy: WebsitePrivacy,
     pub extensions: ExtensionSettings,
     pub downloads: DownloadSettings,
@@ -46,6 +48,7 @@ impl Default for Settings {
             tabs: TabSettings::default(),
             modules: BTreeMap::new(),
             module_buttons: ButtonChoices::default(),
+            disabled_add_ons: BTreeSet::new(),
             privacy: WebsitePrivacy::default(),
             extensions: ExtensionSettings::default(),
             downloads: DownloadSettings::default(),

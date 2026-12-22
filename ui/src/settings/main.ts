@@ -19,12 +19,15 @@ import { ADDRESS_WIDTH } from '../layout-widths.ts';
 import type {
   AddressBarWidth,
   Appearance,
+  BrowserState,
   ColorMode,
   Layout,
   ModuleSettings,
   TabPlacement,
   UiEvent,
 } from '../protocol.ts';
+import { AddOnInstaller } from './add-on-installer.ts';
+import { AddOnSection } from './add-on-section.ts';
 import { Categories } from './categories.ts';
 import { contrastRatio } from './color.ts';
 import { Choice } from './choice.ts';
@@ -59,6 +62,8 @@ byId('colors', HTMLElement).append(...[...fields.values()].map((field) => field.
 const privacy = new PrivacySection(send);
 const downloads = new DownloadSection(send);
 const extensions = new ExtensionSection(send);
+const addOns = new AddOnSection(send);
+const installer = new AddOnInstaller(send);
 const profiles = new ProfileSection(send);
 const tabSection = new TabSection(send);
 const updates = new UpdateSection(send);
@@ -91,61 +96,68 @@ reset.addEventListener('click', () => {
 send({ type: 'ready' });
 
 function receive(event: UiEvent): void {
-  if (event.type === 'modulesChanged') {
-    showModules(event.modules);
-    return;
+  switch (event.type) {
+    case 'snapshot':
+      showState(event.state);
+      return;
+    case 'modulesChanged':
+      showModules(event.modules);
+      return;
+    case 'externalExtensionsChanged':
+      extensions.show(event.extensions);
+      return;
+    case 'extensionSettingsChanged':
+      extensions.showSettings(event.settings);
+      return;
+    case 'addOnsChanged':
+      addOns.show(event.addOns);
+      return;
+    case 'addOnInstallationChanged':
+      installer.show(event.installation);
+      return;
+    case 'profilesChanged':
+      profiles.show(event.profiles);
+      return;
+    case 'downloadSettingsChanged':
+      downloads.show(event.settings, event.folder);
+      return;
+    case 'updatesChanged':
+      updates.show(event.updates);
+      return;
+    default:
+      // While someone edits here, this page is ahead of what the browser reports back.
+      if (!document.hasFocus()) receiveOwnChange(event);
   }
-  if (event.type === 'externalExtensionsChanged') {
-    extensions.show(event.extensions);
-    return;
+}
+
+/** Shows what was changed in the settings of another window. */
+function receiveOwnChange(event: UiEvent): void {
+  if (event.type === 'tabSettingsChanged') tabSection.show(event.settings);
+  if (event.type === 'privacyChanged') privacy.show(event.privacy);
+  if (event.type === 'appearanceChanged') {
+    appearance = event.appearance;
+    showAppearance(appearance);
+    showFields();
   }
-  if (event.type === 'extensionSettingsChanged') {
-    extensions.showSettings(event.settings);
-    return;
-  }
-  if (event.type === 'profilesChanged') {
-    profiles.show(event.profiles);
-    return;
-  }
-  if (event.type === 'tabSettingsChanged') {
-    // While someone edits here, this page is ahead of what the browser reports back.
-    if (!document.hasFocus()) tabSection.show(event.settings);
-    return;
-  }
-  if (event.type === 'downloadSettingsChanged') {
-    downloads.show(event.settings, event.folder);
-    return;
-  }
-  if (event.type === 'updatesChanged') {
-    updates.show(event.updates);
-    return;
-  }
-  const isSnapshot = event.type === 'snapshot';
-  if (!isSnapshot && event.type !== 'appearanceChanged' && event.type !== 'privacyChanged') return;
-  // While someone edits here, this page is ahead of what the browser reports back.
-  if (!isSnapshot && document.hasFocus()) return;
-  if (event.type === 'privacyChanged') {
-    privacy.show(event.privacy);
-    return;
-  }
-  if (isSnapshot) {
-    if (event.state.profiles.current === null) limitToGuest();
-    privacy.showSafeBrowsing(event.state.hasSafeBrowsing);
-    privacy.show(event.state.privacy);
-    downloads.show(event.state.downloadSettings, event.state.downloadFolder);
-  }
-  appearance = isSnapshot ? event.state.appearance : event.appearance;
+}
+
+function showState(state: BrowserState): void {
+  if (state.profiles.current === null) limitToGuest();
+  privacy.showSafeBrowsing(state.hasSafeBrowsing);
+  privacy.show(state.privacy);
+  downloads.show(state.downloadSettings, state.downloadFolder);
+  appearance = state.appearance;
   showAppearance(appearance);
   showFields();
-  if (isSnapshot) {
-    extensions.showSettings(event.state.extensionSettings);
-    extensions.show(event.state.externalExtensions);
-    showModules(event.state.modules);
-    tabSection.show(event.state.tabSettings);
-    updates.show(event.state.updates);
-  }
+  extensions.showSettings(state.extensionSettings);
+  extensions.show(state.externalExtensions);
+  addOns.show(state.addOns);
+  showModules(state.modules);
+  tabSection.show(state.tabSettings);
+  updates.show(state.updates);
   page.hidden = false;
-  if (isSnapshot) profiles.show(event.state.profiles);
+  profiles.show(state.profiles);
+  installer.show(state.addOnInstallation);
 }
 
 /** Leaves out what belongs to stored profiles or to all of Meow. */
@@ -182,7 +194,9 @@ function createLanguageOption(tag: LanguageTag): HTMLLabelElement {
 }
 
 function showModules(all: ModuleSettings[]): void {
+  addOns.showSettings(all.filter(({ area }) => area === 'addOn'));
   for (const module of all) {
+    if (module.area === 'addOn') continue;
     const section = modules.get(module.id) ?? new ModuleSection(module, send);
     if (modules.has(module.id)) section.show(module);
     modules.set(module.id, section);
@@ -213,6 +227,7 @@ function showAppearance(current: Appearance): void {
     document.title = texts().settings;
     for (const [name, field] of fields) field.describe(texts().colors[name]);
     extensions.translate();
+    addOns.translate();
     profiles.translate();
     tabSection.translate();
     updates.translate();

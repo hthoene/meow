@@ -1,16 +1,20 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Appearance, BrowserState, Download, DownloadSettings, EntryName, ExtensionAction,
-    ExtensionSettings, ExternalExtension, Menu, ModuleButton, ModuleSettings, PageAddress, Privacy,
-    ProfileChoice, Profiles, Tab, TabId, TabMenu, TabSettings, Updates, Warning, WarningId,
-    WindowState,
+    AddOn, AddOnInstallation, Appearance, BrowserState, Download, DownloadSettings, EntryName,
+    ExtensionAction, ExtensionSettings, ExternalExtension, Menu, ModuleButton, ModuleSettings,
+    PageAddress, Privacy, ProfileChoice, Profiles, Tab, TabId, TabMenu, TabSettings, Updates,
+    Warning, WarningId, WindowState,
 };
 
 /// What the core reports to the interface.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
-#[serde(tag = "type", rename_all = "camelCase")]
+#[serde(
+    tag = "type",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
 pub enum UiEvent {
     /// The whole state, sent in answer to [`UiCommand::Ready`](crate::UiCommand::Ready).
     Snapshot {
@@ -80,6 +84,12 @@ pub enum UiEvent {
     /// Settings of modules have other values, or their texts another language.
     ModulesChanged {
         modules: Vec<ModuleSettings>,
+    },
+    AddOnsChanged {
+        add_ons: Vec<AddOn>,
+    },
+    AddOnInstallationChanged {
+        installation: AddOnInstallation,
     },
     PrivacyChanged {
         privacy: Privacy,

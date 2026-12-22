@@ -35,6 +35,12 @@ pub fn choose_folder(current: &Path) -> Option<PathBuf> {
     dialog.pick_folder()
 }
 
+/// Lets the user choose a file with this extension, like [`choose_folder`]. `kind` names such files.
+pub fn choose_file(kind: &str, extension: &str) -> Option<PathBuf> {
+    let dialog = rfd::FileDialog::new();
+    dialog.add_filter(kind, &[extension]).pick_file()
+}
+
 /// Tells the system that all windows of this process belong to the installed Meow. Has to happen before
 /// the first one opens. Returns whether the system agreed.
 pub fn identify() -> bool {

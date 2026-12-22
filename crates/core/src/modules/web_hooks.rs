@@ -39,6 +39,8 @@ impl std::fmt::Debug for WebHooks {
 /// What one module does to web pages.
 #[derive(Clone)]
 pub(crate) struct Hooks {
+    /// The number of the module, which another start of it does not share.
+    index: usize,
     module: Arc<str>,
     sites: Arc<[UrlPattern]>,
     filter: Option<Arc<Guarded<dyn RequestFilter>>>,
@@ -226,9 +228,10 @@ impl WebHooks {
         scripts.collect()
     }
 
-    pub(crate) fn add(&self, module: Arc<str>, sites: Arc<[UrlPattern]>) {
+    pub(crate) fn add(&self, index: usize, module: Arc<str>, sites: Arc<[UrlPattern]>) {
         self.change(|modules| {
             modules.push(Hooks {
+                index,
                 module,
                 sites,
                 filter: None,
@@ -241,15 +244,19 @@ impl WebHooks {
         });
     }
 
+    pub(crate) fn remove(&self, index: usize) {
+        self.change(|modules| modules.retain(|hooks| hooks.index != index));
+    }
+
     /// Changes the part of one module.
     pub(crate) fn update<T>(
         &self,
-        module: &str,
+        index: usize,
         change: impl FnOnce(&mut Hooks) -> T,
     ) -> Option<T> {
         self.change(|modules| {
             let mut modules = modules.iter_mut();
-            modules.find(|hooks| *hooks.module == *module).map(change)
+            modules.find(|hooks| hooks.index == index).map(change)
         })
     }
 

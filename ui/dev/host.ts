@@ -1,6 +1,8 @@
 /** Plays the browser core for work on the interface. It is never part of a build. */
 import type { HostChannel } from '../src/host.ts';
 import type {
+  AddOn,
+  AddOnInstallation,
   BrowserState,
   Download,
   ExternalExtension,
@@ -11,7 +13,7 @@ import type {
   UiEvent,
   Updates,
 } from '../src/protocol.ts';
-import { createState, createTab, openTab } from './sample.ts';
+import { createInstallation, createState, createTab, openTab } from './sample.ts';
 import { createWarning, isAboutWarning, pageOf, warningUrl } from './warnings.ts';
 
 declare global {
@@ -122,6 +124,7 @@ function runForAll(command: UiCommand): void {
   runOnUpdates(command);
   runOnDownloads(command);
   runOnModules(command);
+  runOnAddOns(command);
   if (command.type === 'pinTab') pin(command.id, command.pinned);
   if (command.type === 'setTabSettings') {
     state.tabSettings = command.settings;
@@ -254,6 +257,41 @@ function runOnModules(command: UiCommand): void {
       pressButton(command.module);
       return;
   }
+}
+
+function runOnAddOns(command: UiCommand): void {
+  switch (command.type) {
+    case 'chooseAddOn':
+      changeInstallation(createInstallation(options));
+      return;
+    case 'declineAddOn':
+      changeInstallation({ type: 'idle' });
+      return;
+    case 'acceptAddOn':
+      changeInstallation({ type: 'done', name: 'Page notes', version: '1.2' });
+      return;
+    case 'setAddOnEnabled':
+      changeAddOns(command.id, (addOn) => [
+        { ...addOn, state: command.enabled ? 'running' : 'off' },
+      ]);
+      return;
+    case 'restartAddOn':
+      changeAddOns(command.id, (addOn) => [{ ...addOn, state: 'running' }]);
+      return;
+    case 'removeAddOn':
+      changeAddOns(command.id, () => []);
+      return;
+  }
+}
+
+function changeInstallation(installation: AddOnInstallation): void {
+  state.addOnInstallation = installation;
+  broadcast({ type: 'addOnInstallationChanged', installation });
+}
+
+function changeAddOns(id: string, change: (addOn: AddOn) => AddOn[]): void {
+  state.addOns = state.addOns.flatMap((addOn) => (addOn.id === id ? change(addOn) : [addOn]));
+  broadcast({ type: 'addOnsChanged', addOns: state.addOns });
 }
 
 function pressButton(module: string): void {

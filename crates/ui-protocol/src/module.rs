@@ -51,6 +51,8 @@ pub enum SettingsArea {
     Own,
     /// In the category for tabs.
     Tabs,
+    /// Together with the add-on that it belongs to.
+    AddOn,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

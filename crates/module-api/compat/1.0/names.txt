@@ -33,6 +33,7 @@ EventKind timer-fired
 EventKind fetch-finished
 EventKind script-finished
 EventKind notification-clicked
+EventKind user-active
 LogLevel error
 LogLevel warn
 LogLevel info

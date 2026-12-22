@@ -2,6 +2,7 @@
 //!
 //! This crate defines the traits that the engine and the platform implement. It knows neither of them.
 
+mod add_ons;
 mod address;
 mod application;
 mod clock;
@@ -19,6 +20,7 @@ mod route;
 mod session;
 mod settings;
 mod shortcut;
+mod site_access;
 mod store;
 mod tabs;
 mod updates;
@@ -26,6 +28,7 @@ mod website;
 mod window;
 mod writer;
 
+pub use add_ons::{AddOnFault, AddOnRunner, ReadComponent};
 pub use application::{Application, Environment, Preparation};
 pub use clock::{Clock, system_time};
 pub use engine::{
@@ -44,7 +47,7 @@ pub use meow_ui_protocol::{
     UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings, UpdateStatus, WebsitePrivacy,
     WindowState,
 };
-pub use modules::{Additions, IsolatedScript, OwnPages, WebHooks};
+pub use modules::{Additions, IsolatedScript, OwnFile, OwnPages, WebHooks};
 pub use settings::{ApplicationSettings, Settings};
 pub use shortcut::{Key, KeyPress};
 pub use store::{Configuration, Store};

@@ -1,0 +1,16 @@
+[package]
+name = "meow-addon-file"
+description = "Reads and writes the files in which Meow add-ons are passed on"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+meow-module-api.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

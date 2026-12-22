@@ -26,13 +26,13 @@ impl RequestFilter for Fixed {
 fn hooks(modules: Vec<(&str, Option<RequestAction>)>) -> WebHooks {
     let hooks = WebHooks::default();
     for (index, (sites, action)) in modules.into_iter().enumerate() {
-        let module = index.to_string();
         hooks.add(
-            module.as_str().into(),
+            index,
+            index.to_string().into(),
             [sites.parse().unwrap()].as_slice().into(),
         );
         let filter = Arc::new(Fixed(action));
-        hooks.update(&module, |hooks| hooks.set_filter(Some(filter)));
+        hooks.update(index, |hooks| hooks.set_filter(Some(filter)));
     }
     hooks
 }
@@ -92,13 +92,13 @@ fn a_panicking_filter_does_not_stop_the_others() {
 #[test]
 fn scripts_reach_only_the_pages_they_ask_for() {
     let hooks = WebHooks::default();
-    hooks.add("notes".into(), [UrlPattern::all()].as_slice().into());
+    hooks.add(0, "notes".into(), [UrlPattern::all()].as_slice().into());
     let script = PageScript::new("mark", ["*://*.example.com/*".parse().unwrap()])
         .excludes(["*://mail.example.com/*".parse().unwrap()])
         .style("p{color:red}")
         .script("1")
         .world(ScriptWorld::Page);
-    hooks.update("notes", |hooks| hooks.add_script(script));
+    hooks.update(0, |hooks| hooks.add_script(script));
 
     let count = |url: &str, main_frame| {
         let mut document = Document::new(url, "", meow_module_api::tabs::TabId::from_raw(1));
@@ -130,7 +130,7 @@ fn continuing_ends_the_warnings_about_one_website_for_a_while() {
         hooks.on_navigation(&Visit::new(&url, host)).is_some()
     };
     assert!(!warns("bad.example"));
-    hooks.update("0", |hooks| hooks.set_guard(Some(Arc::new(Alarm))));
+    hooks.update(0, |hooks| hooks.set_guard(Some(Arc::new(Alarm))));
     assert!(warns("bad.example"));
 
     hooks.continue_to("bad.example".to_owned(), None);

@@ -1,14 +1,15 @@
 //! The files behind the pages and panels of modules.
 
-use std::sync::Arc;
+use std::sync::{Arc, PoisonError, RwLock};
 
-use meow_module_api::{Manifest, ModuleEntry, pages::Resource};
+use meow_module_api::{Manifest, pages::Resource};
 use serde_json::json;
 
 use super::themes::ActiveTheme;
+use crate::add_ons::ModuleSource;
 
 /// Module pages have the address `meow://<module>/<path>`, so these names are taken.
-pub(super) const RESERVED: [&str; 3] = ["settings", "ui", "warning"];
+pub(super) const RESERVED: [&str; 4] = ["meow", "settings", "ui", "warning"];
 
 const SCHEME: &str = "meow://";
 const DOCTYPE: &str = "<!doctype";
@@ -17,26 +18,56 @@ const DOCTYPE: &str = "<!doctype";
 #[derive(Default)]
 #[expect(missing_debug_implementations, reason = "it consists of modules")]
 pub struct OwnPages {
-    modules: Vec<(ModuleEntry, Manifest)>,
+    modules: RwLock<Arc<[(ModuleSource, Manifest)]>>,
     theme: Arc<ActiveTheme>,
 }
 
+/// A file for a page, with the rules for what the page may load.
+#[derive(Debug)]
+pub struct OwnFile {
+    pub resource: Resource,
+    /// The content security policy, if it needs one.
+    pub policy: Option<&'static str>,
+}
+
+/// Pages of add-ons must not get around the permissions of their add-on, which the user agreed to. So they
+/// have no connection of their own.
+const ADD_ON_POLICY: &str = "default-src 'self' 'unsafe-inline' data: blob:; connect-src 'self'; \
+    frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'";
+
 impl OwnPages {
-    pub(super) const fn new(
-        modules: Vec<(ModuleEntry, Manifest)>,
-        theme: Arc<ActiveTheme>,
-    ) -> Self {
-        Self { modules, theme }
+    pub(super) fn new(theme: Arc<ActiveTheme>) -> Self {
+        Self {
+            modules: RwLock::default(),
+            theme,
+        }
+    }
+
+    pub(super) fn replace(&self, modules: Vec<(ModuleSource, Manifest)>) {
+        let mut current = self.modules.write().unwrap_or_else(PoisonError::into_inner);
+        *current = modules.into();
     }
 
     /// The file for an address. Documents also get the style of Meow and the channel to the module.
-    pub fn answer(&self, address: &str) -> Option<Resource> {
+    pub fn answer(&self, address: &str) -> Option<OwnFile> {
         let (module, path) = split(address)?;
-        let mut modules = self.modules.iter();
-        let (entry, manifest) = modules.find(|(_, manifest)| manifest.id == module)?;
+        // Reading a file takes a moment, in which a change must not have to wait.
+        let modules = {
+            let modules = self.modules.read().unwrap_or_else(PoisonError::into_inner);
+            modules.clone()
+        };
+        let mut modules = modules.iter();
+        let (source, manifest) = modules.find(|(_, manifest)| manifest.id == module)?;
+        Some(OwnFile {
+            resource: self.find(source, manifest, path)?,
+            policy: source.is_add_on().then_some(ADD_ON_POLICY),
+        })
+    }
+
+    fn find(&self, source: &ModuleSource, manifest: &Manifest, path: &str) -> Option<Resource> {
         let mut pages = manifest.contributes.pages.iter();
         let page = pages.find(|page| page.path == path);
-        let resource = entry.file(page.map_or(path, |page| &page.file))?;
+        let resource = source.file(page.map_or(path, |page| &page.file))?;
         if !resource.mime.starts_with("text/html") {
             return Some(resource);
         }
@@ -86,7 +117,7 @@ fn end_of_doctype(page: &[u8]) -> usize {
 #[cfg(test)]
 mod tests {
     use meow_module_api::{
-        ApiVersion, Module,
+        ApiVersion, Module, ModuleEntry,
         contribute::{Contributions, OwnPage},
     };
 
@@ -113,9 +144,10 @@ mod tests {
     #[test]
     fn a_page_gets_its_title_and_the_style_of_meow() {
         let entry = ModuleEntry::new(manifest, || Box::new(Shelf)).with_files(file);
-        let pages = OwnPages::new(vec![(entry, manifest())], Arc::default());
+        let pages = OwnPages::default();
+        pages.replace(vec![(ModuleSource::BuiltIn(entry), manifest())]);
         let body = |address: &str| {
-            let body = pages.answer(address)?.body.into_owned();
+            let body = pages.answer(address)?.resource.body.into_owned();
             Some(String::from_utf8(body).unwrap())
         };
         let page = body("meow://shelf/index?a#b").unwrap();

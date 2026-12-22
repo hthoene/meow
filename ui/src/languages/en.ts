@@ -1,3 +1,4 @@
+import { addOns } from './add-ons-en.ts';
 import { downloads } from './downloads-en.ts';
 
 /** The texts every language has to provide. */
@@ -213,6 +214,7 @@ export const en = {
   networkSignInHint: 'Asks Google when secure pages do not load.',
 
   ...downloads,
+  ...addOns,
 
   askExternal: 'Ask about extensions from other programs',
   askExternalHint: 'They stay off until you enable them, even if Meow does not ask.',

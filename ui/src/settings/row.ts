@@ -66,3 +66,12 @@ export function createBox(className: string, ...children: HTMLElement[]): HTMLEl
   box.append(...children);
   return box;
 }
+
+/** Text in one of the styles of the theme's Typography. */
+export function createText(tag: string, variant: string, text: string): HTMLElement {
+  const element = document.createElement(tag);
+  element.className = 's2g-typography';
+  element.dataset['variant'] = variant;
+  element.textContent = text;
+  return element;
+}

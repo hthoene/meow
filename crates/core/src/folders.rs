@@ -4,7 +4,7 @@
 //! application.json              what applies to all profiles
 //! profiles/                     belongs to the engine, which also keeps shared data here
 //! profiles/profile-<id>/        everything about one profile, the engine's part and Meow's
-//! profiles/profile-<id>/Meow/   settings, open and closed tabs, and the data of modules
+//! profiles/profile-<id>/Meow/   settings, open and closed tabs, add-ons, and the data of modules
 //! temporary/<id>/               data of modules in a temporary profile
 //! ```
 //!
@@ -120,6 +120,11 @@ impl ProfileFolder {
 
     pub fn modules(&self) -> PathBuf {
         self.own.join("modules")
+    }
+
+    /// The folder for add-ons that the user installed, or none if the profile cannot have any.
+    pub(crate) fn add_ons(&self) -> Option<PathBuf> {
+        (!self.is_temporary()).then(|| self.own.join("add-ons"))
     }
 
     pub(crate) fn exists(&self) -> bool {

@@ -286,7 +286,7 @@ wrap_resource_request_handler! {
         ) -> Option<ResourceHandler> {
             let resource = self.answer.lock().unwrap_or_else(PoisonError::into_inner).take()?;
             let origin = self.source.as_ref().and_then(|source| source.initiator.as_deref());
-            Some(Answer::create(resource, origin))
+            Some(Answer::create(resource, origin, None))
         }
 
         fn resource_response_filter(

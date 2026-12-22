@@ -60,12 +60,17 @@ fn check_directions(metadata: &Value) -> Vec<String> {
 fn may_use(from: &str, to: &str) -> bool {
     match from {
         "meow" => to != "xtask",
-        "xtask" => to == "meow-updater",
-        "meow-core" => matches!(to, "meow-module-api" | "meow-ui-protocol"),
+        "xtask" => matches!(to, "meow-addon-file" | "meow-updater"),
+        "meow-core" => {
+            matches!(
+                to,
+                "meow-addon-file" | "meow-module-api" | "meow-ui-protocol"
+            )
+        }
         "meow-engine-cef" | "meow-platform" => {
             matches!(to, "meow-core" | "meow-module-api" | "meow-ui-protocol")
         }
-        "meow-addon-runtime" => to == "meow-module-api",
+        "meow-addon-file" | "meow-addon-runtime" => to == "meow-module-api",
         module if module.starts_with("meow-module-") => {
             let is_module = !SHARED_BY_MODULES.contains(&from);
             match to {
@@ -87,6 +92,8 @@ mod tests {
         let metadata = json!({ "packages": [
             { "name": from, "dependencies": [{ "name": to }] },
             { "name": "meow-core", "dependencies": [] },
+            { "name": "meow-addon-file", "dependencies": [] },
+            { "name": "meow-addon-runtime", "dependencies": [] },
             { "name": "meow-module-api", "dependencies": [] },
             { "name": "meow-ui-protocol", "dependencies": [] },
             { "name": "meow-module-history", "dependencies": [] },
@@ -103,6 +110,8 @@ mod tests {
         assert!(!broken("meow-module-bookmarks", "meow-module-api"));
         assert!(!broken("meow-module-bookmarks", "meow-module-lists"));
         assert!(!broken("meow-module-lists", "meow-module-api"));
+        assert!(!broken("meow-core", "meow-addon-file"));
+        assert!(broken("meow-core", "meow-addon-runtime"));
         assert!(broken("meow-core", "meow-module-history"));
         assert!(broken("meow-module-api", "meow-core"));
         assert!(broken("meow-module-api", "meow-module-lists"));

@@ -14,7 +14,7 @@ use meow_ui_protocol::{ColorMode, DownloadAction, DownloadId, EntryName, TabId};
 
 use crate::{ModulePlace, PageCommand, WindowId};
 
-/// Work for the UI thread. `module` is the position of the module that asks.
+/// Work for the UI thread. `module` is the number of the module that asks.
 pub(crate) enum Task {
     OpenTab {
         tab: NewTab,

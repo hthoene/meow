@@ -43,6 +43,7 @@ made faster, but not weaker.
 | `crates/module-api`    | `meow-module-api`    | Interface for all features                                          |
 | `crates/module-lists`  | `meow-module-lists`  | Loads and stores the public lists that several modules use          |
 | `crates/ui-protocol`   | `meow-ui-protocol`   | Messages between core and interface, source of the TypeScript types |
+| `crates/addon-file`    | `meow-addon-file`    | The file of an external add-on and all checks before it is used     |
 | `crates/addon-runtime` | `meow-addon-runtime` | Runs external WebAssembly add-ons as modules                        |
 | `modules/<name>`       | `meow-module-<name>` | One feature each                                                    |
 | `ui`                   |                      | Interface in HTML, CSS and TypeScript, slop2gether theme            |
@@ -55,9 +56,10 @@ Dependencies point in one direction ✓:
 flowchart LR
   app --> engine-cef & platform & core & modules & addon-runtime & updater
   engine-cef & platform --> core
-  core & modules & addon-runtime & module-lists --> module-api
+  core --> addon-file
+  core & modules & addon-file & addon-runtime & module-lists --> module-api
   modules --> module-lists
-  xtask --> updater
+  xtask --> updater & addon-file
   core & engine-cef & platform --> ui-protocol
 ```
 

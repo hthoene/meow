@@ -4,6 +4,7 @@
 //! them, and a test fails when the two differ. Run it with
 //! `MEOW_UPDATE_PROTOCOL=1` to write the file. Both directions carry one JSON object per message.
 
+mod add_on;
 mod appearance;
 mod command;
 mod download;
@@ -19,6 +20,10 @@ mod typescript;
 mod update;
 mod warning;
 
+pub use add_on::{
+    AddOn, AddOnAccess, AddOnInstallation, AddOnOffer, AddOnPermission, AddOnProblem, AddOnState,
+    ReplacedAddOn, VersionOrder,
+};
 pub use appearance::{
     AddressBarWidth, Appearance, ColorMode, Colors, HexColor, InvalidColor, Layout, TabPlacement,
 };

@@ -76,6 +76,9 @@ impl Runtime {
         let unavailable = |error: wasmtime::Error| LoadError::Unavailable(format!("{error:#}"));
         let mut config = Config::new();
         config.epoch_interruption(true);
+        // Errors in add-ons would otherwise arrive as signals of the whole process. Chromium resets the
+        // handlers for them while it starts, and the next error of an add-on would end the browser.
+        config.signals_based_traps(false);
         let engine = Engine::new(&config).map_err(unavailable)?;
         let mut linker = Linker::new(&engine);
         bindings::AddOn::add_to_linker::<_, HasSelf<_>>(&mut linker, |state| state)

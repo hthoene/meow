@@ -49,6 +49,8 @@ impl<E: Engine> Profile<E> {
         self.show_appearance_to_modules();
         if has_other_language {
             self.update_all_module_buttons();
+            self.show_add_ons();
+            self.show_installation();
             self.show_modules();
         }
     }

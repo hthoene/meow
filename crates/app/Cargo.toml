@@ -13,6 +13,7 @@ name = "meow_app"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+meow-addon-runtime.workspace = true
 meow-core.workspace = true
 meow-engine-cef.workspace = true
 meow-module-ad-blocking.workspace = true
@@ -25,6 +26,7 @@ tracing.workspace = true
 tracing-subscriber.workspace = true
 
 [dev-dependencies]
+meow-module-api = { workspace = true, features = ["testing"] }
 tempfile.workspace = true
 
 [lints]

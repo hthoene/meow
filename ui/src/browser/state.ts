@@ -14,11 +14,8 @@ export function applyEvent(state: BrowserState, event: UiEvent): BrowserState {
       };
     case 'tabClosed':
       return { ...state, tabs: state.tabs.filter((tab) => tab.id !== event.id) };
-    case 'tabMoved': {
-      const others = state.tabs.filter((tab) => tab.id !== event.id);
-      const moved = state.tabs.filter((tab) => tab.id === event.id);
-      return { ...state, tabs: others.toSpliced(event.index, 0, ...moved) };
-    }
+    case 'tabMoved':
+      return { ...state, tabs: move(state.tabs, event.id, event.index) };
     case 'tabActivated':
       return { ...state, activeTab: event.id };
     case 'tabsGathered':
@@ -50,6 +47,8 @@ export function applyEvent(state: BrowserState, event: UiEvent): BrowserState {
     case 'updatesChanged':
       return { ...state, updates: event.updates };
     // These change nothing, or are for other pages.
+    case 'addOnsChanged':
+    case 'addOnInstallationChanged':
     case 'modulePanelRequested':
     case 'tabMenu':
     case 'tabsTidied':
@@ -61,6 +60,12 @@ export function applyEvent(state: BrowserState, event: UiEvent): BrowserState {
     case 'focusAddressBar':
       return state;
   }
+}
+
+function move(tabs: Tab[], id: TabId, index: number): Tab[] {
+  const others = tabs.filter((tab) => tab.id !== id);
+  const moved = tabs.filter((tab) => tab.id === id);
+  return others.toSpliced(index, 0, ...moved);
 }
 
 function gather(tabs: Tab[], ids: TabId[], gathered: Tab['gathered']): Tab[] {

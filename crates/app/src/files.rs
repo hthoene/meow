@@ -26,6 +26,17 @@ impl FileOpener for Files {
             chosen(meow_platform::choose_folder(&current));
         });
     }
+
+    fn choose_file(
+        &self,
+        kind: &'static str,
+        extension: &'static str,
+        chosen: Box<dyn FnOnce(Option<PathBuf>) + Send>,
+    ) {
+        run("choose file", move || {
+            chosen(meow_platform::choose_file(kind, extension));
+        });
+    }
 }
 
 /// The system may take a while, and a file on another computer as well.

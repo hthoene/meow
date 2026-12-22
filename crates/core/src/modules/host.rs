@@ -83,9 +83,11 @@ impl Shared {
 
 pub(crate) struct ModuleHost {
     pub(crate) info: HostInfo,
-    /// Position in the list of modules.
+    /// The number that [`Modules`](super::Modules) gave this start of the module.
     pub(crate) index: usize,
     pub(crate) module: Arc<str>,
+    /// Nobody checked what an add-on writes into messages.
+    pub(crate) is_add_on: bool,
     pub(crate) sites: Arc<[UrlPattern]>,
     /// What it adds to the interface.
     pub(crate) shown: Contributions,
@@ -102,7 +104,7 @@ impl ModuleHost {
     }
 
     pub(crate) fn change_hooks<T>(&self, change: impl FnOnce(&mut Hooks) -> T) -> Result<T> {
-        let changed = self.shared.hooks.update(&self.module, change);
+        let changed = self.shared.hooks.update(self.index, change);
         changed.ok_or_else(|| Error::not_found("the module"))
     }
 
@@ -124,6 +126,10 @@ impl Host for ModuleHost {
 
     fn log(&self, level: LogLevel, message: &str) {
         let module = &*self.module;
+        if self.is_add_on {
+            debug!(module, %level, "{message}");
+            return;
+        }
         match level {
             LogLevel::Error => error!(module, "{message}"),
             LogLevel::Warn => warn!(module, "{message}"),

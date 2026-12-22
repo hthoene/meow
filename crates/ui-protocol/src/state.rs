@@ -1,8 +1,9 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Appearance, Download, DownloadSettings, ExtensionAction, ExtensionSettings, ExternalExtension,
-    ModuleButton, ModuleSettings, Privacy, Profiles, Tab, TabId, TabSettings, Updates,
+    AddOn, AddOnInstallation, Appearance, Download, DownloadSettings, ExtensionAction,
+    ExtensionSettings, ExternalExtension, ModuleButton, ModuleSettings, Privacy, Profiles, Tab,
+    TabId, TabSettings, Updates,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -41,6 +42,9 @@ pub struct BrowserState {
     pub module_buttons: Vec<ModuleButton>,
     /// Modules that have settings or buttons.
     pub modules: Vec<ModuleSettings>,
+    /// The add-ons for Meow itself, which the user installed from files.
+    pub add_ons: Vec<AddOn>,
+    pub add_on_installation: AddOnInstallation,
     pub privacy: Privacy,
     pub profiles: Profiles,
     pub updates: Updates,
