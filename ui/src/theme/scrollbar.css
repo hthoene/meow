@@ -1,7 +1,5 @@
-/* A slim scrollbar in the padding of a list. Its place stays free, so rows keep their width. */
+/* The slim scrollbar of lists and menus. */
 .meow-slim-scrollbar {
-  scrollbar-gutter: stable;
-
   &::-webkit-scrollbar {
     inline-size: var(--s2g-space-2);
   }

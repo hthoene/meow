@@ -49,6 +49,7 @@
     margin-inline-end: calc(-1 * var(--s2g-space-2));
     overflow: hidden auto;
     scrollbar-width: auto;
+    scrollbar-gutter: stable;
   }
 
   & .meow-tab {
