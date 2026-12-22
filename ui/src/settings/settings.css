@@ -13,6 +13,7 @@
 @import url('@slop2gether/theme/components/select.css');
 @import url('../profiles/mark.css');
 @import url('./profiles.css');
+@import url('./add-ons.css');
 
 .meow-page {
   display: grid;

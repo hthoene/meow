@@ -124,34 +124,34 @@ impl Modules {
         tab: Option<TabId>,
         state: Option<CommandState>,
     ) {
-        if let Some(module) = self.running.get_mut(module) {
+        if let Some(module) = self.running.get_mut(&module) {
             module.commands.set(command, tab, state);
         }
     }
 
     /// Removes the buttons of a module that does not run any more.
     pub(crate) fn remove_buttons(&mut self, module: usize) {
-        if let Some(module) = self.running.get_mut(module) {
+        if let Some(module) = self.running.get_mut(&module) {
             module.has_ended = true;
         }
     }
 
     /// Whether the user can trigger the command at the moment.
     pub(crate) fn is_enabled(&self, module: usize, command: &str, tab: Option<TabId>) -> bool {
-        let state = self.running.get(module);
+        let state = self.running.get(&module);
         let state = state.and_then(|module| module.commands.get(command, tab));
         state.is_none_or(|state| !state.disabled && !state.hidden)
     }
 
     pub(crate) fn forget_tab(&mut self, tab: TabId) {
-        for module in &mut self.running {
+        for module in self.running.values_mut() {
             module.commands.in_tabs.remove(&tab);
         }
     }
 
     /// The buttons that a window shows while this tab is visible.
     pub(crate) fn buttons(&self, tab: Option<TabId>, choices: &ButtonChoices) -> Vec<ModuleButton> {
-        let modules = self.running.iter().filter(|module| !module.has_ended);
+        let modules = self.running.values().filter(|module| !module.has_ended);
         let buttons = modules.flat_map(|module| {
             let manifest = &module.shown;
             declared(manifest)
@@ -168,7 +168,7 @@ impl Modules {
     pub(crate) fn find_button(&self, module: usize, command: &str) -> Option<&ToolbarButton> {
         let mut buttons = self
             .running
-            .get(module)?
+            .get(&module)?
             .manifest
             .contributes
             .toolbar

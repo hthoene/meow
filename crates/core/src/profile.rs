@@ -1,5 +1,6 @@
 //! One open profile: its windows, settings, modules and extensions.
 
+mod add_ons;
 mod commands;
 mod downloads;
 mod events;
@@ -26,6 +27,7 @@ use meow_ui_protocol::{Appearance, Privacy, TabId, UiEvent, WebsitePrivacy};
 use tracing::error;
 
 use self::{
+    add_ons::ProfileAddOns,
     downloads::ProfileDownloads,
     external_extensions::ExtensionChanges,
     session::{Memory, Saved},
@@ -84,7 +86,7 @@ impl ProfileData {
         environment: &Environment,
     ) -> Self {
         Self {
-            modules: Modules::start(environment, &folder.modules(), settings.get()),
+            modules: Modules::start(environment, &folder, settings.get()),
             settings,
             saved,
             folder,
@@ -110,6 +112,7 @@ pub(crate) struct Profile<E: Engine> {
     extension_changes: ExtensionChanges,
     warnings: Warnings,
     downloads: ProfileDownloads,
+    add_ons: ProfileAddOns,
     /// The one that was used last comes first.
     windows: Vec<Window>,
     memory: Memory,
@@ -134,9 +137,11 @@ impl<E: Engine> Profile<E> {
             hooks: data.modules.hooks(),
             own_pages: data.modules.own_pages(),
         });
+        let add_ons = ProfileAddOns::new(&data.folder);
         Self {
             shared,
             data,
+            add_ons,
             navigations: Navigations::default(),
             extensions: Vec::new(),
             extension_changes: ExtensionChanges::default(),

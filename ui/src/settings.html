@@ -212,6 +212,21 @@
             data-variant="caption"
             data-text="noExternalExtensions"
           ></p>
+          <div class="meow-group-head meow-add-ons-head">
+            <div class="meow-head-text">
+              <h3 class="s2g-typography" data-variant="body" data-text="addOnsForMeow"></h3>
+              <p class="s2g-typography" data-variant="caption" data-text="addOnsForMeowHint"></p>
+            </div>
+            <button
+              id="choose-add-on"
+              class="s2g-button"
+              type="button"
+              data-text="installFromFile"
+            ></button>
+          </div>
+          <p id="add-on-status" class="meow-add-on-status" role="status"></p>
+          <div id="add-ons" class="meow-add-ons"></div>
+          <p id="no-add-ons" class="s2g-typography" data-variant="caption" data-text="noAddOns"></p>
         </section>
 
         <section id="language" class="meow-group" aria-labelledby="language-title">
@@ -327,35 +342,6 @@
           ></button>
         </div>
       </form>
-    </dialog>
-
-    <dialog
-      id="delete-dialog"
-      class="s2g-dialog"
-      role="alertdialog"
-      closedby="any"
-      aria-labelledby="delete-title"
-      aria-describedby="delete-loss delete-warning"
-    >
-      <h2 id="delete-title" class="s2g-dialog-title"></h2>
-      <p id="delete-loss" class="s2g-dialog-description" data-text="deleteLoss"></p>
-      <p id="delete-warning" class="s2g-dialog-description" data-text="deleteWarning"></p>
-      <div class="s2g-dialog-actions">
-        <button
-          id="delete-cancel"
-          class="s2g-button"
-          type="button"
-          data-text="cancel"
-          autofocus
-        ></button>
-        <button
-          id="delete-accept"
-          class="s2g-button"
-          type="button"
-          data-variant="destructive"
-          data-text="deleteForever"
-        ></button>
-      </div>
     </dialog>
 
     <template id="color-field">

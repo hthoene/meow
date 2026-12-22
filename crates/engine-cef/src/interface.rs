@@ -106,7 +106,8 @@ wrap_scheme_handler_factory! {
             let Some((path, content)) = find(self.files, &address) else {
                 let file = self.own_pages.answer(&address)?;
                 // The toolbar shows icons of modules.
-                return Some(Answer::create(Arc::new(file), Some(MAIN_PAGE)));
+                let resource = Arc::new(file.resource);
+                return Some(Answer::create(resource, Some(MAIN_PAGE), file.policy));
             };
             // CEF copies the data.
             let stream = stream_reader_create_for_data(content.as_ptr().cast_mut(), content.len())?;

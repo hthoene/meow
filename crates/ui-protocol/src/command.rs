@@ -222,6 +222,29 @@ pub enum UiCommand {
     ResetModuleSettings {
         module: String,
     },
+    /// Lets the user choose the file of an add-on. What is in it comes back as an
+    /// [`AddOnOffer`](crate::AddOnOffer), and nothing is installed before the user agreed.
+    ChooseAddOn,
+    /// Installs the add-on of the offer with this number.
+    AcceptAddOn {
+        number: u32,
+    },
+    /// Forgets the add-on of the offer.
+    DeclineAddOn {
+        number: u32,
+    },
+    SetAddOnEnabled {
+        id: String,
+        enabled: bool,
+    },
+    /// Starts an add-on again that ended because of an error.
+    RestartAddOn {
+        id: String,
+    },
+    /// Removes an add-on with its data and settings.
+    RemoveAddOn {
+        id: String,
+    },
     /// Asks for a [`Warning`](crate::Warning).
     DescribeWarning {
         id: WarningId,

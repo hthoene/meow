@@ -14,7 +14,7 @@ use crate::engine::{ClickTarget, MediaKind, MenuAction, MenuChoice, MenuEntry};
 
 impl Modules {
     pub(crate) fn set_menu(&mut self, module: usize, command: String, items: Vec<MenuItem>) {
-        if let Some(module) = self.running.get_mut(module) {
+        if let Some(module) = self.running.get_mut(&module) {
             if items.is_empty() {
                 module.menus.remove(&command);
             } else {
@@ -25,7 +25,7 @@ impl Modules {
 
     /// What belongs into the menu for this part of a page.
     pub(crate) fn page_menu(&self, tab: TabId, page: &str, target: &ClickTarget) -> Vec<MenuEntry> {
-        let modules = self.running.iter().filter(|module| !module.has_ended);
+        let modules = self.running.values().filter(|module| !module.has_ended);
         modules
             .flat_map(|module| module.page_menu(tab, page, target))
             .collect()

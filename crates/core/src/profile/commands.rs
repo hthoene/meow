@@ -52,6 +52,12 @@ impl<E: Engine> Profile<E> {
             | UiCommand::ResetModuleSettings { .. }
             | UiCommand::PressModuleButton { .. }
             | UiCommand::ShowModuleButton { .. } => self.module_command(window, command),
+            UiCommand::ChooseAddOn
+            | UiCommand::AcceptAddOn { .. }
+            | UiCommand::DeclineAddOn { .. }
+            | UiCommand::SetAddOnEnabled { .. }
+            | UiCommand::RestartAddOn { .. }
+            | UiCommand::RemoveAddOn { .. } => self.add_on_command(command),
             command @ (UiCommand::DescribeWarning { .. }
             | UiCommand::LeaveWarning { .. }
             | UiCommand::IgnoreWarning { .. }) => self.warning_command(window, &command),
@@ -159,6 +165,8 @@ impl<E: Engine> Profile<E> {
             appearance: settings.appearance.clone(),
             module_buttons: shown.buttons.clone(),
             modules: self.describe_modules(),
+            add_ons: self.data.modules.describe_add_ons(),
+            add_on_installation: self.describe_installation(),
             privacy: self.privacy(),
             profiles: self.shared.profiles(self.stored_id()),
             updates: self.shared.updates(),

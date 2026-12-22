@@ -12,6 +12,7 @@ repository = "https://github.com/hthoene/meow"
 publish = false
 
 [workspace.dependencies]
+meow-addon-file = { path = "crates/addon-file" }
 meow-addon-runtime = { path = "crates/addon-runtime" }
 meow-core = { path = "crates/core" }
 meow-engine-cef = { path = "crates/engine-cef" }

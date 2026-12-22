@@ -230,7 +230,7 @@ fn unused(old: &Index, new: &Index) -> Vec<u64> {
 }
 
 /// Returns once the content is really on the disk.
-fn write_completely(path: &Path, content: &[u8]) -> io::Result<()> {
+pub(crate) fn write_completely(path: &Path, content: &[u8]) -> io::Result<()> {
     let mut file = File::create(path)?;
     file.write_all(content)?;
     file.sync_all()

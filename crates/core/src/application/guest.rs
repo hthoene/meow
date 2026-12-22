@@ -32,7 +32,7 @@ impl<E: Engine> Application<E> {
     }
 }
 
-/// Whether a command concerns stored profiles or the whole installation.
+/// Whether a command concerns stored profiles or the whole installation, or what guests cannot have.
 pub(super) fn is_closed_to_guests(command: &UiCommand) -> bool {
     matches!(
         command,
@@ -41,6 +41,12 @@ pub(super) fn is_closed_to_guests(command: &UiCommand) -> bool {
             | UiCommand::ChangeProfile { .. }
             | UiCommand::DeleteProfile { .. }
             | UiCommand::SetProfileOptions { .. }
+            | UiCommand::ChooseAddOn
+            | UiCommand::AcceptAddOn { .. }
+            | UiCommand::DeclineAddOn { .. }
+            | UiCommand::SetAddOnEnabled { .. }
+            | UiCommand::RestartAddOn { .. }
+            | UiCommand::RemoveAddOn { .. }
             | UiCommand::SetUpdateSettings { .. }
             | UiCommand::CheckForUpdate
             | UiCommand::InstallUpdate

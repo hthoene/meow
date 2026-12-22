@@ -5,6 +5,7 @@ use std::{env, fs, path::Path};
 use ts_rs::{Config, TS};
 
 use crate::{
+    AddOn, AddOnAccess, AddOnInstallation, AddOnOffer, AddOnPermission, AddOnProblem, AddOnState,
     AddressBarWidth, AddressInput, Anchor, Appearance, BrowserState, ClosedTab, ClosedTabId,
     ColorMode, Colors, Danger, DnsServer, Download, DownloadAction, DownloadButton,
     DownloadFailure, DownloadId, DownloadSettings, DownloadState, EntryName, ExtensionAccess,
@@ -12,10 +13,11 @@ use crate::{
     FirstProfile, GatheredTab, HexColor, HttpsMode, Layout, Menu, ModuleButton, ModuleButtonChoice,
     ModuleSetting, ModuleSettings, PageAddress, Platform, Privacy, ProfileButton, ProfileChoice,
     ProfileEntry, ProfileId, ProfileLook, ProfileName, ProfileOptions, ProfileSymbol, Profiles,
-    Rect, SecureDns, SettingControl, SettingOption, SettingValue, SettingsArea, SettingsPlace,
-    Site, StartTabs, Tab, TabId, TabMenu, TabMenuContent, TabMenuTopic, TabPlacement, TabSettings,
-    Threat, UiCommand, UiEvent, UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings,
-    UpdateStatus, Updates, Warning, WarningId, WindowState,
+    Rect, ReplacedAddOn, SecureDns, SettingControl, SettingOption, SettingValue, SettingsArea,
+    SettingsPlace, Site, StartTabs, Tab, TabId, TabMenu, TabMenuContent, TabMenuTopic,
+    TabPlacement, TabSettings, Threat, UiCommand, UiEvent, UpdateChannel, UpdateMode,
+    UpdateObstacle, UpdateSettings, UpdateStatus, Updates, VersionOrder, Warning, WarningId,
+    WindowState,
 };
 
 const HEADER: &str = "// Generated from crates/ui-protocol. Do not edit.\n";
@@ -35,6 +37,21 @@ fn module_declarations(config: &Config) -> String {
         declare::<SettingControl>(config),
         declare::<SettingOption>(config),
         declare::<SettingValue>(config),
+    ]
+    .concat()
+}
+
+fn add_on_declarations(config: &Config) -> String {
+    [
+        declare::<AddOn>(config),
+        declare::<AddOnState>(config),
+        declare::<AddOnAccess>(config),
+        declare::<AddOnPermission>(config),
+        declare::<AddOnOffer>(config),
+        declare::<ReplacedAddOn>(config),
+        declare::<VersionOrder>(config),
+        declare::<AddOnInstallation>(config),
+        declare::<AddOnProblem>(config),
     ]
     .concat()
 }
@@ -82,6 +99,7 @@ fn declarations() -> String {
         declare::<ExtensionId>(&config),
         declare::<ExtensionAction>(&config),
         declare::<ExternalExtension>(&config),
+        add_on_declarations(&config),
         declare::<ExtensionAccess>(&config),
         declare::<ExtensionPermission>(&config),
         declare::<ExtensionSettings>(&config),

@@ -9,12 +9,13 @@ use std::{
 };
 
 use meow_module_api::{
-    Event, Grants, ModuleEntry, Result, StopReason,
+    Event, Grants, Manifest, Result, StopReason,
     host::{Failure, ModuleRunner},
 };
-use tracing::error;
+use tracing::{error, warn};
 
-use super::{host::ModuleHost, mailbox::Task};
+use super::{host::ModuleHost, mailbox::Task, running::Ending};
+use crate::add_ons::ModuleSource;
 
 /// What reaches a module.
 pub(crate) enum Message {
@@ -26,7 +27,10 @@ pub(crate) enum Message {
 
 /// A module and what belongs to it on its own thread.
 pub(crate) struct Worker {
-    pub(crate) entry: ModuleEntry,
+    pub(crate) source: ModuleSource,
+    pub(crate) manifest: Manifest,
+    /// The same module, if it is still stopping. Two of them must not use the same data.
+    pub(crate) previous: Option<Ending>,
     pub(crate) host: Arc<ModuleHost>,
     pub(crate) inbox: Receiver<Message>,
     /// Is dropped as soon as the module has started or failed to.
@@ -37,7 +41,9 @@ impl Worker {
     /// Runs the module from the first [`Message::Start`] until it ends or fails.
     pub(crate) fn run(self) {
         let Self {
-            entry,
+            source,
+            manifest,
+            previous,
             host,
             inbox,
             starting,
@@ -50,11 +56,19 @@ impl Worker {
                 Ok(Message::Event(_) | Message::TimersChanged) => {}
             }
         }
-        let runner = start(entry, &host);
+        if let Some(previous) = previous {
+            previous.finish();
+        }
+        let runner = start(&source, manifest, &host);
         drop(starting);
         let ended = runner.and_then(|runner| handle_events(runner, &host, &inbox));
         if let Err(failure) = ended {
-            error!(module = %host.module, %failure, "the module has ended");
+            if host.is_add_on {
+                let cause = describe(&failure);
+                error!(module = %host.module, cause, "the add-on has ended");
+            } else {
+                error!(module = %host.module, %failure, "the module has ended");
+            }
             let _ = host.change_hooks(super::web_hooks::Hooks::clear);
             host.shared
                 .mailbox
@@ -63,16 +77,28 @@ impl Worker {
     }
 }
 
-fn start(entry: ModuleEntry, host: &Arc<ModuleHost>) -> Result<ModuleRunner, Failure> {
-    let manifest = entry.manifest();
+/// Without the text of an add-on, which may contain anything.
+fn describe(failure: &Failure) -> &'static str {
+    match failure {
+        Failure::Incompatible(_) => "it does not fit this Meow",
+        Failure::Error(_) => "it could not start",
+        _ => "it crashed",
+    }
+}
+
+fn start(
+    source: &ModuleSource,
+    manifest: Manifest,
+    host: &Arc<ModuleHost>,
+) -> Result<ModuleRunner, Failure> {
     let version = manifest.version.clone();
     let reason = host
         .storage
         .start_reason(&version)
         .map_err(Failure::Error)?;
-    // Meow vouches for the modules it contains, so nobody has to be asked.
+    // Meow vouches for the modules it contains, and the user agreed to those of an add-on.
     let grants = Grants::new(manifest.permissions.iter().copied());
-    let runner = ModuleRunner::start(manifest, || entry.create(), host.clone(), grants, &reason)?;
+    let runner = ModuleRunner::start(manifest, || source.create(), host.clone(), grants, &reason)?;
     host.storage
         .confirm_start(&version)
         .map_err(Failure::Error)?;
@@ -114,7 +140,12 @@ fn receive(host: &ModuleHost, inbox: &Receiver<Message>) -> Option<Message> {
 fn deliver(runner: &mut ModuleRunner, host: &ModuleHost, event: &Event) -> Result<(), Failure> {
     match runner.deliver(event) {
         Err(Failure::Error(cause)) => {
-            error!(module = %host.module, event = %event.kind(), %cause, "the module failed");
+            let (module, event) = (&*host.module, event.kind());
+            if host.is_add_on {
+                warn!(module, %event, kind = ?cause.kind(), "the add-on failed");
+            } else {
+                error!(module, %event, %cause, "the module failed");
+            }
             Ok(())
         }
         result => result,

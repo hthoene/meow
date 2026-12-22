@@ -1,0 +1,85 @@
+/* Apart from the extensions of Chrome above. */
+.meow-add-ons-head {
+  margin-block-start: var(--s2g-space-6);
+}
+
+.meow-add-ons {
+  display: grid;
+  gap: var(--s2g-space-4);
+
+  &:empty {
+    display: none;
+  }
+}
+
+/* An add-on with its settings beneath. */
+.meow-add-on {
+  display: grid;
+  gap: var(--s2g-space-4);
+
+  & > .meow-rows {
+    --s2g-setting-control-max-width: 100%;
+  }
+
+  /* The buttons move below the text before it gets narrow. */
+  & > .meow-rows .s2g-setting-row-text {
+    flex-basis: 14rem;
+  }
+
+  & > .meow-group {
+    margin-inline-start: var(--s2g-space-4);
+  }
+}
+
+.meow-add-on-actions {
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: var(--s2g-space-2) var(--s2g-space-3);
+}
+
+.meow-add-on-version {
+  color: var(--s2g-text-secondary);
+  font-weight: var(--s2g-weight-normal);
+}
+
+.meow-add-on-status {
+  margin: 0;
+  color: var(--s2g-text-secondary);
+
+  &[data-failed] {
+    color: var(--s2g-attention-text);
+  }
+
+  /* Stays in the page for screen readers, but takes no space while empty. */
+  &:empty {
+    margin-block-start: calc(-1 * var(--s2g-space-4));
+  }
+}
+
+.meow-access {
+  display: grid;
+  gap: var(--s2g-space-1);
+
+  & > * {
+    margin: 0;
+  }
+
+  & > ul {
+    padding-inline-start: var(--s2g-space-5);
+  }
+
+  /* What an update wants in addition must not be overlooked. */
+  &[data-new] {
+    padding: var(--s2g-space-3) var(--s2g-space-4);
+    border: var(--s2g-border-width) solid var(--s2g-attention-text);
+    border-radius: var(--s2g-radius-md);
+  }
+}
+
+.meow-access-title {
+  font-weight: var(--s2g-weight-semibold);
+}
+
+.meow-older {
+  color: var(--s2g-attention-text);
+}

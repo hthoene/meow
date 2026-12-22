@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "api": "1.0",
   "description": "Uses every area of the module interface.",
+  "author": "Meow",
   "permissions": [
     "tabs",
     "network",

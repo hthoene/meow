@@ -5,6 +5,7 @@
     reason = "a command line tool talks through its output"
 )]
 
+mod add_on;
 mod api;
 mod branding;
 mod bundle;
@@ -51,6 +52,9 @@ commands:
                 those who have an older version. Signs them with MEOW_UPDATE_SECRET_KEY
   promote <description> <channel> [description that the channel has now]
                 offers a published version in another channel. Only signs its description again
+  add-on <component> <folder> <file>
+                packs an add-on into the file that users install. The folder holds its
+                meow-module.json and the files of its pages, see COMPATIBILITY.md of module-api
   smoke [args]  starts a bundle with these arguments and checks pages, extensions and the launcher
   icon          renders the drawings in packaging/icon after a change
   theme         updates the copy of the slop2gether theme in ui/vendor
@@ -95,6 +99,9 @@ fn run(args: &[&str]) -> Result<(), Error> {
         ["promote", tested, channel] => promote::create(root, tested, channel, None),
         ["promote", tested, channel, current] => {
             promote::create(root, tested, channel, Some(current))
+        }
+        ["add-on", component, folder, target] => {
+            add_on::pack(Path::new(component), Path::new(folder), Path::new(target))
         }
         ["smoke", args @ ..] => smoke::check(root, args),
         ["icon"] => icon::update(root),

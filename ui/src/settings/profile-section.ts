@@ -1,4 +1,3 @@
-import { connectDialog } from '@slop2gether/theme/components/dialog.mjs';
 import { connectSelect } from '@slop2gether/theme/components/select.mjs';
 
 import { byId } from '../dom.ts';
@@ -14,6 +13,7 @@ import type {
 } from '../protocol.ts';
 import { Choice } from './choice.ts';
 import { ProfileDialog } from './profile-dialog.ts';
+import { createDescription, Question } from './question.ts';
 import { createBox, createRow, createSegments } from './row.ts';
 
 /** The address that opens the form for a new profile. */
@@ -25,8 +25,7 @@ export class ProfileSection {
   readonly #send: SendCommand;
   readonly #list = byId('profile-list', HTMLElement);
   readonly #create = byId('new-profile', HTMLButtonElement);
-  readonly #question = byId('delete-dialog', HTMLDialogElement);
-  readonly #questionTitle = byId('delete-title', HTMLElement);
+  readonly #question = new Question({ name: 'delete-profile', accept: 'destructive' });
   readonly #dialog = new ProfileDialog();
   readonly #fixed = document.createElement('select');
   readonly #picker: ReturnType<typeof connectSelect>;
@@ -35,7 +34,6 @@ export class ProfileSection {
   readonly #first: Choice<FirstProfile['type']>;
   readonly #button: Choice<ProfileButton>;
   #profiles: Profiles | null = null;
-  #deleted: ProfileEntry | null = null;
 
   constructor(send: SendCommand) {
     this.#send = send;
@@ -107,14 +105,6 @@ export class ProfileSection {
     addEventListener('hashchange', () => {
       this.#openRequested();
     });
-    connectDialog(this.#question);
-    byId('delete-cancel', HTMLButtonElement).addEventListener('click', () => {
-      this.#question.requestClose();
-    });
-    byId('delete-accept', HTMLButtonElement).addEventListener('click', () => {
-      this.#question.close();
-      if (this.#deleted) this.#send({ type: 'deleteProfile', id: this.#deleted.id });
-    });
   }
 
   /** The menu in the toolbar leads here. */
@@ -141,6 +131,18 @@ export class ProfileSection {
     this.#send({ type: 'setProfileOptions', options: changed });
   }
 
+  #askToDelete(id: number, name: string): void {
+    const { deleteQuestion, deleteLoss, deleteWarning, deleteForever } = texts();
+    this.#question.ask({
+      title: deleteQuestion(name),
+      content: [createDescription(deleteLoss), createDescription(deleteWarning)],
+      accept: deleteForever,
+      onAccept: () => {
+        this.#send({ type: 'deleteProfile', id });
+      },
+    });
+  }
+
   #createProfile(profile: ProfileEntry, isCurrent: boolean, isDeletable: boolean): HTMLElement {
     const name = profileName(profile);
     const actions = [
@@ -160,9 +162,7 @@ export class ProfileSection {
     if (isDeletable) {
       actions.push(
         this.#createAction('delete', profile, texts().delete, texts().deleteProfile(name), () => {
-          this.#deleted = profile;
-          this.#questionTitle.textContent = texts().deleteQuestion(name);
-          this.#question.showModal();
+          this.#askToDelete(profile.id, name);
         }),
       );
     }

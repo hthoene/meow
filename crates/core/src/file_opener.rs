@@ -12,10 +12,19 @@ pub trait FileOpener: Debug + Sync {
     /// Lets the user choose a folder, beginning with `current`. Calls `chosen` on another thread, with
     /// none if they change their mind.
     fn choose_folder(&self, current: PathBuf, chosen: Chosen);
+    /// Lets the user choose a file with this extension, like [`Self::choose_folder`]. `kind` names such
+    /// files.
+    fn choose_file(&self, kind: &'static str, extension: &'static str, chosen: Chosen);
 }
 
 #[cfg(test)]
-/// All files are gone, and the user chooses the folder `chosen`.
+thread_local! {
+    /// What the user chooses next in a dialog for files.
+    pub(crate) static NEXT_FILE: std::cell::RefCell<Option<PathBuf>> = const { std::cell::RefCell::new(None) };
+}
+
+#[cfg(test)]
+/// All files are gone, and the user chooses the folder `chosen` or what is in [`NEXT_FILE`].
 #[derive(Debug)]
 pub(crate) struct NoFiles;
 
@@ -29,5 +38,8 @@ impl FileOpener for NoFiles {
     }
     fn choose_folder(&self, current: PathBuf, chosen: Chosen) {
         chosen(Some(current.join("chosen")));
+    }
+    fn choose_file(&self, _kind: &'static str, _extension: &'static str, chosen: Chosen) {
+        chosen(NEXT_FILE.take());
     }
 }

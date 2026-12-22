@@ -1,3 +1,4 @@
+import { addOns } from './add-ons-de.ts';
 import { downloads } from './downloads-de.ts';
 import type { Texts } from './en.ts';
 
@@ -217,6 +218,7 @@ export const de: Texts = {
   networkSignInHint: 'Fragt bei Google nach, wenn sichere Seiten nicht laden.',
 
   ...downloads,
+  ...addOns,
 
   askExternal: 'Bei Erweiterungen anderer Programme fragen',
   askExternalHint: 'Sie bleiben aus, bis du sie einschaltest, auch wenn Meow nicht fragt.',

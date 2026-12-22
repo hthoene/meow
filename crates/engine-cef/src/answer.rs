@@ -16,6 +16,8 @@ wrap_resource_handler! {
         resource: Arc<Resource>,
         // Who may read the answer besides documents from the same place.
         reader: String,
+        // What a document in the answer may load.
+        policy: Option<&'static str>,
         position: Arc<AtomicUsize>,
     }
 
@@ -41,11 +43,13 @@ wrap_resource_handler! {
             if let Some(response) = response {
                 response.set_status(200);
                 response.set_mime_type(Some(&CefString::from(&*self.resource.mime)));
-                for (name, value) in [
+                let policy = self.policy.map(|policy| ("Content-Security-Policy", policy));
+                let headers = [
                     ("Access-Control-Allow-Origin", &*self.reader),
                     ("Access-Control-Allow-Credentials", "true"),
                     ("Cache-Control", "no-store"),
-                ] {
+                ];
+                for (name, value) in headers.into_iter().chain(policy) {
                     let (name, value) = (CefString::from(name), CefString::from(value));
                     response.set_header_by_name(Some(&name), Some(&value), 1);
                 }
@@ -78,13 +82,17 @@ wrap_resource_handler! {
 
 impl Answer {
     /// `reader` is the address of the document that asks.
-    pub(crate) fn create(resource: Arc<Resource>, reader: Option<&str>) -> ResourceHandler {
+    pub(crate) fn create(
+        resource: Arc<Resource>,
+        reader: Option<&str>,
+        policy: Option<&'static str>,
+    ) -> ResourceHandler {
         let mut parts = reader.unwrap_or_default().splitn(4, '/');
         let origin = match (parts.next(), parts.next(), parts.next()) {
             (Some(scheme), Some(""), Some(host)) => format!("{scheme}//{host}"),
             _ => "*".to_owned(),
         };
-        Self::new(resource, origin, Arc::default())
+        Self::new(resource, origin, policy, Arc::default())
     }
 }
 

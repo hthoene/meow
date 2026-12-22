@@ -4,6 +4,8 @@ use meow_ui_protocol::{ExtensionAccess, ExtensionPermission};
 use serde::Deserialize;
 use serde_json::Value;
 
+use crate::site_access::SiteAccess;
+
 /// Permissions that Chrome does not warn about either, because they concern only the extension
 /// itself or need access to a website, which is listed on its own.
 const HARMLESS: [&str; 29] = [
@@ -59,6 +61,7 @@ struct ContentScript {
 impl Requests {
     pub(super) fn summarize(self) -> ExtensionAccess {
         let mut access = ExtensionAccess::default();
+        let mut sites = SiteAccess::default();
         for permission in &self.permissions {
             let name = match permission {
                 Value::String(name) => name,
@@ -69,7 +72,7 @@ impl Requests {
                 _ => continue,
             };
             if is_site_pattern(name) {
-                add_site(&mut access, name);
+                sites.add(name);
             } else if let Some(permission) = known(name) {
                 access.permissions.push(permission);
             } else if !HARMLESS.contains(&name.as_str()) {
@@ -81,15 +84,12 @@ impl Requests {
             .iter()
             .flat_map(|script| &script.matches);
         for pattern in self.host_permissions.iter().chain(scripts) {
-            add_site(&mut access, pattern);
+            sites.add(pattern);
         }
-        if access.all_sites {
-            access.sites.clear();
-        }
-        for list in [&mut access.sites, &mut access.other] {
-            list.sort_unstable();
-            list.dedup();
-        }
+        access.all_sites = sites.is_all();
+        access.sites = sites.into_hosts();
+        access.other.sort_unstable();
+        access.other.dedup();
         access.permissions.sort_unstable();
         access.permissions.dedup();
         access
@@ -98,22 +98,6 @@ impl Requests {
 
 fn is_site_pattern(text: &str) -> bool {
     text == "<all_urls>" || text.contains("://")
-}
-
-/// Adds the host of a pattern such as `https://*.example.org/*`.
-fn add_site(access: &mut ExtensionAccess, pattern: &str) {
-    let host = pattern
-        .split_once("://")
-        .map(|(_, rest)| rest.split('/').next().unwrap_or(rest));
-    match host {
-        // A pattern for files has no host.
-        None | Some("*" | "") => access.all_sites = true,
-        // `*.com` covers so much that a list of sites would play it down.
-        Some(host) if host.starts_with("*.") && host.matches('.').count() == 1 => {
-            access.all_sites = true;
-        }
-        Some(host) => access.sites.push(host.to_owned()),
-    }
 }
 
 fn known(name: &str) -> Option<ExtensionPermission> {

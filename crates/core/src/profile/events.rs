@@ -27,6 +27,7 @@ impl<E: Engine> Profile<E> {
                 self.run_module_tasks();
                 self.find_missing_downloads();
                 self.use_chosen_folder();
+                self.continue_installation();
             }
             ProfileEvent::Reminded => self.save_tabs(),
             ProfileEvent::Download(report) => self.change_download(report),

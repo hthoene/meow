@@ -1,7 +1,7 @@
 import { texts } from '../language.ts';
 import type { SendCommand } from '../host.ts';
 import type { ModuleButtonChoice, ModuleSetting, ModuleSettings, UiCommand } from '../protocol.ts';
-import { createBox } from './row.ts';
+import { createBox, createText } from './row.ts';
 import { createSettingRow, type SettingRow } from './setting-control.ts';
 
 /** The settings that a module declares, with a button that returns all of them to the defaults. */
@@ -43,13 +43,12 @@ export class ModuleSection {
   }
 
   #build(module: ModuleSettings): void {
-    const heading =
-      module.area === 'own'
-        ? createText('h2', 'heading', module.name)
-        : createText('h3', 'body', module.name);
+    const heading = createHeading(module);
     heading.id = `${module.id}-title`;
     this.element.setAttribute('aria-labelledby', heading.id);
-    const text = createBox('', heading, createText('p', 'caption', module.description));
+    const text = createBox('', heading);
+    // The row of an add-on, right above, describes it already.
+    if (module.area !== 'addOn') text.append(createText('p', 'caption', module.description));
     const head = createBox('meow-group-head', text, this.#reset);
 
     this.#rows = new Map();
@@ -131,6 +130,11 @@ export class ModuleSection {
   }
 }
 
+function createHeading({ area, name }: ModuleSettings): HTMLElement {
+  if (area === 'own') return createText('h2', 'heading', name);
+  return createText('h3', 'body', area === 'addOn' ? texts().addOnSettings(name) : name);
+}
+
 function describe(module: ModuleSettings): unknown {
   return {
     ...module,
@@ -141,12 +145,4 @@ function describe(module: ModuleSettings): unknown {
 
 function isDefault(setting: ModuleSettings['settings'][number]): boolean {
   return JSON.stringify(setting.value) === JSON.stringify(setting.default);
-}
-
-function createText(tag: string, variant: string, text: string): HTMLElement {
-  const element = document.createElement(tag);
-  element.className = 's2g-typography';
-  element.dataset['variant'] = variant;
-  element.textContent = text;
-  return element;
 }

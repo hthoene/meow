@@ -1609,6 +1609,7 @@ dependencies = [
 name = "meow"
 version = "0.1.0"
 dependencies = [
+ "meow-addon-runtime",
  "meow-core",
  "meow-engine-cef",
  "meow-module-ad-blocking",
@@ -1620,6 +1621,14 @@ dependencies = [
  "tempfile",
  "tracing",
  "tracing-subscriber",
+]
+
+[[package]]
+name = "meow-addon-file"
+version = "0.1.0"
+dependencies = [
+ "meow-module-api",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -1637,9 +1646,11 @@ dependencies = [
 name = "meow-core"
 version = "0.1.0"
 dependencies = [
+ "meow-addon-file",
  "meow-module-api",
  "meow-ui-protocol",
  "psl",
+ "semver",
  "serde",
  "serde_json",
  "tempfile",
@@ -3663,6 +3674,7 @@ dependencies = [
  "bidiff",
  "editpe",
  "ico",
+ "meow-addon-file",
  "meow-updater",
  "minisign",
  "public-api",

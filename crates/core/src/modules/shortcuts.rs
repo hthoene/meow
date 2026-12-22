@@ -22,9 +22,9 @@ pub(super) struct ModuleShortcut {
     command: String,
 }
 
-/// The shortcuts of all modules. The first one that wants a combination gets it.
+/// The shortcuts of all modules with these numbers. The first one that wants a combination gets it.
 pub(super) fn collect<'a>(
-    manifests: impl Iterator<Item = &'a Manifest>,
+    manifests: impl Iterator<Item = (usize, &'a Manifest)>,
     platform: Platform,
 ) -> Vec<ModuleShortcut> {
     let taken = TAKEN.split_whitespace();
@@ -32,7 +32,7 @@ pub(super) fn collect<'a>(
         .filter_map(|shortcut| press_of(&shortcut.parse().ok()?, platform))
         .collect();
     let mut shortcuts: Vec<ModuleShortcut> = Vec::new();
-    for (module, manifest) in manifests.enumerate() {
+    for (module, manifest) in manifests {
         for command in &manifest.contributes.commands {
             let Some(shortcut) = &command.shortcut else {
                 continue;
@@ -78,7 +78,7 @@ impl Modules {
     /// The module and command behind a combination.
     pub(crate) fn shortcut(&self, key: KeyPress) -> Option<(usize, &str)> {
         let shortcut = self.shortcuts.iter().find(|known| known.press == key)?;
-        let module = self.running.get(shortcut.module)?;
+        let module = self.running.get(&shortcut.module)?;
         (!module.has_ended).then_some((shortcut.module, &shortcut.command))
     }
 }
@@ -103,7 +103,7 @@ mod tests {
         let manifest = Manifest::new("probe", "Probe", "1.0.0", ApiVersion::CURRENT)
             .contributes(Contributions::new().commands(commands));
         let commands = |platform| {
-            let known = collect([&manifest].into_iter(), platform).into_iter();
+            let known = collect([(0, &manifest)].into_iter(), platform).into_iter();
             known.map(|known| known.command).collect::<Vec<_>>()
         };
         assert_eq!(commands(Platform::Linux), ["ctrl-shift-b", "alt-f9"]);

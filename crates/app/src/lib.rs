@@ -1,5 +1,6 @@
 //! Connects the parts of Meow.
 
+mod add_ons;
 mod files;
 mod instance;
 mod log;
@@ -55,6 +56,7 @@ fn config() -> Config {
         language: language.clone(),
         version: env!("CARGO_PKG_VERSION"),
         modules: MODULES,
+        add_ons: &add_ons::AddOns,
         clipboard: Arc::new(meow_platform::Clipboard::default()),
         has_safe_browsing: google_key.is_some(),
         clock: meow_core::system_time,

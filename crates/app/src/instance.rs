@@ -100,6 +100,7 @@ mod tests {
                 language: "en-US".to_owned(),
                 version: "0.0.0",
                 modules: &[],
+                add_ons: &crate::add_ons::AddOns,
                 clipboard: Arc::new(meow_platform::Clipboard::default()),
                 has_safe_browsing: false,
                 clock: meow_core::system_time,

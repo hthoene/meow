@@ -22,8 +22,8 @@ use self::{
     updates::{abandons_restart, command_abandons_restart},
 };
 use crate::{
-    ApplicationSettings, Clock, FileOpener, Folders, KeyPress, Launch, ProfileId, Settings, Store,
-    TabId, UpdateService, WindowId,
+    AddOnRunner, ApplicationSettings, Clock, FileOpener, Folders, KeyPress, Launch, ProfileId,
+    Settings, Store, TabId, UpdateService, WindowId,
     engine::{
         ClickTarget, Engine, EngineEvent, EventHandler, MenuEntry, ProfileEvent, WindowEvent,
     },
@@ -42,6 +42,8 @@ pub struct Environment {
     pub version: &'static str,
     /// The modules that are part of this Meow.
     pub modules: &'static [ModuleEntry],
+    /// Runs the add-ons that the user installed.
+    pub add_ons: &'static dyn AddOnRunner,
     /// Asked on the threads of modules, because another program may answer slowly.
     pub clipboard: Arc<dyn Clipboard + Send + Sync>,
     /// Whether the engine has a key for Google Safe Browsing.
