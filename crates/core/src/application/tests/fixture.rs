@@ -2,7 +2,9 @@
 
 use std::{
     cell::{Cell, RefCell},
+    ffi::OsString,
     mem::take,
+    path::Path,
     rc::Rc,
     sync::Arc,
     time::Duration,
@@ -22,10 +24,10 @@ use tempfile::TempDir;
 use crate::{
     Application, ConnectionPrivacy, DownloadId, DownloadRequest, DownloadSettings, Engine,
     EngineEvent, Environment, EventHandler, Folders, Insets, Key, KeyPress, Launch, Menu,
-    ModulePlace, NewProfile, PageCommand, Platform, Preparation, ProfileEvent, ProfileId, Sites,
-    TabEvent, TabId, UpdateService, UpdateSettings, UpdateStatus, WebsitePrivacy, WindowContent,
-    WindowEvent, WindowId, WindowState, add_ons::testing::TestRunner, file_opener::NoFiles,
-    modules::NoClipboard,
+    ModulePlace, NewProfile, PageCommand, Platform, Preparation, ProfileEvent, ProfileId,
+    RestartReason, Sites, TabEvent, TabId, UpdateService, UpdateSettings, UpdateStatus,
+    WebsitePrivacy, WindowContent, WindowEvent, WindowId, WindowState,
+    add_ons::testing::TestRunner, file_opener::NoFiles, modules::NoClipboard,
 };
 
 thread_local! {
@@ -43,9 +45,14 @@ pub(super) struct Log {
     calls: Vec<String>,
     messages: Vec<(WindowId, Value)>,
     pub(super) profiles: Vec<NewProfile>,
+    /// The folder name of the profile that never closes completely.
+    pub(super) kept: Option<OsString>,
     last_window: u32,
     last_tab: u32,
 }
+
+/// What an earlier Meow hands over.
+pub(super) const PASSWORD: &str = "correct horse";
 
 #[derive(Clone, Default)]
 pub(super) struct FakeEngine(pub(super) Rc<RefCell<Log>>);
@@ -62,6 +69,16 @@ impl Engine for FakeEngine {
     }
     fn close_profile(&self, profile: ProfileId) {
         self.log(format!("close profile {}", profile.0));
+    }
+    fn await_release(&self, profile: ProfileId, _folder: &Path) {
+        self.log(format!("await release of {}", profile.0));
+    }
+    fn keeps_open(&self, folder: &Path) -> bool {
+        let kept = self.0.borrow().kept.clone();
+        kept.is_some() && folder.file_name() == kept.as_deref()
+    }
+    fn can_protect_profiles(&self) -> bool {
+        true
     }
     fn set_dark(&self, _profile: ProfileId, _dark: bool) {}
     fn set_website_privacy(&self, _profile: ProfileId, privacy: &WebsitePrivacy) {
@@ -215,8 +232,8 @@ impl UpdateService for FakeEngine {
     }
     fn check(&self) {}
     fn install(&self) {}
-    fn set_restart(&self, restart: bool) {
-        self.log(format!("restart {restart}"));
+    fn set_restart(&self, reason: Option<RestartReason>) {
+        self.log(format!("restart {reason:?}"));
     }
 }
 
@@ -294,7 +311,9 @@ impl Fixture {
             file_opener: &NoFiles,
         };
         let arguments = arguments.iter().map(|argument| (*argument).to_owned());
-        let preparation = Preparation::new(environment, Launch::from_arguments(arguments));
+        let mut launch = Launch::from_arguments(arguments);
+        launch.receive_password(|| Ok(PASSWORD.to_owned()));
+        let preparation = Preparation::new(environment, launch);
         let engine = FakeEngine::default();
         Self {
             browser: Application::start(engine.clone(), preparation, Box::new(engine.clone())),

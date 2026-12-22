@@ -9,6 +9,11 @@ pub(crate) fn data_folder() -> Option<PathBuf> {
     Some(folder("HOME")?.join("Library/Application Support/Meow"))
 }
 
+/// There is only one way to write a path.
+pub(crate) fn usual_path(path: PathBuf) -> PathBuf {
+    path
+}
+
 /// Nothing to do: the system recognises programs by other means.
 pub(crate) fn identify() -> bool {
     true

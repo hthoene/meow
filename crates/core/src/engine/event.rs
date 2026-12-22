@@ -61,6 +61,11 @@ pub enum ProfileEvent {
     ExtensionChangeFailed(ExtensionId),
     /// Another thread called [`Engine::waker`](crate::Engine::waker).
     Woken,
+    /// The answer to [`Engine::await_release`](crate::Engine::await_release).
+    Released {
+        /// Whether something still uses the files after a long time.
+        is_in_use: bool,
+    },
     /// The time of [`Engine::remind`](crate::Engine::remind) is over.
     Reminded,
     FetchFinished(FetchResult),
@@ -214,6 +219,7 @@ impl fmt::Debug for ProfileEvent {
             Self::ExtensionsChanged(_) => "ExtensionsChanged",
             Self::ExtensionChangeFailed(_) => "ExtensionChangeFailed",
             Self::Woken => "Woken",
+            Self::Released { .. } => "Released",
             Self::Reminded => "Reminded",
             Self::FetchFinished(_) => "FetchFinished",
             Self::ScriptFinished(_) => "ScriptFinished",

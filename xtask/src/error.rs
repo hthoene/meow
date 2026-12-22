@@ -48,6 +48,16 @@ pub(crate) enum Error {
     CefPath,
     #[error("cef.toml lacks {0}")]
     Setting(String),
+    #[error(
+        "CEF calls {} function(s) that nobody has looked at. CONVENTIONS.md explains what to do:\n{}",
+        .0.len(), .0.join("\n")
+    )]
+    UnknownImports(Vec<String>),
+    #[error("cannot read the tables in {}: {source}", path.display())]
+    Program {
+        path: PathBuf,
+        source: object::read::Error,
+    },
     #[error("{0} does not have the checksum from cef.toml")]
     Checksum(String),
     #[error("cannot listen for connections: {0}")]

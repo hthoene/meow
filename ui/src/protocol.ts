@@ -4,12 +4,12 @@
  * What the interface asks the core to do. Commands have no direct answer. Their effect comes
  * back as a [`UiEvent`](crate::UiEvent).
  */
-export type UiCommand = { "type": "ready" } | { "type": "resized", height: number, left: number, right: number, } | { "type": "newTab" } | { "type": "closeTab", id: TabId, } | { "type": "activateTab", id: TabId, } | { "type": "moveTab", id: TabId, before: TabId | null, } | { "type": "pinTab", id: TabId, pinned: boolean, } | { "type": "duplicateTab", id: TabId, } | { "type": "closeOtherTabs", id: TabId, } | { "type": "closeTabsAfter", id: TabId, } | { "type": "reopenTab", id: ClosedTabId | null, } | { "type": "setTabBarBusy", busy: boolean, } | { "type": "returnTidiedTabs" } | { "type": "openTabMenu", topic: TabMenuTopic, anchor: Anchor, } | { "type": "describeTabMenu", topic: TabMenuTopic | null, } | { "type": "setTabSettings", settings: TabSettings, } | { "type": "focusInterface" } | { "type": "navigate", id: TabId, input: AddressInput, } | { "type": "back", id: TabId, } | { "type": "forward", id: TabId, } | { "type": "reload", id: TabId, } | { "type": "stop", id: TabId, } | { "type": "openSettings", place: SettingsPlace, } | { "type": "activateExtension", id: ExtensionId, anchor: Anchor, } | { "type": "setExtensionEnabled", id: ExtensionId, enabled: boolean, } | { "type": "removeExtension", id: ExtensionId, } | { "type": "setExtensionSettings", settings: ExtensionSettings, } | { "type": "minimizeWindow" } | { "type": "toggleMaximizeWindow" } | { "type": "closeWindow" } | { "type": "setAppearance", appearance: Appearance, } | { "type": "setModuleSetting", module: string, key: string, value: SettingValue, } | { "type": "pressModuleButton", module: string, command: string, anchor: Anchor, } | { "type": "showModuleButton", module: string, command: string, shown: boolean, } | { "type": "resetModuleSettings", module: string, } | { "type": "chooseAddOn" } | { "type": "acceptAddOn", number: number, } | { "type": "declineAddOn", number: number, } | { "type": "setAddOnEnabled", id: string, enabled: boolean, } | { "type": "restartAddOn", id: string, } | { "type": "removeAddOn", id: string, } | { "type": "describeWarning", id: WarningId, } | { "type": "leaveWarning", id: WarningId, } | { "type": "ignoreWarning", id: WarningId, } | { "type": "setPrivacy", privacy: Privacy, } | { "type": "openMenu", menu: Menu, anchor: Anchor, } | { "type": "controlDownload", id: DownloadId, action: DownloadAction, } | { "type": "clearDownloads" } | { "type": "setDownloadSettings", settings: DownloadSettings, } | { "type": "chooseDownloadFolder" } | { "type": "cancelDownloadsAndClose" } | { "type": "cancelDownloadsAndRestart" } | { "type": "switchProfile", id: ProfileId, } | { "type": "openGuestWindow" } | { "type": "createProfile", look: ProfileLook, } | { "type": "changeProfile", id: ProfileId, look: ProfileLook, } | { "type": "deleteProfile", id: ProfileId, } | { "type": "setProfileOptions", options: ProfileOptions, } | { "type": "setUpdateSettings", settings: UpdateSettings, } | { "type": "checkForUpdate" } | { "type": "installUpdate" } | { "type": "restartToUpdate" };
+export type UiCommand = { "type": "ready" } | { "type": "resized", height: number, left: number, right: number, } | { "type": "newTab" } | { "type": "closeTab", id: TabId, } | { "type": "activateTab", id: TabId, } | { "type": "moveTab", id: TabId, before: TabId | null, } | { "type": "pinTab", id: TabId, pinned: boolean, } | { "type": "duplicateTab", id: TabId, } | { "type": "closeOtherTabs", id: TabId, } | { "type": "closeTabsAfter", id: TabId, } | { "type": "reopenTab", id: ClosedTabId | null, } | { "type": "setTabBarBusy", busy: boolean, } | { "type": "returnTidiedTabs" } | { "type": "openTabMenu", topic: TabMenuTopic, anchor: Anchor, } | { "type": "describeTabMenu", topic: TabMenuTopic | null, } | { "type": "setTabSettings", settings: TabSettings, } | { "type": "focusInterface" } | { "type": "navigate", id: TabId, input: AddressInput, } | { "type": "back", id: TabId, } | { "type": "forward", id: TabId, } | { "type": "reload", id: TabId, } | { "type": "stop", id: TabId, } | { "type": "openSettings", place: SettingsPlace, } | { "type": "activateExtension", id: ExtensionId, anchor: Anchor, } | { "type": "setExtensionEnabled", id: ExtensionId, enabled: boolean, } | { "type": "removeExtension", id: ExtensionId, } | { "type": "setExtensionSettings", settings: ExtensionSettings, } | { "type": "minimizeWindow" } | { "type": "toggleMaximizeWindow" } | { "type": "closeWindow" } | { "type": "setAppearance", appearance: Appearance, } | { "type": "setModuleSetting", module: string, key: string, value: SettingValue, } | { "type": "pressModuleButton", module: string, command: string, anchor: Anchor, } | { "type": "showModuleButton", module: string, command: string, shown: boolean, } | { "type": "resetModuleSettings", module: string, } | { "type": "chooseAddOn" } | { "type": "acceptAddOn", number: number, } | { "type": "declineAddOn", number: number, } | { "type": "setAddOnEnabled", id: string, enabled: boolean, } | { "type": "restartAddOn", id: string, } | { "type": "removeAddOn", id: string, } | { "type": "describeWarning", id: WarningId, } | { "type": "leaveWarning", id: WarningId, } | { "type": "ignoreWarning", id: WarningId, } | { "type": "setPrivacy", privacy: Privacy, } | { "type": "openMenu", menu: Menu, anchor: Anchor, } | { "type": "controlDownload", id: DownloadId, action: DownloadAction, } | { "type": "clearDownloads" } | { "type": "setDownloadSettings", settings: DownloadSettings, } | { "type": "chooseDownloadFolder" } | { "type": "cancelDownloadsAndClose" } | { "type": "cancelDownloadsAndRestart" } | { "type": "switchProfile", id: ProfileId, } | { "type": "unlockProfile", id: ProfileId, password: Password, } | { "type": "leaveQuestion" } | { "type": "openGuestWindow" } | { "type": "createProfile", look: ProfileLook, password: Password | null, } | { "type": "changeProfile", id: ProfileId, look: ProfileLook, } | { "type": "protectProfile", id: ProfileId, password: Password, } | { "type": "changePassword", id: ProfileId, current: Password, new: Password, } | { "type": "unprotectProfile", id: ProfileId, current: Password, } | { "type": "deleteProfile", id: ProfileId, } | { "type": "setProfileOptions", options: ProfileOptions, } | { "type": "setUpdateSettings", settings: UpdateSettings, } | { "type": "checkForUpdate" } | { "type": "installUpdate" } | { "type": "restartToUpdate" };
 
 /**
  * What the core reports to the interface.
  */
-export type UiEvent = { "type": "snapshot", state: BrowserState, } | { "type": "tabOpened", tab: Tab, index: number, } | { "type": "tabUpdated", tab: Tab, } | { "type": "tabClosed", id: TabId, } | { "type": "tabMoved", id: TabId, index: number, } | { "type": "tabActivated", id: TabId, } | { "type": "tabsGathered", ids: Array<TabId>, name: EntryName | null, } | { "type": "tabsTidied", count: number, minutes: number, } | { "type": "tabSettingsChanged", settings: TabSettings, } | { "type": "tabMenu", menu: TabMenu, } | { "type": "windowChanged", window: WindowState, } | { "type": "extensionsChanged", extensions: Array<ExtensionAction>, } | { "type": "externalExtensionsChanged", extensions: Array<ExternalExtension>, } | { "type": "extensionSettingsChanged", settings: ExtensionSettings, } | { "type": "appearanceChanged", appearance: Appearance, } | { "type": "moduleButtonsChanged", buttons: Array<ModuleButton>, } | { "type": "modulePanelRequested", module: string, command: string, } | { "type": "modulesChanged", modules: Array<ModuleSettings>, } | { "type": "addOnsChanged", addOns: Array<AddOn>, } | { "type": "addOnInstallationChanged", installation: AddOnInstallation, } | { "type": "privacyChanged", privacy: Privacy, } | { "type": "profilesChanged", profiles: Profiles, } | { "type": "updatesChanged", updates: Updates, } | { "type": "downloadsChanged", downloads: Array<Download>, } | { "type": "downloadSettingsChanged", settings: DownloadSettings, folder: string, } | { "type": "downloadMenuRequested", menu: Menu, } | { "type": "profileChoice", choice: ProfileChoice, } | { "type": "profileMenuRequested" } | { "type": "warning", warning: Warning, } | { "type": "warningIgnored", id: WarningId, address: PageAddress, } | { "type": "focusAddressBar" };
+export type UiEvent = { "type": "snapshot", state: BrowserState, } | { "type": "tabOpened", tab: Tab, index: number, } | { "type": "tabUpdated", tab: Tab, } | { "type": "tabClosed", id: TabId, } | { "type": "tabMoved", id: TabId, index: number, } | { "type": "tabActivated", id: TabId, } | { "type": "tabsGathered", ids: Array<TabId>, name: EntryName | null, } | { "type": "tabsTidied", count: number, minutes: number, } | { "type": "tabSettingsChanged", settings: TabSettings, } | { "type": "tabMenu", menu: TabMenu, } | { "type": "windowChanged", window: WindowState, } | { "type": "extensionsChanged", extensions: Array<ExtensionAction>, } | { "type": "externalExtensionsChanged", extensions: Array<ExternalExtension>, } | { "type": "extensionSettingsChanged", settings: ExtensionSettings, } | { "type": "appearanceChanged", appearance: Appearance, } | { "type": "moduleButtonsChanged", buttons: Array<ModuleButton>, } | { "type": "modulePanelRequested", module: string, command: string, } | { "type": "modulesChanged", modules: Array<ModuleSettings>, } | { "type": "addOnsChanged", addOns: Array<AddOn>, } | { "type": "addOnInstallationChanged", installation: AddOnInstallation, } | { "type": "privacyChanged", privacy: Privacy, } | { "type": "profilesChanged", profiles: Profiles, } | { "type": "updatesChanged", updates: Updates, } | { "type": "downloadsChanged", downloads: Array<Download>, } | { "type": "downloadSettingsChanged", settings: DownloadSettings, folder: string, } | { "type": "downloadMenuRequested", menu: Menu, } | { "type": "profileChoice", choice: ProfileChoice, } | { "type": "passwordAnswered", action: PasswordAction, problem: PasswordProblem | null, } | { "type": "profileMenuRequested" } | { "type": "warning", warning: Warning, } | { "type": "warningIgnored", id: WarningId, address: PageAddress, } | { "type": "focusAddressBar" };
 
 /**
  * Everything one window of the interface shows.
@@ -531,16 +531,72 @@ export type Profiles = {
 /**
  * The profile of the window, or none if it belongs to a guest.
  */
-current: ProfileId | null, all: Array<ProfileEntry>, options: ProfileOptions, };
+current: ProfileId | null, all: Array<ProfileEntry>, 
+/**
+ * The ones with a password. Everything about them except their look is encrypted.
+ */
+protected: Array<ProfileId>, 
+/**
+ * Meow restarts to give this one a password, because the engine needs its files until it ends.
+ */
+needsRestart: ProfileId | null, 
+/**
+ * Whether profiles can have a password on this system.
+ */
+canProtect: boolean, options: ProfileOptions, };
 
 /**
- * What the window shows in which the user chooses the first profile.
+ * What the small window without tabs shows.
  */
 export type ProfileChoice = { profiles: Array<ProfileEntry>, 
 /**
+ * The ones that ask for a password.
+ */
+protected: Array<ProfileId>, 
+/**
  * The profile that was used last.
  */
-suggested: ProfileId, appearance: Appearance, };
+suggested: ProfileId, 
+/**
+ * That of the suggested profile, or the usual one as long as it is locked.
+ */
+appearance: Appearance, step: ProfileStep, };
+
+/**
+ * What the user does in the small window.
+ */
+export type ProfileStep = { "type": "choose" } | { "type": "password", profile: ProfileId, 
+/**
+ * The user came from the list, see [`UiCommand::LeaveQuestion`](crate::UiCommand::LeaveQuestion).
+ */
+canGoBack: boolean, 
+/**
+ * The answer takes about half a second.
+ */
+isChecking: boolean, 
+/**
+ * What was wrong with the last password.
+ */
+problem: PasswordProblem | null, } | { "type": "convert", profile: ProfileId, action: PasswordAction, 
+/**
+ * Up to 100.
+ */
+percent: number, } | { "type": "failed", profile: ProfileId, action: PasswordAction, problem: PasswordProblem, };
+
+/**
+ * The password of a profile. `Debug` hides it, and its memory is overwritten afterwards.
+ */
+export type Password = string;
+
+/**
+ * What the user does with the password of a profile.
+ */
+export type PasswordAction = "create" | "protect" | "change" | "unprotect";
+
+/**
+ * Why a profile does not open, or why its password stays as it is.
+ */
+export type PasswordProblem = "wrong" | "notEnoughMemory" | "damaged" | "unsupported" | "unfinishedDownloads" | "failed";
 
 /**
  * Where the page with the settings opens.

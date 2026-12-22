@@ -16,7 +16,7 @@ const THIRD: ProfileId = ProfileId(3);
 const CHOOSER: ProfileId = ProfileId(u32::MAX);
 
 impl Fixture {
-    fn folders(&self) -> Folders {
+    pub(super) fn folders(&self) -> Folders {
         Folders::new(self.folder.path().to_owned())
     }
 
@@ -95,8 +95,8 @@ fn switching_shows_the_last_window_or_opens_one() {
 fn an_open_profile_is_deleted_once_its_windows_are_gone() {
     let mut fixture = two_open_profiles();
     let folder = fixture.folders().profile(SECOND);
-    let data = folder.engine().unwrap().join("Cookies");
-    fs::create_dir_all(folder.own()).unwrap();
+    let data = folder.engine().unwrap().data.join("Cookies");
+    folder.own().create_folder("").unwrap();
     fs::write(&data, "secret").unwrap();
     fixture.focus(2);
     fixture.calls();
@@ -116,7 +116,7 @@ fn an_open_profile_is_deleted_once_its_windows_are_gone() {
     assert_eq!(fixture.calls(), ["close profile 2"]);
 
     let fixture = fixture.restart(&["--profile=2"]);
-    assert!(!folder.engine().unwrap().exists());
+    assert!(!folder.engine().unwrap().data.exists());
     assert_eq!(fixture.engine.0.borrow().profiles[0].id, ProfileId::FIRST);
 }
 
@@ -159,7 +159,7 @@ fn numbers_are_never_used_again() {
 
     // Not even if the list of profiles was lost.
     let folder = fixture.folders().profile(ProfileId(4));
-    fs::create_dir_all(folder.own()).unwrap();
+    folder.own().create_folder("").unwrap();
     fixture.send(&json!({"type": "createProfile", "look": {}}));
     assert_eq!(fixture.shown_profiles()["all"][2]["id"], 5);
 }
@@ -170,7 +170,7 @@ fn what_is_left_of_a_deleted_profile_disappears_at_the_next_start() {
     fixture.ready(ProfileId::FIRST);
     fixture.send(&json!({"type": "deleteProfile", "id": 2}));
     let data = fixture.folders().profile(SECOND);
-    let (folder, path) = (Rc::clone(&fixture.folder), data.own().to_owned());
+    let (folder, path) = (Rc::clone(&fixture.folder), data.own().path("").unwrap());
     drop(fixture);
     // The engine wrote something after the removal.
     fs::create_dir_all(&path).unwrap();

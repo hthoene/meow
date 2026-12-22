@@ -30,11 +30,11 @@ mod worker;
 
 use std::{
     collections::{BTreeMap, HashMap},
-    path::PathBuf,
     sync::{Arc, mpsc::Receiver},
     time::{Duration, Instant},
 };
 
+use meow_files::Files;
 use meow_module_api::{
     Event, EventKind, Incompatible, Manifest, ModuleEntry, Permission, StartMode,
     host::HostInfo,
@@ -63,7 +63,7 @@ pub(crate) use self::{
     mailbox::{TabAction, Task},
     navigations::Navigations,
     options::{Values, from_protocol},
-    storage::{ModuleStorage, write_completely},
+    storage::ModuleStorage,
     tab_list::{to_module, window_from_module, window_to_module},
 };
 pub use self::{
@@ -92,7 +92,7 @@ pub(crate) struct Modules {
     info: HostInfo,
     platform: Platform,
     /// Every module gets a folder for its data in this one.
-    folder: PathBuf,
+    folder: Files,
     shared: Shared,
     own_pages: Arc<OwnPages>,
     shortcuts: Vec<ModuleShortcut>,

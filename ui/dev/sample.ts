@@ -217,12 +217,12 @@ function createProfiles(options: URLSearchParams): Profiles {
     { id: 2, look: { name: 'Work', symbol: 'briefcase', color: '#86d3cb' } },
     { id: 3, look: { name: 'Night trains', symbol: null, color: null } },
   ];
-  if (options.has('guest')) {
-    return { current: null, all: [], options: { first: { type: 'last' }, button: 'automatic' } };
-  }
+  const isGuest = options.has('guest');
   return {
-    current: 1,
-    all: all.slice(0, count),
+    current: isGuest ? null : 1,
+    all: isGuest ? [] : all.slice(0, count),
+    protected: [],
+    canProtect: !isGuest,
     options: { first: { type: 'last' }, button: 'automatic' },
   };
 }

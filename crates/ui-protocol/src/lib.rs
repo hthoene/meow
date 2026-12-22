@@ -46,8 +46,9 @@ pub use privacy::{
     Site, WebsitePrivacy,
 };
 pub use profile::{
-    FirstProfile, ProfileButton, ProfileChoice, ProfileEntry, ProfileId, ProfileLook, ProfileName,
-    ProfileOptions, ProfileSymbol, Profiles,
+    FirstProfile, Password, PasswordAction, PasswordProblem, ProfileButton, ProfileChoice,
+    ProfileEntry, ProfileId, ProfileLook, ProfileName, ProfileOptions, ProfileStep, ProfileSymbol,
+    Profiles,
 };
 pub use state::{BrowserState, Platform, WindowState};
 pub use tab::{

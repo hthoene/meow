@@ -1,9 +1,7 @@
 //! Remembers the open tabs for the next start and closed ones for a while.
 
 use std::{
-    fs, io,
     mem::{replace, take},
-    path::Path,
     thread::{self, JoinHandle},
     time::Duration,
 };
@@ -17,6 +15,7 @@ use crate::{
     closed_tabs::{ClosedTabs, FormerPlace},
     engine::{Engine, WindowContent},
     session::{SavedTab, SavedWindow, Session},
+    stored_file::StoredFile,
     tabs::{OpenTab, Place},
     window::Window,
     writer::Writer,
@@ -37,7 +36,7 @@ impl Saved {
     pub(super) fn load(folder: &ProfileFolder) -> Self {
         let (session, closed) = (folder.session(), folder.closed_tabs());
         Self::Loading(thread::spawn(move || {
-            (read(&session), ClosedTabs::open(Some(closed)))
+            (read(&session), ClosedTabs::open(closed))
         }))
     }
 
@@ -52,14 +51,12 @@ impl Saved {
     }
 }
 
-fn read(path: &Path) -> Session {
-    let read = fs::read(path).and_then(|content| Ok(serde_json::from_slice(&content)?));
-    read.unwrap_or_else(|cause| {
-        if cause.kind() != io::ErrorKind::NotFound {
-            warn!(kind = ?cause.kind(), "cannot read the open tabs");
-        }
-        Session::default()
-    })
+fn read(file: &StoredFile) -> Session {
+    let read = file.read().unwrap_or_else(|cause| {
+        warn!(kind = ?cause.kind(), "cannot read the open tabs");
+        None
+    });
+    read.unwrap_or_default()
 }
 
 /// What a profile remembers about its tabs.
@@ -84,8 +81,8 @@ impl<E: Engine> Profile<E> {
         let (session, closed) = self.data.saved.take();
         self.memory.closed = closed;
         if !self.is_temporary() {
-            let path = self.data.folder.session();
-            self.memory.writer = Some(Writer::new(path, "open tabs"));
+            let file = self.data.folder.session();
+            self.memory.writer = Some(Writer::new(file, "open tabs"));
         }
         let tabs = session.windows.iter().flat_map(|window| &window.tabs);
         self.last_key = tabs.map(|tab| tab.key).max().unwrap_or_default();

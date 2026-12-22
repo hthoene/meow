@@ -42,6 +42,7 @@ commands:
   cef [target]  loads the build of CEF from cef.toml into the folder CEF_PATH
   cef check     only lists newer builds of CEF, with exit code 2 if there are any
   cef update    writes the newest build of the same branch into cef.toml
+  cef imports   writes down which functions of the system CEF calls, see CONVENTIONS.md
   bundle [release] [target]
                 builds a folder with Meow that is ready to start
   package [program | installer] [target]
@@ -87,6 +88,7 @@ fn run(args: &[&str]) -> Result<(), Error> {
         ["cef"] => cef::load(root, Target::host()?).map(drop),
         ["cef", "check"] => cef::check(root),
         ["cef", "update"] => cef::update(root),
+        ["cef", "imports"] => cef::imports::record(root),
         ["cef", target] => cef::load(root, Target::find(target)?).map(drop),
         ["bundle", "release", target @ ..] => bundle(root, target, Profile::Release),
         ["bundle", target @ ..] => bundle(root, target, Profile::Debug),

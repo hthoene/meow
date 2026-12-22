@@ -1,6 +1,6 @@
 //! The add-ons of the user among the modules.
 
-use std::{path::PathBuf, sync::Arc};
+use std::sync::Arc;
 
 use meow_module_api::{Manifest, StopReason};
 use meow_ui_protocol::{AddOn, AddOnState};
@@ -9,12 +9,12 @@ use tracing::error;
 use super::{Modules, own_pages, storage::ModuleStorage, worker::Message};
 use crate::{
     ProfileFolder, Settings,
-    add_ons::{ModuleSource, StoredAddOn, describe_access, load},
+    add_ons::{ModuleSource, StoredAddOn, StoredAddOnFile, describe_access, load},
 };
 
 pub(super) struct InstalledAddOn {
     manifest: Manifest,
-    file: Arc<PathBuf>,
+    file: Arc<StoredAddOnFile>,
     is_usable: bool,
     /// Its number among the modules, or none while it is switched off.
     module: Option<usize>,
@@ -88,7 +88,12 @@ impl Modules {
     }
 
     /// Takes over an add-on whose file is stored, in place of an older version.
-    pub(crate) fn install(&mut self, manifest: Manifest, file: PathBuf, settings: &Settings) {
+    pub(crate) fn install(
+        &mut self,
+        manifest: Manifest,
+        file: StoredAddOnFile,
+        settings: &Settings,
+    ) {
         self.take_add_on(&manifest.id, StopReason::Update);
         let id = manifest.id.clone();
         let stored = StoredAddOn {

@@ -6,7 +6,7 @@ use meow_ui_protocol::{Appearance, UiCommand};
 use super::Application;
 use crate::{engine::Engine, profile::Profile};
 
-impl<E: Engine> Application<E> {
+impl<E: Engine + 'static> Application<E> {
     pub(super) fn is_guest(&self, position: usize) -> bool {
         let profile = self.profiles.get(position);
         profile.is_some_and(Profile::is_temporary)
@@ -40,6 +40,9 @@ pub(super) fn is_closed_to_guests(command: &UiCommand) -> bool {
             | UiCommand::CreateProfile { .. }
             | UiCommand::ChangeProfile { .. }
             | UiCommand::DeleteProfile { .. }
+            | UiCommand::ProtectProfile { .. }
+            | UiCommand::ChangePassword { .. }
+            | UiCommand::UnprotectProfile { .. }
             | UiCommand::SetProfileOptions { .. }
             | UiCommand::ChooseAddOn
             | UiCommand::AcceptAddOn { .. }

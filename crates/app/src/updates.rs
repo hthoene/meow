@@ -2,9 +2,11 @@
 
 use std::{
     env,
+    ffi::OsString,
+    io::{self, Read, Write},
+    process::{self, Stdio},
     sync::{
-        Arc, Mutex, PoisonError,
-        atomic::{AtomicBool, Ordering},
+        Arc, Mutex, MutexGuard, PoisonError,
         mpsc::{Receiver, Sender, channel},
     },
     thread,
@@ -12,7 +14,8 @@ use std::{
 };
 
 use meow_core::{
-    UpdateChannel, UpdateMode, UpdateObstacle, UpdateService, UpdateSettings, UpdateStatus,
+    Protection, RestartReason, UpdateChannel, UpdateMode, UpdateObstacle, UpdateService,
+    UpdateSettings, UpdateStatus,
 };
 use meow_updater::{
     Command, Error, Event, HttpTransport, Installation, Mode, Running, Settings, TrustedKeys,
@@ -23,6 +26,8 @@ use tracing::{error, info, warn};
 /// Public minisign keys, set when a release is built. Without one, Meow does not look for updates.
 const KEYS: Option<&str> = option_env!("MEOW_UPDATE_KEYS");
 const ADDRESS: &str = "https://github.com/hthoene/meow/releases/download";
+
+const LONGEST_PASSWORD: u64 = 1 << 20;
 
 /// The installation this browser was started from.
 struct Installed {
@@ -46,7 +51,7 @@ pub(crate) struct Updates {
 #[derive(Clone)]
 pub(crate) struct Restart {
     installation: Option<Installation>,
-    is_wanted: Arc<AtomicBool>,
+    reason: Arc<Mutex<Option<RestartReason>>>,
 }
 
 impl Updates {
@@ -68,7 +73,7 @@ impl Updates {
             commands: None,
             restart: Restart {
                 installation,
-                is_wanted: Arc::default(),
+                reason: Arc::default(),
             },
         }
     }
@@ -144,32 +149,60 @@ impl UpdateService for Updates {
         self.send(Command::Install);
     }
 
-    fn set_restart(&self, restart: bool) {
-        self.restart.is_wanted.store(restart, Ordering::Relaxed);
+    fn set_restart(&self, reason: Option<RestartReason>) {
+        let restarts = reason.is_some();
+        *self.restart.reason() = reason;
         // Has to happen now: once the windows are closed, another program is in front.
-        if restart && !meow_platform::give_up_foreground() {
+        if restarts && !meow_platform::give_up_foreground() {
             info!("the window may open behind others after the restart");
         }
     }
 }
 
 impl Restart {
-    /// Called when all files are closed. The launcher waits until this process has ended. The options
-    /// of this start apply again, but its addresses have been opened already.
+    fn reason(&self) -> MutexGuard<'_, Option<RestartReason>> {
+        self.reason.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Called when all files are closed.
     pub(crate) fn run(&self) {
-        if !self.is_wanted.load(Ordering::Relaxed) {
-            return;
-        }
-        let Some(installation) = &self.installation else {
-            return;
-        };
-        let options = env::args_os()
-            .skip(1)
-            .filter(|argument| argument.as_encoded_bytes().starts_with(b"-"));
-        if let Err(cause) = installation.restart().args(options).spawn() {
+        if let Some(reason) = self.reason().take()
+            && let Err(cause) = self.start(&reason)
+        {
             error!(kind = ?cause.kind(), "cannot start Meow again");
         }
     }
+
+    /// The new Meow waits until this process has ended. The options of this start apply again, but its
+    /// addresses have been opened already.
+    fn start(&self, reason: &RestartReason) -> io::Result<()> {
+        let mut command = match &self.installation {
+            Some(installation) => installation.restart(),
+            None => process::Command::new(env::current_exe()?),
+        };
+        command.args(env::args_os().skip(1).filter(applies_again));
+        let RestartReason::Protection(protection) = reason else {
+            return command.spawn().map(drop);
+        };
+        command.arg(protection.argument()).stdin(Stdio::piped());
+        let input = command.spawn()?.stdin.take();
+        let mut input = input.ok_or(io::ErrorKind::BrokenPipe)?;
+        input.write_all(protection.password().as_str().as_bytes())
+    }
+}
+
+fn applies_again(argument: &OsString) -> bool {
+    let is_option = argument.as_encoded_bytes().starts_with(b"-");
+    is_option && !Protection::is_argument(&argument.to_string_lossy())
+}
+
+/// The password that [`Restart`] hands over. Nobody else can read it on the way.
+pub(crate) fn receive_password() -> io::Result<String> {
+    let mut password = String::new();
+    io::stdin()
+        .take(LONGEST_PASSWORD)
+        .read_to_string(&mut password)?;
+    Ok(password)
 }
 
 impl Installed {

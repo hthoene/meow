@@ -1,6 +1,7 @@
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
+use zeroize::Zeroizing;
 
 use crate::{Appearance, HexColor};
 
@@ -126,18 +127,128 @@ pub struct Profiles {
     /// The profile of the window, or none if it belongs to a guest.
     pub current: Option<ProfileId>,
     pub all: Vec<ProfileEntry>,
+    /// The ones with a password. Everything about them except their look is encrypted.
+    pub protected: Vec<ProfileId>,
+    /// Meow restarts to give this one a password, because the engine needs its files until it ends.
+    pub needs_restart: Option<ProfileId>,
+    /// Whether profiles can have a password on this system.
+    pub can_protect: bool,
     pub options: ProfileOptions,
 }
 
-/// What the window shows in which the user chooses the first profile.
+/// The password of a profile. `Debug` hides it, and its memory is overwritten afterwards.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(from = "String", into = "String")]
+#[cfg_attr(test, ts(as = "String"))]
+pub struct Password(Zeroizing<String>);
+
+impl Password {
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl From<String> for Password {
+    fn from(password: String) -> Self {
+        Self(password.into())
+    }
+}
+
+impl From<Password> for String {
+    fn from(password: Password) -> Self {
+        password.as_str().to_owned()
+    }
+}
+
+impl fmt::Debug for Password {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Password(..)")
+    }
+}
+
+/// Why a profile does not open, or why its password stays as it is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub enum PasswordProblem {
+    Wrong,
+    /// Checking a password takes 256 MiB for a moment.
+    NotEnoughMemory,
+    /// The file with the key cannot be read any more, so the profile is lost.
+    Damaged,
+    /// Passwords do not work on this system.
+    Unsupported,
+    /// The profile has to close for this, which would cancel its downloads.
+    UnfinishedDownloads,
+    /// Something else, such as a full disk. The profile is as it was before.
+    Failed,
+}
+
+/// What the user does with the password of a profile.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub enum PasswordAction {
+    /// Creates a profile that has one from the beginning.
+    Create,
+    /// Encrypts a profile that had none.
+    Protect,
+    Change,
+    /// Makes the profile readable again.
+    Unprotect,
+}
+
+/// What the small window without tabs shows.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct ProfileChoice {
     pub profiles: Vec<ProfileEntry>,
+    /// The ones that ask for a password.
+    pub protected: Vec<ProfileId>,
     /// The profile that was used last.
     pub suggested: ProfileId,
+    /// That of the suggested profile, or the usual one as long as it is locked.
     pub appearance: Appearance,
+    pub step: ProfileStep,
+}
+
+/// What the user does in the small window.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(
+    tag = "type",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum ProfileStep {
+    /// Chooses the first profile.
+    Choose,
+    /// Enters the password that opens a profile.
+    Password {
+        profile: ProfileId,
+        /// The user came from the list, see [`UiCommand::LeaveQuestion`](crate::UiCommand::LeaveQuestion).
+        can_go_back: bool,
+        /// The answer takes about half a second.
+        is_checking: bool,
+        /// What was wrong with the last password.
+        problem: Option<PasswordProblem>,
+    },
+    /// Waits while a profile is encrypted or made readable. The window cannot be closed.
+    Convert {
+        profile: ProfileId,
+        action: PasswordAction,
+        /// Up to 100.
+        percent: u8,
+    },
+    /// Learns that a profile was not converted. It is as it was before.
+    Failed {
+        profile: ProfileId,
+        action: PasswordAction,
+        problem: PasswordProblem,
+    },
 }
 
 #[cfg(test)]

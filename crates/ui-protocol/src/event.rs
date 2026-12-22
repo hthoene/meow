@@ -3,8 +3,8 @@ use serde::{Deserialize, Serialize};
 use crate::{
     AddOn, AddOnInstallation, Appearance, BrowserState, Download, DownloadSettings, EntryName,
     ExtensionAction, ExtensionSettings, ExternalExtension, Menu, ModuleButton, ModuleSettings,
-    PageAddress, Privacy, ProfileChoice, Profiles, Tab, TabId, TabMenu, TabSettings, Updates,
-    Warning, WarningId, WindowState,
+    PageAddress, PasswordAction, PasswordProblem, Privacy, ProfileChoice, Profiles, Tab, TabId,
+    TabMenu, TabSettings, Updates, Warning, WarningId, WindowState,
 };
 
 /// What the core reports to the interface.
@@ -117,6 +117,12 @@ pub enum UiEvent {
     /// [`UiCommand::Ready`](crate::UiCommand::Ready) and after every change.
     ProfileChoice {
         choice: ProfileChoice,
+    },
+    /// The result of a command with a password, for the window that sent it. No problem means that it
+    /// is done, or that the profile is about to be converted.
+    PasswordAnswered {
+        action: PasswordAction,
+        problem: Option<PasswordProblem>,
     },
     /// The user pressed the shortcut for the menu with the profiles. The interface knows where it
     /// belongs and answers with [`UiCommand::OpenMenu`](crate::UiCommand::OpenMenu).

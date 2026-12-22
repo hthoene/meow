@@ -117,7 +117,7 @@ export class ProfileSection {
   #openNew(): void {
     const newest = Math.max(0, ...(this.#profiles?.all ?? []).map(({ id }) => id));
     this.#dialog.create(newest + 1, (look) => {
-      this.#send({ type: 'createProfile', look });
+      this.#send({ type: 'createProfile', look, password: null });
     });
   }
 

@@ -1,3 +1,5 @@
+use std::{fs, path::PathBuf};
+
 use serde_json::json;
 use tempfile::TempDir;
 
@@ -7,7 +9,7 @@ const ID: &str = "example.notes";
 
 fn install(folder: &TempDir, content: Vec<u8>) -> io::Result<()> {
     let (done, result) = channel();
-    let mut store = AddOnStore::new(add_ons(folder), folder.path().join("modules"));
+    let mut store = AddOnStore::new(stored(folder), modules(folder));
     store.install(ID, content, move |result| done.send(result).unwrap());
     result.recv().unwrap()
 }
@@ -16,8 +18,16 @@ fn add_ons(folder: &TempDir) -> PathBuf {
     folder.path().join("add-ons")
 }
 
+fn stored(folder: &TempDir) -> Files {
+    Files::readable(add_ons(folder))
+}
+
+fn modules(folder: &TempDir) -> Files {
+    Files::readable(folder.path().join("modules"))
+}
+
 fn versions(folder: &TempDir) -> Vec<(String, bool)> {
-    let found = load(&add_ons(folder), &folder.path().join("modules")).into_iter();
+    let found = load(&stored(folder), &modules(folder)).into_iter();
     let versions = found.map(|add_on| (add_on.manifest.version, add_on.is_damaged));
     versions.collect()
 }
@@ -68,10 +78,10 @@ fn an_add_on_that_comes_back_does_not_inherit_its_removal() {
 fn a_damaged_file_stays_visible_under_its_name() {
     let folder = tempfile::tempdir().unwrap();
     install(&folder, b"nothing".to_vec()).unwrap();
-    let found = load(&add_ons(&folder), folder.path());
+    let found = load(&stored(&folder), &modules(&folder));
     assert!(found[0].is_damaged && found[0].manifest.id == ID);
 
     // Nobody can pass off one add-on as another by renaming its file.
     install(&folder, pack(&json!({"id": "other"}), &[])).unwrap();
-    assert!(load(&add_ons(&folder), folder.path())[0].is_damaged);
+    assert!(load(&stored(&folder), &modules(&folder))[0].is_damaged);
 }

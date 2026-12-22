@@ -12,7 +12,7 @@ where every warning is an error. The others are part of every review.
 | `cargo xtask check host` | Clippy and tests only, for the systems that CI checks besides Linux |
 |                          | `clippy` or `tests` behind it runs just that one                    |
 | `cargo xtask rules`      | Only the rules of this file that no existing tool knows             |
-| `cargo xtask smoke`      | Extensions, profiles, guests, colours, installed Meow, in CI        |
+| `cargo xtask smoke`      | Extensions, profiles, passwords, guests, installed Meow, in CI      |
 
 The checks need [rustup](https://rustup.rs), Node.js 22.18 or later,
 [gitleaks](https://github.com/gitleaks/gitleaks) and
@@ -22,8 +22,10 @@ The checks need [rustup](https://rustup.rs), Node.js 22.18 or later,
 The environment variable `CEF_PATH` names a folder for builds of CEF, best shared by all clones.
 `cargo xtask cef` loads the build from `cef.toml` into it. `cargo xtask cef check` looks for newer
 builds and ends with exit code 2 if there are any. `cargo xtask cef update` writes the newest stable
-build of the same branch into `cef.toml`, once all platforms have it. Test it with
-`cargo xtask smoke` before you commit it. Meow uses the Extended branches of Chromium only (156, 160
+build of the same branch into `cef.toml`, once all platforms have it. `cargo xtask cef imports` then
+writes down which functions of the system it calls. Look at every new one: if it opens, reads, writes,
+maps, lists, moves or removes files, `engine-cef/src/redirect` has to replace it, because the files of
+profiles with a password are encrypted. Test the update with `cargo xtask smoke` before you commit it. Meow uses the Extended branches of Chromium only (156, 160
 and so on), because they get security fixes for the longest. A new one is reported, but not taken
 over: it needs the matching versions of the crates `cef` and `cef-dll-sys`, `crate_version` in
 `cef.toml` and possibly changes in `engine-cef`.
@@ -38,6 +40,7 @@ made faster, but not weaker.
 | `crates/app`           | `meow`               | Starts Meow and connects all parts                                  |
 | `crates/core`          | `meow-core`          | Profiles, windows, tabs, settings, commands. Knows no CEF           |
 | `crates/engine-cef`    | `meow-engine-cef`    | The only place that uses CEF, which keeps it replaceable            |
+| `crates/files`         | `meow-files`         | Files of profiles, encrypted if these have a password               |
 | `crates/platform`      | `meow-platform`      | Windows, Linux and macOS specifics                                  |
 | `crates/updater`       | `meow-updater`       | Installed versions, updates and the launcher. Knows no other crate  |
 | `crates/module-api`    | `meow-module-api`    | Interface for all features                                          |
@@ -57,6 +60,7 @@ flowchart LR
   app --> engine-cef & platform & core & modules & addon-runtime & updater
   engine-cef & platform --> core
   core --> addon-file
+  core & engine-cef --> files
   core & modules & addon-file & addon-runtime & module-lists --> module-api
   modules --> module-lists
   xtask --> updater & addon-file
@@ -67,8 +71,9 @@ flowchart LR
   implement them, `app` passes them in. Both may also use the types of `module-api`.
 - Modules know `module-api` and `module-lists` only: not CEF, not `core`, not each other. ✓
 - Code for one operating system lives in `crates/platform`, in a file per system (`windows.rs`,
-  `linux.rs`, `macos.rs`). Elsewhere `cfg(target_os)` is used only where CEF itself differs, and in
-  `updater` for the permissions of files.
+  `linux.rs`, `macos.rs`). Elsewhere `cfg(target_os)` is used only where CEF itself differs, in
+  `engine-cef/src/redirect` for the calls that it replaces, and in `updater` for the permissions of
+  files.
 
 ### Where new code goes
 
@@ -83,6 +88,15 @@ The application has profiles, a profile has windows, and a window has tabs. Each
 belongs to itself. `crates/core/src/folders.rs` describes the folders. Everything about a profile is in
 its own one, above all what tells which websites someone visits, so that it can be deleted or locked as
 a whole. Only what applies to every profile, such as updates, goes into `application.json`.
+
+A profile can have a password. Its files are encrypted then, also while it is open. Meow's own code
+reads and writes them with `meow_files::Files`, never with `std::fs`. The calls of Chromium lead there
+through `engine-cef/src/redirect`. A call that nobody thought of has to fail, never to write readable
+data. `crates/files/src/lib.rs` describes the format.
+
+Chromium never closes the profile that it starts with. Meow starts it with the one that opens first,
+which is the fastest, and has to restart if that one gets a password. The new process receives the
+password through its standard input.
 
 ### Updates
 

@@ -30,6 +30,13 @@ pub(crate) fn data_folder() -> Option<PathBuf> {
     Some(folder("LOCALAPPDATA")?.join("Meow"))
 }
 
+/// Programs expect `C:\` instead of `\\?\C:\`, which is what the standard library finds out.
+pub(crate) fn usual_path(path: PathBuf) -> PathBuf {
+    let usual = path.to_str().and_then(|text| text.strip_prefix(r"\\?\"));
+    let on_drive = usual.filter(|text| text.get(1..3) == Some(r":\"));
+    on_drive.map(PathBuf::from).unwrap_or(path)
+}
+
 /// The shortcuts of the installer have the same identity. An icon in the taskbar therefore starts the
 /// launcher and not the version that was running when the user pinned it.
 #[expect(unsafe_code, reason = "the standard library knows no identities")]

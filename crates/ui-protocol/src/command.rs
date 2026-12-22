@@ -4,8 +4,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     Appearance, ClosedTabId, DownloadAction, DownloadId, DownloadSettings, ExtensionId,
-    ExtensionSettings, Privacy, ProfileId, ProfileLook, ProfileOptions, SettingValue, TabId,
-    TabMenuTopic, TabSettings, UpdateSettings, WarningId,
+    ExtensionSettings, Password, Privacy, ProfileId, ProfileLook, ProfileOptions, SettingValue,
+    TabId, TabMenuTopic, TabSettings, UpdateSettings, WarningId,
 };
 
 /// What someone typed into the address bar. `Debug` hides it to keep it out of logs.
@@ -282,19 +282,48 @@ pub enum UiCommand {
     CancelDownloadsAndClose,
     /// Like [`UiCommand::RestartToUpdate`], although unfinished downloads are lost.
     CancelDownloadsAndRestart,
-    /// Brings the last window of a profile to the front, or opens one.
+    /// Brings the last window of a profile to the front, or opens one. If the profile is locked, a
+    /// small window asks for the password first.
     SwitchProfile {
         id: ProfileId,
     },
+    /// Opens a locked profile, sent by the window that asks for its password. It shows the result as
+    /// the next [`ProfileStep`](crate::ProfileStep).
+    UnlockProfile {
+        id: ProfileId,
+        password: Password,
+    },
+    /// Returns from the question for a password to the list of profiles.
+    LeaveQuestion,
     /// Brings the last guest window to the front, or opens one.
     OpenGuestWindow,
-    /// Creates a profile and opens a window for it.
+    /// Creates a profile and opens a window for it. With a password, the answer is a
+    /// [`UiEvent::PasswordAnswered`](crate::UiEvent::PasswordAnswered).
     CreateProfile {
         look: ProfileLook,
+        password: Option<Password>,
     },
     ChangeProfile {
         id: ProfileId,
         look: ProfileLook,
+    },
+    /// Encrypts a profile with a new password. The answer is a
+    /// [`UiEvent::PasswordAnswered`](crate::UiEvent::PasswordAnswered). After that, the windows of the
+    /// profile close, a small window shows the progress, and they open again with their tabs.
+    ProtectProfile {
+        id: ProfileId,
+        password: Password,
+    },
+    /// Replaces a password, with the same answer. The profile stays open.
+    ChangePassword {
+        id: ProfileId,
+        current: Password,
+        new: Password,
+    },
+    /// Makes a profile readable again, like [`UiCommand::ProtectProfile`].
+    UnprotectProfile {
+        id: ProfileId,
+        current: Password,
     },
     /// Closes the windows of a profile without asking their pages and removes all of its data. The
     /// interface has asked the user before. The last profile always stays.

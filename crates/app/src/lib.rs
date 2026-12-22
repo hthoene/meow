@@ -38,6 +38,7 @@ fn config() -> Config {
     let named = meow_platform::data_folder();
     let is_named = named.is_some();
     let data = named.unwrap_or_else(|| env::temp_dir().join("meow"));
+    let data = meow_platform::real_folder(data);
     log::start(&data);
     if !is_named {
         warn!("the system names no folder for data, using a temporary one");
@@ -47,7 +48,7 @@ fn config() -> Config {
     }
     let language = meow_platform::language().unwrap_or_else(|| "en-US".to_owned());
     let folders = Folders::new(data.clone());
-    let profiles = folders.profiles();
+    let (profiles, protected_profiles) = (folders.profiles(), folders.protected_profiles());
     let used_folders = folders.clone();
     let google_key = GOOGLE_KEY.filter(|key| !key.is_empty());
     let environment = Environment {
@@ -65,12 +66,16 @@ fn config() -> Config {
     let arguments = env::args_os().skip(1);
     let arguments = arguments.map(|argument| argument.to_string_lossy().into_owned());
     // The modules get ready while the engine starts.
-    let instance = Instance::new(&data, environment, Launch::from_arguments(arguments));
+    let mut launch = Launch::from_arguments(arguments);
+    launch.receive_password(updates::receive_password);
+    let instance = Instance::new(&data, environment, launch);
     let settings = instance.settings();
     let updates = updates::Updates::new(settings.update_address);
     let restart = updates.restart();
     Config {
         profiles,
+        protected_profiles,
+        first_profile: instance.first_profile(),
         language,
         send_opt_out: settings.connections.send_opt_out,
         google_key,

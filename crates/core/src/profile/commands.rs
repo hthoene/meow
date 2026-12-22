@@ -9,7 +9,6 @@ impl<E: Engine> Profile<E> {
     #[expect(clippy::too_many_lines, reason = "a flat list of all commands")]
     pub(crate) fn command(&mut self, window: WindowId, command: UiCommand) {
         self.note_command(&command);
-        let engine = self.engine();
         match command {
             UiCommand::Ready => self.show_everything(window),
             UiCommand::Resized {
@@ -33,11 +32,11 @@ impl<E: Engine> Profile<E> {
             | UiCommand::DescribeTabMenu { .. }
             | UiCommand::SetTabSettings { .. }) => self.bar_command(window, command),
             UiCommand::SetAppearance { appearance } => self.set_appearance(appearance),
-            UiCommand::FocusInterface => engine.focus_interface(window),
+            UiCommand::FocusInterface => self.engine().focus_interface(window),
             UiCommand::Navigate { id, input } => self.open_input(id, &input.0),
-            UiCommand::Back { id } => engine.go_back(id),
-            UiCommand::Forward { id } => engine.go_forward(id),
-            UiCommand::Stop { id } => engine.stop(id),
+            UiCommand::Back { id } => self.engine().go_back(id),
+            UiCommand::Forward { id } => self.engine().go_forward(id),
+            UiCommand::Stop { id } => self.engine().stop(id),
             UiCommand::OpenSettings { place } => self.open_settings(window, place),
             UiCommand::OpenMenu { .. } | UiCommand::ActivateExtension { .. } => {
                 self.open_popup(window, command);
@@ -45,8 +44,8 @@ impl<E: Engine> Profile<E> {
             command @ (UiCommand::SetExtensionEnabled { .. }
             | UiCommand::RemoveExtension { .. }
             | UiCommand::SetExtensionSettings { .. }) => self.extension_command(window, command),
-            UiCommand::MinimizeWindow => engine.minimize_window(window),
-            UiCommand::ToggleMaximizeWindow => engine.toggle_maximize_window(window),
+            UiCommand::MinimizeWindow => self.engine().minimize_window(window),
+            UiCommand::ToggleMaximizeWindow => self.engine().toggle_maximize_window(window),
             UiCommand::CloseWindow => self.request_close(window),
             UiCommand::SetModuleSetting { .. }
             | UiCommand::ResetModuleSettings { .. }
@@ -73,6 +72,11 @@ impl<E: Engine> Profile<E> {
             | UiCommand::CreateProfile { .. }
             | UiCommand::ChangeProfile { .. }
             | UiCommand::DeleteProfile { .. }
+            | UiCommand::UnlockProfile { .. }
+            | UiCommand::LeaveQuestion
+            | UiCommand::ProtectProfile { .. }
+            | UiCommand::ChangePassword { .. }
+            | UiCommand::UnprotectProfile { .. }
             | UiCommand::SetProfileOptions { .. }
             | UiCommand::SetUpdateSettings { .. }
             | UiCommand::CheckForUpdate
@@ -118,7 +122,7 @@ impl<E: Engine> Profile<E> {
     fn extension_command(&mut self, window: WindowId, command: UiCommand) {
         match command {
             UiCommand::SetExtensionEnabled { id, enabled } => {
-                self.set_extension_enabled(id, enabled);
+                self.switch_extension(id, enabled);
             }
             UiCommand::RemoveExtension { id } => self.remove_extension(window, &id),
             UiCommand::SetExtensionSettings { settings } => self.set_extension_settings(settings),

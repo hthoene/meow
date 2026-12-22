@@ -24,13 +24,16 @@ use crate::{
     client::Role,
     context_menu::OpenMenu,
     downloads::Found,
-    extensions, hidden_page,
+    extensions,
+    first_profile::FirstProfile,
+    hidden_page,
     hooks::Hooks,
     inspector::Inspector,
     interface, popup,
     process::{Icon, StartBrowser},
     profile::Profile,
     quiet::{Question, QuietTab},
+    release::{Release, Released},
     tab::Tab,
     window::BrowserWindow,
 };
@@ -61,6 +64,7 @@ pub(crate) struct State {
     pub(crate) interface_files: interface::Files,
     pub(crate) icon: Icon,
     start: Cell<Option<StartBrowser>>,
+    pub(crate) first_profile: FirstProfile,
     last_window_id: Cell<u32>,
     last_tab_id: Cell<u32>,
     expected_tabs: RefCell<Vec<new_tabs::ExpectedTab>>,
@@ -71,6 +75,7 @@ pub(crate) struct State {
     pub(crate) quiet_tabs: RefCell<Vec<QuietTab>>,
     open_browsers: Cell<usize>,
     pub(crate) open_menu: RefCell<Option<OpenMenu>>,
+    pub(crate) releases: RefCell<Vec<Release>>,
     events: RefCell<VecDeque<EngineEvent>>,
     handler: RefCell<Option<Box<dyn EventHandler>>>,
 }
@@ -89,6 +94,7 @@ pub(crate) fn prepare(config: Config) {
         interface_files: config.interface,
         icon: config.icon,
         start: Cell::new(Some(config.start)),
+        first_profile: FirstProfile::new(config.first_profile.as_deref()),
         last_window_id: Cell::default(),
         last_tab_id: Cell::default(),
         expected_tabs: RefCell::default(),
@@ -99,6 +105,7 @@ pub(crate) fn prepare(config: Config) {
         quiet_tabs: RefCell::default(),
         open_browsers: Cell::default(),
         open_menu: RefCell::default(),
+        releases: RefCell::default(),
         events: RefCell::default(),
         handler: RefCell::default(),
     };
@@ -122,6 +129,7 @@ pub(crate) fn with<T>(action: impl FnOnce(Rc<State>) -> T) -> Option<T> {
 impl State {
     pub(crate) fn start(self: Rc<Self>) {
         if let Some(start) = self.start.take() {
+            self.first_profile.watch();
             let handler = start(CefEngine::new(Rc::clone(&self)));
             self.handler.replace(Some(handler));
             self.deliver_events();
@@ -304,6 +312,8 @@ pub(crate) enum Job {
     ReleaseTabs(ProfileId),
     ExpectDownload(ProfileId, DownloadId),
     DownloadsFound(ProfileId, Vec<Found>),
+    EndRelease(Released),
+    KeepFirstProfile,
     /// Reports what happened on another thread.
     Emit(Arc<dyn Fn() -> EngineEvent>),
 }
@@ -359,6 +369,8 @@ impl State {
             Job::ReleaseTabs(profile) => self.release_tabs(*profile),
             Job::ExpectDownload(profile, id) => self.expect_download(*profile, *id),
             Job::DownloadsFound(profile, found) => self.downloads_found(*profile, found),
+            Job::EndRelease(released) => self.end_release(released),
+            Job::KeepFirstProfile => self.first_profile.keep(),
             Job::Emit(event) => self.emit(event()),
         }
     }

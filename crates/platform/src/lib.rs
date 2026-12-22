@@ -2,7 +2,10 @@
 
 mod clipboard;
 
-use std::path::{Path, PathBuf};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 
 pub use clipboard::Clipboard;
 
@@ -16,6 +19,13 @@ mod system;
 /// The variable `MEOW_DATA` replaces it, for example to try something without the own profile.
 pub fn data_folder() -> Option<PathBuf> {
     folder("MEOW_DATA").or_else(system::data_folder)
+}
+
+/// Creates a folder and returns its path without links, so that the same file has the same path in every
+/// process. Returns the path as it is if the system does not allow that.
+pub fn real_folder(folder: PathBuf) -> PathBuf {
+    let created = fs::create_dir_all(&folder).and_then(|()| folder.canonicalize());
+    created.map_or(folder, system::usual_path)
 }
 
 /// The language the user reads, for example `de-DE`.

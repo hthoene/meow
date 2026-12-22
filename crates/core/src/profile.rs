@@ -22,6 +22,7 @@ mod warnings;
 
 use std::rc::Rc;
 
+use meow_files::Files;
 use meow_module_api::tabs::Timestamp;
 use meow_ui_protocol::{Appearance, Privacy, TabId, UiEvent, WebsitePrivacy};
 use tracing::error;
@@ -37,7 +38,7 @@ use self::{
 use crate::{
     Environment, Extension, ProfileFolder, ProfileId, Settings, Store, WindowId,
     application::Shared,
-    engine::{Engine, EngineFolders, NewProfile, WindowContent},
+    engine::{Engine, NewProfile, WindowContent},
     modules::{Modules, Navigations},
     tabs::Place,
     window::Window,
@@ -56,7 +57,16 @@ pub(crate) struct ProfileData {
 impl ProfileData {
     /// Opens a profile that keeps its data.
     pub(crate) fn stored(id: ProfileId, environment: &Environment) -> Self {
-        let folder = environment.folders.profile(id);
+        Self::open(id, environment.folders.profile(id), environment)
+    }
+
+    /// Opens one with a password, whose files are open.
+    pub(crate) fn unlocked(id: ProfileId, files: Files, environment: &Environment) -> Self {
+        let folder = environment.folders.unlocked_profile(id, files);
+        Self::open(id, folder, environment)
+    }
+
+    fn open(id: ProfileId, folder: ProfileFolder, environment: &Environment) -> Self {
         let settings = Store::open(folder.settings());
         let saved = Saved::load(&folder);
         Self::new(id, folder, settings, saved, environment)
@@ -92,6 +102,10 @@ impl ProfileData {
             folder,
             id,
         }
+    }
+
+    pub(crate) fn id(&self) -> ProfileId {
+        self.id
     }
 
     pub(crate) fn is_temporary(&self) -> bool {
@@ -130,10 +144,7 @@ impl<E: Engine> Profile<E> {
         let folder = &data.folder;
         shared.engine.open_profile(NewProfile {
             id: data.id,
-            folders: folder.engine().map(|engine| EngineFolders {
-                data: engine.to_owned(),
-                own: folder.own().to_owned(),
-            }),
+            folders: folder.engine(),
             hooks: data.modules.hooks(),
             own_pages: data.modules.own_pages(),
         });

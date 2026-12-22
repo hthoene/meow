@@ -2,9 +2,9 @@
 
 use meow_ui_protocol::{Menu, UiCommand, UpdateSettings, UpdateStatus, Updates};
 
-use super::{Application, Shared};
+use super::{Application, Shared, chooser::Chooser};
 use crate::{
-    ProfileId, WindowId,
+    ProfileId, RestartReason, WindowId,
     engine::{Engine, WindowEvent},
     profile::Profile,
 };
@@ -20,7 +20,7 @@ impl<E> Shared<E> {
     }
 }
 
-impl<E: Engine> Application<E> {
+impl<E: Engine + 'static> Application<E> {
     /// Called with the first message of the interface.
     pub(super) fn start_updates(&mut self) {
         if self.has_started_updates {
@@ -59,12 +59,19 @@ impl<E: Engine> Application<E> {
 
     pub(super) fn close_to_update(&mut self) {
         let status = self.shared.update_service.borrow().status();
-        if !matches!(status, UpdateStatus::Ready { .. }) {
+        let is_ready = matches!(status, UpdateStatus::Ready { .. });
+        if !is_ready || self.conversion.is_some() {
             return;
         }
-        self.set_restart(true);
+        self.close_to_restart(RestartReason::Update);
+    }
+
+    /// Closes everything. The profiles that are open now open again afterwards.
+    pub(super) fn close_to_restart(&mut self, reason: RestartReason) {
+        self.set_restart(Some(reason));
         let open = self.profiles.iter().filter(|open| !open.is_deleted());
-        let open: Vec<_> = open.map(Profile::id).collect();
+        let waiting = self.chooser.iter().flat_map(Chooser::waiting);
+        let open: Vec<_> = open.map(Profile::id).chain(waiting).collect();
         let mut settings = self.shared.settings.borrow_mut();
         settings.update(|settings| {
             let is_stored = |id: &ProfileId| settings.has_profile(*id);
@@ -75,13 +82,17 @@ impl<E: Engine> Application<E> {
         for profile in &mut self.profiles {
             profile.close_windows();
         }
+        if let Some(chooser) = &mut self.chooser {
+            chooser.give_up();
+        }
     }
 
-    pub(super) fn set_restart(&mut self, restart: bool) {
-        if self.is_restarting != restart {
-            self.is_restarting = restart;
-            self.shared.update_service.borrow().set_restart(restart);
-            if !restart {
+    pub(super) fn set_restart(&mut self, reason: Option<RestartReason>) {
+        let is_restarting = reason.is_some();
+        if self.is_restarting != is_restarting {
+            self.is_restarting = is_restarting;
+            self.shared.update_service.borrow().set_restart(reason);
+            if !is_restarting {
                 let mut settings = self.shared.settings.borrow_mut();
                 settings.update(|settings| settings.reopened_profiles.clear());
                 drop(settings);

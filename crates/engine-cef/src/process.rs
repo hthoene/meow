@@ -9,7 +9,7 @@ use cef::{
 use meow_core::EventHandler;
 use tracing::info;
 
-use crate::{CefEngine, EngineError, app::MeowApp, local_state, profile, state};
+use crate::{CefEngine, EngineError, app::MeowApp, first_profile, local_state, redirect, state};
 
 /// The icon of windows on Linux, as PNG files with 16 and 128 pixels.
 pub type Icon = [&'static [u8]; 2];
@@ -27,6 +27,10 @@ pub type AfterEnd = Box<dyn FnOnce()>;
 pub struct Config {
     /// The folder that contains those of all stored profiles. Chromium also keeps here what they share.
     pub profiles: PathBuf,
+    /// The folder with the encrypted files of profiles that have a password.
+    pub protected_profiles: PathBuf,
+    /// The folder of the stored profile that opens first, if that is certain.
+    pub first_profile: Option<PathBuf>,
     /// The language of Chromium's own texts, and the one that pages should prefer.
     pub language: String,
     /// Tells websites not to share or sell data. Chromium reads it only while it starts.
@@ -151,6 +155,15 @@ fn run(args: &Args, sandbox: *mut u8, config: fn() -> Config) -> Result<i32, Eng
     if api_hash(sys::CEF_API_VERSION_LAST, 0).is_null() {
         return Err(EngineError::Version(sys::CEF_API_VERSION_LAST));
     }
+    let arguments: Vec<_> = std::env::args_os().skip(1).collect();
+    let is_main = !arguments
+        .iter()
+        .any(|argument| argument.to_string_lossy().starts_with("--type="));
+    if is_main {
+        redirect::prepare_main();
+    } else {
+        redirect::prepare_other(&arguments).map_err(EngineError::Protection)?;
+    }
     let mut app = MeowApp::new();
     let helper = execute_process(Some(args.as_main_args()), Some(&mut app), sandbox);
     if helper >= 0 {
@@ -198,7 +211,10 @@ fn run_browser(
         },
         ..Settings::default()
     };
-    profile::prepare_unused(&config.profiles).map_err(EngineError::Folder)?;
+    let protected = config.protected_profiles.clone();
+    redirect::set_folders(&config.profiles, &protected);
+    redirect::remove_reports(&protected);
+    first_profile::prepare_unused(&config.profiles).map_err(EngineError::Folder)?;
     let folder = config.profiles.clone();
     let after_end = std::mem::replace(&mut config.after_end, Box::new(|| ()));
     state::prepare(config);
@@ -223,6 +239,7 @@ fn run_browser(
     state::clear();
     shutdown();
     after_end();
+    redirect::remove_reports(&protected);
     local_state::forget_removed_profiles(&folder);
     // Missing in the log after a crash.
     info!("ended");

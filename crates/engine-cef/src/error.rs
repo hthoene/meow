@@ -13,4 +13,6 @@ pub enum EngineError {
     Framework,
     #[error("the folder of the profiles cannot be written: {0}")]
     Folder(#[source] std::io::Error),
+    #[error("the files of protected profiles cannot be used: {0}")]
+    Protection(#[source] std::io::Error),
 }

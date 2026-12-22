@@ -1,15 +1,10 @@
 //! Keeps settings in memory and in one JSON file.
 
-use std::{
-    fs, io,
-    path::{Path, PathBuf},
-};
-
 use serde::{Serialize, de::DeserializeOwned};
 use serde_json::{Map, Value};
 use tracing::{error, warn};
 
-use crate::writer::Writer;
+use crate::{stored_file::StoredFile, writer::Writer};
 
 /// Settings as they are in the file. It holds only what the user changed, so that everything else
 /// follows the defaults of newer versions.
@@ -34,18 +29,18 @@ pub struct Store<T> {
 
 impl<T: Configuration> Store<T> {
     /// Reads the file. A missing or unreadable one leads to the defaults.
-    pub(crate) fn open(path: PathBuf) -> Self {
-        let (current, choices) = load(&path);
+    pub(crate) fn open(file: StoredFile) -> Self {
+        let (current, choices) = load(&file);
         Self {
             current,
             choices,
-            writer: Some(Writer::new(path, "settings")),
+            writer: Some(Writer::new(file, "settings")),
         }
     }
 
     /// Only reads the file.
-    pub fn read(path: &Path) -> T {
-        load(path).0
+    pub fn read(file: &StoredFile) -> T {
+        load(file).0
     }
 
     /// Forgets everything in the end.
@@ -76,26 +71,15 @@ impl<T> Store<T> {
     }
 }
 
-fn load<T: Configuration>(path: &Path) -> (T, Choices) {
-    let text = match fs::read_to_string(path) {
-        Ok(text) => text,
-        Err(cause) => {
-            if cause.kind() != io::ErrorKind::NotFound {
-                warn!(kind = ?cause.kind(), "cannot read the settings, using the defaults");
-            }
-            return Default::default();
-        }
-    };
-    parse(&text).unwrap_or_else(|_| {
-        warn!("the settings are damaged, using the defaults");
+fn load<T: Configuration>(file: &StoredFile) -> (T, Choices) {
+    let choices = file.read::<Choices>().and_then(|choices| {
+        let choices = choices.unwrap_or_default();
+        Ok((T::deserialize(Value::Object(choices.clone()))?, choices))
+    });
+    choices.unwrap_or_else(|cause| {
+        warn!(kind = ?cause.kind(), "cannot read the settings, using the defaults");
         Default::default()
     })
-}
-
-fn parse<T: Configuration>(text: &str) -> serde_json::Result<(T, Choices)> {
-    let choices = serde_json::from_str::<Choices>(text)?;
-    let settings = T::deserialize(Value::Object(choices.clone()))?;
-    Ok((settings, choices))
 }
 
 /// Keeps a changed value even if it equals the default, because the user chose it.
@@ -134,6 +118,9 @@ fn record_changed_values(choices: &mut Choices, before: &Choices, after: &Choice
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
+
+    use meow_files::Files;
     use meow_ui_protocol::ColorMode;
     use serde_json::json;
 
@@ -144,31 +131,33 @@ mod tests {
     fn saved_settings_are_loaded_again_and_damaged_ones_ignored() {
         let folder = tempfile::tempdir().unwrap();
         let path = folder.path().join("settings.json");
-        let mut store = Store::<Settings>::open(path.clone());
+        let file = StoredFile::new(Files::readable(folder.path().to_owned()), "settings.json");
+        let mut store = Store::<Settings>::open(file.clone());
         assert!(*store.get() == Settings::default());
 
         store.update(|settings| settings.appearance.mode = ColorMode::PitchBlack);
         let settings = store.get().clone();
         drop(store);
-        assert!(load::<Settings>(&path).0 == settings);
+        assert!(load::<Settings>(&file).0 == settings);
 
         fs::write(&path, "{").unwrap();
-        assert!(load::<Settings>(&path).0 == Settings::default());
+        assert!(load::<Settings>(&file).0 == Settings::default());
     }
 
     #[test]
     fn only_choices_of_the_user_are_stored() {
         let folder = tempfile::tempdir().unwrap();
         let path = folder.path().join("settings.json");
-        let mut store = Store::<Settings>::open(path.clone());
+        let file = StoredFile::new(Files::readable(folder.path().to_owned()), "settings.json");
+        let mut store = Store::<Settings>::open(file.clone());
         store.update(|settings| settings.privacy.detect_network_sign_in = true);
         store.update(|settings| settings.privacy.detect_network_sign_in = false);
         drop(store);
         let stored = serde_json::from_slice::<Value>(&fs::read(&path).unwrap()).unwrap();
         assert_eq!(stored, json!({"privacy": {"detectNetworkSignIn": false}}));
 
-        Store::<Settings>::open(path.clone())
+        Store::<Settings>::open(file.clone())
             .update(|settings| settings.privacy.detect_network_sign_in = true);
-        assert!(load::<Settings>(&path).0.privacy.detect_network_sign_in);
+        assert!(load::<Settings>(&file).0.privacy.detect_network_sign_in);
     }
 }

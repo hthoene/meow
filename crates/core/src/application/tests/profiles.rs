@@ -3,7 +3,7 @@
 use std::{fs, rc::Rc};
 
 use meow_ui_protocol::ProfileLook;
-use serde_json::json;
+use serde_json::{Value, json};
 
 use super::fixture::Fixture;
 use crate::{
@@ -71,14 +71,19 @@ fn settings_and_module_data_of_profiles_are_separate() {
     let (first, second) = (folders.profile(ProfileId::FIRST), folders.profile(SECOND));
     drop(fixture.browser);
     // What a locked profile must hide is nowhere else.
-    let text = fs::read_to_string(second.settings()).unwrap();
-    assert!(text.contains("secret.example"));
+    let text = |file: crate::StoredFile| {
+        file.read::<Value>()
+            .unwrap()
+            .unwrap_or_default()
+            .to_string()
+    };
+    assert!(text(second.settings()).contains("secret.example"));
     for file in [folders.application(), first.settings()] {
-        let text = fs::read_to_string(file).unwrap_or_default();
-        assert!(!text.contains("secret.example"));
+        assert!(!text(file).contains("secret.example"));
     }
-    assert!(second.modules().starts_with(second.engine().unwrap()));
-    assert!(second.modules().join("silent").exists());
+    let modules = second.modules().path("").unwrap();
+    assert!(modules.starts_with(second.engine().unwrap().data));
+    assert!(second.modules().exists("silent"));
 }
 
 #[test]

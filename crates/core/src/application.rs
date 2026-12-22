@@ -1,29 +1,34 @@
 //! Owns all open profiles and decides which one gets what.
 
+mod background;
 mod chooser;
+mod conversion;
 mod guest;
+mod passwords;
+mod preparation;
 mod profiles;
 mod updates;
 
 use std::{
     cell::{Cell, RefCell},
-    mem::take,
     rc::Rc,
-    sync::Arc,
 };
 
-use meow_module_api::{ModuleEntry, system::Clipboard};
-use meow_ui_protocol::{ConnectionPrivacy, Platform, Privacy, Profiles, UiCommand};
+use meow_ui_protocol::{ConnectionPrivacy, Privacy, Profiles, UiCommand};
 use tracing::{debug, warn};
+use zeroize::Zeroizing;
 
+pub use self::preparation::{Environment, Preparation};
 use self::{
-    chooser::Chooser,
+    background::Background,
+    chooser::{Answer, Chooser},
+    conversion::Conversion,
     guest::is_closed_to_guests,
+    preparation::{FIRST_TEMPORARY, First},
     updates::{abandons_restart, command_abandons_restart},
 };
 use crate::{
-    AddOnRunner, ApplicationSettings, Clock, FileOpener, Folders, KeyPress, Launch, ProfileId,
-    Settings, Store, TabId, UpdateService, WindowId,
+    ApplicationSettings, KeyPress, Launch, ProfileId, Store, TabId, UpdateService, WindowId,
     engine::{
         ClickTarget, Engine, EngineEvent, EventHandler, MenuEntry, ProfileEvent, WindowEvent,
     },
@@ -31,106 +36,6 @@ use crate::{
     profile::{Profile, ProfileData},
     removal::Removal,
 };
-
-/// What stays the same while Meow runs.
-#[expect(missing_debug_implementations, reason = "the clipboard has none")]
-pub struct Environment {
-    pub folders: Folders,
-    pub platform: Platform,
-    /// Language of the system as a BCP 47 tag.
-    pub language: String,
-    pub version: &'static str,
-    /// The modules that are part of this Meow.
-    pub modules: &'static [ModuleEntry],
-    /// Runs the add-ons that the user installed.
-    pub add_ons: &'static dyn AddOnRunner,
-    /// Asked on the threads of modules, because another program may answer slowly.
-    pub clipboard: Arc<dyn Clipboard + Send + Sync>,
-    /// Whether the engine has a key for Google Safe Browsing.
-    pub has_safe_browsing: bool,
-    pub clock: Clock,
-    pub file_opener: &'static dyn FileOpener,
-}
-
-impl Environment {
-    /// The settings of the profile that was used last. Windows without a stored profile look the same.
-    fn last_settings(&self, settings: &ApplicationSettings) -> Settings {
-        Store::read(&self.folders.profile(settings.last_profile()).settings())
-    }
-}
-
-/// What can already happen while the engine starts.
-#[expect(missing_debug_implementations, reason = "it contains settings")]
-pub struct Preparation {
-    environment: Environment,
-    settings: Store<ApplicationSettings>,
-    launch: Launch,
-    /// None if the user has to choose the profile.
-    first: Option<ProfileData>,
-    /// Profiles that were open before Meow restarted for an update.
-    reopened: Vec<ProfileId>,
-    removals: Vec<Removal>,
-}
-
-impl Preparation {
-    /// Opens the settings and starts the modules of the first profile. Only one process may do that
-    /// at a time.
-    pub fn new(environment: Environment, launch: Launch) -> Self {
-        environment.folders.clean_up();
-        let mut settings = Store::<ApplicationSettings>::open(environment.folders.application());
-        let removals = remove_deleted(&mut settings, &environment.folders);
-        let requested = launch.profile;
-        let requested = requested.filter(|profile| profile.exists(settings.get()));
-        let reopened = take_reopened(&mut settings);
-        let first = reopened.first().copied();
-        let first = first.or_else(|| settings.get().first_profile());
-        let first = requested.or(first.map(RequestedProfile::Stored));
-        let first = first.map(|first| match first {
-            RequestedProfile::Temporary => {
-                let appearance = environment.last_settings(settings.get()).appearance;
-                ProfileData::temporary(FIRST_TEMPORARY, appearance, &environment)
-            }
-            RequestedProfile::Stored(id) => ProfileData::stored(id, &environment),
-        });
-        Self {
-            environment,
-            settings,
-            launch,
-            first,
-            reopened,
-            removals,
-        }
-    }
-
-    pub fn settings(&self) -> &ApplicationSettings {
-        self.settings.get()
-    }
-}
-
-/// The profiles that have to open again, because Meow restarted for an update.
-fn take_reopened(settings: &mut Store<ApplicationSettings>) -> Vec<ProfileId> {
-    if settings.get().reopened_profiles.is_empty() {
-        return Vec::new();
-    }
-    let mut profiles = settings.update(|settings| take(&mut settings.reopened_profiles));
-    profiles.retain(|profile| settings.get().has_profile(*profile));
-    profiles
-}
-
-/// Continues what an earlier run could not finish.
-fn remove_deleted(settings: &mut Store<ApplicationSettings>, folders: &Folders) -> Vec<Removal> {
-    let has_data = |id: &ProfileId| folders.profile(*id).exists();
-    let deleted = &settings.get().deleted_profiles;
-    if !deleted.iter().all(has_data) {
-        settings.update(|settings| settings.deleted_profiles.retain(has_data));
-    }
-    let deleted = settings.get().deleted_profiles.iter();
-    let removals = deleted.filter_map(|id| folders.profile(*id).remove());
-    removals.collect()
-}
-
-/// Temporary profiles count down from here, so they never meet stored ones.
-const FIRST_TEMPORARY: ProfileId = ProfileId(u32::MAX);
 
 /// What all profiles use together.
 pub(crate) struct Shared<E> {
@@ -141,7 +46,7 @@ pub(crate) struct Shared<E> {
     has_guest: Cell<bool>,
 }
 
-impl<E> Shared<E> {
+impl<E: Engine> Shared<E> {
     pub(crate) fn connections(&self) -> ConnectionPrivacy {
         self.settings.borrow().get().connections.clone()
     }
@@ -153,9 +58,14 @@ impl<E> Shared<E> {
         }
         let settings = self.settings.borrow();
         let settings = settings.get();
+        let folders = &self.environment.folders;
+        let ids = settings.profiles.iter().map(|profile| profile.id);
         Profiles {
             current,
             all: settings.profiles.clone(),
+            needs_restart: ids.clone().find(|id| self.needs_restart(*id)),
+            protected: ids.filter(|id| folders.protected(*id).exists()).collect(),
+            can_protect: self.engine.can_protect_profiles(),
             options: settings.profile_options.clone(),
         }
     }
@@ -170,8 +80,11 @@ pub struct Application<E: Engine> {
     shared: Rc<Shared<E>>,
     /// The one that was used last comes first.
     profiles: Vec<Profile<E>>,
-    /// Open until the user has chosen the first profile.
+    /// The small window for questions about profiles.
     chooser: Option<Chooser<E>>,
+    /// The profile that is being encrypted or made readable.
+    conversion: Option<Conversion>,
+    background: Background<E>,
     next_temporary: ProfileId,
     /// Deleted profiles whose folders are being removed.
     removals: Vec<Removal>,
@@ -179,7 +92,7 @@ pub struct Application<E: Engine> {
     is_restarting: bool,
 }
 
-impl<E: Engine> Application<E> {
+impl<E: Engine + 'static> Application<E> {
     /// Opens a window as soon as the first profile is ready.
     pub fn start(
         engine: E,
@@ -205,18 +118,26 @@ impl<E: Engine> Application<E> {
             }),
             profiles: Vec::new(),
             chooser: None,
+            conversion: None,
+            background: Background::default(),
             next_temporary: FIRST_TEMPORARY,
             removals,
             has_started_updates: false,
             is_restarting: false,
         };
-        if let Some(first) = first {
-            if first.is_temporary() {
-                application.next_temporary.0 -= 1;
+        match first {
+            First::Profile(first) => {
+                if first.is_temporary() {
+                    application.next_temporary.0 -= 1;
+                }
+                application.add(*first, launch.addresses);
             }
-            application.add(first, launch.addresses);
-        } else {
-            application.ask(launch.addresses);
+            First::Unprotected(protection) => {
+                let reopens = reopened.contains(&protection.profile);
+                application.begin_with_protection(protection, reopens);
+            }
+            First::Locked(id) => application.ask_password(id, launch.addresses),
+            First::Ask => application.ask(launch.addresses),
         }
         for profile in reopened {
             application.open(RequestedProfile::Stored(profile), Vec::new());
@@ -236,15 +157,17 @@ impl<E: Engine> Application<E> {
             self.start_updates();
         }
         if abandons_restart(&event) {
-            self.set_restart(false);
+            self.set_restart(None);
         }
         if let Some(chooser) = &mut self.chooser
             && chooser.is_window(window)
         {
-            let chosen = chooser.window_event(event);
+            let answer = chooser.window_event(event);
             self.chooser.take_if(|chooser| chooser.is_closed());
-            if let Some((id, addresses)) = chosen {
-                self.choose(id, addresses);
+            match answer {
+                Some(Answer::Profile(id, addresses)) => self.choose(id, addresses),
+                Some(Answer::Password(id, password)) => self.unlock(id, password),
+                None => {}
             }
             return;
         }
@@ -252,11 +175,16 @@ impl<E: Engine> Application<E> {
         let Some(mut position) = profiles.position(|profile| profile.has_window(window)) else {
             return;
         };
+        if abandons_restart(&event) {
+            self.abandon_conversion(position);
+        }
         if matches!(event, WindowEvent::Changed(state) if state.focused) {
             self.use_profile(position);
             position = 0;
         }
         if let WindowEvent::InterfaceMessage(message) = event {
+            // It may contain a password.
+            let message = Zeroizing::new(message);
             if let Ok(command) = serde_json::from_str(&message) {
                 self.command(position, window, command);
             } else {
@@ -268,6 +196,23 @@ impl<E: Engine> Application<E> {
         self.remove_closed();
     }
 
+    fn profile_event(&mut self, id: ProfileId, event: ProfileEvent) {
+        if let Some(chooser) = &mut self.chooser
+            && chooser.id() == id
+        {
+            match event {
+                ProfileEvent::Ready => chooser.ready(),
+                ProfileEvent::Reminded => chooser.show_progress(),
+                _ => {}
+            }
+            self.chooser.take_if(|chooser| chooser.is_closed());
+        } else if let ProfileEvent::Released { is_in_use } = event {
+            self.convert(id, !is_in_use);
+        } else if let Some(profile) = self.profiles.iter_mut().find(|known| known.id() == id) {
+            profile.profile_event(event);
+        }
+    }
+
     /// Does what concerns more than the profile at `position`, and leaves the rest to it.
     fn command(&mut self, position: usize, window: WindowId, command: UiCommand) {
         if self.is_guest(position) && is_closed_to_guests(&command) {
@@ -275,7 +220,8 @@ impl<E: Engine> Application<E> {
             return;
         }
         if command_abandons_restart(&command) {
-            self.set_restart(false);
+            self.set_restart(None);
+            self.abandon_conversion(position);
         }
         match command {
             UiCommand::SetPrivacy { privacy } => self.set_privacy(position, privacy),
@@ -288,7 +234,14 @@ impl<E: Engine> Application<E> {
                 self.shared.engine.close_popup(window);
                 self.open(RequestedProfile::Temporary, Vec::new());
             }
-            UiCommand::CreateProfile { look } => self.create_profile(position, look),
+            UiCommand::CreateProfile { look, password } => {
+                self.create_profile(position, window, look, password);
+            }
+            UiCommand::ProtectProfile { id, password } => self.protect(window, id, password),
+            UiCommand::ChangePassword { id, current, new } => {
+                self.change_password(window, id, current, new);
+            }
+            UiCommand::UnprotectProfile { id, current } => self.unprotect(window, id, current),
             UiCommand::ChangeProfile { id, look } => self.change_profile(id, look),
             UiCommand::DeleteProfile { id } => self.delete_profile(id),
             UiCommand::SetProfileOptions { options } => self.set_profile_options(options),
@@ -349,7 +302,7 @@ impl<E: Engine> Application<E> {
     }
 }
 
-impl<E: Engine> EventHandler for Application<E> {
+impl<E: Engine + 'static> EventHandler for Application<E> {
     fn handle(&mut self, event: EngineEvent) {
         debug!(?event);
         match event {
@@ -361,22 +314,14 @@ impl<E: Engine> EventHandler for Application<E> {
                 }
             }
             EngineEvent::Profile { profile, event } => {
-                if let Some(chooser) = &mut self.chooser
-                    && chooser.id() == profile
-                {
-                    if event == ProfileEvent::Ready {
-                        chooser.ready();
-                    }
-                    return;
-                }
-                let mut profiles = self.profiles.iter_mut();
-                if let Some(profile) = profiles.find(|known| known.id() == profile) {
-                    profile.profile_event(event);
-                }
+                self.profile_event(profile, event);
             }
-            EngineEvent::Woken => self.show_updates(),
+            EngineEvent::Woken => {
+                self.finish_background();
+                self.show_updates();
+            }
             EngineEvent::Relaunched(arguments) => {
-                self.set_restart(false);
+                self.set_restart(None);
                 self.launch(Launch::from_arguments(arguments.0));
             }
         }

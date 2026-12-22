@@ -102,7 +102,7 @@ impl Modules {
             manifest.contributes.settings.clone(),
             values.unwrap_or_default(),
         ));
-        let storage = Arc::new(ModuleStorage::new(self.folder.join(&manifest.id)));
+        let storage = Arc::new(ModuleStorage::new(self.folder.folder(&manifest.id)));
         let (inbox, messages) = channel();
         let (starting, started) = channel();
         self.shared.hooks.add(index, module.clone(), sites.clone());

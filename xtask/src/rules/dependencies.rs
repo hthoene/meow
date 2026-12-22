@@ -64,12 +64,14 @@ fn may_use(from: &str, to: &str) -> bool {
         "meow-core" => {
             matches!(
                 to,
-                "meow-addon-file" | "meow-module-api" | "meow-ui-protocol"
+                "meow-addon-file" | "meow-files" | "meow-module-api" | "meow-ui-protocol"
             )
         }
-        "meow-engine-cef" | "meow-platform" => {
-            matches!(to, "meow-core" | "meow-module-api" | "meow-ui-protocol")
-        }
+        "meow-engine-cef" => matches!(
+            to,
+            "meow-core" | "meow-files" | "meow-module-api" | "meow-ui-protocol"
+        ),
+        "meow-platform" => matches!(to, "meow-core" | "meow-module-api" | "meow-ui-protocol"),
         "meow-addon-file" | "meow-addon-runtime" => to == "meow-module-api",
         module if module.starts_with("meow-module-") => {
             let is_module = !SHARED_BY_MODULES.contains(&from);

@@ -1,13 +1,11 @@
 //! Tabs that were closed a short while ago and can come back.
 
-use std::{fs, io, path::PathBuf};
-
 use meow_module_api::tabs::Timestamp;
 use meow_ui_protocol::{ClosedTab, ClosedTabId, PageAddress};
 use serde::{Deserialize, Serialize};
 use tracing::warn;
 
-use crate::{WindowId, session::SavedTab, writer::Writer};
+use crate::{WindowId, session::SavedTab, stored_file::StoredFile, writer::Writer};
 
 /// How many the user can see, and how many are stored.
 const MAX_TABS: usize = 200;
@@ -49,13 +47,9 @@ struct Entry {
 }
 
 impl ClosedTabs {
-    /// Reads the file. `path` is none if nothing must be stored.
-    pub(crate) fn open(path: Option<PathBuf>) -> Self {
-        let Some(path) = path else {
-            return Self::default();
-        };
+    pub(crate) fn open(file: StoredFile) -> Self {
         let mut closed = Self::default();
-        for Entry { title, url, at } in load(&path) {
+        for Entry { title, url, at } in load(&file) {
             let at = Timestamp(at);
             let tab = SavedTab {
                 asked: None,
@@ -69,7 +63,7 @@ impl ClosedTabs {
             };
             closed.push(tab, at, None);
         }
-        closed.writer = Some(Writer::new(path, "closed tabs"));
+        closed.writer = Some(Writer::new(file, "closed tabs"));
         closed
     }
 
@@ -151,18 +145,20 @@ impl ClosedTabs {
     }
 }
 
-fn load(path: &PathBuf) -> Vec<Entry> {
-    let read = fs::read(path).and_then(|content| Ok(serde_json::from_slice(&content)?));
-    read.unwrap_or_else(|cause| {
-        if cause.kind() != io::ErrorKind::NotFound {
-            warn!(kind = ?cause.kind(), "cannot read the closed tabs");
-        }
-        Vec::new()
-    })
+fn load(file: &StoredFile) -> Vec<Entry> {
+    let read = file.read().unwrap_or_else(|cause| {
+        warn!(kind = ?cause.kind(), "cannot read the closed tabs");
+        None
+    });
+    read.unwrap_or_default()
 }
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
+
+    use meow_files::Files;
+
     use super::*;
 
     fn tab(address: &str) -> SavedTab {
@@ -182,7 +178,8 @@ mod tests {
     fn only_title_and_address_are_stored_and_forgotten_after_a_while() {
         let folder = tempfile::tempdir().unwrap();
         let path = folder.path().join("closed.json");
-        let mut closed = ClosedTabs::open(Some(path.clone()));
+        let file = StoredFile::new(Files::readable(folder.path().to_owned()), "closed.json");
+        let mut closed = ClosedTabs::open(file.clone());
         closed.add(tab("https://a.example/"), Timestamp(0), None);
         closed.add(
             tab("https://b.example/"),
@@ -193,7 +190,7 @@ mod tests {
         drop(closed);
         assert!(!fs::read_to_string(&path).unwrap().contains("data:icon"));
 
-        let mut closed = ClosedTabs::open(Some(path.clone()));
+        let mut closed = ClosedTabs::open(file.clone());
         let addresses = |closed: &ClosedTabs| {
             let tabs = closed.describe().into_iter();
             tabs.map(|tab| tab.url.0).collect::<Vec<_>>()
@@ -206,7 +203,7 @@ mod tests {
         assert_eq!(addresses(&closed), ["https://b.example/"]);
         closed.save(false);
         drop(closed);
-        assert!(ClosedTabs::open(Some(path)).is_empty());
+        assert!(ClosedTabs::open(file).is_empty());
     }
 
     #[test]

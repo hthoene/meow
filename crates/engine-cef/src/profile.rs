@@ -3,8 +3,8 @@
 use std::{
     cell::{Cell, RefCell},
     collections::HashMap,
-    fs, io,
-    path::{Path, PathBuf},
+    io,
+    path::Path,
     rc::Rc,
     sync::Arc,
     time::Instant,
@@ -16,7 +16,7 @@ use cef::{
     RequestContextSettings, ResourceRequestHandler, Urlrequest, WrapRequestContextHandler,
     rc::Rc as _, request_context_create_context, wrap_request_context_handler,
 };
-use meow_core::{NewProfile, OwnPages, ProfileEvent, ProfileId};
+use meow_core::{EngineFolders, NewProfile, OwnPages, ProfileEvent, ProfileId};
 use meow_module_api::network::FetchId;
 use tracing::error;
 
@@ -25,25 +25,13 @@ use crate::{
     downloads::{Downloads, close_download_page},
     extensions,
     hooks::Hooks,
-    interface,
+    interface, redirect,
     state::{Job, State, close_browser, post},
     web_requests,
 };
 
-/// Chromium's own profile, which it always opens and Meow does not use.
-const UNUSED: &str = "Default";
-/// Extensions of other programs would run in there without anyone being asked.
-const UNUSED_PREFERENCES: &str = r#"{"extensions":{"block_external_extensions":true}}"#;
-
-/// Has to happen before Chromium starts, because it looks for extensions right away.
-pub(crate) fn prepare_unused(profiles: &Path) -> io::Result<()> {
-    let folder = profiles.join(UNUSED);
-    let preferences = folder.join("Preferences");
-    if preferences.exists() {
-        return Ok(());
-    }
-    fs::create_dir_all(folder)?;
-    fs::write(preferences, UNUSED_PREFERENCES)
+fn folder_name(folder: &Path) -> Option<&str> {
+    folder.file_name()?.to_str()
 }
 
 pub(crate) struct Profile {
@@ -51,7 +39,7 @@ pub(crate) struct Profile {
     pub(crate) hooks: Hooks,
     own_pages: Arc<OwnPages>,
     /// None if nothing is stored.
-    pub(crate) folder: Option<PathBuf>,
+    pub(crate) folders: Option<EngineFolders>,
     /// Chromium closes the files of the profile soon after the last browser and this are gone.
     context: RequestContext,
     /// Running requests of modules.
@@ -81,12 +69,16 @@ impl State {
             own_pages,
         } = new;
         if let Some(folders) = &folders {
+            if let Err(cause) = self.unlock(folders) {
+                error!(%cause, "a protected profile does not open");
+                self.quit_if_unused();
+                return;
+            }
             databases::protect(folders, cef::sys::CHROME_VERSION_MAJOR);
         }
-        let folder = folders.map(|folders| folders.data);
-        let path = folder
+        let path = folders
             .as_ref()
-            .map_or_default(|folder| folder.to_string_lossy());
+            .map_or_default(|folders| folders.data.to_string_lossy());
         let settings = RequestContextSettings {
             cache_path: CefString::from(&*path),
             ..RequestContextSettings::default()
@@ -103,7 +95,7 @@ impl State {
             id,
             hooks,
             own_pages,
-            folder,
+            folders,
             context,
             fetches: RefCell::default(),
             chrome_windows: RefCell::default(),
@@ -112,6 +104,25 @@ impl State {
             extensions_changed: Cell::default(),
             downloads: RefCell::default(),
         }));
+    }
+
+    /// Lets Chromium use the files of a protected profile.
+    fn unlock(&self, folders: &EngineFolders) -> io::Result<()> {
+        if let Some(encryption) = folders.files.encryption() {
+            let name = folder_name(&folders.data).ok_or(io::ErrorKind::InvalidFilename)?;
+            self.keep_key(name);
+            redirect::unlock(name, &encryption.key)?;
+        }
+        Ok(())
+    }
+
+    /// Chromium still needs the key until it has closed everything.
+    fn lock(&self, folders: &EngineFolders) {
+        if let Some(encryption) = folders.files.encryption()
+            && let Some(name) = folder_name(&folders.data)
+        {
+            self.forget_key(name.to_owned(), encryption.folder.path());
+        }
     }
 
     pub(crate) fn begin_profile(&self, id: ProfileId) {
@@ -123,7 +134,7 @@ impl State {
             self.interface_files,
             profile.own_pages.clone(),
         );
-        if profile.folder.is_some() {
+        if profile.folders.is_some() {
             profile.extensions.set(extensions::watch(&profile));
         }
         self.emit_for_profile(id, ProfileEvent::Ready);
@@ -147,6 +158,9 @@ impl State {
             }
             for browser in profile.chrome_windows.take() {
                 close_browser(&browser, true);
+            }
+            if let Some(folders) = &profile.folders {
+                self.lock(folders);
             }
         }
         self.quit_if_unused();

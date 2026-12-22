@@ -1,4 +1,4 @@
-use std::{rc::Rc, sync::Arc, time::Duration};
+use std::{path::Path, rc::Rc, sync::Arc, time::Duration};
 
 use cef::{
     Browser, CefString, ColorVariant, ImplBrowser, ImplFrame, ImplRequestContext, ImplWindow,
@@ -15,6 +15,7 @@ use crate::{
     popup, privacy,
     profile::Profile,
     quiet::Purpose,
+    redirect,
     state::{Job, State, post, post_delayed},
     tab,
     window::BrowserWindow,
@@ -60,6 +61,18 @@ impl Engine for CefEngine {
 
     fn close_profile(&self, profile: ProfileId) {
         self.state.close_profile(profile);
+    }
+
+    fn await_release(&self, profile: ProfileId, folder: &Path) {
+        self.state.await_release(profile, folder);
+    }
+
+    fn keeps_open(&self, folder: &Path) -> bool {
+        self.state.first_profile.is(folder)
+    }
+
+    fn can_protect_profiles(&self) -> bool {
+        redirect::is_available()
     }
 
     fn set_dark(&self, profile: ProfileId, dark: bool) {

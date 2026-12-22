@@ -59,7 +59,7 @@ impl<E: Engine> Profile<E> {
         self.report_external_extensions();
     }
 
-    pub(super) fn set_extension_enabled(&mut self, id: ExtensionId, enabled: bool) {
+    pub(super) fn switch_extension(&mut self, id: ExtensionId, enabled: bool) {
         let Some(is_enabled) = self.decide(&id, enabled) else {
             return;
         };
