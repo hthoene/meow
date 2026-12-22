@@ -2,7 +2,7 @@
 #![expect(clippy::expect_used, reason = "helpers of tests may fail like tests")]
 
 use meow_module_api::{
-    ApiVersion, EventKind, Incompatible, Manifest, Permission, Shortcut, StartMode,
+    ApiVersion, EventKind, Incompatible, Manifest, Permission, Shortcut, StartMode, Translation,
     contribute::{Command, Contributions, MenuEntry, MenuLocation, Setting},
     host::{HostInfo, Platform},
     settings::{SettingKind, SettingValue},
@@ -154,4 +154,32 @@ fn shortcuts_are_written_in_one_way() {
     ] {
         assert!(written(wrong).is_err(), "{wrong}");
     }
+}
+
+fn translated() -> Manifest {
+    let language =
+        |tag: &str, open: &str| Translation::new(tag).texts([("Open".to_owned(), open.to_owned())]);
+    manifest()
+        .contributes(Contributions::new().commands([Command::new("open", "Open")]))
+        .translations([language("pt", "Abrir"), language("pt-BR", "Abra")])
+}
+
+#[test]
+fn texts_use_the_closest_language_and_stay_english_without_one() {
+    let title = |locale: &str| {
+        translated().localized(locale).contributes.commands[0]
+            .title
+            .clone()
+    };
+
+    assert_eq!(title("pt-BR"), "Abra");
+    assert_eq!(title("pt-PT"), "Abrir");
+    assert_eq!(title("fr"), "Open");
+    assert_eq!(translated().localized("pt").name, "Notes");
+}
+
+#[test]
+fn missing_translations_are_listed() {
+    assert_eq!(translated().untranslated("pt"), ["Notes"]);
+    assert_eq!(translated().untranslated("fr"), ["Notes", "Open"]);
 }

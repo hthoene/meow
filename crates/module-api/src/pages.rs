@@ -129,6 +129,8 @@ pub struct Document<'a> {
     pub url: &'a str,
     /// Host of [`Self::url`], in lower case.
     pub host: &'a str,
+    /// Host of the page in the tab, in lower case. It differs from [`Self::host`] in frames.
+    pub page_host: &'a str,
     /// The tab.
     pub tab: TabId,
     /// It is the page itself, not a frame in it.
@@ -145,6 +147,7 @@ impl<'a> Document<'a> {
         Self {
             url,
             host,
+            page_host: host,
             tab,
             main_frame: true,
             private: false,
