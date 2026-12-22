@@ -22,6 +22,11 @@ pub enum UiEvent {
     TabClosed {
         id: TabId,
     },
+    /// The tab is now at `index`, counted without its old place.
+    TabMoved {
+        id: TabId,
+        index: u32,
+    },
     TabActivated {
         id: TabId,
     },

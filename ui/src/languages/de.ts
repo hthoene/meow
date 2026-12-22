@@ -6,6 +6,8 @@ export const de: Texts = {
   tabs: 'Tabs',
   newTab: 'Neuer Tab',
   closeTab: (title) => `${title} schließen`,
+  tabMoved: (title: string, position: number, count: number) =>
+    `${title} ist jetzt Tab ${String(position)} von ${String(count)}`,
   sideWidth: 'Breite der Tabliste',
   sideWidthHelp:
     'Zieh oder nutze die Pfeiltasten, um die Breite zu ändern. Doppelklick oder Enter setzt sie zurück.',

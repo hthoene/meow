@@ -213,6 +213,23 @@ fn a_tab_opened_by_a_page_in_the_background_stays_there() {
 }
 
 #[test]
+fn every_move_is_answered_with_the_place_of_the_tab() {
+    let mut fixture = Fixture::new();
+    fixture.press(Key::Character('T'));
+    fixture.press(Key::Character('T'));
+    fixture.take();
+    let mut answer = |before: Option<u32>| {
+        fixture.send(&json!({"type": "moveTab", "id": 3, "before": before}));
+        fixture.take()
+    };
+    let moved = |index: u32| vec![json!({"type": "tabMoved", "id": 3, "index": index})];
+    assert_eq!(answer(Some(1)), (vec![], moved(0)));
+    assert_eq!(answer(None), (vec![], moved(2)));
+    // The neighbour may have closed while the message was on its way.
+    assert_eq!(answer(Some(9)), (vec![], moved(2)));
+}
+
+#[test]
 fn an_extension_opens_a_real_tab() {
     let mut fixture = Fixture::new();
     fixture.browser.handle(EngineEvent::TabRequested {

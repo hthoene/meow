@@ -52,6 +52,15 @@ button {
   }
 }
 
+/* Only for assistive technology. */
+.meow-spoken {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 .meow-bar {
   border-block-end: var(--s2g-border-width) solid var(--s2g-border);
   user-select: none;

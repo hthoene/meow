@@ -14,6 +14,11 @@ export function applyEvent(state: BrowserState, event: UiEvent): BrowserState {
       };
     case 'tabClosed':
       return { ...state, tabs: state.tabs.filter((tab) => tab.id !== event.id) };
+    case 'tabMoved': {
+      const others = state.tabs.filter((tab) => tab.id !== event.id);
+      const moved = state.tabs.filter((tab) => tab.id === event.id);
+      return { ...state, tabs: others.toSpliced(event.index, 0, ...moved) };
+    }
     case 'tabActivated':
       return { ...state, activeTab: event.id };
     case 'windowChanged':
