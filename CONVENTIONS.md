@@ -159,7 +159,7 @@ marked `#[deprecated]` and keeps working. Public enums and structs that may grow
 ## Performance
 
 Speed comes first, then memory. Changes to startup, tabs or page loading are measured before and
-after, and the numbers belong in the pull request.
+after, and the numbers belong in the commit message.
 
 ## Commits
 
