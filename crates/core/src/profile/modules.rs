@@ -9,7 +9,7 @@ use meow_module_api::{
     tabs::{NewTab, TabInfo},
     ui::PageMessage,
 };
-use meow_ui_protocol::{ModuleSettings, SettingValue, Tab, TabId, UiCommand, UiEvent};
+use meow_ui_protocol::{ModuleSettings, SettingValue, TabId, UiCommand, UiEvent};
 use tracing::warn;
 
 use super::Profile;
@@ -18,6 +18,7 @@ use crate::{
     modules::{
         TabAction, Task, from_protocol, no_access, to_module, window_from_module, window_to_module,
     },
+    tabs::{OpenTab, Place},
 };
 
 const NAVIGATION_EVENTS: [EventKind; 4] = [
@@ -81,19 +82,21 @@ impl<E: Engine> Profile<E> {
         let opener = tab
             .opener
             .and_then(|id| self.data.modules.tabs().resolve(id).ok());
-        let id = self.engine().open_tab(window, &tab.url);
-        self.add(window, id, opener, !tab.background);
+        let place = opener.map_or(Place::End, Place::After);
+        let id = self.open_tab(window, &tab.url, place, !tab.background);
         // The module may have given up waiting. The tab stays.
         let _ = answer.send(id);
     }
 
     fn change_tab_for_module(&mut self, tab: TabId, action: TabAction) {
         match action {
-            TabAction::Close => self.engine().close_tab(tab),
+            TabAction::Close => self.close_tab(tab),
             TabAction::Activate => self.activate(tab),
             TabAction::Move(index) => self.move_to(tab, index),
-            TabAction::Navigate(address) => self.engine().navigate(tab, &address),
-            TabAction::Reload => self.engine().reload(tab),
+            TabAction::Pin(pinned) => self.pin(tab, pinned),
+            TabAction::Wake => self.load(tab),
+            TabAction::Navigate(address) => self.navigate(tab, &address),
+            TabAction::Reload => self.reload(tab),
             TabAction::Stop => self.engine().stop(tab),
             TabAction::Back => self.engine().go_back(tab),
             TabAction::Forward => self.engine().go_forward(tab),
@@ -104,13 +107,12 @@ impl<E: Engine> Profile<E> {
         let index = usize::try_from(index).unwrap_or(usize::MAX);
         let window = self.window_of(tab).and_then(|window| self.window(window));
         let Some(window) = window else { return };
-        let mut others = window.tabs.all().iter().filter(|other| other.id != tab);
-        let before = others.nth(index).map(|other| other.id);
+        let before = window.tabs.ids().filter(|other| *other != tab).nth(index);
         self.move_before(tab, before);
     }
 
     fn run_in_page(&mut self, module: usize, tab: TabId, command: PageCommand) {
-        let address = self.tab(tab).map(|tab| tab.url.as_str());
+        let address = self.tab(tab).map(|tab| tab.shown.url.as_str());
         let is_allowed = address.is_some_and(|address| self.data.modules.may_see(module, address));
         let run = match &command {
             PageCommand::Run { id, .. } => Some(*id),
@@ -225,18 +227,21 @@ impl<E: Engine> Profile<E> {
         self.show_modules();
     }
 
-    pub(super) fn tell_modules_opened(&self, window: WindowId, index: usize, tab: &Tab) {
+    pub(super) fn tell_modules_opened(&self, window: WindowId, index: usize, tab: &OpenTab) {
         self.data.modules.tabs().insert(window, index, tab.clone());
-        self.publish_tab(EventKind::TabCreated, tab.id, Event::TabCreated);
+        self.publish_tab(EventKind::TabCreated, tab.id(), Event::TabCreated);
     }
 
-    pub(super) fn tell_modules_updated(&mut self, before: &Tab, tab: &Tab) {
+    pub(super) fn tell_modules_updated(&mut self, before: &OpenTab, tab: &OpenTab) {
         self.data.modules.tabs().update(tab);
+        let (before, tab) = (&before.shown, &tab.shown);
         let changes = [
             (TabChange::Url, before.url != tab.url),
             (TabChange::Title, before.title != tab.title),
             (TabChange::Favicon, before.icon != tab.icon),
             (TabChange::Loading, before.loading != tab.loading),
+            (TabChange::Pinned, before.pinned != tab.pinned),
+            (TabChange::Asleep, before.asleep != tab.asleep),
         ];
         let changes = changes.into_iter().filter(|(_, is_changed)| *is_changed);
         let changes: Vec<_> = changes.map(|(change, _)| change).collect();
@@ -264,7 +269,7 @@ impl<E: Engine> Profile<E> {
     }
 
     pub(super) fn tell_modules_activated(&self, window: WindowId, tab: TabId) {
-        let previous = self.data.modules.tabs().activate(tab);
+        let previous = self.data.modules.tabs().activate(tab, self.now());
         if previous != Some(tab) {
             let activation = TabActivation::new(to_module(tab), window_to_module(window));
             let activation = activation.previous(previous.map(to_module));
@@ -285,13 +290,13 @@ impl<E: Engine> Profile<E> {
 
     pub(super) fn tell_modules_navigation(&mut self, tab: TabId, step: NavigationStep) {
         if self.wants_navigations() {
-            let title = self.tab(tab).map_or_default(|tab| tab.title.clone());
+            let title = self.tab(tab).map_or_default(|tab| tab.shown.title.clone());
             let events = self.navigations.step(tab, step, &title);
             self.publish(&events);
         }
     }
 
-    pub(super) fn tab(&self, id: TabId) -> Option<&Tab> {
+    pub(super) fn tab(&self, id: TabId) -> Option<&OpenTab> {
         self.window(self.window_of(id)?)?.tabs.get(id)
     }
 

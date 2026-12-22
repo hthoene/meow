@@ -18,10 +18,9 @@ function show(updates: Updates): void {
   title.ariaHidden = 'true';
   title.textContent = name;
   const entry = menu.createEntry({ type: step }, texts().updateSteps[step]);
-  const hint = describeStep(updates);
-  if (hint !== null) {
+  if (updates.status.type === 'failed') {
     const small = document.createElement('small');
-    small.textContent = hint;
+    small.textContent = texts().lastDownloadFailed;
     entry.append(small);
   }
   const group = document.createElement('div');
@@ -29,9 +28,4 @@ function show(updates: Updates): void {
   group.ariaLabel = name;
   group.append(title, entry);
   menu.show(group);
-}
-
-function describeStep({ status }: Updates): string | null {
-  if (status.type === 'ready') return texts().restartClosesTabs;
-  return status.type === 'failed' ? texts().lastDownloadFailed : null;
 }

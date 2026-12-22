@@ -83,6 +83,7 @@ pub(crate) enum Shortcut {
     NewTab,
     NewWindow,
     CloseTab,
+    ReopenTab,
     NextTab,
     PreviousTab,
     /// Counted from zero.
@@ -111,6 +112,7 @@ impl KeyPress {
                 Key::Tab => Some(Shortcut::PreviousTab),
                 Key::PageDown => Some(Shortcut::MoveTabForward),
                 Key::PageUp => Some(Shortcut::MoveTabBack),
+                Key::Character('T') => Some(Shortcut::ReopenTab),
                 Key::Character('W') => Some(Shortcut::CloseWindow),
                 Key::Character('M') => Some(Shortcut::ProfileMenu),
                 _ => None,

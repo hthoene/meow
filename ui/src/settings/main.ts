@@ -34,6 +34,7 @@ import { ModuleSection } from './module-section.ts';
 import { accentPresets } from './palette.ts';
 import { PrivacySection } from './privacy-section.ts';
 import { ProfileSection } from './profile-section.ts';
+import { TabSection } from './tab-section.ts';
 import { UpdateSection } from './update-section.ts';
 
 const READABLE_CONTRAST = 4.5;
@@ -57,6 +58,7 @@ byId('colors', HTMLElement).append(...[...fields.values()].map((field) => field.
 const privacy = new PrivacySection(send);
 const extensions = new ExtensionSection(send);
 const profiles = new ProfileSection(send);
+const tabSection = new TabSection(send);
 const updates = new UpdateSection(send);
 const mode = new Choice<ColorMode>('mode', (value) => {
   if (appearance) change({ ...appearance, mode: value });
@@ -103,6 +105,11 @@ function receive(event: UiEvent): void {
     profiles.show(event.profiles);
     return;
   }
+  if (event.type === 'tabSettingsChanged') {
+    // While someone edits here, this page is ahead of what the browser reports back.
+    if (!document.hasFocus()) tabSection.show(event.settings);
+    return;
+  }
   if (event.type === 'updatesChanged') {
     updates.show(event.updates);
     return;
@@ -127,6 +134,7 @@ function receive(event: UiEvent): void {
     extensions.showSettings(event.state.extensionSettings);
     extensions.show(event.state.externalExtensions);
     showModules(event.state.modules);
+    tabSection.show(event.state.tabSettings);
     updates.show(event.state.updates);
   }
   page.hidden = false;
@@ -198,6 +206,7 @@ function showAppearance(current: Appearance): void {
     for (const [name, field] of fields) field.describe(texts().colors[name]);
     extensions.translate();
     profiles.translate();
+    tabSection.translate();
     updates.translate();
   }
   language.show(configuredLanguage(current.language) ?? SYSTEM);

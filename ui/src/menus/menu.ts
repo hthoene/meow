@@ -2,7 +2,7 @@ import { applyAppearance } from '../appearance.ts';
 import { byId } from '../dom.ts';
 import { connectHost, type SendCommand } from '../host.ts';
 import { applyLanguage } from '../language.ts';
-import type { UiCommand, UiEvent } from '../protocol.ts';
+import type { Appearance, UiCommand, UiEvent } from '../protocol.ts';
 import { entryAfter } from './menu-keys.ts';
 
 /** The page of a menu, which opens above the website. The browser closes it when it loses the focus. */
@@ -10,39 +10,51 @@ export class Menu {
   readonly #element = byId('menu', HTMLElement);
   readonly #send: SendCommand;
 
-  constructor(receive: (event: UiEvent) => void) {
+  /** The answer to the first command has to contain the appearance. */
+  constructor(receive: (event: UiEvent) => void, first: UiCommand = { type: 'ready' }) {
+    this.#element.tabIndex = -1;
     this.#element.addEventListener('keydown', (event) => {
       this.#moveFocus(event);
     });
     this.#send = connectHost((event) => {
-      if (event.type === 'snapshot') {
-        applyAppearance(event.state.appearance);
-        applyLanguage(event.state.appearance.language);
-      }
+      if (event.type === 'snapshot') this.#adapt(event.state.appearance);
+      if (event.type === 'tabMenu') this.#adapt(event.menu.appearance);
       receive(event);
     });
-    this.#send({ type: 'ready' });
+    this.#send(first);
   }
 
   /** Replaces the content and focuses the chosen entry, or else the first one. */
   show(...content: Element[]): void {
-    this.#element.replaceChildren(...content);
-    this.#element.hidden = false;
+    this.showContext(...content);
     const chosen = this.#element.querySelector<HTMLElement>('[aria-checked="true"]');
     (chosen ?? this.#element.querySelector('button'))?.focus();
   }
 
-  /** The browser closes the menu with the command. */
-  createEntry(command: UiCommand, ...content: (Element | string)[]): HTMLButtonElement {
+  /** Like `show` for a menu at the pointer, where no entry stands out until the first arrow key. */
+  showContext(...content: Element[]): void {
+    this.#element.replaceChildren(...content);
+    this.#element.hidden = false;
+    this.#element.focus();
+  }
+
+  /** The browser closes the menu with the command. Without one, the entry is there but disabled. */
+  createEntry(command: UiCommand | false, ...content: (Element | string)[]): HTMLButtonElement {
     const entry = document.createElement('button');
     entry.type = 'button';
     entry.role = 'menuitem';
     entry.tabIndex = -1;
     entry.append(...content);
+    if (command === false) entry.ariaDisabled = 'true';
     entry.addEventListener('click', () => {
-      this.#send(command);
+      if (command) this.#send(command);
     });
     return entry;
+  }
+
+  #adapt(appearance: Appearance): void {
+    applyAppearance(appearance);
+    applyLanguage(appearance.language);
   }
 
   #moveFocus(event: KeyboardEvent): void {

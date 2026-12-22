@@ -5,7 +5,7 @@ mod guest;
 mod profiles;
 mod updates;
 
-use std::{cell::RefCell, rc::Rc, sync::Arc};
+use std::{cell::RefCell, mem::take, rc::Rc, sync::Arc};
 
 use meow_module_api::{ModuleEntry, system::Clipboard};
 use meow_ui_protocol::{ConnectionPrivacy, Platform, Privacy, Profiles, UiCommand};
@@ -17,7 +17,7 @@ use self::{
     updates::{abandons_restart, command_abandons_restart},
 };
 use crate::{
-    ApplicationSettings, Folders, KeyPress, Launch, ProfileId, Settings, Store, TabId,
+    ApplicationSettings, Clock, Folders, KeyPress, Launch, ProfileId, Settings, Store, TabId,
     UpdateService, WindowId,
     engine::{
         ClickTarget, Engine, EngineEvent, EventHandler, MenuEntry, ProfileEvent, WindowEvent,
@@ -41,6 +41,7 @@ pub struct Environment {
     pub clipboard: Arc<dyn Clipboard + Send + Sync>,
     /// Whether the engine has a key for Google Safe Browsing.
     pub has_safe_browsing: bool,
+    pub clock: Clock,
 }
 
 impl Environment {
@@ -58,6 +59,8 @@ pub struct Preparation {
     launch: Launch,
     /// None if the user has to choose the profile.
     first: Option<ProfileData>,
+    /// Profiles that were open before Meow restarted for an update.
+    reopened: Vec<ProfileId>,
     removals: Vec<Removal>,
 }
 
@@ -70,7 +73,9 @@ impl Preparation {
         let removals = remove_deleted(&mut settings, &environment.folders);
         let requested = launch.profile;
         let requested = requested.filter(|profile| profile.exists(settings.get()));
-        let first = settings.get().first_profile();
+        let reopened = take_reopened(&mut settings);
+        let first = reopened.first().copied();
+        let first = first.or_else(|| settings.get().first_profile());
         let first = requested.or(first.map(RequestedProfile::Stored));
         let first = first.map(|first| match first {
             RequestedProfile::Temporary => {
@@ -84,6 +89,7 @@ impl Preparation {
             settings,
             launch,
             first,
+            reopened,
             removals,
         }
     }
@@ -91,6 +97,16 @@ impl Preparation {
     pub fn settings(&self) -> &ApplicationSettings {
         self.settings.get()
     }
+}
+
+/// The profiles that have to open again, because Meow restarted for an update.
+fn take_reopened(settings: &mut Store<ApplicationSettings>) -> Vec<ProfileId> {
+    if settings.get().reopened_profiles.is_empty() {
+        return Vec::new();
+    }
+    let mut profiles = settings.update(|settings| take(&mut settings.reopened_profiles));
+    profiles.retain(|profile| settings.get().has_profile(*profile));
+    profiles
 }
 
 /// Continues what an earlier run could not finish.
@@ -166,6 +182,7 @@ impl<E: Engine> Application<E> {
             settings,
             launch,
             first,
+            reopened,
             removals,
         } = preparation;
         engine.set_connection_privacy(&settings.get().connections);
@@ -190,6 +207,9 @@ impl<E: Engine> Application<E> {
             application.add(first, launch.addresses);
         } else {
             application.ask(launch.addresses);
+        }
+        for profile in reopened {
+            application.open(RequestedProfile::Stored(profile), Vec::new());
         }
         application
     }

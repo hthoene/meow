@@ -39,6 +39,12 @@ impl Warnings {
         self.known.iter().find(|known| known.id == id)
     }
 
+    /// The website behind the address of a warning.
+    pub(super) fn website(&self, page: &str) -> Option<&str> {
+        let id = page.strip_prefix(WARNING_PAGE)?.parse().ok()?;
+        self.get(WarningId(id)).map(|known| known.address.as_str())
+    }
+
     /// The tab is gone.
     pub(super) fn forget(&mut self, tab: TabId) {
         self.known.retain(|known| known.tab != tab);
@@ -72,9 +78,7 @@ impl KnownWarning {
 impl<E: Engine> Profile<E> {
     /// Shows a warning instead of the page that wanted to open.
     pub(super) fn warn(&mut self, tab: TabId, address: String, warning: api::Warning) {
-        let window = self.window_of(tab).and_then(|window| self.window(window));
-        let shown = window.and_then(|window| window.tabs.get(tab));
-        let previous = shown.map_or_default(|tab| tab.url.clone());
+        let previous = self.tab(tab).map_or_default(|tab| tab.shown.url.clone());
         let id = self.warnings.add(|id| KnownWarning {
             id,
             tab,
@@ -103,13 +107,16 @@ impl<E: Engine> Profile<E> {
         let previous = Visit::new(&known.previous, host_of(&known.previous));
         let is_safe = self.data.modules.hooks().on_navigation(&previous).is_none();
         let window = self.window_of(tab).and_then(|window| self.window(window));
-        let Some(window) = window else {
-            return;
-        };
-        if is_safe && window.tabs.get(tab).is_some_and(|tab| tab.can_go_back) {
+        let Some(window) = window else { return };
+        if is_safe
+            && window
+                .tabs
+                .get(tab)
+                .is_some_and(|tab| tab.shown.can_go_back)
+        {
             self.engine().go_back(tab);
         } else if window.tabs.all().len() > 1 {
-            self.engine().close_tab(tab);
+            self.close_tab(tab);
         } else {
             let address = &self.data.settings.get().new_tab_address;
             self.engine().navigate(tab, address);

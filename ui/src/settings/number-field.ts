@@ -16,6 +16,7 @@ interface NumberFieldOptions {
 export class NumberField {
   readonly input = document.createElement('input');
   readonly element: HTMLElement;
+  readonly #unit = document.createElement('span');
   readonly #less: HTMLButtonElement;
   readonly #more: HTMLButtonElement;
   readonly #options: NumberFieldOptions;
@@ -38,15 +39,15 @@ export class NumberField {
     this.#more = this.#createStep('+', step);
     let field: HTMLElement = this.input;
     if (unit !== undefined) {
-      const affix = document.createElement('span');
-      affix.textContent = unit;
-      field = createBox('s2g-affix-field', this.input, affix);
+      this.#unit.textContent = unit;
+      field = createBox('s2g-affix-field', this.input, this.#unit);
     }
     this.element = createBox('s2g-number-field', field, createBox('', this.#less, this.#more));
   }
 
-  /** Names the buttons. */
-  describe(title: string): void {
+  /** Names the buttons, and the unit if it is a word. */
+  describe(title: string, unit?: string): void {
+    if (unit !== undefined) this.#unit.textContent = unit;
     this.#less.setAttribute('aria-label', texts().decrease(title));
     this.#more.setAttribute('aria-label', texts().increase(title));
   }

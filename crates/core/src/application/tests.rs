@@ -6,6 +6,7 @@ mod managing;
 mod module_commands;
 mod module_pages;
 mod profiles;
+mod sessions;
 mod updates;
 mod warnings;
 

@@ -1,71 +1,131 @@
 //! The open tabs of a window in the order of the tab bar.
 
+use meow_module_api::tabs::Timestamp;
 use meow_ui_protocol::{Tab, TabId};
+
+/// An open tab together with what only the core knows about it.
+#[derive(Clone)]
+pub(crate) struct OpenTab {
+    /// What the interface shows.
+    pub(crate) shown: Tab,
+    /// Stays the same when the tab comes back after a restart, unlike its identifier.
+    pub(crate) key: u64,
+    /// When it was last visible.
+    pub(crate) last_used: Timestamp,
+}
+
+impl OpenTab {
+    /// A tab with a page that is about to load.
+    pub(crate) fn new(id: TabId, address: &str, key: u64, now: Timestamp) -> Self {
+        Self {
+            shown: Tab {
+                id,
+                title: String::new(),
+                url: address.to_owned(),
+                icon: None,
+                loading: false,
+                can_go_back: false,
+                can_go_forward: false,
+                pinned: false,
+                asleep: false,
+            },
+            key,
+            last_used: now,
+        }
+    }
+
+    pub(crate) fn id(&self) -> TabId {
+        self.shown.id
+    }
+}
+
+/// Where a new tab goes. Pinned tabs always stay in front of the others.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum Place {
+    /// Right of this tab, or at the end if it is not in this window.
+    After(TabId),
+    At(usize),
+    End,
+}
 
 #[derive(Default)]
 pub(crate) struct Tabs {
-    tabs: Vec<Tab>,
+    tabs: Vec<OpenTab>,
     active: Option<TabId>,
 }
 
 impl Tabs {
-    pub(crate) fn all(&self) -> &[Tab] {
+    pub(crate) fn all(&self) -> &[OpenTab] {
         &self.tabs
+    }
+
+    pub(crate) fn ids(&self) -> impl Iterator<Item = TabId> {
+        self.tabs.iter().map(OpenTab::id)
     }
 
     pub(crate) fn active(&self) -> Option<TabId> {
         self.active
     }
 
-    pub(crate) fn get_mut(&mut self, id: TabId) -> Option<&mut Tab> {
-        self.tabs.iter_mut().find(|tab| tab.id == id)
+    pub(crate) fn get_mut(&mut self, id: TabId) -> Option<&mut OpenTab> {
+        self.tabs.iter_mut().find(|tab| tab.id() == id)
     }
 
-    pub(crate) fn get(&self, id: TabId) -> Option<&Tab> {
-        self.tabs.iter().find(|tab| tab.id == id)
+    pub(crate) fn get(&self, id: TabId) -> Option<&OpenTab> {
+        self.tabs.iter().find(|tab| tab.id() == id)
     }
 
-    /// Adds an empty tab right of `opener`, or at the end, and returns its index.
-    pub(crate) fn insert(&mut self, id: TabId, opener: Option<TabId>) -> usize {
-        let index = opener
-            .and_then(|opener| self.index_of(opener))
-            .map_or(self.tabs.len(), |index| index + 1);
-        self.tabs.insert(
-            index,
-            Tab {
-                id,
-                title: String::new(),
-                url: String::new(),
-                icon: None,
-                loading: false,
-                can_go_back: false,
-                can_go_forward: false,
-            },
-        );
+    /// Adds a tab and returns its index.
+    pub(crate) fn insert(&mut self, tab: OpenTab, place: Place) -> usize {
+        let wanted = match place {
+            Place::After(neighbour) => self.index_of(neighbour).map(|index| index + 1),
+            Place::At(index) => Some(index),
+            Place::End => None,
+        };
+        let (first, last) = self.places(tab.shown.pinned);
+        let index = wanted.unwrap_or(last).clamp(first, last);
+        self.tabs.insert(index, tab);
         index
     }
 
     /// Returns whether the tab exists.
-    pub(crate) fn activate(&mut self, id: TabId) -> bool {
-        let exists = self.index_of(id).is_some();
-        if exists {
-            self.active = Some(id);
-        }
-        exists
-    }
-
-    /// Removes a tab and returns whether it existed. If it was the active one, its right neighbour
-    /// becomes active, or the left one at the end.
-    pub(crate) fn remove(&mut self, id: TabId) -> bool {
-        let Some(index) = self.index_of(id) else {
+    pub(crate) fn activate(&mut self, id: TabId, now: Timestamp) -> bool {
+        if self.index_of(id).is_none() {
             return false;
-        };
-        self.tabs.remove(index);
-        if self.active == Some(id) {
-            let neighbour = self.tabs.get(index).or_else(|| self.tabs.last());
-            self.active = neighbour.map(|tab| tab.id);
+        }
+        let previous = self.active.replace(id);
+        for id in previous.into_iter().chain([id]) {
+            if let Some(tab) = self.get_mut(id) {
+                tab.last_used = now;
+            }
         }
         true
+    }
+
+    /// Removes a tab and returns it with its former index. If it was the active one, its right
+    /// neighbour becomes active, or the left one at the end.
+    pub(crate) fn remove(&mut self, id: TabId) -> Option<(usize, OpenTab)> {
+        let index = self.index_of(id)?;
+        let removed = self.tabs.remove(index);
+        if self.active == Some(id) {
+            let neighbour = self.tabs.get(index).or_else(|| self.tabs.last());
+            self.active = neighbour.map(OpenTab::id);
+        }
+        Some((index, removed))
+    }
+
+    /// Pins or unpins a tab and returns its new index. It becomes the last of the pinned ones or the
+    /// first of the others. None if nothing changed.
+    pub(crate) fn pin(&mut self, id: TabId, pinned: bool) -> Option<usize> {
+        let index = self.index_of(id)?;
+        if self.tabs.get(index)?.shown.pinned == pinned {
+            return None;
+        }
+        let mut tab = self.tabs.remove(index);
+        tab.shown.pinned = pinned;
+        let target = self.pinned_count();
+        self.tabs.insert(target, tab);
+        Some(target)
     }
 
     /// The tab `offset` places right of the active one, starting over at the ends.
@@ -73,7 +133,7 @@ impl Tabs {
         let count = isize::try_from(self.tabs.len()).ok()?;
         let active = isize::try_from(self.index_of(self.active?)?).ok()?;
         let index = usize::try_from((active + offset).checked_rem_euclid(count)?).ok()?;
-        self.tabs.get(index).map(|tab| tab.id)
+        self.tabs.get(index).map(OpenTab::id)
     }
 
     /// Moves a tab in front of `before`, or to the end, and returns its index. It keeps its place if
@@ -87,8 +147,7 @@ impl Tabs {
             Some(target) => target,
             None => index,
         };
-        self.move_to(index, target);
-        Some(target)
+        self.move_to(index, target)
     }
 
     /// Moves the active tab by `offset` places and returns it with its index, unless it would leave
@@ -100,17 +159,36 @@ impl Tabs {
         if target >= self.tabs.len() {
             return None;
         }
-        self.move_to(index, target);
-        Some((active, target))
+        let target = self.move_to(index, target)?;
+        (target != index).then_some((active, target))
     }
 
-    fn move_to(&mut self, index: usize, target: usize) {
+    /// Returns the index it ended up at, because pinned tabs and the others do not mix.
+    fn move_to(&mut self, index: usize, target: usize) -> Option<usize> {
+        let is_pinned = self.tabs.get(index)?.shown.pinned;
         let tab = self.tabs.remove(index);
+        let (first, last) = self.places(is_pinned);
+        let target = target.clamp(first, last);
         self.tabs.insert(target, tab);
+        Some(target)
     }
 
-    fn index_of(&self, id: TabId) -> Option<usize> {
-        self.tabs.iter().position(|tab| tab.id == id)
+    pub(crate) fn index_of(&self, id: TabId) -> Option<usize> {
+        self.tabs.iter().position(|tab| tab.id() == id)
+    }
+
+    fn pinned_count(&self) -> usize {
+        self.tabs.iter().take_while(|tab| tab.shown.pinned).count()
+    }
+
+    /// The first and the last index at which a tab can be added.
+    fn places(&self, pinned: bool) -> (usize, usize) {
+        let pinned_count = self.pinned_count();
+        if pinned {
+            (0, pinned_count)
+        } else {
+            (pinned_count, self.tabs.len())
+        }
     }
 }
 
@@ -118,23 +196,29 @@ impl Tabs {
 mod tests {
     use super::*;
 
+    const NOW: Timestamp = Timestamp(1);
+
+    fn tab(id: u32) -> OpenTab {
+        OpenTab::new(TabId(id), "", id.into(), NOW)
+    }
+
     fn tabs(ids: &[u32], active: u32) -> Tabs {
         let mut tabs = Tabs::default();
         for id in ids {
-            tabs.insert(TabId(*id), None);
+            tabs.insert(tab(*id), Place::End);
         }
-        tabs.activate(TabId(active));
+        tabs.activate(TabId(active), NOW);
         tabs
     }
 
     fn order(tabs: &Tabs) -> Vec<u32> {
-        tabs.all().iter().map(|tab| tab.id.0).collect()
+        tabs.ids().map(|id| id.0).collect()
     }
 
     #[test]
     fn a_tab_opened_by_a_page_appears_next_to_it() {
         let mut tabs = tabs(&[1, 2, 3], 1);
-        assert_eq!(tabs.insert(TabId(4), Some(TabId(1))), 1);
+        assert_eq!(tabs.insert(tab(4), Place::After(TabId(1))), 1);
         assert_eq!(order(&tabs), [1, 4, 2, 3]);
     }
 
@@ -152,8 +236,8 @@ mod tests {
     #[test]
     fn closing_another_tab_keeps_the_active_one() {
         let mut tabs = tabs(&[1, 2], 2);
-        assert!(tabs.remove(TabId(1)));
-        assert!(!tabs.remove(TabId(1)));
+        assert!(tabs.remove(TabId(1)).is_some());
+        assert!(tabs.remove(TabId(1)).is_none());
         assert_eq!(tabs.active(), Some(TabId(2)));
     }
 
@@ -188,6 +272,32 @@ mod tests {
         tabs.move_active(-1);
         assert_eq!(tabs.move_active(-1), None);
         assert_eq!(order(&tabs), [2, 1, 3]);
+    }
+
+    #[test]
+    fn pinned_tabs_stay_in_front() {
+        let mut tabs = tabs(&[1, 2, 3, 4], 2);
+        assert_eq!(tabs.pin(TabId(3), true), Some(0));
+        assert_eq!(tabs.pin(TabId(2), true), Some(1));
+        assert_eq!(tabs.pin(TabId(2), true), None);
+        assert_eq!(order(&tabs), [3, 2, 1, 4]);
+        // Neither moves nor new tabs mix them with the others.
+        assert_eq!(tabs.move_before(TabId(4), Some(TabId(3))), Some(2));
+        assert_eq!(tabs.move_before(TabId(3), None), Some(1));
+        assert_eq!(order(&tabs), [2, 3, 4, 1]);
+        assert_eq!(tabs.insert(tab(5), Place::After(TabId(2))), 2);
+        tabs.activate(TabId(3), NOW);
+        assert_eq!(tabs.move_active(1), None);
+        assert_eq!(tabs.pin(TabId(2), false), Some(1));
+        assert_eq!(order(&tabs), [3, 2, 5, 4, 1]);
+    }
+
+    #[test]
+    fn switching_counts_as_use_of_both_tabs() {
+        let mut tabs = tabs(&[1, 2, 3], 1);
+        tabs.activate(TabId(2), Timestamp(5));
+        let used: Vec<_> = tabs.all().iter().map(|tab| tab.last_used.0).collect();
+        assert_eq!(used, [5, 5, 1]);
     }
 
     #[test]

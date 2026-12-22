@@ -1,29 +1,36 @@
 //! One open profile: its windows, settings, modules and extensions.
 
+mod commands;
 mod events;
 mod external_extensions;
 mod module_buttons;
 mod module_commands;
 mod module_pages;
 mod modules;
+mod session;
 mod settings_page;
 mod shortcuts;
+mod tab_menu;
 mod tabs;
 mod warnings;
 
 use std::rc::Rc;
 
-use meow_ui_protocol::{
-    Appearance, BrowserState, HttpsMode, Privacy, TabId, UiCommand, UiEvent, WebsitePrivacy,
-};
+use meow_module_api::tabs::Timestamp;
+use meow_ui_protocol::{Appearance, BrowserState, Privacy, TabId, UiEvent, WebsitePrivacy};
 use tracing::error;
 
-use self::{external_extensions::ExtensionChanges, warnings::Warnings};
+use self::{
+    external_extensions::ExtensionChanges,
+    session::{Memory, Saved},
+    warnings::Warnings,
+};
 use crate::{
-    Environment, Extension, ProfileFolder, ProfileId, Settings, Store, WindowId, address,
+    Environment, Extension, ProfileFolder, ProfileId, Settings, Store, WindowId,
     application::Shared,
     engine::{Engine, EngineFolders, NewProfile, WindowContent},
     modules::{Modules, Navigations},
+    tabs::Place,
     window::Window,
 };
 
@@ -32,6 +39,7 @@ use crate::{
 pub(crate) struct ProfileData {
     modules: Modules,
     settings: Store<Settings>,
+    saved: Saved,
     folder: ProfileFolder,
     id: ProfileId,
 }
@@ -41,7 +49,8 @@ impl ProfileData {
     pub(crate) fn stored(id: ProfileId, environment: &Environment) -> Self {
         let folder = environment.folders.profile(id);
         let settings = Store::open(folder.settings());
-        Self::new(id, folder, settings, environment)
+        let saved = Saved::load(&folder);
+        Self::new(id, folder, settings, saved, environment)
     }
 
     /// Creates an empty profile for a guest, which forgets everything in the end.
@@ -55,7 +64,8 @@ impl ProfileData {
             appearance,
             ..Settings::default()
         };
-        Self::new(id, folder, Store::temporary(settings), environment)
+        let settings = Store::temporary(settings);
+        Self::new(id, folder, settings, Saved::Nothing, environment)
     }
 
     /// The modules get ready while the engine is still busy.
@@ -63,11 +73,13 @@ impl ProfileData {
         id: ProfileId,
         folder: ProfileFolder,
         settings: Store<Settings>,
+        saved: Saved,
         environment: &Environment,
     ) -> Self {
         Self {
             modules: Modules::start(environment, &folder.modules(), settings.get()),
             settings,
+            saved,
             folder,
             id,
         }
@@ -92,7 +104,11 @@ pub(crate) struct Profile<E: Engine> {
     warnings: Warnings,
     /// The one that was used last comes first.
     windows: Vec<Window>,
-    /// Addresses of the windows that open as soon as the engine is ready, or none if it is.
+    memory: Memory,
+    /// The last [`OpenTab::key`](crate::tabs::OpenTab::key).
+    last_key: u64,
+    /// Addresses of the windows that open as soon as the engine is ready, or none if it is. The
+    /// first one also gets the tabs of the last time.
     requested: Option<Vec<Vec<String>>>,
     is_deleted: bool,
 }
@@ -117,6 +133,8 @@ impl<E: Engine> Profile<E> {
             extension_changes: ExtensionChanges::default(),
             warnings: Warnings::default(),
             windows: Vec::new(),
+            memory: Memory::default(),
+            last_key: 0,
             requested: Some(Vec::new()),
             is_deleted: false,
         }
@@ -147,8 +165,7 @@ impl<E: Engine> Profile<E> {
     pub(crate) fn delete(&mut self) {
         self.is_deleted = true;
         self.requested = None;
-        for window in &mut self.windows {
-            window.closing = true;
+        for window in &self.windows {
             self.shared.engine.discard_window(window.id);
         }
     }
@@ -162,6 +179,10 @@ impl<E: Engine> Profile<E> {
     pub(crate) fn keep_window_without_tabs(&mut self) {
         let settings = &mut self.data.settings;
         settings.update(|settings| settings.close_window_with_last_tab = false);
+    }
+
+    fn now(&self) -> Timestamp {
+        (self.shared.environment.clock)()
     }
 
     fn engine(&self) -> &E {
@@ -194,7 +215,11 @@ impl<E: Engine> Profile<E> {
         self.engine()
             .set_website_privacy(self.id(), &settings.privacy);
         self.connect_modules();
-        for addresses in self.requested.take().into_iter().flatten() {
+        let mut requested = self.requested.take().into_iter().flatten();
+        if let Some(addresses) = requested.next() {
+            self.open_first_window(&addresses);
+        }
+        for addresses in requested {
             self.open_window(addresses);
         }
     }
@@ -212,7 +237,7 @@ impl<E: Engine> Profile<E> {
             self.open_new_tab_page(window);
         }
         for (index, address) in addresses.iter().enumerate() {
-            self.open_tab_in(window, address, None, index == 0);
+            self.open_tab(window, address, Place::End, index == 0);
         }
     }
 
@@ -229,69 +254,7 @@ impl<E: Engine> Profile<E> {
             self.engine().focus_window(window);
         }
         for address in addresses {
-            self.open_tab(window, &address, None);
-        }
-    }
-
-    pub(crate) fn command(&mut self, window: WindowId, command: UiCommand) {
-        let engine = &self.shared.engine;
-        match command {
-            UiCommand::Ready => self.show_everything(window),
-            UiCommand::Resized {
-                height,
-                left,
-                right,
-            } => self.resize_bars(window, height, left, right),
-            UiCommand::NewTab => self.open_empty_tab(window),
-            UiCommand::CloseTab { id } => engine.close_tab(id),
-            UiCommand::ActivateTab { id } => self.activate(id),
-            UiCommand::MoveTab { id, before } => self.move_before(id, before),
-            UiCommand::FocusInterface => engine.focus_interface(window),
-            UiCommand::Navigate { id, input } => {
-                let settings = self.data.settings.get();
-                // The engine tries HTTPS first and knows a way on for sites without it.
-                let upgrades = settings.privacy.https != HttpsMode::Off;
-                let address = address::resolve(&input.0, &settings.search_address, upgrades);
-                if let Some(address) = address {
-                    engine.navigate(id, &address);
-                }
-            }
-            UiCommand::Back { id } => engine.go_back(id),
-            UiCommand::Forward { id } => engine.go_forward(id),
-            UiCommand::Reload { id } => engine.reload(id),
-            UiCommand::Stop { id } => engine.stop(id),
-            UiCommand::OpenSettings { place } => self.open_settings(window, place),
-            UiCommand::OpenMenu { .. } | UiCommand::ActivateExtension { .. } => {
-                self.open_popup(window, command);
-            }
-            UiCommand::SetExtensionEnabled { id, enabled } => {
-                self.set_extension_enabled(id, enabled);
-            }
-            UiCommand::RemoveExtension { id } => self.remove_extension(window, &id),
-            UiCommand::SetExtensionSettings { settings } => self.set_extension_settings(settings),
-            UiCommand::MinimizeWindow => engine.minimize_window(window),
-            UiCommand::ToggleMaximizeWindow => engine.toggle_maximize_window(window),
-            UiCommand::CloseWindow => self.close_window(window),
-            UiCommand::SetAppearance { appearance } => self.set_appearance(appearance),
-            UiCommand::SetModuleSetting { .. }
-            | UiCommand::ResetModuleSettings { .. }
-            | UiCommand::PressModuleButton { .. }
-            | UiCommand::ShowModuleButton { .. } => self.module_command(window, command),
-            // The application handles these, because they concern other profiles as well.
-            UiCommand::SetPrivacy { .. }
-            | UiCommand::SwitchProfile { .. }
-            | UiCommand::OpenGuestWindow
-            | UiCommand::CreateProfile { .. }
-            | UiCommand::ChangeProfile { .. }
-            | UiCommand::DeleteProfile { .. }
-            | UiCommand::SetProfileOptions { .. }
-            | UiCommand::SetUpdateSettings { .. }
-            | UiCommand::CheckForUpdate
-            | UiCommand::InstallUpdate
-            | UiCommand::RestartToUpdate => {}
-            UiCommand::DescribeWarning { id } => self.describe_warning(window, id),
-            UiCommand::LeaveWarning { id } => self.leave_warning(id),
-            UiCommand::IgnoreWarning { id } => self.ignore_warning(window, id),
+            self.open_tab(window, &address, Place::End, true);
         }
     }
 
@@ -303,8 +266,14 @@ impl<E: Engine> Profile<E> {
         let state = BrowserState {
             platform: self.shared.environment.platform,
             window: shown.state,
-            tabs: shown.tabs.all().to_vec(),
+            tabs: shown
+                .tabs
+                .all()
+                .iter()
+                .map(|tab| tab.shown.clone())
+                .collect(),
             active_tab: shown.tabs.active(),
+            tab_settings: settings.tabs.clone(),
             extensions: self.extension_actions(),
             external_extensions: self.external_extensions(),
             extension_settings: settings.extensions.clone(),
@@ -354,22 +323,6 @@ impl<E: Engine> Profile<E> {
         self.emit_to_all(&UiEvent::UpdatesChanged { updates });
     }
 
-    /// Closes all windows, unless a page keeps its tab open.
-    pub(crate) fn close_windows(&mut self) {
-        self.requested = None;
-        for window in &mut self.windows {
-            window.closing = true;
-            self.shared.engine.close_window(window.id);
-        }
-    }
-
-    fn close_window(&mut self, id: WindowId) {
-        if let Some(window) = self.window_mut(id) {
-            window.closing = true;
-            self.engine().close_window(id);
-        }
-    }
-
     fn emit(&self, window: WindowId, event: &UiEvent) {
         self.send(&[window], event);
     }
@@ -393,6 +346,7 @@ impl<E: Engine> Profile<E> {
 
 impl<E: Engine> Drop for Profile<E> {
     fn drop(&mut self) {
+        self.save_tabs();
         self.shared.engine.close_profile(self.data.id);
     }
 }

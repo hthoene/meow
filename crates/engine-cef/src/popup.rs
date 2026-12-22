@@ -58,7 +58,7 @@ chrome.tabs.query({ active: true, lastFocusedWindow: true })
 pub(crate) struct Popup {
     pub(crate) window: RefCell<Option<Window>>,
     view: RefCell<Option<BrowserView>>,
-    button: Cell<Option<meow_core::Rect>>,
+    place: Cell<Option<Place>>,
     /// The first page, which tells the popups of the buttons apart.
     address: RefCell<String>,
     /// When the popup closed because it lost the focus, in milliseconds since 1970.
@@ -67,6 +67,21 @@ pub(crate) struct Popup {
     size: Cell<Option<(i32, i32)>>,
     /// CEF reports to the observer as long as this exists.
     pub(crate) click_observer: Cell<Option<Registration>>,
+}
+
+/// Where a popup appears, always inside the window.
+#[derive(Clone, Copy)]
+struct Place {
+    button: meow_core::Rect,
+    alignment: Alignment,
+}
+
+#[derive(Clone, Copy)]
+enum Alignment {
+    /// Below a button at the right side of the window, ending at the same edge.
+    End,
+    /// Starting at its left edge, or at the pointer. It moves up if there is no space below.
+    Start,
 }
 
 impl Popup {
@@ -106,19 +121,30 @@ pub(crate) fn open_extension(
         active.activate();
     }
     let address = format!("chrome-extension://{}{FIRST_PAGE}", extension.0);
-    open(window, Role::ExtensionPopup(window.id), &address, anchor);
+    let role = Role::ExtensionPopup(window.id);
+    open(window, role, &address, anchor, Alignment::End);
 }
 
 pub(crate) fn open_menu(window: &BrowserWindow, menu: Menu, anchor: Anchor) {
-    let page = interface::menu_page(menu);
-    open(window, Role::Menu(window.id), page, anchor);
+    let alignment = match menu {
+        Menu::Profiles | Menu::Update => Alignment::End,
+        Menu::Tabs => Alignment::Start,
+    };
+    let address = interface::menu_page(menu);
+    open(window, Role::Menu(window.id), address, anchor, alignment);
 }
 
 pub(crate) fn open_panel(window: &BrowserWindow, address: &str, anchor: Anchor) {
-    open(window, Role::Panel(window.id), address, anchor);
+    open(
+        window,
+        Role::Panel(window.id),
+        address,
+        anchor,
+        Alignment::End,
+    );
 }
 
-fn open(window: &BrowserWindow, role: Role, address: &str, anchor: Anchor) {
+fn open(window: &BrowserWindow, role: Role, address: &str, anchor: Anchor, alignment: Alignment) {
     let is_dismissed = window.popup.is_dismissed_by(address, anchor.pressed_at);
     close(window);
     if is_dismissed {
@@ -126,7 +152,8 @@ fn open(window: &BrowserWindow, role: Role, address: &str, anchor: Anchor) {
     }
     let view = tab::create_view(&window.profile, role, address, RuntimeStyle::ALLOY);
     if let Some(view) = view {
-        window.popup.button.set(Some(anchor.button));
+        let button = anchor.button;
+        window.popup.place.set(Some(Place { button, alignment }));
         window.popup.address.replace(address.to_owned());
         window.popup.lost_focus_at.set(None);
         let mut popup = PopupWindow::new(window.id, View::from(&view));
@@ -197,15 +224,21 @@ pub(crate) fn show(window: &BrowserWindow) {
     }
 }
 
-/// Right-aligned below the icon, but always inside the window.
 fn bounds(window: &BrowserWindow, size: &Size) -> Option<Rect> {
-    let button = window.popup.button.get()?;
+    let Place { button, alignment } = window.popup.place.get()?;
     let window = window.native()?.client_area_bounds_in_screen();
-    let x = tab::pixels(button.x + button.width) - size.width;
+    let below = tab::pixels(button.y + button.height);
+    let (x, y) = match alignment {
+        Alignment::End => (tab::pixels(button.x + button.width) - size.width, below),
+        Alignment::Start => {
+            let limit = (window.height - size.height).max(0);
+            (tab::pixels(button.x), below.min(limit))
+        }
+    };
     let limit = (window.width - size.width).max(0);
     Some(Rect {
         x: window.x + x.clamp(0, limit),
-        y: window.y + tab::pixels(button.y + button.height),
+        y: window.y + y,
         width: size.width,
         height: size.height,
     })

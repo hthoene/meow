@@ -7,7 +7,7 @@ use meow_ui_protocol::{Anchor, TabId, UiCommand, UiEvent};
 use serde_json::json;
 
 use super::Profile;
-use crate::{Engine, ModulePlace, WindowId, modules::Task};
+use crate::{Engine, ModulePlace, WindowId, modules::Task, tabs::Place};
 
 impl<E: Engine> Profile<E> {
     /// What modules ask about the interface itself.
@@ -56,18 +56,16 @@ impl<E: Engine> Profile<E> {
         let without_query = |address: &str| address.split(['?', '#']).next().map(str::to_owned);
         let page = without_query(address);
         let mut tabs = self.windows.iter().flat_map(|window| window.tabs.all());
-        let open = tabs.find(|tab| without_query(&tab.url) == page);
-        let open = open.map(|tab| (tab.id, tab.url != address));
+        let open = tabs.find(|tab| without_query(&tab.shown.url) == page);
+        let open = open.map(|tab| (tab.id(), tab.shown.url != address));
         let id = if let Some((id, is_elsewhere)) = open {
             if is_elsewhere {
-                self.engine().navigate(id, address);
+                self.navigate(id, address);
             }
             self.activate(id);
             id
         } else if let Some(window) = self.windows.first().map(|window| window.id) {
-            let id = self.engine().open_tab(window, address);
-            self.add(window, id, None, true);
-            id
+            self.open_tab(window, address, Place::End, true)
         } else {
             return;
         };

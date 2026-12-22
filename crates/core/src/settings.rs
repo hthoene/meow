@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use meow_ui_protocol::{
     Appearance, ColorMode, ConnectionPrivacy, ExtensionSettings, FirstProfile, ProfileEntry,
-    ProfileId, ProfileLook, ProfileOptions, UpdateSettings, WebsitePrivacy,
+    ProfileId, ProfileLook, ProfileOptions, TabSettings, UpdateSettings, WebsitePrivacy,
 };
 use serde::{Deserialize, Serialize};
 
@@ -24,6 +24,7 @@ pub struct Settings {
     pub new_tab_address: String,
     /// Otherwise an empty tab takes the place of the last one.
     pub close_window_with_last_tab: bool,
+    pub tabs: TabSettings,
     /// Changed settings of the modules, by the identifier of the module.
     pub(crate) modules: BTreeMap<String, Values>,
     pub(crate) module_buttons: ButtonChoices,
@@ -40,6 +41,7 @@ impl Default for Settings {
             search_address: "https://www.google.com/search?q=".to_owned(),
             new_tab_address: "about:blank".to_owned(),
             close_window_with_last_tab: true,
+            tabs: TabSettings::default(),
             modules: BTreeMap::new(),
             module_buttons: ButtonChoices::default(),
             privacy: WebsitePrivacy::default(),
@@ -71,6 +73,8 @@ pub struct ApplicationSettings {
     pub last_profile: ProfileId,
     /// The highest number a profile ever had.
     pub(crate) newest_profile: ProfileId,
+    /// The profiles that open together with the next start, because Meow restarts for an update.
+    pub(crate) reopened_profiles: Vec<ProfileId>,
     /// Profiles that the user deleted, as long as something of them may be left on the disk.
     pub(crate) deleted_profiles: Vec<ProfileId>,
 }
@@ -88,6 +92,7 @@ impl Default for ApplicationSettings {
             profile_options: ProfileOptions::default(),
             last_profile: ProfileId::FIRST,
             newest_profile: ProfileId::FIRST,
+            reopened_profiles: Vec::new(),
             deleted_profiles: Vec::new(),
         }
     }

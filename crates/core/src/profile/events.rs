@@ -6,6 +6,7 @@ use super::Profile;
 use crate::{
     ModulePlace, WindowId,
     engine::{Engine, ProfileEvent, TabEvent, WindowEvent},
+    tabs::Place,
 };
 
 impl<E: Engine> Profile<E> {
@@ -23,6 +24,7 @@ impl<E: Engine> Profile<E> {
             ProfileEvent::ExtensionsChanged(extensions) => self.change_extensions(extensions),
             ProfileEvent::ExtensionChangeFailed(id) => self.report_failed_extension(id),
             ProfileEvent::Woken => self.run_module_tasks(),
+            ProfileEvent::Reminded => self.save_tabs(),
             ProfileEvent::FetchFinished(result) => self.data.modules.finish_fetch(result),
             ProfileEvent::ScriptFinished(result) => self.data.modules.finish_script(result),
         }
@@ -60,7 +62,7 @@ impl<E: Engine> Profile<E> {
             }
             WindowEvent::CloseRequested => self.close_window(window),
             WindowEvent::Closed => {
-                self.windows.retain(|known| known.id != window);
+                self.forget_window(window);
                 self.data.modules.tabs().remove_window(window);
                 self.data.modules.forget_surface(ModulePlace::Panel(window));
             }
@@ -71,7 +73,8 @@ impl<E: Engine> Profile<E> {
         match event {
             TabEvent::Opened(new) => {
                 if let Some(window) = self.window_of(tab) {
-                    self.add(window, new.id, Some(tab), new.foreground);
+                    let opened = self.describe_new_tab(new.id, "");
+                    self.add(window, opened, Place::After(tab), new.foreground);
                 }
             }
             TabEvent::Closed => self.close(tab),
@@ -91,8 +94,9 @@ impl<E: Engine> Profile<E> {
         if address.is_empty() {
             self.open_new_tab_page(window);
         } else {
-            let opener = self.window(window).and_then(|window| window.tabs.active());
-            self.open_tab_in(window, address, opener, foreground);
+            let active = self.window(window).and_then(|window| window.tabs.active());
+            let place = active.map_or(Place::End, Place::After);
+            self.open_tab(window, address, place, foreground);
         }
     }
 }

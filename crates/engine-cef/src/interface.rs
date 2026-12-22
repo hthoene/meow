@@ -81,6 +81,7 @@ pub(crate) fn menu_page(menu: Menu) -> &'static str {
     match menu {
         Menu::Profiles => "meow://ui/profile-menu.html",
         Menu::Update => "meow://ui/update-menu.html",
+        Menu::Tabs => "meow://ui/tab-menu.html",
     }
 }
 

@@ -29,7 +29,7 @@ impl<E: Engine> Profile<E> {
 
     /// None if the tab belongs to another profile.
     pub(crate) fn page_menu(&self, tab: TabId, target: &ClickTarget) -> Option<Vec<MenuEntry>> {
-        let page = &self.tab(tab)?.url;
+        let page = &self.tab(tab)?.shown.url;
         Some(self.data.modules.page_menu(tab, page, target))
     }
 

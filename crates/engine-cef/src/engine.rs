@@ -1,4 +1,4 @@
-use std::{rc::Rc, sync::Arc};
+use std::{rc::Rc, sync::Arc, time::Duration};
 
 use cef::{
     Browser, CefString, ColorVariant, ImplBrowser, ImplFrame, ImplRequestContext, ImplWindow,
@@ -14,7 +14,7 @@ use crate::{
     manage::Change,
     popup, privacy,
     profile::Profile,
-    state::{Job, State, post},
+    state::{Job, State, post, post_delayed},
     tab,
     window::BrowserWindow,
 };
@@ -94,6 +94,15 @@ impl Engine for CefEngine {
 
     fn application_waker(&self) -> Box<dyn Fn() + Send + Sync> {
         Box::new(|| post(Job::Emit(Arc::new(|| EngineEvent::Woken))))
+    }
+
+    fn remind(&self, profile: ProfileId, delay: Duration) {
+        let remind = move || EngineEvent::Profile {
+            profile,
+            event: ProfileEvent::Reminded,
+        };
+        let delay = i64::try_from(delay.as_millis()).unwrap_or(i64::MAX);
+        post_delayed(Job::Emit(Arc::new(remind)), delay);
     }
 
     fn update_isolated_scripts(&self, profile: ProfileId) {
@@ -203,12 +212,14 @@ impl Engine for CefEngine {
         });
     }
 
-    fn open_tab(&self, window: WindowId, address: &str) -> TabId {
-        let id = self.state.next_tab_id();
+    fn next_tab_id(&self) -> TabId {
+        self.state.next_tab_id()
+    }
+
+    fn open_tab(&self, tab: TabId, window: WindowId, address: &str) {
         if let Some(window) = self.state.window(window) {
-            tab::open(&self.state, id, &window, address);
+            tab::open(&self.state, tab, &window, address);
         }
-        id
     }
 
     fn close_tab(&self, tab: TabId) {

@@ -3,8 +3,8 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Appearance, ExtensionId, ExtensionSettings, Privacy, ProfileId, ProfileLook, ProfileOptions,
-    SettingValue, TabId, UpdateSettings, WarningId,
+    Appearance, ClosedTabId, ExtensionId, ExtensionSettings, Privacy, ProfileId, ProfileLook,
+    ProfileOptions, SettingValue, TabId, TabMenuTopic, TabSettings, UpdateSettings, WarningId,
 };
 
 /// What someone typed into the address bar. `Debug` hides it to keep it out of logs.
@@ -61,6 +61,8 @@ pub enum Menu {
     Profiles,
     /// The version that waits for the user.
     Update,
+    /// The menus of the tab bar, about what [`UiCommand::OpenTabMenu`] says.
+    Tabs,
 }
 
 /// What the interface asks the core to do. Commands have no direct answer. Their effect comes
@@ -100,6 +102,40 @@ pub enum UiCommand {
     MoveTab {
         id: TabId,
         before: Option<TabId>,
+    },
+    PinTab {
+        id: TabId,
+        pinned: bool,
+    },
+    /// Opens the same address once more, right of the tab.
+    DuplicateTab {
+        id: TabId,
+    },
+    /// Closes the other tabs of the window, except for pinned ones.
+    CloseOtherTabs {
+        id: TabId,
+    },
+    /// Closes the tabs right of this one, or below it at the side, except for pinned ones.
+    CloseTabsAfter {
+        id: TabId,
+    },
+    /// Brings back a closed tab, or the one that was closed last.
+    ReopenTab {
+        id: Option<ClosedTabId>,
+    },
+    /// Opens a menu of the tab bar at `anchor`, which can be a point.
+    OpenTabMenu {
+        topic: TabMenuTopic,
+        anchor: Anchor,
+    },
+    /// Asks for the content of the open menu, about another topic if there is one. The answer is
+    /// [`UiEvent::TabMenu`](crate::UiEvent::TabMenu).
+    DescribeTabMenu {
+        topic: Option<TabMenuTopic>,
+    },
+    /// Replaces the settings for tabs, like [`UiCommand::SetAppearance`].
+    SetTabSettings {
+        settings: TabSettings,
     },
     /// Gives the interface the keyboard focus, so that Escape can cancel the drag of a tab.
     /// Activating a tab gives it back to the page.

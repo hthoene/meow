@@ -6,9 +6,9 @@ use meow_module_api::{
     Error, Result,
     tabs::{self as api, TabId, TabInfo},
 };
-use meow_ui_protocol::{self as protocol, Tab};
+use meow_ui_protocol as protocol;
 
-use crate::WindowId;
+use crate::{WindowId, tabs::OpenTab};
 
 /// A copy that the UI thread keeps up to date, so that modules never wait for it.
 #[derive(Default)]
@@ -17,12 +17,12 @@ pub(crate) struct TabList(RwLock<Vec<Window>>);
 /// The tabs of a window in their order.
 struct Window {
     id: WindowId,
-    tabs: Vec<Tab>,
+    tabs: Vec<OpenTab>,
     active: Option<protocol::TabId>,
 }
 
 impl TabList {
-    pub(crate) fn insert(&self, window: WindowId, index: usize, tab: Tab) {
+    pub(crate) fn insert(&self, window: WindowId, index: usize, tab: OpenTab) {
         let mut windows = self.write();
         if let Some(window) = windows.iter_mut().find(|known| known.id == window) {
             let index = index.min(window.tabs.len());
@@ -36,10 +36,10 @@ impl TabList {
         }
     }
 
-    pub(crate) fn update(&self, tab: &Tab) {
+    pub(crate) fn update(&self, tab: &OpenTab) {
         let mut windows = self.write();
         let mut tabs = windows.iter_mut().flat_map(|window| &mut window.tabs);
-        if let Some(known) = tabs.find(|known| known.id == tab.id) {
+        if let Some(known) = tabs.find(|known| known.id() == tab.id()) {
             known.clone_from(tab);
         }
     }
@@ -56,7 +56,7 @@ impl TabList {
 
     pub(crate) fn remove(&self, id: protocol::TabId) {
         for window in self.write().iter_mut() {
-            window.tabs.retain(|tab| tab.id != id);
+            window.tabs.retain(|tab| tab.id() != id);
         }
     }
 
@@ -65,12 +65,21 @@ impl TabList {
     }
 
     /// Returns the tab that was active in the same window before.
-    pub(crate) fn activate(&self, id: protocol::TabId) -> Option<protocol::TabId> {
+    pub(crate) fn activate(
+        &self,
+        id: protocol::TabId,
+        now: api::Timestamp,
+    ) -> Option<protocol::TabId> {
         let mut windows = self.write();
         let window = windows
             .iter_mut()
             .find(|window| window.position(id).is_some())?;
         let previous = window.active.replace(id);
+        for tab in &mut window.tabs {
+            if tab.id() == id || Some(tab.id()) == previous {
+                tab.last_used = now;
+            }
+        }
         previous.filter(|previous| window.position(*previous).is_some())
     }
 
@@ -90,8 +99,12 @@ impl TabList {
 
     pub(crate) fn get(&self, id: TabId) -> Result<TabInfo> {
         let windows = self.read();
-        let mut tabs = windows.iter().flat_map(Window::describe);
-        tabs.find(|tab| tab.id == id).ok_or_else(no_tab)
+        let mut found = windows.iter().filter_map(|window| {
+            let mut tabs = window.tabs.iter();
+            let index = tabs.position(|tab| to_module(tab.id()) == id)?;
+            Some(window.describe_tab(index, window.tabs.get(index)?))
+        });
+        found.next().ok_or_else(no_tab)
     }
 
     /// The identifier of a tab for the rest of the browser, if the tab exists.
@@ -108,7 +121,7 @@ impl TabList {
         let windows = self.read();
         let mut tabs = windows
             .iter()
-            .flat_map(|window| window.tabs.iter().map(|tab| (window.id, tab.id)));
+            .flat_map(|window| window.tabs.iter().map(|tab| (window.id, tab.id())));
         tabs.find(|(_, tab)| to_module(*tab) == id)
             .ok_or_else(no_tab)
     }
@@ -124,19 +137,26 @@ impl TabList {
 
 impl Window {
     fn position(&self, id: protocol::TabId) -> Option<usize> {
-        self.tabs.iter().position(|tab| tab.id == id)
+        self.tabs.iter().position(|tab| tab.id() == id)
     }
 
     fn describe(&self) -> impl Iterator<Item = TabInfo> {
-        self.tabs.iter().enumerate().map(|(index, tab)| {
-            TabInfo::new(to_module(tab.id), window_to_module(self.id))
-                .index(u32::try_from(index).unwrap_or(u32::MAX))
-                .url(tab.url.as_str())
-                .title(tab.title.as_str())
-                .favicon(tab.icon.clone())
-                .loading(tab.loading)
-                .active(self.active == Some(tab.id))
-        })
+        let tabs = self.tabs.iter().enumerate();
+        tabs.map(|(index, tab)| self.describe_tab(index, tab))
+    }
+
+    fn describe_tab(&self, index: usize, tab: &OpenTab) -> TabInfo {
+        let shown = &tab.shown;
+        TabInfo::new(to_module(shown.id), window_to_module(self.id))
+            .index(u32::try_from(index).unwrap_or(u32::MAX))
+            .url(shown.url.as_str())
+            .title(shown.title.as_str())
+            .favicon(shown.icon.clone())
+            .loading(shown.loading)
+            .active(self.active == Some(shown.id))
+            .pinned(shown.pinned)
+            .asleep(shown.asleep)
+            .last_active(tab.last_used)
     }
 }
 
@@ -168,22 +188,18 @@ mod tests {
     #[test]
     fn every_window_has_its_own_order_and_active_tab() {
         let list = TabList::default();
-        let tab = |id| Tab {
-            id: protocol::TabId(id),
-            title: String::new(),
-            url: String::new(),
-            icon: None,
-            loading: false,
-            can_go_back: false,
-            can_go_forward: false,
-        };
+        let now = api::Timestamp(1);
+        let tab = |id| OpenTab::new(protocol::TabId(id), "", 0, now);
         let (first, second) = (WindowId(1), WindowId(2));
         list.insert(first, 0, tab(1));
         list.insert(second, 0, tab(2));
         list.insert(second, 0, tab(3));
-        assert_eq!(list.activate(protocol::TabId(1)), None);
-        assert_eq!(list.activate(protocol::TabId(2)), None);
-        assert_eq!(list.activate(protocol::TabId(3)), Some(protocol::TabId(2)));
+        assert_eq!(list.activate(protocol::TabId(1), now), None);
+        assert_eq!(list.activate(protocol::TabId(2), now), None);
+        assert_eq!(
+            list.activate(protocol::TabId(3), now),
+            Some(protocol::TabId(2))
+        );
 
         let second = Some(second);
         let tabs = list.all(second).unwrap();

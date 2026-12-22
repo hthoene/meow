@@ -84,7 +84,7 @@ impl<E: Engine> Profile<E> {
         {
             return;
         }
-        let address = tab.and_then(|tab| Some(self.tab(tab)?.url.clone()));
+        let address = tab.and_then(|tab| Some(self.tab(tab)?.shown.url.clone()));
         let address = address.filter(|address| self.data.modules.may_know(module, address));
         let invocation = invocation
             .window(Some(window_to_module(window)))

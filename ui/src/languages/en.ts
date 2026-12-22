@@ -10,6 +10,14 @@ export const en = {
   closeTab: (title: string) => `Close ${title}`,
   tabMoved: (title: string, position: number, count: number) =>
     `${title} is now tab ${String(position)} of ${String(count)}`,
+  close: 'Close',
+  pinTab: 'Pin',
+  unpinTab: 'Unpin',
+  duplicateTab: 'Duplicate',
+  closeOtherTabs: 'Close other tabs',
+  closeTabsAfter: 'Close the tabs after this one',
+  reopenTab: 'Reopen closed tab',
+  recentlyClosed: 'Recently closed',
   sideWidth: 'Width of the tab list',
   sideWidthHelp: 'Drag or use the arrow keys to resize. Double-click or press Enter to reset.',
   pixels: (count: number) => `${String(count)} pixels`,
@@ -142,6 +150,16 @@ export const en = {
   centered: 'Centred',
   length: 'Length',
 
+  startTabs: 'When Meow starts',
+  startTabsHint: 'Pages load once you open their tab, so many tabs do not slow down the start.',
+  lastTabs: 'Tabs from last time',
+  keepClosed: 'Remember closed tabs',
+  keepClosedHint:
+    'You can also reopen them after a restart, with Ctrl + Shift + T or Cmd + Shift + T on a Mac. Meow only keeps their title and address.',
+  closedDays: 'Forget closed tabs after',
+  days: 'days',
+  closedDaysHint: 'Then they are also gone from “Recently closed”.',
+
   privacy: 'Privacy',
   privacyIntroduction: 'Meow sends no usage data. Changes apply to pages you open from now on.',
   protection: 'Protection from tracking',
@@ -261,7 +279,6 @@ export const en = {
     installUpdate: 'Download',
     restartToUpdate: 'Restart now',
   },
-  restartClosesTabs: 'Closes your open tabs',
   lastDownloadFailed: 'The last download failed',
   checkingForUpdate: 'Looking for a new version …',
   noUpdate: 'There is no newer version.',
@@ -269,7 +286,7 @@ export const en = {
   updateDownloading: (version: string) =>
     `Meow ${version} is being downloaded. You can go on browsing.`,
   updateReady: (version: string) =>
-    `Meow ${version} is ready and starts the next time you open Meow. Restarting now closes your open tabs.`,
+    `Meow ${version} is ready and starts the next time you open Meow. If you restart now, your windows and tabs come back.`,
   checkFailed: 'Meow could not look for a new version. Check your connection and try again.',
   updateFailed: (version: string) =>
     `Meow ${version} could not be downloaded. Check your connection and try again.`,

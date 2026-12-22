@@ -102,6 +102,7 @@ mod tests {
                 modules: &[],
                 clipboard: Arc::new(meow_platform::Clipboard::default()),
                 has_safe_browsing: false,
+                clock: meow_core::system_time,
             };
             Instance::new(data.path(), environment, Launch::default())
         };

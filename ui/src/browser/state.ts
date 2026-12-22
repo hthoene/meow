@@ -21,6 +21,8 @@ export function applyEvent(state: BrowserState, event: UiEvent): BrowserState {
     }
     case 'tabActivated':
       return { ...state, activeTab: event.id };
+    case 'tabSettingsChanged':
+      return { ...state, tabSettings: event.settings };
     case 'windowChanged':
       return { ...state, window: event.window };
     case 'extensionsChanged':
@@ -43,6 +45,7 @@ export function applyEvent(state: BrowserState, event: UiEvent): BrowserState {
       return { ...state, updates: event.updates };
     // These change nothing, or are for other pages.
     case 'modulePanelRequested':
+    case 'tabMenu':
     case 'profileMenuRequested':
     case 'profileChoice':
     case 'warning':
