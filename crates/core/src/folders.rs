@@ -72,11 +72,8 @@ impl Folders {
         let settings = Store::<ApplicationSettings>::read(&self.application());
         for id in settings.deleted_profiles {
             let folder = self.profile(id);
-            if folder
-                .engine()
-                .is_some_and(|folder| !removal::remove(folder))
-            {
-                warn!("data of a deleted profile stays until the next start");
+            if let Some(Err(cause)) = folder.engine().map(removal::finish) {
+                warn!(kind = ?cause.kind(), "data of a deleted profile stays until the next start");
             }
         }
     }
