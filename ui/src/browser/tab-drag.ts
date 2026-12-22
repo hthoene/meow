@@ -166,7 +166,7 @@ export class TabDrag {
       if (drag?.phase === 'pressed') this.#drag = null;
       return;
     }
-    const tabs = this.#tabs();
+    const tabs = this.#zoneOf(drag.tab);
     const from = tabs.indexOf(drag.tab);
     const slot = this.#draw(drag);
     if (slot === from) {
@@ -187,10 +187,10 @@ export class TabDrag {
 
   /** Draws the tab at the pointer and the others around it. Returns the slot it would take. */
   #draw({ tab, pointer, grip }: Drag): number {
-    const tabs = this.#tabs();
+    const tabs = this.#zoneOf(tab);
     const from = tabs.indexOf(tab);
     const stride = this.#stride(tab);
-    const start = pointer - this.#listStart() + this.#scrollOffset() - grip;
+    const start = pointer - this.#listStart() + this.#scrollOffset() - grip - this.#zoneStart(tabs);
     const place = placeDragged(start, { count: tabs.length, stride });
     tabs.forEach((other, index) => {
       const shift = makeRoom(index, from, place.slot) * stride;
@@ -231,6 +231,20 @@ export class TabDrag {
 
   #tabs(): HTMLElement[] {
     return [...this.#list.children].filter((child) => child instanceof HTMLElement);
+  }
+
+  /** The tabs that this one can change places with. Pinned ones stay in front of the others. */
+  #zoneOf(tab: HTMLElement): HTMLElement[] {
+    const isPinned = tab.hasAttribute('data-pinned');
+    return this.#tabs().filter((other) => other.hasAttribute('data-pinned') === isPinned);
+  }
+
+  /** Distance from the start of the list to its first tab of a zone. */
+  #zoneStart([first]: HTMLElement[]): number {
+    if (!first || first === this.#list.firstElementChild) return 0;
+    return this.#vertical
+      ? first.offsetTop - this.#list.offsetTop
+      : first.offsetLeft - this.#list.offsetLeft;
   }
 
   #stride(tab: HTMLElement): number {

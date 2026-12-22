@@ -1,12 +1,19 @@
 //! A browser with an engine that only writes down what it is asked for.
 
-use std::{cell::RefCell, mem::take, rc::Rc, sync::Arc};
+use std::{
+    cell::{Cell, RefCell},
+    mem::take,
+    rc::Rc,
+    sync::Arc,
+    time::Duration,
+};
 
 use meow_module_api::{
     ApiVersion, Manifest, Module, ModuleEntry,
     contribute::{Contributions, Setting},
     network::{FetchId, FetchRequest},
     settings::SettingKind,
+    tabs::Timestamp,
 };
 use meow_ui_protocol::{Anchor, ExtensionId};
 use serde_json::{Value, json};
@@ -19,6 +26,15 @@ use crate::{
     UpdateStatus, WebsitePrivacy, WindowContent, WindowEvent, WindowId, WindowState,
     modules::NoClipboard,
 };
+
+thread_local! {
+    static NOW: Cell<u64> = const { Cell::new(1_000_000_000) };
+}
+
+/// Lets this many milliseconds pass.
+pub(super) fn wait(milliseconds: u64) {
+    NOW.set(NOW.get() + milliseconds);
+}
 
 /// Records what the browser asks for.
 #[derive(Default)]
@@ -59,6 +75,7 @@ impl Engine for FakeEngine {
     fn application_waker(&self) -> Box<dyn Fn() + Send + Sync> {
         Box::new(|| {})
     }
+    fn remind(&self, _profile: ProfileId, _delay: Duration) {}
     fn update_isolated_scripts(&self, _profile: ProfileId) {}
     fn set_extension_enabled(&self, _profile: ProfileId, extension: &ExtensionId, enabled: bool) {
         self.log(format!("enable {} {enabled}", extension.0));
@@ -124,11 +141,13 @@ impl Engine for FakeEngine {
         self.log(format!("remove {}", extension.0));
     }
 
-    fn open_tab(&self, window: WindowId, address: &str) -> TabId {
-        self.log(format!("open {address} in {}", window.0));
+    fn next_tab_id(&self) -> TabId {
         let mut log = self.0.borrow_mut();
         log.last_tab += 1;
         TabId(log.last_tab)
+    }
+    fn open_tab(&self, _tab: TabId, window: WindowId, address: &str) {
+        self.log(format!("open {address} in {}", window.0));
     }
     fn close_tab(&self, tab: TabId) {
         self.log(format!("close {}", tab.0));
@@ -248,6 +267,7 @@ impl Fixture {
             modules,
             clipboard: Arc::new(NoClipboard),
             has_safe_browsing: false,
+            clock: || Timestamp(NOW.get()),
         };
         let arguments = arguments.iter().map(|argument| (*argument).to_owned());
         let preparation = Preparation::new(environment, Launch::from_arguments(arguments));

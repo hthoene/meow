@@ -61,6 +61,8 @@ pub enum ProfileEvent {
     ExtensionChangeFailed(ExtensionId),
     /// Another thread called [`Engine::waker`](crate::Engine::waker).
     Woken,
+    /// The time of [`Engine::remind`](crate::Engine::remind) is over.
+    Reminded,
     FetchFinished(FetchResult),
     ScriptFinished(ScriptResult),
 }
@@ -190,6 +192,7 @@ impl fmt::Debug for ProfileEvent {
             Self::ExtensionsChanged(_) => "ExtensionsChanged",
             Self::ExtensionChangeFailed(_) => "ExtensionChangeFailed",
             Self::Woken => "Woken",
+            Self::Reminded => "Reminded",
             Self::FetchFinished(_) => "FetchFinished",
             Self::ScriptFinished(_) => "ScriptFinished",
         })

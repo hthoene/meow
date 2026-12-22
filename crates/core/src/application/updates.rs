@@ -3,7 +3,11 @@
 use meow_ui_protocol::{UiCommand, UpdateSettings, UpdateStatus, Updates};
 
 use super::{Application, Shared};
-use crate::engine::{Engine, WindowEvent};
+use crate::{
+    ProfileId,
+    engine::{Engine, WindowEvent},
+    profile::Profile,
+};
 
 impl<E> Shared<E> {
     pub(crate) fn updates(&self) -> Updates {
@@ -48,6 +52,15 @@ impl<E: Engine> Application<E> {
             return;
         }
         self.set_restart(true);
+        let open = self.profiles.iter().filter(|open| !open.is_deleted());
+        let open: Vec<_> = open.map(Profile::id).collect();
+        let mut settings = self.shared.settings.borrow_mut();
+        settings.update(|settings| {
+            let is_stored = |id: &ProfileId| settings.has_profile(*id);
+            let stored = open.into_iter().filter(is_stored);
+            settings.reopened_profiles = stored.collect();
+        });
+        drop(settings);
         for profile in &mut self.profiles {
             profile.close_windows();
         }
@@ -57,6 +70,14 @@ impl<E: Engine> Application<E> {
         if self.is_restarting != restart {
             self.is_restarting = restart;
             self.shared.update_service.borrow().set_restart(restart);
+            if !restart {
+                let mut settings = self.shared.settings.borrow_mut();
+                settings.update(|settings| settings.reopened_profiles.clear());
+                drop(settings);
+                for profile in &mut self.profiles {
+                    profile.abandon_restart();
+                }
+            }
         }
     }
 }
@@ -76,6 +97,10 @@ pub(super) fn command_abandons_restart(command: &UiCommand) -> bool {
         command,
         UiCommand::CloseWindow
             | UiCommand::CloseTab { .. }
+            | UiCommand::CloseOtherTabs { .. }
+            | UiCommand::CloseTabsAfter { .. }
+            | UiCommand::DuplicateTab { .. }
+            | UiCommand::ReopenTab { .. }
             | UiCommand::NewTab
             | UiCommand::Navigate { .. }
             | UiCommand::OpenSettings { .. }

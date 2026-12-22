@@ -46,6 +46,9 @@
   color: var(--s2g-text-secondary);
   container: tab / inline-size;
 
+  /* Skips the layout of tabs beyond the edge, of which there can be a thousand. */
+  content-visibility: auto;
+
   @media (prefers-reduced-motion: no-preference) {
     transition-property: background-color, translate;
     transition-duration: var(--s2g-motion-duration-fast);
@@ -96,7 +99,7 @@
   content: '';
   position: absolute;
   inset-block: var(--s2g-space-2);
-  inset-inline-start: calc(-1 * var(--s2g-border-width));
+  inset-inline-start: 0;
   border-inline-start: var(--s2g-border-width) solid var(--s2g-border);
 }
 
@@ -117,7 +120,7 @@
   }
 
   /* Leaves room for the close button while it is visible. */
-  .meow-tab:is(:hover, :has(:focus-visible), :has(> [aria-selected='true'])) & {
+  .meow-tab:is([data-pinned], :hover, :has(:focus-visible), :has(> [aria-selected='true'])) & {
     margin-inline-end: var(--s2g-space-6);
   }
 }
@@ -158,6 +161,19 @@
   }
 }
 
+/* Stands where other tabs have their close button. */
+.meow-tab-pin {
+  position: absolute;
+  inset-inline-end: var(--s2g-space-2);
+  display: none;
+  color: var(--s2g-text-muted);
+  pointer-events: none;
+
+  :root[data-side-tabs] .meow-tab[data-pinned] > & {
+    display: block;
+  }
+}
+
 .meow-tab-close {
   position: absolute;
   inset-inline-end: var(--s2g-space-1);
@@ -194,6 +210,21 @@
 
   .meow-tab > [role='tab'] {
     justify-content: center;
+  }
+}
+
+/* Pinned tabs only show their icon, except in a list at the side. */
+:root:not([data-side-tabs]) .meow-tab[data-pinned] {
+  flex: none;
+  inline-size: var(--tab-min-width);
+
+  & > [role='tab'] {
+    justify-content: center;
+    padding: 0;
+  }
+
+  & .meow-tab-title {
+    display: none;
   }
 }
 

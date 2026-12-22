@@ -4,6 +4,8 @@
 
 mod address;
 mod application;
+mod clock;
+mod closed_tabs;
 mod engine;
 mod extension;
 mod folders;
@@ -11,6 +13,7 @@ mod launch;
 mod modules;
 mod profile;
 mod removal;
+mod session;
 mod settings;
 mod shortcut;
 mod store;
@@ -18,8 +21,10 @@ mod tabs;
 mod updates;
 mod website;
 mod window;
+mod writer;
 
 pub use application::{Application, Environment, Preparation};
+pub use clock::{Clock, system_time};
 pub use engine::{
     Arguments, ClickTarget, Engine, EngineEvent, EngineFolders, EventHandler, Insets, MediaKind,
     MenuAction, MenuChoice, MenuEntry, ModulePlace, NavigationStep, NewProfile, NewTab,

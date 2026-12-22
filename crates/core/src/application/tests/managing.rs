@@ -34,7 +34,7 @@ impl Fixture {
     }
 
     /// Ends Meow and starts it again.
-    fn restart(self, arguments: &[&str]) -> Self {
+    pub(super) fn restart(self, arguments: &[&str]) -> Self {
         let (folder, folders) = (Rc::clone(&self.folder), self.folders());
         drop(self);
         folders.remove_deleted_profiles();
@@ -252,11 +252,8 @@ fn settings_open_at_the_requested_place() {
     let address = crate::TabChange::Address("meow://settings/#profiles".to_owned());
     fixture.tab(2, crate::TabEvent::Changed(address));
     fixture.send(&json!({"type": "openSettings", "place": "newProfile"}));
-    let calls = fixture.calls();
-    assert_eq!(
-        calls.last().unwrap(),
-        "navigate 2 meow://settings/#profiles/new"
-    );
+    let address = "navigate 2 meow://settings/#profiles/new";
+    assert!(fixture.calls().contains(&address.to_owned()));
     // Without a place, the page stays where the user left it.
     fixture.send(&json!({"type": "openSettings"}));
     assert!(

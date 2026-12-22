@@ -5,7 +5,10 @@ import type { SendCommand } from '../host.ts';
 import { texts } from '../language.ts';
 import type { BrowserState, TabId, TabPlacement, UiEvent } from '../protocol.ts';
 import { TabDrag } from './tab-drag.ts';
-import { TabView, tabTitle } from './tab-view.ts';
+import { pointOf, TabView, tabTitle } from './tab-view.ts';
+
+/** So many tabs on each side of the visible one are enough to fill a window. */
+const FIRST_TABS = 60;
 
 /**
  * The row or list of tabs. Arrow keys move the focus, or the tab together with Ctrl and Shift. Enter
@@ -18,6 +21,8 @@ export class TabBar {
   readonly #send: SendCommand;
   readonly #drag: TabDrag;
   #active: TabId | null = null;
+  #latest: BrowserState | null = null;
+  #tabStop: HTMLButtonElement | undefined;
   #placement: TabPlacement | null = null;
 
   constructor(send: SendCommand) {
@@ -35,6 +40,10 @@ export class TabBar {
     });
     byId('new-tab', HTMLButtonElement).addEventListener('click', () => {
       send({ type: 'newTab' });
+    });
+    byId('tab-row', HTMLElement).addEventListener('contextmenu', (event) => {
+      event.preventDefault();
+      send({ type: 'openTabMenu', topic: { type: 'bar' }, anchor: pointOf(event) });
     });
     this.#list.addEventListener('keydown', (event) => {
       if (!(event.target instanceof HTMLButtonElement)) return;
@@ -64,6 +73,7 @@ export class TabBar {
   }
 
   render(state: BrowserState, event: UiEvent): void {
+    this.#latest = state;
     const { tabs: placement } = state.appearance.layout;
     this.#drag.setVertical(placement !== 'top');
     const isMove = event.type === 'tabMoved';
@@ -73,11 +83,27 @@ export class TabBar {
         this.#renderTabs(state, placement);
         if (isMove) this.#reveal(this.#views.get(event.id)?.button);
       });
+    } else if (this.#views.size === 0 && state.tabs.length > 2 * FIRST_TABS) {
+      this.#renderInSteps(state, placement);
     } else {
       this.#renderTabs(state, placement);
       this.#drag.redraw();
     }
     if (isMove) this.#announce(state, event.index);
+  }
+
+  /** Shows the window with the tabs that fit into it before it adds the others. */
+  #renderInSteps(state: BrowserState, placement: TabPlacement): void {
+    const active = state.tabs.findIndex((tab) => tab.id === state.activeTab);
+    const start = Math.max(0, active - FIRST_TABS);
+    this.#renderTabs({ ...state, tabs: state.tabs.slice(start, active + FIRST_TABS) }, placement);
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        // An event may have added them already.
+        if (this.#latest === state) this.#renderTabs(state, placement);
+        this.#reveal(this.#activeButton());
+      });
+    });
   }
 
   #renderTabs(state: BrowserState, placement: TabPlacement): void {
@@ -135,7 +161,8 @@ export class TabBar {
   }
 
   #focusedIndex(): number {
-    return [...this.#list.children].findIndex((tab) => tab.contains(document.activeElement));
+    const focused = document.activeElement?.closest('.meow-tab');
+    return focused ? [...this.#list.children].indexOf(focused) : -1;
   }
 
   /** Moves the focus to the neighbour when the focused tab was closed. */
@@ -164,6 +191,10 @@ export class TabBar {
 
   /** Keeps exactly one tab reachable with the Tab key. */
   #setTabStop(target: EventTarget | null | undefined): void {
-    for (const { button } of this.#views.values()) button.tabIndex = button === target ? 0 : -1;
+    if (target === this.#tabStop) return;
+    if (this.#tabStop) this.#tabStop.tabIndex = -1;
+    const button = target instanceof HTMLButtonElement ? target : undefined;
+    if (button) button.tabIndex = 0;
+    this.#tabStop = button;
   }
 }

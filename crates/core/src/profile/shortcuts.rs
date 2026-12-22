@@ -12,20 +12,21 @@ impl<E: Engine> Profile<E> {
         };
         let tabs = &window.tabs;
         let active = tabs.active();
-        let tab_at = |index: usize| tabs.all().get(index).map(|tab| tab.id);
+        let tab_at = |index: usize| tabs.ids().nth(index);
         let target = match shortcut {
             Shortcut::NextTab => tabs.relative_to_active(1),
             Shortcut::PreviousTab => tabs.relative_to_active(-1),
             Shortcut::TabAt(index) => tab_at(index),
-            Shortcut::LastTab => tabs.all().last().map(|tab| tab.id),
+            Shortcut::LastTab => tabs.ids().last(),
             Shortcut::MoveTabForward => return self.move_active(id, 1),
             Shortcut::MoveTabBack => return self.move_active(id, -1),
             Shortcut::NewTab => return self.open_empty_tab(id),
             Shortcut::NewWindow => return self.open_window(Vec::new()),
+            Shortcut::ReopenTab => return self.reopen_tab(id, None),
             Shortcut::FocusAddressBar => return self.focus_address_bar(id),
             Shortcut::ProfileMenu => return self.emit(id, &UiEvent::ProfileMenuRequested),
             Shortcut::CloseWindow => return self.close_window(id),
-            Shortcut::CloseTab => return self.on_active(active, Engine::close_tab),
+            Shortcut::CloseTab => return active.map_or((), |tab| self.close_tab(tab)),
             Shortcut::Reload => return self.on_active(active, Engine::reload),
             Shortcut::Back => return self.on_active(active, Engine::go_back),
             Shortcut::Forward => return self.on_active(active, Engine::go_forward),

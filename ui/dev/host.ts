@@ -120,6 +120,11 @@ function runForAll(command: UiCommand): void {
   runOnProfiles(command);
   runOnUpdates(command);
   runOnModules(command);
+  if (command.type === 'pinTab') pin(command.id, command.pinned);
+  if (command.type === 'setTabSettings') {
+    state.tabSettings = command.settings;
+    broadcast({ type: 'tabSettingsChanged', settings: state.tabSettings });
+  }
 }
 
 function runOnProfiles(command: UiCommand): void {
@@ -293,6 +298,14 @@ function move(id: number, before: number | null): void {
   const place = before === null ? state.tabs.length : target < 0 ? index : target;
   state.tabs.splice(place, 0, tab);
   broadcast({ type: 'tabMoved', id, index: place });
+}
+
+function pin(id: number, pinned: boolean): void {
+  const tab = state.tabs.find((open) => open.id === id);
+  if (!tab) return;
+  update(tab, { pinned });
+  const first = state.tabs.find((open) => !open.pinned && open.id !== id);
+  move(id, first?.id ?? null);
 }
 
 function activate(id: number): void {

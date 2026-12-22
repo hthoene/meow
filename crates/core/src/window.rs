@@ -1,24 +1,28 @@
 //! One window of a profile.
 
 use meow_module_api::ui::SurfaceId;
-use meow_ui_protocol::{ModuleButton, WindowState};
+use meow_ui_protocol::{ModuleButton, TabMenuTopic, WindowState};
 
-use crate::{WindowId, tabs::Tabs};
+use crate::{TabId, WindowId, session::SavedWindow, tabs::Tabs};
 
 pub(crate) struct Window {
     pub(crate) id: WindowId,
     pub(crate) tabs: Tabs,
     pub(crate) state: WindowState,
     pub(crate) shown: bool,
-    /// Addresses for more tabs until the window is shown, and whether each one becomes active. On
-    /// Windows, the interface stays blank if a second tab exists before that.
-    pub(crate) waiting: Vec<(String, bool)>,
+    /// The window that has to stay in front of this one when it appears.
+    pub(crate) behind: Option<WindowId>,
+    /// Tabs that load once the window is shown, and whether each one becomes active. On Windows, the
+    /// interface stays blank if a second page exists before that.
+    pub(crate) waiting: Vec<(TabId, bool)>,
+    /// Its tabs when the user decided to close the window. They disappear one after the other then.
+    pub(crate) closing: Option<SavedWindow>,
+    /// What the menu of the tab bar is about, if it is open.
+    pub(crate) menu: Option<TabMenuTopic>,
     /// The buttons of modules that the interface shows.
     pub(crate) buttons: Vec<ModuleButton>,
     /// The panel that a module opens, until the interface tells where its button is.
     pub(crate) requested_panel: Option<SurfaceId>,
-    /// Whether the user wants the window to close, not only its tabs.
-    pub(crate) closing: bool,
 }
 
 impl Window {
@@ -31,10 +35,12 @@ impl Window {
                 focused: true,
             },
             shown: false,
+            behind: None,
             waiting: Vec::new(),
             buttons: Vec::new(),
             requested_panel: None,
-            closing: false,
+            closing: None,
+            menu: None,
         }
     }
 }

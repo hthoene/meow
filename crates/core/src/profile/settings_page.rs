@@ -3,7 +3,11 @@
 use meow_ui_protocol::{Appearance, SettingsPlace, UiEvent};
 
 use super::Profile;
-use crate::{WindowId, engine::Engine};
+use crate::{
+    WindowId,
+    engine::Engine,
+    tabs::{OpenTab, Place},
+};
 
 pub(crate) const SETTINGS_PAGE: &str = "meow://settings/";
 
@@ -21,14 +25,16 @@ impl<E: Engine> Profile<E> {
         };
         let address = format!("{SETTINGS_PAGE}{category}");
         let mut tabs = window.tabs.all().iter();
-        let open = tabs.find(|tab| tab.url.starts_with(SETTINGS_PAGE));
-        let Some(tab) = open.map(|tab| tab.id) else {
-            return self.open_tab(id, &address, window.tabs.active());
+        let open = tabs.find(|tab| tab.shown.url.starts_with(SETTINGS_PAGE));
+        let Some(tab) = open.map(OpenTab::id) else {
+            let place = window.tabs.active().map_or(Place::End, Place::After);
+            self.open_tab(id, &address, place, true);
+            return;
         };
-        self.activate(tab);
         if !category.is_empty() {
-            self.engine().navigate(tab, &address);
+            self.navigate(tab, &address);
         }
+        self.activate(tab);
     }
 
     pub(super) fn set_appearance(&mut self, appearance: Appearance) {

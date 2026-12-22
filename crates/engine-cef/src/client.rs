@@ -26,7 +26,7 @@ pub(crate) enum Role {
     Interface(WindowId),
     Tab(TabId),
     ExtensionPopup(WindowId),
-    /// A menu, which is a page of the interface in a popup.
+    /// A page of the interface in a popup.
     Menu(WindowId),
     /// The panel of a module, which is a page in a popup.
     Panel(WindowId),

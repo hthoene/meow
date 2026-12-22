@@ -36,7 +36,17 @@ let nextId = 1;
 export function createTab(title: string, url: string, icon: string | null = null): Tab {
   const id = nextId;
   nextId += 1;
-  return { id, title, url, icon, loading: false, canGoBack: false, canGoForward: false };
+  return {
+    id,
+    title,
+    url,
+    icon,
+    loading: false,
+    canGoBack: false,
+    canGoForward: false,
+    pinned: false,
+    asleep: false,
+  };
 }
 
 export function openTab(state: BrowserState, tab: Tab): void {
@@ -60,6 +70,7 @@ export function createState(options: URLSearchParams): BrowserState {
     window: { maximized: false, focused: true },
     tabs,
     activeTab: first?.id ?? null,
+    tabSettings: { start: 'continue', keepClosed: true, closedDays: 3 },
     extensions: createExtensions(),
     externalExtensions: createExternalExtensions(Number(options.get('external') ?? '0')),
     extensionSettings: { askAboutExternal: true },
@@ -75,20 +86,7 @@ export function createState(options: URLSearchParams): BrowserState {
       },
     ],
     modules: createModules(),
-    privacy: {
-      blockThirdPartyCookies: true,
-      cookieExceptions: [],
-      https: 'automatic',
-      httpExceptions: [],
-      sendOptOut: true,
-      hideLocalAddresses: true,
-      safeBrowsing: options.has('safeBrowsing'),
-      secureDns: 'automatic',
-      dnsServer: null,
-      preloadPages: true,
-      checkSpelling: true,
-      detectNetworkSignIn: false,
-    },
+    privacy: createPrivacy(options),
     profiles: createProfiles(options),
     updates: createUpdates(options),
     hasSafeBrowsing: options.has('safeBrowsing'),
@@ -105,6 +103,23 @@ export function createState(options: URLSearchParams): BrowserState {
         centeredAddressWidth: null,
       },
     },
+  };
+}
+
+function createPrivacy(options: URLSearchParams): BrowserState['privacy'] {
+  return {
+    blockThirdPartyCookies: true,
+    cookieExceptions: [],
+    https: 'automatic',
+    httpExceptions: [],
+    sendOptOut: true,
+    hideLocalAddresses: true,
+    safeBrowsing: options.has('safeBrowsing'),
+    secureDns: 'automatic',
+    dnsServer: null,
+    preloadPages: true,
+    checkSpelling: true,
+    detectNetworkSignIn: false,
   };
 }
 

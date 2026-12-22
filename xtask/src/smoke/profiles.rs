@@ -12,7 +12,7 @@ use super::{
 };
 use crate::{error::Error, files};
 
-const INTERFACE: &str = "meow://ui/index.html";
+pub(super) const INTERFACE: &str = "meow://ui/index.html";
 const MENU: &str = "meow://ui/profile-menu.html";
 /// The first tab of a new profile.
 pub(super) const EMPTY: &str = "about:blank";
@@ -120,7 +120,7 @@ pub(super) fn send(start: &Start<'_>, command: &Value) -> Result<(), Error> {
     })
 }
 
-fn target(start: &Start<'_>, address: &str) -> Option<Value> {
+pub(super) fn target(start: &Start<'_>, address: &str) -> Option<Value> {
     let mut targets = targets(start.devtools).into_iter();
     targets.find(|target| target["url"] == *address)
 }

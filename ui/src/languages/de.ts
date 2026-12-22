@@ -8,6 +8,14 @@ export const de: Texts = {
   closeTab: (title) => `${title} schließen`,
   tabMoved: (title: string, position: number, count: number) =>
     `${title} ist jetzt Tab ${String(position)} von ${String(count)}`,
+  close: 'Schließen',
+  pinTab: 'Anheften',
+  unpinTab: 'Lösen',
+  duplicateTab: 'Duplizieren',
+  closeOtherTabs: 'Andere Tabs schließen',
+  closeTabsAfter: 'Tabs nach diesem schließen',
+  reopenTab: 'Geschlossenen Tab öffnen',
+  recentlyClosed: 'Kürzlich geschlossen',
   sideWidth: 'Breite der Tabliste',
   sideWidthHelp:
     'Zieh oder nutze die Pfeiltasten, um die Breite zu ändern. Doppelklick oder Enter setzt sie zurück.',
@@ -141,6 +149,17 @@ export const de: Texts = {
   centered: 'Mittig',
   length: 'Länge',
 
+  startTabs: 'Beim Start von Meow',
+  startTabsHint:
+    'Seiten laden erst, wenn du ihren Tab öffnest. So bremsen viele Tabs den Start nicht.',
+  lastTabs: 'Tabs vom letzten Mal',
+  keepClosed: 'Geschlossene Tabs merken',
+  keepClosedHint:
+    'Du kannst sie auch nach einem Neustart wieder öffnen, mit Strg + Umschalt + T oder auf dem Mac mit Cmd + Umschalt + T. Meow behält nur Titel und Adresse.',
+  closedDays: 'Geschlossene Tabs vergessen nach',
+  days: 'Tagen',
+  closedDaysHint: 'Dann sind sie auch aus „Kürzlich geschlossen“ verschwunden.',
+
   privacy: 'Datenschutz',
   privacyIntroduction:
     'Meow sendet keine Nutzungsdaten. Änderungen gelten für Seiten, die du ab jetzt öffnest.',
@@ -265,14 +284,13 @@ export const de: Texts = {
     installUpdate: 'Herunterladen',
     restartToUpdate: 'Jetzt neu starten',
   },
-  restartClosesTabs: 'Schließt deine offenen Tabs',
   lastDownloadFailed: 'Letzter Download fehlgeschlagen',
   checkingForUpdate: 'Meow sucht nach einer neuen Version …',
   noUpdate: 'Es gibt keine neuere Version.',
   updateAvailable: (version) => `Meow ${version} ist verfügbar.`,
   updateDownloading: (version) => `Meow ${version} wird heruntergeladen. Du kannst weitersurfen.`,
   updateReady: (version) =>
-    `Meow ${version} ist bereit und startet, wenn du Meow das nächste Mal öffnest. Ein Neustart jetzt schließt deine offenen Tabs.`,
+    `Meow ${version} ist bereit und startet, wenn du Meow das nächste Mal öffnest. Wenn du jetzt neu startest, kommen deine Fenster und Tabs wieder.`,
   checkFailed:
     'Meow konnte nicht nach einer neuen Version suchen. Prüfe deine Verbindung und versuche es noch einmal.',
   updateFailed: (version) =>

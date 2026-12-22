@@ -4,7 +4,7 @@
 //! application.json              what applies to all profiles
 //! profiles/                     belongs to the engine, which also keeps shared data here
 //! profiles/profile-<id>/        everything about one profile, the engine's part and Meow's
-//! profiles/profile-<id>/Meow/   settings and the data of modules
+//! profiles/profile-<id>/Meow/   settings, open and closed tabs, and the data of modules
 //! temporary/<id>/               data of modules in a temporary profile
 //! ```
 //!
@@ -106,6 +106,16 @@ impl ProfileFolder {
 
     pub fn settings(&self) -> PathBuf {
         self.own.join("settings.json")
+    }
+
+    /// The file for the open tabs.
+    pub(crate) fn session(&self) -> PathBuf {
+        self.own.join("session.json")
+    }
+
+    /// The file for tabs that were closed a short while ago.
+    pub(crate) fn closed_tabs(&self) -> PathBuf {
+        self.own.join("closed-tabs.json")
     }
 
     pub fn modules(&self) -> PathBuf {

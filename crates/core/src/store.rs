@@ -3,13 +3,13 @@
 use std::{
     fs, io,
     path::{Path, PathBuf},
-    sync::mpsc::{Sender, channel},
-    thread::{self, JoinHandle},
 };
 
 use serde::{Serialize, de::DeserializeOwned};
 use serde_json::{Map, Value};
 use tracing::{error, warn};
+
+use crate::writer::Writer;
 
 /// Settings as they are in the file. It holds only what the user changed, so that everything else
 /// follows the defaults of newer versions.
@@ -29,35 +29,17 @@ pub struct Store<T> {
     current: T,
     choices: Choices,
     /// None if nothing is saved.
-    writer: Option<Writer>,
-}
-
-struct Writer {
-    changes: Option<Sender<Choices>>,
-    thread: Option<JoinHandle<()>>,
+    writer: Option<Writer<Choices>>,
 }
 
 impl<T: Configuration> Store<T> {
     /// Reads the file. A missing or unreadable one leads to the defaults.
     pub(crate) fn open(path: PathBuf) -> Self {
         let (current, choices) = load(&path);
-        let (changes, received) = channel::<Choices>();
-        let thread = thread::spawn(move || {
-            while let Ok(first) = received.recv() {
-                // Only the newest state matters if several arrived meanwhile.
-                let newest = received.try_iter().last().unwrap_or(first);
-                if let Err(cause) = save(&path, &newest) {
-                    error!(kind = ?cause.kind(), "cannot save the settings");
-                }
-            }
-        });
         Self {
             current,
             choices,
-            writer: Some(Writer {
-                changes: Some(changes),
-                thread: Some(thread),
-            }),
+            writer: Some(Writer::new(path, "settings")),
         }
     }
 
@@ -91,26 +73,6 @@ impl<T: Configuration> Store<T> {
 impl<T> Store<T> {
     pub fn get(&self) -> &T {
         &self.current
-    }
-}
-
-impl Writer {
-    fn save(&self, choices: Choices) {
-        let changes = self.changes.as_ref();
-        if changes.is_none_or(|changes| changes.send(choices).is_err()) {
-            error!("the settings are no longer saved");
-        }
-    }
-}
-
-/// Waits until the last change is on the disk.
-impl Drop for Writer {
-    fn drop(&mut self) {
-        self.changes = None;
-        let ended = self.thread.take().map(JoinHandle::join);
-        if ended.is_some_and(|ended| ended.is_err()) {
-            error!("the settings are not saved");
-        }
     }
 }
 
@@ -168,16 +130,6 @@ fn record_changed_values(choices: &mut Choices, before: &Choices, after: &Choice
             }
         }
     }
-}
-
-/// Replaces the file in one step, so that a crash never leaves half of it.
-fn save(path: &Path, choices: &Choices) -> io::Result<()> {
-    if let Some(folder) = path.parent() {
-        fs::create_dir_all(folder)?;
-    }
-    let temporary = path.with_extension("tmp");
-    fs::write(&temporary, serde_json::to_vec_pretty(choices)?)?;
-    fs::rename(&temporary, path)
 }
 
 #[cfg(test)]

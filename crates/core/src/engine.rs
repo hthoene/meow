@@ -3,7 +3,7 @@
 mod event;
 mod menu;
 
-use std::{path::PathBuf, sync::Arc};
+use std::{path::PathBuf, sync::Arc, time::Duration};
 
 use meow_module_api::{
     network::{FetchId, FetchRequest},
@@ -42,6 +42,8 @@ pub trait Engine {
     fn waker(&self, profile: ProfileId) -> Box<dyn Fn() + Send + Sync>;
     /// Like [`Engine::waker`] for what belongs to no profile. It leads to an [`EngineEvent::Woken`].
     fn application_waker(&self) -> Box<dyn Fn() + Send + Sync>;
+    /// Leads to a [`ProfileEvent::Reminded`] after this time.
+    fn remind(&self, profile: ProfileId, delay: Duration);
     /// The result of [`WebHooks::isolated_scripts`] is another one. Pages change with their next load.
     fn update_isolated_scripts(&self, profile: ProfileId);
     /// Only for what the user decided. It ends with a [`ProfileEvent::ExtensionsChanged`] or a
@@ -83,8 +85,10 @@ pub trait Engine {
     /// confirm it. Nothing happens if the user does not.
     fn remove_extension(&self, window: WindowId, extension: &ExtensionId);
 
-    /// Creates a hidden tab. It stays hidden until [`Engine::show_tab`].
-    fn open_tab(&self, window: WindowId, address: &str) -> TabId;
+    /// Returns an identifier that no tab has yet. The engine also needs some for tabs that pages open.
+    fn next_tab_id(&self) -> TabId;
+    /// Loads the page of a tab. It stays hidden until [`Engine::show_tab`].
+    fn open_tab(&self, tab: TabId, window: WindowId, address: &str);
     /// Asks the page to close. The tab is gone once [`TabEvent::Closed`] arrives, which never
     /// happens if the user decides to stay on the page.
     fn close_tab(&self, tab: TabId);

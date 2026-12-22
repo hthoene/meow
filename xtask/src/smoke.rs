@@ -8,6 +8,7 @@ mod guest;
 mod installed;
 mod page;
 mod profiles;
+mod tabs;
 
 use std::{
     env,
@@ -57,6 +58,7 @@ pub(crate) fn check(root: &Path, args: &[&str]) -> Result<(), Error> {
         .and_then(|meow| supervise(meow, |meow| drive(meow, devtools)))
         .and_then(|()| profiles::check(&start, &address))
         .and_then(|()| guest::check(&start, &address))
+        .and_then(|()| tabs::check(&start, &address))
         .and_then(|()| canvas::check(&start, &address))
         .and_then(|()| installed::check(root, &bundle, &start, &format!("{address}{NO_RELEASES}")));
     let removed = files::remove_folder(&data);

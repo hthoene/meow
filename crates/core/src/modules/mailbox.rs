@@ -83,6 +83,9 @@ pub(crate) enum TabAction {
     Activate,
     /// To a position among all tabs.
     Move(u32),
+    Pin(bool),
+    /// Loads the page of a sleeping tab.
+    Wake,
     Navigate(String),
     Reload,
     Stop,

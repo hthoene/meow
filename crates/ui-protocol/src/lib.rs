@@ -12,6 +12,7 @@ mod module;
 mod privacy;
 mod profile;
 mod state;
+mod tab;
 #[cfg(test)]
 mod typescript;
 mod update;
@@ -38,7 +39,11 @@ pub use profile::{
     FirstProfile, ProfileButton, ProfileChoice, ProfileEntry, ProfileId, ProfileLook, ProfileName,
     ProfileOptions, ProfileSymbol, Profiles,
 };
-pub use state::{BrowserState, Platform, Tab, TabId, WindowState};
+pub use state::{BrowserState, Platform, WindowState};
+pub use tab::{
+    ClosedTab, ClosedTabId, StartTabs, Tab, TabId, TabMenu, TabMenuContent, TabMenuTopic,
+    TabSettings,
+};
 pub use update::{
     UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings, UpdateStatus, Updates,
 };

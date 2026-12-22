@@ -2,8 +2,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     Appearance, BrowserState, ExtensionAction, ExtensionSettings, ExternalExtension, ModuleButton,
-    ModuleSettings, PageAddress, Privacy, ProfileChoice, Profiles, Tab, TabId, Updates, Warning,
-    WarningId, WindowState,
+    ModuleSettings, PageAddress, Privacy, ProfileChoice, Profiles, Tab, TabId, TabMenu,
+    TabSettings, Updates, Warning, WarningId, WindowState,
 };
 
 /// What the core reports to the interface.
@@ -33,6 +33,12 @@ pub enum UiEvent {
     },
     TabActivated {
         id: TabId,
+    },
+    TabSettingsChanged {
+        settings: TabSettings,
+    },
+    TabMenu {
+        menu: Box<TabMenu>,
     },
     WindowChanged {
         window: WindowState,

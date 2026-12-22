@@ -1,0 +1,20 @@
+@import url('./menu.css');
+
+:root {
+  --menu-width: 17rem;
+}
+
+/* Titles of pages need more room than commands. */
+:root:has([data-back]) {
+  --menu-width: 22rem;
+}
+
+.meow-entry > :is(span, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meow-entry > span {
+  display: block;
+}

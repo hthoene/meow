@@ -1,0 +1,213 @@
+//! Tabs that were closed a short while ago and can come back.
+
+use std::{fs, io, path::PathBuf};
+
+use meow_module_api::tabs::Timestamp;
+use meow_ui_protocol::{ClosedTab, ClosedTabId, PageAddress};
+use serde::{Deserialize, Serialize};
+use tracing::warn;
+
+use crate::{WindowId, session::SavedTab, writer::Writer};
+
+const MAX_TABS: usize = 200;
+const MILLISECONDS_PER_DAY: u64 = 24 * 60 * 60 * 1000;
+
+/// The closed tabs of a profile, the one that was closed last at the end.
+#[derive(Default)]
+pub(crate) struct ClosedTabs {
+    tabs: Vec<Closed>,
+    last_id: u32,
+    /// None if nothing is stored.
+    writer: Option<Writer<Vec<Entry>>>,
+}
+
+struct Closed {
+    id: ClosedTabId,
+    tab: SavedTab,
+    at: Timestamp,
+    place: Option<FormerPlace>,
+}
+
+/// Where a tab was, as long as Meow runs.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct FormerPlace {
+    pub(crate) window: WindowId,
+    /// The key of the tab on its left.
+    pub(crate) left: Option<u64>,
+    pub(crate) index: usize,
+}
+
+/// What is stored of a closed tab, and nothing else.
+#[derive(Default, Serialize, Deserialize)]
+#[serde(default)]
+struct Entry {
+    title: String,
+    url: String,
+    at: u64,
+}
+
+impl ClosedTabs {
+    /// Reads the file. `path` is none if nothing must be stored.
+    pub(crate) fn open(path: Option<PathBuf>) -> Self {
+        let Some(path) = path else {
+            return Self::default();
+        };
+        let mut closed = Self::default();
+        for Entry { title, url, at } in load(&path) {
+            let at = Timestamp(at);
+            let tab = SavedTab {
+                key: 0,
+                url,
+                title,
+                icon: None,
+                pinned: false,
+                last_used: at,
+            };
+            closed.push(tab, at, None);
+        }
+        closed.writer = Some(Writer::new(path, "closed tabs"));
+        closed
+    }
+
+    pub(crate) fn add(&mut self, tab: SavedTab, now: Timestamp, place: Option<FormerPlace>) {
+        self.push(tab, now, place);
+        let surplus = self.tabs.len().saturating_sub(MAX_TABS);
+        self.tabs.drain(..surplus);
+    }
+
+    fn push(&mut self, tab: SavedTab, at: Timestamp, place: Option<FormerPlace>) {
+        self.last_id += 1;
+        let id = ClosedTabId(self.last_id);
+        self.tabs.push(Closed { id, tab, at, place });
+    }
+
+    /// Takes a tab out of the list, or the one that was closed last.
+    pub(crate) fn take(
+        &mut self,
+        id: Option<ClosedTabId>,
+    ) -> Option<(SavedTab, Option<FormerPlace>)> {
+        let index = match id {
+            Some(id) => self.tabs.iter().position(|closed| closed.id == id)?,
+            None => self.tabs.len().checked_sub(1)?,
+        };
+        let Closed { tab, place, .. } = self.tabs.remove(index);
+        Some((tab, place))
+    }
+
+    pub(crate) fn is_empty(&self) -> bool {
+        self.tabs.is_empty()
+    }
+
+    /// The one that was closed last comes first.
+    pub(crate) fn describe(&self) -> Vec<ClosedTab> {
+        let tabs = self.tabs.iter().rev();
+        tabs.map(|Closed { id, tab, .. }| ClosedTab {
+            id: *id,
+            title: tab.title.clone(),
+            url: PageAddress(tab.url.clone()),
+        })
+        .collect()
+    }
+
+    /// Forgets tabs that did not close for good.
+    pub(crate) fn forget(&mut self, keys: &[u64]) {
+        self.tabs.retain(|closed| !keys.contains(&closed.tab.key));
+    }
+
+    /// Forgets what is older than that many days. Returns whether there was something.
+    pub(crate) fn forget_old(&mut self, now: Timestamp, days: u32) -> bool {
+        let limit = u64::from(days) * MILLISECONDS_PER_DAY;
+        let before = self.tabs.len();
+        self.tabs
+            .retain(|closed| now.0.saturating_sub(closed.at.0) < limit);
+        self.tabs.len() < before
+    }
+
+    /// Stores the list, or an empty one if the user does not want to keep it.
+    pub(crate) fn save(&self, keep: bool) {
+        let Some(writer) = &self.writer else { return };
+        let tabs = self.tabs.iter().filter(|_| keep);
+        let entries = tabs.map(|Closed { tab, at, .. }| Entry {
+            title: tab.title.clone(),
+            url: tab.url.clone(),
+            at: at.0,
+        });
+        writer.save(entries.collect());
+    }
+}
+
+fn load(path: &PathBuf) -> Vec<Entry> {
+    let read = fs::read(path).and_then(|content| Ok(serde_json::from_slice(&content)?));
+    read.unwrap_or_else(|cause| {
+        if cause.kind() != io::ErrorKind::NotFound {
+            warn!(kind = ?cause.kind(), "cannot read the closed tabs");
+        }
+        Vec::new()
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tab(address: &str) -> SavedTab {
+        SavedTab {
+            key: 7,
+            url: address.to_owned(),
+            title: "Title".to_owned(),
+            icon: Some("data:icon".to_owned()),
+            pinned: true,
+            last_used: Timestamp(1),
+        }
+    }
+
+    #[test]
+    fn only_title_and_address_are_stored_and_forgotten_after_a_while() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("closed.json");
+        let mut closed = ClosedTabs::open(Some(path.clone()));
+        closed.add(tab("https://a.example/"), Timestamp(0), None);
+        closed.add(
+            tab("https://b.example/"),
+            Timestamp(MILLISECONDS_PER_DAY),
+            None,
+        );
+        closed.save(true);
+        drop(closed);
+        assert!(!fs::read_to_string(&path).unwrap().contains("data:icon"));
+
+        let mut closed = ClosedTabs::open(Some(path.clone()));
+        let addresses = |closed: &ClosedTabs| {
+            let tabs = closed.describe().into_iter();
+            tabs.map(|tab| tab.url.0).collect::<Vec<_>>()
+        };
+        assert_eq!(
+            addresses(&closed),
+            ["https://b.example/", "https://a.example/"]
+        );
+        closed.forget_old(Timestamp(3 * MILLISECONDS_PER_DAY), 3);
+        assert_eq!(addresses(&closed), ["https://b.example/"]);
+        closed.save(false);
+        drop(closed);
+        assert!(ClosedTabs::open(Some(path)).is_empty());
+    }
+
+    #[test]
+    fn a_chosen_tab_comes_back_or_the_last_one() {
+        let mut closed = ClosedTabs::default();
+        for address in [
+            "https://a.example/",
+            "https://b.example/",
+            "https://c.example/",
+        ] {
+            closed.add(tab(address), Timestamp(0), None);
+        }
+        let first = closed.describe()[2].id;
+        let mut take = |id| closed.take(id).map(|(tab, _)| tab.url);
+        assert_eq!(take(Some(first)).as_deref(), Some("https://a.example/"));
+        assert_eq!(take(Some(first)), None);
+        assert_eq!(take(None).as_deref(), Some("https://c.example/"));
+        assert_eq!(take(None).as_deref(), Some("https://b.example/"));
+        assert_eq!(take(None), None);
+    }
+}

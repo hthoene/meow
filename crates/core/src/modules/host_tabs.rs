@@ -96,8 +96,8 @@ impl Tabs for ModuleHost {
         }
     }
 
-    fn set_pinned(&self, _tab: TabId, _pinned: bool) -> Result<()> {
-        Err(Error::unsupported("pinning tabs"))
+    fn set_pinned(&self, tab: TabId, pinned: bool) -> Result<()> {
+        self.change_tab(tab, TabAction::Pin(pinned))
     }
 
     fn set_muted(&self, _tab: TabId, _muted: bool) -> Result<()> {
@@ -112,8 +112,8 @@ impl Tabs for ModuleHost {
         Err(Error::unsupported("putting tabs to sleep"))
     }
 
-    fn wake(&self, _tab: TabId) -> Result<()> {
-        Err(Error::unsupported("putting tabs to sleep"))
+    fn wake(&self, tab: TabId) -> Result<()> {
+        self.change_tab(tab, TabAction::Wake)
     }
 
     fn memory(&self, _tab: TabId) -> Result<u64> {

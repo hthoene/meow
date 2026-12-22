@@ -5,13 +5,14 @@ use std::{env, fs, path::Path};
 use ts_rs::{Config, TS};
 
 use crate::{
-    AddressBarWidth, AddressInput, Anchor, Appearance, BrowserState, ColorMode, Colors, DnsServer,
-    ExtensionAccess, ExtensionAction, ExtensionId, ExtensionPermission, ExtensionSettings,
-    ExternalExtension, FirstProfile, HexColor, HttpsMode, Layout, Menu, ModuleButton,
-    ModuleButtonChoice, ModuleSetting, ModuleSettings, PageAddress, Platform, Privacy,
-    ProfileButton, ProfileChoice, ProfileEntry, ProfileId, ProfileLook, ProfileName,
-    ProfileOptions, ProfileSymbol, Profiles, Rect, SecureDns, SettingControl, SettingOption,
-    SettingValue, SettingsPlace, Site, Tab, TabId, TabPlacement, Threat, UiCommand, UiEvent,
+    AddressBarWidth, AddressInput, Anchor, Appearance, BrowserState, ClosedTab, ClosedTabId,
+    ColorMode, Colors, DnsServer, ExtensionAccess, ExtensionAction, ExtensionId,
+    ExtensionPermission, ExtensionSettings, ExternalExtension, FirstProfile, HexColor, HttpsMode,
+    Layout, Menu, ModuleButton, ModuleButtonChoice, ModuleSetting, ModuleSettings, PageAddress,
+    Platform, Privacy, ProfileButton, ProfileChoice, ProfileEntry, ProfileId, ProfileLook,
+    ProfileName, ProfileOptions, ProfileSymbol, Profiles, Rect, SecureDns, SettingControl,
+    SettingOption, SettingValue, SettingsPlace, Site, StartTabs, Tab, TabId, TabMenu,
+    TabMenuContent, TabMenuTopic, TabPlacement, TabSettings, Threat, UiCommand, UiEvent,
     UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings, UpdateStatus, Updates, Warning,
     WarningId, WindowState,
 };
@@ -36,6 +37,20 @@ fn module_declarations(config: &Config) -> String {
     .concat()
 }
 
+fn tab_declarations(config: &Config) -> String {
+    [
+        declare::<Tab>(config),
+        declare::<TabSettings>(config),
+        declare::<StartTabs>(config),
+        declare::<ClosedTabId>(config),
+        declare::<ClosedTab>(config),
+        declare::<TabMenuTopic>(config),
+        declare::<TabMenu>(config),
+        declare::<TabMenuContent>(config),
+    ]
+    .concat()
+}
+
 fn declarations() -> String {
     let config = Config::default();
     [
@@ -45,7 +60,7 @@ fn declarations() -> String {
         declare::<Platform>(&config),
         declare::<WindowState>(&config),
         declare::<TabId>(&config),
-        declare::<Tab>(&config),
+        tab_declarations(&config),
         declare::<ExtensionId>(&config),
         declare::<ExtensionAction>(&config),
         declare::<ExternalExtension>(&config),
