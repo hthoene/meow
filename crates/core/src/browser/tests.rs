@@ -328,7 +328,7 @@ fn settings_open_once() {
     assert_eq!(fixture.calls(), ["open meow://settings/", "show 2"]);
     fixture.browser.handle(EngineEvent::TabChanged {
         tab: TabId(2),
-        change: TabChange::Address(SETTINGS_PAGE.to_owned()),
+        change: TabChange::Address(format!("{SETTINGS_PAGE}#privacy")),
     });
     fixture.send(&json!({"type": "openSettings"}));
     assert_eq!(fixture.calls(), ["show 2"]);

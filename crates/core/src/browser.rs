@@ -198,7 +198,7 @@ impl<E: Engine> Browser<E> {
             .tabs
             .all()
             .iter()
-            .find(|tab| tab.url == SETTINGS_PAGE)
+            .find(|tab| tab.url.starts_with(SETTINGS_PAGE))
             .map(|tab| tab.id);
         match open {
             Some(tab) => self.activate(tab),

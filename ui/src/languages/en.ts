@@ -29,6 +29,7 @@ export const en = {
   notSecure: 'Not secure',
   extensions: 'Extensions',
   settings: 'Settings',
+  categories: 'Categories of settings',
 
   appearance: 'Appearance',
   mode: 'Mode',

@@ -1,5 +1,5 @@
 {
-  "commit": "bc3c8d50ef91d438632f637cc2a183ff061232bc",
+  "commit": "f474da10fb5961eec00e1bbed7b966690d11bcb1",
   "files": [
     "LICENSE",
     "base.css",
@@ -13,6 +13,7 @@
     "components/popover.mjs",
     "components/segmented-control.css",
     "components/setting-row.css",
+    "components/sidebar-item.css",
     "components/slider.css",
     "components/switch.css",
     "components/tabs.d.mts",

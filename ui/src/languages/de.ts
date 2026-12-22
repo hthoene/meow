@@ -28,6 +28,7 @@ export const de: Texts = {
   notSecure: 'Nicht sicher',
   extensions: 'Erweiterungen',
   settings: 'Einstellungen',
+  categories: 'Kategorien der Einstellungen',
 
   appearance: 'Aussehen',
   mode: 'Modus',

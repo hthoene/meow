@@ -19,6 +19,7 @@ export class ModuleSection {
   constructor(module: ModuleSettings, send: SendCommand) {
     this.#module = module;
     this.#send = send;
+    this.element.id = `module-${module.id}`;
     this.element.className = 'meow-group';
     this.#reset.type = 'button';
     this.#reset.className = 's2g-button';

@@ -25,6 +25,7 @@ import type {
   TabPlacement,
   UiEvent,
 } from '../protocol.ts';
+import { Categories } from './categories.ts';
 import { contrastRatio } from './color.ts';
 import { Choice } from './choice.ts';
 import { ColorField } from './color-field.ts';
@@ -42,6 +43,7 @@ const addressWidth = byId('address-width', HTMLInputElement);
 const addressWidthField = byId('address-width-field', HTMLElement);
 const addressWidthValue = byId('address-width-value', HTMLElement);
 const contrast = byId('contrast', HTMLElement);
+const categories = new Categories();
 const modules = new Map<string, ModuleSection>();
 let appearance: Appearance | null = null;
 let sending = false;
@@ -124,14 +126,10 @@ function createLanguageOption(tag: LanguageTag): HTMLLabelElement {
 
 function showModules(all: ModuleSettings[]): void {
   for (const module of all) {
-    const section = modules.get(module.id);
-    if (section) {
-      section.show(module);
-    } else {
-      const added = new ModuleSection(module, send);
-      modules.set(module.id, added);
-      page.append(added.element);
-    }
+    const section = modules.get(module.id) ?? new ModuleSection(module, send);
+    if (modules.has(module.id)) section.show(module);
+    modules.set(module.id, section);
+    categories.add(section.element, module.name);
   }
 }
 
