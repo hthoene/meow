@@ -61,6 +61,7 @@ fn may_use(from: &str, to: &str) -> bool {
         "meow-engine-cef" | "meow-platform" => {
             matches!(to, "meow-core" | "meow-module-api" | "meow-ui-protocol")
         }
+        "meow-addon-runtime" => to == "meow-module-api",
         module if module.starts_with("meow-module-") => {
             to == "meow-module-api" && from != "meow-module-api"
         }
@@ -89,6 +90,7 @@ mod tests {
     fn dependencies_point_towards_the_module_api() {
         assert!(!broken("meow", "meow-core"));
         assert!(!broken("meow-engine-cef", "meow-core"));
+        assert!(!broken("meow-addon-runtime", "meow-module-api"));
         assert!(!broken("meow-module-bookmarks", "meow-module-api"));
         assert!(broken("meow-core", "meow-module-history"));
         assert!(broken("meow-module-api", "meow-core"));

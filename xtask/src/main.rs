@@ -5,6 +5,7 @@
     reason = "a command line tool talks through its output"
 )]
 
+mod api;
 mod bundle;
 mod cef;
 mod error;
@@ -13,6 +14,7 @@ mod rules;
 mod runner;
 mod smoke;
 mod steps;
+mod theme;
 
 use std::{env, path::Path, process::ExitCode};
 
@@ -32,7 +34,11 @@ commands:
   cef [target]  loads the build of CEF from cef.toml into the folder CEF_PATH
   bundle [release] [target]
                 builds a folder with Meow that is ready to start
-  smoke [args]  starts a bundle with these arguments and checks that pages and extensions work";
+  smoke [args]  starts a bundle with these arguments and checks that pages and extensions work
+  theme         updates the copy of the slop2gether theme in ui/vendor
+  theme check   only lists the used files that differ, with exit code 2 if there are any
+  api-check     only whether the module interface is compatible with its last release
+  api-record    store the module interface as released, see COMPATIBILITY.md of module-api";
 
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
@@ -41,7 +47,7 @@ fn main() -> ExitCode {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("{error}");
-            ExitCode::FAILURE
+            error.exit_code()
         }
     }
 }
@@ -60,6 +66,10 @@ fn run(args: &[&str]) -> Result<(), Error> {
         ["bundle", "release", target @ ..] => bundle(root, target, Profile::Release),
         ["bundle", target @ ..] => bundle(root, target, Profile::Debug),
         ["smoke", args @ ..] => smoke::check(root, args),
+        ["theme"] => theme::update(root),
+        ["theme", "check"] => theme::check(root),
+        ["api-check"] => api::check(root),
+        ["api-record"] => api::record(root),
         _ => Err(Error::Usage(USAGE)),
     }
 }

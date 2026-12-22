@@ -1,12 +1,23 @@
 [package]
 name = "meow-module-api"
 description = "Stable interface between Meow and its feature modules"
-version.workspace = true
+# The version of the interface, see COMPATIBILITY.md. It is independent of Meow's own version.
+version = "1.0.0"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true
+exclude = ["/compat"]
+
+[features]
+# A simulated browser for tests of modules.
+testing = []
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
 
 [lints]
 workspace = true

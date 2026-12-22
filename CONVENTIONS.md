@@ -14,7 +14,8 @@ where every warning is an error. The others are part of every review.
 | `cargo xtask smoke`      | Starts Meow with a page and an extension, runs in CI on Windows     |
 
 The checks need [rustup](https://rustup.rs), Node.js 22.18 or later,
-[gitleaks](https://github.com/gitleaks/gitleaks) and `cargo install --locked cargo-deny`.
+[gitleaks](https://github.com/gitleaks/gitleaks) and
+`cargo install --locked cargo-deny cargo-semver-checks`.
 `cargo fmt --all` and `npm --prefix ui run format` format everything.
 
 The environment variable `CEF_PATH` names a folder for builds of CEF, best shared by all clones.
@@ -26,25 +27,26 @@ made faster, but not weaker.
 
 ## Structure
 
-| Folder               | Crate                | Responsibility                                                      |
-| -------------------- | -------------------- | ------------------------------------------------------------------- |
-| `crates/app`         | `meow`               | Starts Meow and connects all parts                                  |
-| `crates/core`        | `meow-core`          | Tabs, windows, sessions, settings, commands. Knows no CEF           |
-| `crates/engine-cef`  | `meow-engine-cef`    | The only place that uses CEF, which keeps it replaceable            |
-| `crates/platform`    | `meow-platform`      | Windows, Linux and macOS specifics                                  |
-| `crates/module-api`  | `meow-module-api`    | Interface for all features                                          |
-| `crates/ui-protocol` | `meow-ui-protocol`   | Messages between core and interface, source of the TypeScript types |
-| `modules/<name>`     | `meow-module-<name>` | One feature each                                                    |
-| `ui`                 |                      | Interface in HTML, CSS and TypeScript, slop2gether theme            |
-| `xtask`              | `xtask`              | Checks and automation, never shipped                                |
+| Folder                 | Crate                | Responsibility                                                      |
+| ---------------------- | -------------------- | ------------------------------------------------------------------- |
+| `crates/app`           | `meow`               | Starts Meow and connects all parts                                  |
+| `crates/core`          | `meow-core`          | Tabs, windows, sessions, settings, commands. Knows no CEF           |
+| `crates/engine-cef`    | `meow-engine-cef`    | The only place that uses CEF, which keeps it replaceable            |
+| `crates/platform`      | `meow-platform`      | Windows, Linux and macOS specifics                                  |
+| `crates/module-api`    | `meow-module-api`    | Interface for all features                                          |
+| `crates/ui-protocol`   | `meow-ui-protocol`   | Messages between core and interface, source of the TypeScript types |
+| `crates/addon-runtime` | `meow-addon-runtime` | Runs external WebAssembly add-ons as modules                        |
+| `modules/<name>`       | `meow-module-<name>` | One feature each                                                    |
+| `ui`                   |                      | Interface in HTML, CSS and TypeScript, slop2gether theme            |
+| `xtask`                | `xtask`              | Checks and automation, never shipped                                |
 
 Dependencies point in one direction ✓:
 
 ```mermaid
 flowchart LR
-  app --> engine-cef & platform & core & modules
+  app --> engine-cef & platform & core & modules & addon-runtime
   engine-cef & platform --> core
-  core & modules --> module-api
+  core & modules & addon-runtime --> module-api
   core & engine-cef & platform --> ui-protocol
 ```
 
@@ -67,6 +69,8 @@ Modules written for an older Meow keep working on a newer one. The interface onl
 removed, renamed or changed in meaning. A better replacement is added next to the old item, which is
 marked `#[deprecated]` and keeps working. Public enums and structs that may grow are
 `#[non_exhaustive]`, new trait methods have a default. Every public item is documented ✓.
+`cargo xtask api-check` and the tests of `addon-runtime` compare with every released version ✓.
+[COMPATIBILITY.md](crates/module-api/COMPATIBILITY.md) has the details, also for external add-ons.
 
 ## Size and naming
 
@@ -113,7 +117,8 @@ marked `#[deprecated]` and keeps working. Public enums and structs that may grow
 - `npm --prefix ui run dev` shows the interface in a browser with a stand-in for the core.
 - Colours, spacing, font sizes and radii come from the variables of the theme ✓. Raw colours are
   allowed only in `ui/src/theme`, which defines the modes and the colours users can configure ✓.
-- Copies of third-party files are kept unmodified in `ui/vendor`, with their license.
+- Copies of third-party files are kept unmodified in `ui/vendor`, with their license. Its
+  [README](ui/vendor/README.md) explains how to update the theme.
 - Everything works with the keyboard and has an accessible name.
 
 ## Tests

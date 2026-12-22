@@ -1,0 +1,136 @@
+/// What an add-on hears about.
+interface events {
+    use types.{tab-id, window-id, timestamp};
+    use tabs.{tab-info};
+    use windows.{window-info};
+    use http.{fetch-result};
+    use pages.{script-result};
+    use settings.{setting-value};
+    use themes.{theme};
+    use downloads.{download-info};
+    use ui.{surface-id, suggestion-query-id};
+
+    record tab-activation {
+        tab: tab-id,
+        window: window-id,
+        previous: option<tab-id>,
+        private: bool,
+    }
+
+    record closing {
+        window: window-id,
+        tab: option<tab-id>,
+        window-closing: bool,
+        private: bool,
+    }
+
+    record navigation {
+        id: u64,
+        tab: tab-id,
+        url: string,
+        /// A `Transition`.
+        transition: string,
+        private: bool,
+        status: option<u16>,
+        title: string,
+        error: option<string>,
+    }
+
+    record browsing-data {
+        /// `BrowsingDataKind`s.
+        kinds: list<string>,
+        %from: timestamp,
+        until: option<timestamp>,
+    }
+
+    record command-invocation {
+        command: string,
+        /// A `CommandSource`.
+        source: string,
+        argument: option<string>,
+        window: option<window-id>,
+        tab: option<tab-id>,
+        page-url: option<string>,
+        link-url: option<string>,
+        media-url: option<string>,
+        selection: option<string>,
+    }
+
+    record surface-message {
+        surface: surface-id,
+        name: string,
+        json: string,
+    }
+
+    record page-message {
+        tab: tab-id,
+        url: string,
+        json: string,
+        main-frame: bool,
+    }
+
+    record suggestion-query {
+        id: suggestion-query-id,
+        text: string,
+        limit: u32,
+        private: bool,
+    }
+
+    record setting-change {
+        key: string,
+        value: setting-value,
+    }
+
+    record notification-click {
+        id: string,
+        action: option<string>,
+    }
+
+    /// Something that happened. `kind` names it, and one of the other functions returns what belongs to it.
+    ///
+    /// New kinds of events bring new functions, so existing add-ons are not affected by them.
+    resource event {
+        /// An `EventKind`.
+        kind: func() -> string;
+        /// For `tab-created` and `tab-updated`.
+        tab: func() -> option<tab-info>;
+        /// For `tab-updated`: `TabChange`s.
+        tab-changes: func() -> list<string>;
+        /// For `tab-activated`.
+        tab-activation: func() -> option<tab-activation>;
+        /// For `tab-closed` and `window-closed`.
+        closing: func() -> option<closing>;
+        /// For `window-created` and `window-updated`.
+        window: func() -> option<window-info>;
+        /// For `navigation-started`, `-committed`, `-finished` and `-failed`.
+        navigation: func() -> option<navigation>;
+        /// For `download-created` and `download-updated`.
+        download: func() -> option<download-info>;
+        /// For `theme-changed`.
+        theme: func() -> option<theme>;
+        /// For `browsing-data-cleared`.
+        browsing-data: func() -> option<browsing-data>;
+        /// For `memory-pressure`: a `MemoryPressure`.
+        memory-pressure: func() -> option<string>;
+        /// For `command-invoked`.
+        command: func() -> option<command-invocation>;
+        /// For `surface-message`.
+        surface-message: func() -> option<surface-message>;
+        /// For `page-message`.
+        page-message: func() -> option<page-message>;
+        /// For `suggestions-requested`.
+        suggestion-query: func() -> option<suggestion-query>;
+        /// For `setting-changed`.
+        setting: func() -> option<setting-change>;
+        /// For `permission-changed`: a `Permission`.
+        permission: func() -> option<string>;
+        /// For `timer-fired`: the name of the timer.
+        timer: func() -> option<string>;
+        /// For `fetch-finished`.
+        fetch: func() -> option<fetch-result>;
+        /// For `script-finished`.
+        script: func() -> option<script-result>;
+        /// For `notification-clicked`.
+        notification-click: func() -> option<notification-click>;
+    }
+}

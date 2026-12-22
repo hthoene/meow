@@ -1,0 +1,112 @@
+/// Requests of web pages. Needs the permission `network`.
+///
+/// The browser applies the rules itself, so filtering costs no call into the add-on.
+interface network {
+    use types.{error, header};
+
+    variant header-change {
+        set(header),
+        append(header),
+        remove(string),
+    }
+
+    record rule-condition {
+        url: string,
+        /// `ResourceKind`s.
+        kinds: list<string>,
+        /// `ResourceKind`s.
+        excluded-kinds: list<string>,
+        initiators: list<string>,
+        excluded-initiators: list<string>,
+        methods: list<string>,
+        third-party: option<bool>,
+        case-sensitive: bool,
+    }
+
+    variant rule-action {
+        block,
+        allow,
+        upgrade-scheme,
+        redirect(string),
+        request-headers(list<header-change>),
+        response-headers(list<header-change>),
+    }
+
+    record rule {
+        condition: rule-condition,
+        action: rule-action,
+        priority: u32,
+    }
+
+    set-rules: func(set: string, rules: list<rule>) -> result<_, error>;
+}
+
+/// Own requests. Needs the permission `fetch`.
+interface http {
+    use types.{error, header};
+
+    type fetch-id = u64;
+
+    record fetch-request {
+        url: string,
+        method: string,
+        headers: list<header>,
+        body: list<u8>,
+        max-size: option<u64>,
+    }
+
+    record fetch-response {
+        status: u16,
+        url: string,
+        headers: list<header>,
+        body: list<u8>,
+    }
+
+    record fetch-result {
+        id: fetch-id,
+        outcome: result<fetch-response, error>,
+    }
+
+    fetch: func(request: fetch-request) -> result<fetch-id, error>;
+    cancel: func(request: fetch-id) -> result<_, error>;
+}
+
+/// Scripts and styles in web pages. Needs the permission `pages`.
+interface pages {
+    use types.{error, tab-id};
+
+    type script-run-id = u64;
+    type style-id = u64;
+
+    record page-script {
+        id: string,
+        matches: list<string>,
+        excludes: list<string>,
+        script: string,
+        style: string,
+        /// A `RunAt`.
+        run-at: string,
+        /// A `ScriptWorld`.
+        %world: string,
+        all-frames: bool,
+    }
+
+    record script-run {
+        script: string,
+        /// A `ScriptWorld`.
+        %world: string,
+    }
+
+    record script-result {
+        id: script-run-id,
+        /// JSON.
+        outcome: result<string, error>,
+    }
+
+    add-script: func(script: page-script) -> result<_, error>;
+    remove-script: func(id: string) -> result<_, error>;
+    run-script: func(tab: tab-id, run: script-run) -> result<script-run-id, error>;
+    insert-style: func(tab: tab-id, css: string) -> result<style-id, error>;
+    remove-style: func(tab: tab-id, style: style-id) -> result<_, error>;
+    post-message: func(tab: tab-id, json: string) -> result<_, error>;
+}
