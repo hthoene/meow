@@ -14,6 +14,7 @@
 
 mod answer;
 mod app;
+mod background;
 mod bridge;
 mod click;
 mod client;

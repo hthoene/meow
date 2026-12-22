@@ -153,14 +153,21 @@ impl State {
         self.interface.replace(view);
     }
 
+    pub(crate) fn interface(&self) -> Option<View> {
+        self.interface.borrow().clone()
+    }
+
+    pub(crate) fn active_tab(&self) -> Option<TabId> {
+        self.active.get()
+    }
+
     pub(crate) fn clear_window(&self) {
         self.window.take();
         self.interface.take();
     }
 
     pub(crate) fn focus_interface(&self) {
-        let interface = self.interface.borrow().clone();
-        if let (Some(window), Some(interface)) = (self.window(), interface) {
+        if let (Some(window), Some(interface)) = (self.window(), self.interface()) {
             window.activate();
             interface.request_focus();
         }
@@ -312,6 +319,7 @@ fn close_browser(browser: &Browser, force: bool) {
 #[derive(Clone)]
 pub(crate) enum Job {
     Layout,
+    HideBackground,
     ReportWindow,
     ShowPopup,
     ClosePopup,
@@ -344,6 +352,7 @@ wrap_task! {
         fn execute(&self) {
             with(|state| match &self.job {
                 Job::Layout => state.layout(),
+                Job::HideBackground => state.hide_background(),
                 Job::ReportWindow => state.report_window(),
                 Job::ShowPopup => popup::show(&state),
                 Job::ClosePopup => popup::close(&state),
