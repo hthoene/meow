@@ -7,9 +7,10 @@ import {
 } from '../appearance.ts';
 import { byId } from '../dom.ts';
 import { connectHost } from '../host.ts';
-import type { Appearance, ColorMode, UiEvent } from '../protocol.ts';
+import type { AddressBarWidth, Appearance, ColorMode, TabPlacement, UiEvent } from '../protocol.ts';
 import { COLOR_TEXTS, CONTRAST_WARNING } from '../strings.ts';
 import { contrastRatio } from './color.ts';
+import { Choice } from './choice.ts';
 import { ColorField } from './color-field.ts';
 import { accentPresets } from './palette.ts';
 
@@ -18,19 +19,22 @@ const READABLE_CONTRAST = 4.5;
 const page = byId('settings', HTMLElement);
 const reset = byId('reset', HTMLButtonElement);
 const contrast = byId('contrast', HTMLElement);
-const modes = document.querySelectorAll<HTMLInputElement>('#modes input');
 let appearance: Appearance | null = null;
 let sending = false;
 
 const send = connectHost(receive);
 const fields = new Map(COLOR_NAMES.map((name) => [name, createField(name)]));
 byId('colors', HTMLElement).append(...[...fields.values()].map((field) => field.element));
-for (const input of modes) {
-  input.addEventListener('change', () => {
-    if (appearance) change({ ...appearance, mode: input.value as ColorMode });
-    showFields();
-  });
-}
+const mode = new Choice<ColorMode>('mode', (value) => {
+  if (appearance) change({ ...appearance, mode: value });
+  showFields();
+});
+const tabs = new Choice<TabPlacement>('tabs', (value) => {
+  if (appearance) change({ ...appearance, layout: { ...appearance.layout, tabs: value } });
+});
+const addressBar = new Choice<AddressBarWidth>('address-bar', (value) => {
+  if (appearance) change({ ...appearance, layout: { ...appearance.layout, addressBar: value } });
+});
 reset.addEventListener('click', () => {
   if (!appearance) return;
   change({ ...appearance, [appearance.mode]: { accent: null, background: null, text: null } });
@@ -75,7 +79,9 @@ function change(next: Appearance): void {
 
 function showAppearance(current: Appearance): void {
   applyAppearance(current);
-  for (const input of modes) input.checked = input.value === current.mode;
+  mode.show(current.mode);
+  tabs.show(current.layout.tabs);
+  addressBar.show(current.layout.addressBar);
   const colors = current[current.mode];
   reset.disabled = COLOR_NAMES.every((name) => colors[name] === null);
   const ratio = contrastRatio(currentColor('text'), currentColor('background'));

@@ -3,6 +3,21 @@
   align-items: center;
   gap: var(--s2g-space-2);
   padding: var(--s2g-space-1) var(--s2g-space-2);
+  -webkit-app-region: drag;
+
+  /* Equal columns at both sides keep the address in the middle of the window. */
+  :root[data-address-centered] & {
+    display: grid;
+    grid-template-columns: 1fr minmax(0, var(--centered-address-width)) 1fr;
+  }
+}
+
+.meow-tool-end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-self: end;
+  gap: var(--s2g-space-2);
 }
 
 .meow-tools {
@@ -64,6 +79,7 @@
   border: var(--s2g-border-width) solid transparent;
   border-radius: var(--s2g-radius-md);
   background: var(--s2g-surface);
+  -webkit-app-region: no-drag;
 
   @media (prefers-reduced-motion: no-preference) {
     transition-property: border-color, background-color;

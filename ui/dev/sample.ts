@@ -1,4 +1,11 @@
-import type { Appearance, BrowserState, Colors, ExtensionAction, Tab } from '../src/protocol.ts';
+import type {
+  Appearance,
+  BrowserState,
+  Colors,
+  ExtensionAction,
+  Layout,
+  Tab,
+} from '../src/protocol.ts';
 
 const SITES: [title: string, url: string, letter: string, hue: number][] = [
   [
@@ -28,7 +35,7 @@ export function openTab(state: BrowserState, tab: Tab): void {
   state.tabs.push(tab);
 }
 
-/** Reads options such as `?tabs=30&mode=pitchBlack&platform=macOs`. */
+/** Reads options such as `?tabs=30&mode=pitchBlack&platform=macOs&side=left&address=centered`. */
 export function createState(options: URLSearchParams): BrowserState {
   const count = Number(options.get('tabs') ?? '4');
   const tabs = Array.from({ length: count }, (_, index) => {
@@ -48,6 +55,10 @@ export function createState(options: URLSearchParams): BrowserState {
       dark: THEME_COLORS,
       pitchBlack: THEME_COLORS,
       light: THEME_COLORS,
+      layout: {
+        tabs: (options.get('side') ?? 'top') as Layout['tabs'],
+        addressBar: (options.get('address') ?? 'full') as Layout['addressBar'],
+      },
     },
   };
 }

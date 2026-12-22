@@ -12,7 +12,7 @@
 
   /* Room for the buttons macOS draws itself. */
   :root[data-platform='macOs'] & {
-    padding-inline: calc(2 * var(--s2g-space-10)) var(--drag-space);
+    padding-inline: var(--mac-buttons-width) var(--drag-space);
   }
 
   :root[data-unfocused] & {
@@ -105,6 +105,10 @@
   .meow-tab:is(:hover, :has(:focus-visible), :has(> [aria-selected='true'])) & {
     margin-inline-end: var(--s2g-space-6);
   }
+}
+
+.meow-new-tab-label {
+  display: none;
 }
 
 .meow-tab-icon {

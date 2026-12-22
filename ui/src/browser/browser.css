@@ -1,6 +1,7 @@
 @import url('../theme/appearance.css');
 @import url('./tab-bar.css');
 @import url('./tool-bar.css');
+@import url('./side-tabs.css');
 
 /* Sizes that shape the look of the bar. */
 :root {
@@ -9,6 +10,10 @@
   --window-button-width: 2.875rem;
   --window-icon-size: 0.625rem;
   --drag-space: 3rem;
+  --mac-buttons-width: calc(2 * var(--s2g-space-10));
+  --side-width: min(15rem, 40vw);
+  --side-gap: 0.125rem;
+  --centered-address-width: 40rem;
 }
 
 html {

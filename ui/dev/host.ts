@@ -44,7 +44,7 @@ function broadcast(event: UiEvent): void {
 function run(command: UiCommand): void {
   switch (command.type) {
     case 'resized':
-      if (bar) bar.style.blockSize = `${String(command.height)}px`;
+      resize(command);
       return;
     case 'newTab':
       open(createTab('', ''));
@@ -70,6 +70,16 @@ function run(command: UiCommand): void {
     default:
       if ('id' in command && typeof command.id === 'number') runOnTab(command.id, command);
   }
+}
+
+/** The interface gets the whole window only while the tabs are at the side. */
+function resize({ height, left, right }: Extract<UiCommand, { type: 'resized' }>): void {
+  const px = (value: number) => `${String(value)}px`;
+  if (bar) bar.style.blockSize = left + right > 0 ? '100%' : px(height);
+  if (!page) return;
+  page.style.inset = `${px(height)} ${px(right)} 0 ${px(left)}`;
+  page.style.inlineSize = `calc(100% - ${px(left + right)})`;
+  page.style.blockSize = `calc(100% - ${px(height)})`;
 }
 
 function runOnTab(id: number, command: UiCommand): void {

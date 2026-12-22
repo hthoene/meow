@@ -34,8 +34,53 @@
           </div>
           <button id="reset" class="s2g-button" type="button">Reset colours</button>
         </div>
-        <div id="colors" class="meow-colors"></div>
+        <div id="colors" class="meow-rows"></div>
         <p id="contrast" class="meow-contrast" role="status"></p>
+      </section>
+
+      <section class="meow-group" aria-labelledby="layout-title">
+        <h2 id="layout-title" class="s2g-typography" data-variant="heading">Layout</h2>
+        <div class="meow-rows">
+          <div class="s2g-setting-row">
+            <div class="s2g-setting-row-text">
+              <div id="tabs-label" class="meow-row-label">Tabs</div>
+              <div id="tabs-hint" class="s2g-form-field-hint">
+                In a row at the top or as a list at the side
+              </div>
+            </div>
+            <div class="s2g-setting-row-control">
+              <div
+                class="s2g-segmented-control"
+                role="radiogroup"
+                aria-labelledby="tabs-label"
+                aria-describedby="tabs-hint"
+              >
+                <label><input type="radio" name="tabs" value="top" />Top</label>
+                <label><input type="radio" name="tabs" value="left" />Left</label>
+                <label><input type="radio" name="tabs" value="right" />Right</label>
+              </div>
+            </div>
+          </div>
+          <div class="s2g-setting-row">
+            <div class="s2g-setting-row-text">
+              <div id="address-bar-label" class="meow-row-label">Address bar</div>
+              <div id="address-bar-hint" class="s2g-form-field-hint">
+                Across the window or shorter and centred
+              </div>
+            </div>
+            <div class="s2g-setting-row-control">
+              <div
+                class="s2g-segmented-control"
+                role="radiogroup"
+                aria-labelledby="address-bar-label"
+                aria-describedby="address-bar-hint"
+              >
+                <label><input type="radio" name="address-bar" value="full" />Full width</label>
+                <label><input type="radio" name="address-bar" value="centered" />Centred</label>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
     </main>
 

@@ -18,7 +18,7 @@
   gap: var(--s2g-space-4);
 }
 
-.meow-group > .s2g-segmented-control > label {
+.s2g-segmented-control > label {
   flex: 1 1 0;
 }
 
@@ -30,7 +30,7 @@
   gap: var(--s2g-space-3);
 }
 
-.meow-colors {
+.meow-rows {
   /* The picker is as wide as the field, so it stays inside the card. */
   --s2g-popover-width: 20rem;
   --s2g-setting-control-max-width: var(--s2g-popover-width);
@@ -47,7 +47,7 @@
     border-block-start: var(--s2g-border-width) solid var(--s2g-border);
   }
 
-  & .s2g-color-field {
+  & :is(.s2g-color-field, .s2g-segmented-control) {
     inline-size: var(--s2g-popover-width);
     max-inline-size: 100%;
   }
@@ -57,8 +57,17 @@
   }
 }
 
+.meow-row-label {
+  font-weight: var(--s2g-weight-semibold);
+}
+
 .meow-contrast {
   margin: 0;
   color: var(--s2g-attention-text);
   font-size: var(--s2g-font-size-sm);
+
+  /* Stays in the page for screen readers, but takes no space while empty. */
+  &:empty {
+    margin-block-start: calc(-1 * var(--s2g-space-4));
+  }
 }

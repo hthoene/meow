@@ -53,6 +53,35 @@ pub struct Colors {
     pub text: Option<HexColor>,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub enum TabPlacement {
+    #[default]
+    Top,
+    Left,
+    Right,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub enum AddressBarWidth {
+    #[default]
+    Full,
+    /// Shorter and in the middle of the window.
+    Centered,
+}
+
+/// Where the parts of the interface are.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(default, rename_all = "camelCase")]
+pub struct Layout {
+    pub tabs: TabPlacement,
+    pub address_bar: AddressBarWidth,
+}
+
 /// How Meow looks. Each mode keeps its own colours. This is also the stored form, so new fields
 /// need a default.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -63,6 +92,7 @@ pub struct Appearance {
     pub dark: Colors,
     pub pitch_black: Colors,
     pub light: Colors,
+    pub layout: Layout,
 }
 
 #[cfg(test)]
@@ -77,5 +107,14 @@ mod tests {
         assert!(parse("#12abEF").is_ok());
         assert!(parse("red;}").is_err());
         assert!(parse("#12abé").is_err());
+    }
+
+    #[test]
+    fn appearance_stored_before_layouts_existed_keeps_tabs_on_top() {
+        let stored = r#"{"mode":"pitchBlack"}"#;
+        let appearance = serde_json::from_str::<Appearance>(stored).unwrap();
+        assert_eq!(appearance.mode, ColorMode::PitchBlack);
+        assert_eq!(appearance.layout.tabs, TabPlacement::Top);
+        assert_eq!(appearance.layout.address_bar, AddressBarWidth::Full);
     }
 }
