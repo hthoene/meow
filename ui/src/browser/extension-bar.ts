@@ -1,6 +1,7 @@
-import { anchorOf, byId, createIcon, setLabel } from '../dom.ts';
+import { byId, createIcon, setLabel } from '../dom.ts';
 import type { SendCommand } from '../host.ts';
 import type { BrowserState, ExtensionAction } from '../protocol.ts';
+import { onMenuClick } from './anchor.ts';
 
 /** The icons of the installed extensions. */
 export class ExtensionBar {
@@ -37,8 +38,8 @@ export class ExtensionBar {
       label.textContent = badge;
       button.append(label);
     }
-    button.addEventListener('click', () => {
-      this.#send({ type: 'activateExtension', id: extension.id, anchor: anchorOf(button) });
+    onMenuClick(button, (anchor) => {
+      this.#send({ type: 'activateExtension', id: extension.id, anchor });
     });
     return button;
   }

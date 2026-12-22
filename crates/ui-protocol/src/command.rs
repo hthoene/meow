@@ -28,6 +28,17 @@ pub struct Rect {
     pub height: f64,
 }
 
+/// The button that opens a menu or the popup of an extension.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct Anchor {
+    pub button: Rect,
+    /// When the mouse went down on the button, in milliseconds since 1970. If that took the focus
+    /// from what is open below the button, the click only closes it. `None` always opens it.
+    pub pressed_at: Option<f64>,
+}
+
 /// Where the page with the settings opens.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
@@ -117,7 +128,7 @@ pub enum UiCommand {
     /// Opens the popup of an extension below its icon.
     ActivateExtension {
         id: ExtensionId,
-        anchor: Rect,
+        anchor: Anchor,
     },
     /// Switches an extension on or off that another program added, which also answers the question
     /// about it.
@@ -169,7 +180,7 @@ pub enum UiCommand {
     /// Opens a menu below `anchor`.
     OpenMenu {
         menu: Menu,
-        anchor: Rect,
+        anchor: Anchor,
     },
     /// Brings the last window of a profile to the front, or opens one.
     SwitchProfile {

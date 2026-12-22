@@ -1,8 +1,9 @@
-import { anchorOf, byId, setLabel } from '../dom.ts';
+import { byId, setLabel } from '../dom.ts';
 import type { SendCommand } from '../host.ts';
 import { texts } from '../language.ts';
 import { createMark, profileName } from '../profiles/mark.ts';
-import type { BrowserState, Profiles, UiEvent } from '../protocol.ts';
+import type { Anchor, BrowserState, Profiles, UiEvent } from '../protocol.ts';
+import { anchorOf, onMenuClick } from './anchor.ts';
 
 /** Shows the profile of the window and opens the menu with all of them. */
 export class ProfileButton {
@@ -14,8 +15,8 @@ export class ProfileButton {
 
   constructor(send: SendCommand) {
     this.#send = send;
-    this.#button.addEventListener('click', () => {
-      this.#open();
+    onMenuClick(this.#button, (anchor) => {
+      this.#open(anchor);
     });
   }
 
@@ -25,7 +26,10 @@ export class ProfileButton {
       this.#language = language;
       this.#show(profiles);
     }
-    if (event.type === 'profileMenuRequested') this.#open();
+    if (event.type === 'profileMenuRequested') {
+      // The shortcut works without the button too.
+      this.#open(anchorOf(this.#button.hidden ? this.#settings : this.#button));
+    }
   }
 
   #show({ current, all, options: { button } }: Profiles): void {
@@ -37,9 +41,7 @@ export class ProfileButton {
     setLabel(this.#button, texts().currentProfile(name));
   }
 
-  /** The shortcut works without the button too. */
-  #open(): void {
-    const origin = this.#button.hidden ? this.#settings : this.#button;
-    this.#send({ type: 'openMenu', menu: 'profiles', anchor: anchorOf(origin) });
+  #open(anchor: Anchor): void {
+    this.#send({ type: 'openMenu', menu: 'profiles', anchor });
   }
 }
