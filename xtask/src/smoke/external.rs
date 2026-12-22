@@ -15,7 +15,7 @@ const VERSION: &str = "1.0";
 const REGISTRY: &str = r"HKCU\Software\Google\Chrome\Extensions";
 
 /// The button in the interface that switches the extension on.
-const QUESTION: &str = "document.querySelector('.meow-question [data-variant=primary]')";
+const QUESTION: &str = "document.querySelector('#extension-questions [data-variant=primary]')";
 
 /// The entry with which a program adds the extension.
 pub(super) struct Entry {
