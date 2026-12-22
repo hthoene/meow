@@ -12,6 +12,7 @@ repository = "https://github.com/hthoene/meow"
 publish = false
 
 [workspace.dependencies]
+meow-addon-runtime = { path = "crates/addon-runtime" }
 meow-core = { path = "crates/core" }
 meow-engine-cef = { path = "crates/engine-cef" }
 meow-module-api = { path = "crates/module-api" }
@@ -30,6 +31,8 @@ minisign-verify = "0.3.2"
 rustls = { version = "0.23.49", default-features = false, features = ["ring", "std", "tls12"] }
 ruzstd = "0.9.1"
 semver = { version = "1.0.28", features = ["serde"] }
+# Reads the public items of the module interface for `cargo xtask api-check`.
+public-api = { version = "0.53.1", default-features = false }
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.145"
 sha1_smol = "1.0.1"
@@ -38,8 +41,12 @@ sys-locale = "0.3.2"
 tempfile = "3.27.0"
 thiserror = "2.0.17"
 ts-rs = { version = "12.0.1", features = ["no-serde-warnings"] }
-tracing-subscriber = { version = "0.3.20", default-features = false, features = ["fmt", "std"] }
+# Runs external add-ons: compiled to machine code and isolated from the browser.
+wasmtime = { version = "52.0.0", default-features = false, features = ["component-model", "cranelift", "runtime", "std"] }
+wit-component = { version = "0.264.0", features = ["semver-check"] }
+wit-parser = "0.264.0"
 tracing = { version = "0.1.41", default-features = false, features = ["std", "attributes"] }
+tracing-subscriber = { version = "0.3.20", default-features = false, features = ["fmt", "std"] }
 ureq = { version = "3.6.0", default-features = false, features = ["platform-verifier", "rustls-no-provider", "win-system-proxy"] }
 windows-sys = { version = "0.61.2", features = ["Win32_System_Threading"] }
 zstd = { version = "0.14.5", default-features = false, features = ["zstdmt"] }

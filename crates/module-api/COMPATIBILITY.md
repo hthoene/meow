@@ -1,0 +1,81 @@
+# Compatibility of the module interface
+
+A module or add-on built for one version of Meow keeps working on every later one. This file explains how
+that is achieved, what may be changed, and how a new version is released.
+
+## Two forms, one interface
+
+|             | Built-in modules                           | External add-ons                             |
+| ----------- | ------------------------------------------ | -------------------------------------------- |
+| Form        | Rust crate in `modules/`, part of Meow     | WebAssembly component and `meow-module.json` |
+| Contract    | Rust crate `meow-module-api`               | `wit/` and the manifest format               |
+| Calls       | Ordinary function calls                    | Copied into and out of the add-on's memory   |
+| Requests    | `RequestFilter`, called in place           | Rules, applied by the browser                |
+| Failure     | A panic ends the module                    | A crash, endless loop or full memory ends it |
+| Permissions | The same                                   | The same                                     |
+
+`meow-addon-runtime` turns an add-on into a `Module`. Everything behind it treats both alike.
+
+```mermaid
+flowchart LR
+  module[Built-in module] --> api[meow-module-api]
+  addon[Add-on built for 1.0] --> wit[wit 1.x] --> runtime[meow-addon-runtime] --> api
+  api --> host[Host, implemented by meow-core]
+```
+
+## Why old add-ons keep running
+
+- An add-on imports only the functions it uses. WebAssembly components are linked by compatible version, so
+  an import of `meow:module/tabs@1.0.0` is satisfied by `1.7.0` as long as nothing was changed or removed.
+- Events are an object with one function per kind of data. A new kind adds a function that old add-ons never
+  call. They do not receive kinds they did not ask for either.
+- Open sets such as kinds of errors are strings in WIT and `#[non_exhaustive]` enums in Rust.
+- The manifest says which version an add-on was built for and which features it needs. Too new an add-on is
+  refused with a clear reason. Unknown keys in a manifest are ignored.
+
+## Rules for changes
+
+Allowed at any time, with a new minor version:
+
+- Add a function, a type, an area or a permission.
+- Rust: add an optional field to a `record!`, a value at the end of a `names!`, a variant to a `#[non_exhaustive]` enum,
+  or a method with a default body to a trait. In `Host` and the area traits that body returns `Unsupported`.
+- WIT: add a function to an interface that the browser offers, an interface to the imports of the world, or a
+  name to a set that is a string.
+- Manifest: add an optional key.
+
+Never:
+
+- Remove or rename anything, or change a type, a default, a unit or the meaning of a value.
+- WIT: change a `record`, `variant`, `enum` or a function that is released, not even by adding a field.
+  Offer a second function with a new record instead, for example `get-details` beside `get`.
+- WIT: add an export. Add-ons that exist do not have it.
+- Send an event, an error kind or a value where the documentation ruled it out before.
+
+To replace something, add the better version, mark the old one `#[deprecated]` (in WIT `@deprecated`) and
+keep it working.
+
+## How it is checked
+
+`compat/<version>/` holds what was released, and is never edited:
+
+| File               | Content                                            | Checked by                               |
+| ------------------ | -------------------------------------------------- | ---------------------------------------- |
+| `module-api.crate` | Source of this crate                               | `cargo xtask api-check`                  |
+| `wit/`             | Interface description                              | `cargo test --package meow-addon-runtime` |
+| `add-on.wasm`      | Add-on built from `compat/add-on` at that time     | `cargo test --package meow-addon-runtime` |
+| `meow-module.json` | Its manifest                                       | `cargo test --package meow-addon-runtime` |
+| `behaviour.txt`    | What that add-on received and caused               | `cargo test --package meow-addon-runtime` |
+| `names.txt`        | All names that manifests and add-ons may contain   | `cargo test --package meow-addon-runtime` |
+
+The tests run every stored add-on on the current code and compare what it does with what it did when it was
+released.
+
+## Releasing a version
+
+1. Raise `version` in `Cargo.toml`, `ApiVersion::CURRENT` and the version in `wit/world.wit`.
+2. Let `compat/add-on` use what is new.
+3. Run `cargo xtask api-record`, which needs `wasm-tools` and the target `wasm32-unknown-unknown`, and commit the new folder in `compat/`.
+
+Until the first public release of Meow, version 1.0 may be recorded again with `cargo xtask api-record`, if a
+first feature shows a mistake in the interface. After that release, no recorded file changes any more.

@@ -1,0 +1,95 @@
+/// Interface between Meow and external add-ons.
+///
+/// It offers what the Rust crate `meow-module-api` offers, except for the hooks that are called in place.
+/// The documentation of that crate applies here too. COMPATIBILITY.md has the rules for changes.
+///
+/// Sets that can grow, such as kinds of events or errors, are strings with the names of the Rust crate.
+/// An add-on must expect names it does not know.
+package meow:module@1.0.0;
+
+/// An external add-on. The name of the module, its permissions and so on are in `meow-module.json`.
+world add-on {
+    import host;
+    import tabs;
+    import windows;
+    import network;
+    import http;
+    import pages;
+    import ui;
+    import settings;
+    import storage;
+    import timers;
+    import downloads;
+    import notifications;
+    import themes;
+    import clipboard;
+    import events;
+
+    export lifecycle;
+}
+
+/// What an add-on implements.
+interface lifecycle {
+    use types.{error};
+    use events.{event};
+
+    /// Called once before any event. `reason` is `installed`, `updated` or `normal`. After an update,
+    /// `previous-version` is the version that ran before.
+    start: func(reason: string, previous-version: option<string>) -> result<_, error>;
+
+    /// Called for each event, in the order they happened.
+    on-event: func(event: borrow<event>) -> result<_, error>;
+
+    /// Called once at the end with a `StopReason`.
+    stop: func(reason: string) -> result<_, error>;
+}
+
+/// Types that several areas use.
+interface types {
+    type tab-id = u64;
+    type window-id = u64;
+    /// Milliseconds since 1970-01-01 UTC.
+    type timestamp = u64;
+
+    /// Failure of a call. `kind` is an `ErrorKind`.
+    record error {
+        kind: string,
+        message: string,
+    }
+
+    /// An HTTP header.
+    record header {
+        name: string,
+        value: string,
+    }
+}
+
+/// The browser itself.
+interface host {
+    use types.{error};
+
+    record info {
+        /// Interface version, such as `1.0`.
+        api: string,
+        /// Version of Meow.
+        version: string,
+        /// `windows`, `linux` or `macos`.
+        platform: string,
+        /// Language of the user interface, such as `de-DE`.
+        locale: string,
+        /// Names of the features that work here.
+        features: list<string>,
+    }
+
+    /// What this Meow offers.
+    get-info: func() -> info;
+
+    /// Writes to Meow's log. `level` is `error`, `warn`, `info` or `debug`.
+    log: func(level: string, message: string);
+
+    /// Whether the add-on holds a permission right now.
+    has-permission: func(permission: string) -> bool;
+
+    /// Asks the user for an optional permission of the manifest.
+    request-permission: func(permission: string) -> result<_, error>;
+}

@@ -46,19 +46,25 @@
 
     <header id="bar" class="meow-bar" hidden>
       <div id="tab-row" class="meow-tab-row">
-        <div id="tabs" class="meow-tabs" role="tablist" aria-label="Tabs"></div>
-        <button id="new-tab" class="meow-tool" type="button" aria-label="New tab" title="New tab">
+        <div id="tabs" class="meow-tabs" role="tablist" data-label="tabs"></div>
+        <button
+          id="new-tab"
+          class="meow-tool"
+          type="button"
+          data-label="newTab"
+          data-tooltip="newTab"
+        >
           <svg aria-hidden="true"><use href="#icon-plus" /></svg>
-          <span class="meow-new-tab-label">New tab</span>
+          <span class="meow-new-tab-label" data-text="newTab"></span>
         </button>
-        <div id="window-controls" class="meow-window-controls" role="group" aria-label="Window">
-          <button id="minimize" type="button" aria-label="Minimize">
+        <div id="window-controls" class="meow-window-controls" role="group" data-label="window">
+          <button id="minimize" type="button" data-label="minimize">
             <svg aria-hidden="true"><use href="#icon-minimize" /></svg>
           </button>
-          <button id="maximize" type="button" aria-label="Maximize">
+          <button id="maximize" type="button">
             <svg aria-hidden="true"><use href="#icon-maximize" /></svg>
           </button>
-          <button id="close-window" type="button" aria-label="Close window">
+          <button id="close-window" type="button" data-label="closeWindow">
             <svg aria-hidden="true"><use href="#icon-exit" /></svg>
           </button>
         </div>
@@ -67,22 +73,28 @@
           class="meow-side-edge"
           role="separator"
           tabindex="0"
-          aria-label="Width of the tab list"
+          data-label="sideWidth"
           aria-controls="tab-row"
           aria-orientation="vertical"
-          title="Drag or use the arrow keys to resize. Double-click or press Enter to reset."
+          data-tooltip="sideWidthHelp"
         ></div>
       </div>
 
       <div id="tool-row" class="meow-tool-row">
-        <nav class="meow-tools" aria-label="Navigation">
-          <button id="back" class="meow-tool" type="button" aria-label="Back" title="Back">
+        <nav class="meow-tools" data-label="navigation">
+          <button id="back" class="meow-tool" type="button" data-label="back" data-tooltip="back">
             <svg aria-hidden="true"><use href="#icon-back" /></svg>
           </button>
-          <button id="forward" class="meow-tool" type="button" aria-label="Forward" title="Forward">
+          <button
+            id="forward"
+            class="meow-tool"
+            type="button"
+            data-label="forward"
+            data-tooltip="forward"
+          >
             <svg aria-hidden="true"><use href="#icon-forward" /></svg>
           </button>
-          <button id="reload" class="meow-tool" type="button" aria-label="Reload" title="Reload">
+          <button id="reload" class="meow-tool" type="button">
             <svg aria-hidden="true"><use href="#icon-reload" /></svg>
           </button>
         </nav>
@@ -90,7 +102,7 @@
         <form id="address-form" class="meow-address">
           <span id="address-warning" class="meow-address-warning" hidden>
             <svg aria-hidden="true"><use href="#icon-warning" /></svg>
-            Not secure
+            <span data-text="notSecure"></span>
           </span>
           <div class="meow-address-value">
             <input
@@ -101,9 +113,9 @@
               autocomplete="off"
               autocapitalize="off"
               spellcheck="false"
-              aria-label="Search or enter address"
+              data-label="address"
               aria-describedby="address-warning"
-              placeholder="Search or enter address"
+              data-placeholder="address"
             />
             <div id="address-display" class="meow-address-display" dir="ltr" aria-hidden="true">
               <span></span><strong></strong><span></span>
@@ -112,13 +124,13 @@
         </form>
 
         <div id="tool-end" class="meow-tool-end">
-          <div id="extensions" class="meow-tools" role="group" aria-label="Extensions" hidden></div>
+          <div id="extensions" class="meow-tools" role="group" data-label="extensions" hidden></div>
           <button
             id="settings"
             class="meow-tool"
             type="button"
-            aria-label="Settings"
-            title="Settings"
+            data-label="settings"
+            data-tooltip="settings"
           >
             <svg aria-hidden="true"><use href="#icon-settings" /></svg>
           </button>

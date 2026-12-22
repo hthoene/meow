@@ -1,0 +1,65 @@
+{
+  "id": "compat.add-on",
+  "name": "Compatibility test",
+  "version": "1.0.0",
+  "api": "1.0",
+  "description": "Uses every area of the module interface.",
+  "permissions": [
+    "tabs",
+    "network",
+    "pages",
+    "fetch",
+    "downloads",
+    "notifications",
+    "clipboard-read",
+    "clipboard-write",
+    "themes",
+    "browsing-data"
+  ],
+  "sites": ["<all_urls>"],
+  "events": [
+    "tab-created",
+    "tab-updated",
+    "tab-activated",
+    "tab-closed",
+    "window-created",
+    "window-updated",
+    "window-closed",
+    "navigation-started",
+    "navigation-committed",
+    "navigation-finished",
+    "navigation-failed",
+    "download-created",
+    "download-updated",
+    "theme-changed",
+    "browsing-data-cleared",
+    "memory-pressure"
+  ],
+  "requires": ["network.rules"],
+  "start": "after-startup",
+  "private-windows": true,
+  "contributes": {
+    "commands": [{ "id": "run", "title": "Run", "icon": "play", "shortcut": "Mod+Shift+Y" }],
+    "menus": [{ "location": "page", "command": "run", "group": "a", "matches": ["*://*/*"] }],
+    "toolbar": [{ "command": "run", "panel": "side" }],
+    "pages": [{ "path": "index", "title": "Page", "file": "index.html" }],
+    "panels": [{ "id": "side", "title": "Panel", "file": "panel.html", "placement": "popup" }],
+    "settings": [
+      { "key": "toggle", "title": "Toggle", "kind": { "type": "toggle", "default": true } },
+      { "key": "count", "title": "Count", "kind": { "type": "integer", "default": 3, "min": 0, "max": 9 } },
+      { "key": "text", "title": "Text", "kind": { "type": "text", "default": "" } },
+      {
+        "key": "choice",
+        "title": "Choice",
+        "kind": {
+          "type": "choice",
+          "default": "a",
+          "options": [{ "value": "a", "title": "A" }, { "value": "b", "title": "B" }]
+        }
+      },
+      { "key": "list", "title": "List", "kind": { "type": "list", "default": ["x"] } },
+      { "key": "color", "title": "Colour", "kind": { "type": "color", "default": "#1e90ff" } }
+    ],
+    "suggestions": true
+  }
+}

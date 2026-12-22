@@ -1,7 +1,7 @@
 import { byId, setIcon, setLabel } from '../dom.ts';
 import type { SendCommand } from '../host.ts';
+import { texts } from '../language.ts';
 import type { BrowserState, TabId } from '../protocol.ts';
-import { RELOAD_LABEL, STOP_LABEL } from '../strings.ts';
 import { activeTab } from './state.ts';
 
 /** Back, forward, reload and settings. */
@@ -37,6 +37,6 @@ export class Toolbar {
     this.#forward.disabled = !tab?.canGoForward;
     this.#reload.disabled = !tab?.url;
     setIcon(this.#reload, this.#loading ? 'close' : 'reload');
-    setLabel(this.#reload, this.#loading ? STOP_LABEL : RELOAD_LABEL);
+    setLabel(this.#reload, this.#loading ? texts().stop : texts().reload);
   }
 }
