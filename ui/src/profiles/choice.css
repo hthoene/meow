@@ -1,6 +1,9 @@
 @import url('../theme/appearance.css');
 @import url('@slop2gether/theme/components/typography.css');
 @import url('@slop2gether/theme/components/button.css');
+@import url('@slop2gether/theme/components/form-field.css');
+@import url('@slop2gether/theme/components/password-field.css');
+@import url('@slop2gether/theme/components/progress.css');
 @import url('./mark.css');
 
 html {
@@ -10,7 +13,6 @@ html {
 
 .meow-choice {
   display: grid;
-  gap: var(--s2g-space-6);
   align-content: safe center;
   justify-items: center;
   box-sizing: border-box;
@@ -18,10 +20,51 @@ html {
   padding: var(--s2g-space-12) var(--s2g-space-6);
 }
 
+/* One of them is visible at a time. */
+.meow-choice-step {
+  display: grid;
+  gap: var(--s2g-space-6);
+  justify-items: center;
+  inline-size: min(100%, 20rem);
+  text-align: center;
+
+  & > * {
+    margin: 0;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  & > div > .meow-mark {
+    --s2g-avatar-size: 4.5rem;
+    --s2g-avatar-radius: var(--s2g-radius-md);
+  }
+
+  & :is(button, input, label) {
+    -webkit-app-region: no-drag;
+  }
+}
+
+.meow-choice-part {
+  inline-size: 100%;
+  text-align: start;
+}
+
+.meow-choice-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s2g-space-2);
+  inline-size: 100%;
+}
+
+/* Nothing to show takes no gap. */
+.meow-optional:empty {
+  display: none;
+}
+
 .meow-choices {
   display: grid;
   gap: var(--s2g-space-2);
-  inline-size: min(100%, 20rem);
+  inline-size: 100%;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -32,7 +75,10 @@ html {
     inline-size: 100%;
     padding: var(--s2g-space-2) var(--s2g-space-3);
     text-align: start;
-    -webkit-app-region: no-drag;
+  }
+
+  & .meow-lock {
+    margin-inline-start: auto;
   }
 }
 

@@ -33,3 +33,9 @@
     block-size: 62.5%;
   }
 }
+
+.meow-lock {
+  display: inline-flex;
+  flex: none;
+  color: var(--s2g-text-secondary);
+}

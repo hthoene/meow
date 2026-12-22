@@ -1,17 +1,21 @@
 import { connectSelect } from '@slop2gether/theme/components/select.mjs';
 
-import { byId } from '../dom.ts';
+import { byId, setText } from '../dom.ts';
 import type { SendCommand } from '../host.ts';
 import { texts } from '../language.ts';
-import { createMark, profileName } from '../profiles/mark.ts';
+import { createLock, createMark, profileName } from '../profiles/mark.ts';
 import type {
   FirstProfile,
+  PasswordAction,
+  PasswordProblem,
   ProfileButton,
   ProfileEntry,
+  ProfileId,
   ProfileOptions,
   Profiles,
 } from '../protocol.ts';
 import { Choice } from './choice.ts';
+import { PasswordDialog } from './password-dialog.ts';
 import { ProfileDialog } from './profile-dialog.ts';
 import { createDescription, Question } from './question.ts';
 import { createBox, createRow, createSegments } from './row.ts';
@@ -27,6 +31,8 @@ export class ProfileSection {
   readonly #create = byId('new-profile', HTMLButtonElement);
   readonly #question = new Question({ name: 'delete-profile', accept: 'destructive' });
   readonly #dialog = new ProfileDialog();
+  readonly #password: PasswordDialog;
+  readonly #status = byId('password-status', HTMLElement);
   readonly #fixed = document.createElement('select');
   readonly #picker: ReturnType<typeof connectSelect>;
   readonly #firstRow: HTMLElement;
@@ -37,6 +43,7 @@ export class ProfileSection {
 
   constructor(send: SendCommand) {
     this.#send = send;
+    this.#password = new PasswordDialog(send);
     this.#fixed.className = 's2g-select';
     this.#firstRow = createRow(
       'firstProfile',
@@ -78,6 +85,7 @@ export class ProfileSection {
       this.#createGuest(),
     );
     if (focused) this.#restoreFocus(focused);
+    byId('no-passwords', HTMLElement).hidden = profiles.canProtect;
     this.#fixed.replaceChildren(
       ...all.map((profile) => new Option(profileName(profile), String(profile.id))),
     );
@@ -95,6 +103,15 @@ export class ProfileSection {
   /** Writes the texts again after the language changed. */
   translate(): void {
     if (this.#profiles) this.show(this.#profiles);
+  }
+
+  receiveAnswer(action: PasswordAction, problem: PasswordProblem | null): void {
+    const dialog = action === 'create' ? this.#dialog : this.#password;
+    const wasOpen = dialog.isOpen;
+    dialog.receiveAnswer(problem);
+    if (action === 'change' && problem === null) setText(this.#status, texts().passwordChanged);
+    // The user did not wait for the answer.
+    if (!wasOpen && problem !== null) setText(this.#status, describeProblem(problem));
   }
 
   #listen(): void {
@@ -116,8 +133,9 @@ export class ProfileSection {
 
   #openNew(): void {
     const newest = Math.max(0, ...(this.#profiles?.all ?? []).map(({ id }) => id));
-    this.#dialog.create(newest + 1, (look) => {
-      this.#send({ type: 'createProfile', look, password: null });
+    this.#status.textContent = '';
+    this.#dialog.create(newest + 1, this.#profiles?.canProtect ?? false, (look, password) => {
+      this.#send({ type: 'createProfile', look, password });
     });
   }
 
@@ -159,6 +177,13 @@ export class ProfileSection {
         }),
       );
     }
+    if (this.#profiles?.canProtect) {
+      actions.push(
+        this.#createAction('password', profile, texts().password, texts().passwordOf(name), () => {
+          this.#openPassword(profile.id, name);
+        }),
+      );
+    }
     if (isDeletable) {
       actions.push(
         this.#createAction('delete', profile, texts().delete, texts().deleteProfile(name), () => {
@@ -168,10 +193,20 @@ export class ProfileSection {
     }
     return createProfileRow(
       createMark(profile),
-      name,
+      this.#isProtected(profile.id) ? [name, createLock()] : [name],
       isCurrent ? texts().thisWindow : '',
       actions,
     );
+  }
+
+  #openPassword(id: ProfileId, name: string): void {
+    this.#status.textContent = '';
+    if (this.#isProtected(id)) this.#password.change(id, name);
+    else this.#password.protect(id, name, this.#profiles?.needsRestart === id);
+  }
+
+  #isProtected(id: ProfileId): boolean {
+    return this.#profiles?.protected.includes(id) ?? false;
   }
 
   #createGuest(): HTMLElement {
@@ -179,7 +214,7 @@ export class ProfileSection {
     const open = createButton('guest', openGuestWindow, () => {
       this.#send({ type: 'openGuestWindow' });
     });
-    return createProfileRow(createMark(null), guest, guestHint, [open]);
+    return createProfileRow(createMark(null), [guest], guestHint, [open]);
   }
 
   #createAction(
@@ -203,13 +238,13 @@ export class ProfileSection {
 
 function createProfileRow(
   mark: HTMLElement,
-  name: string,
+  name: (string | HTMLElement)[],
   explanation: string,
   actions: HTMLElement[],
 ): HTMLElement {
-  const title = createBox('meow-row-label');
+  const title = createBox('meow-row-label meow-profile-title');
   const hint = createBox('s2g-form-field-hint');
-  title.textContent = name;
+  title.append(...name);
   hint.textContent = explanation;
   const row = createBox(
     's2g-setting-row meow-profile-row',
@@ -230,4 +265,10 @@ function createButton(action: string, text: string, run: () => void): HTMLButton
   button.dataset['action'] = action;
   button.addEventListener('click', run);
   return button;
+}
+
+function describeProblem(problem: PasswordProblem): string {
+  if (problem === 'wrong') return texts().wrongPassword;
+  const { title, advice } = texts().passwordProblems[problem];
+  return `${title}. ${advice}`;
 }

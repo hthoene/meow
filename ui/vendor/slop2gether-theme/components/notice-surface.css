@@ -1,0 +1,45 @@
+:where([data-s2g-theme='keynote'], [data-s2g-theme='daylight']) {
+  & :is(.s2g-notice, .s2g-error-summary) {
+    --_s2g-status-icon: url('data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2020%2020%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%221.6%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M18.5%2010a8.5%208.5%200%201%201-17%200%208.5%208.5%200%201%201%2017%200ZM10%206v.2M10%209.5V14%22/%3E%3C/svg%3E');
+
+    box-sizing: border-box;
+    min-inline-size: 0;
+    border: var(--s2g-border-width) solid var(--s2g-border);
+    border-radius: var(--s2g-radius-md);
+    background: var(--s2g-surface);
+    overflow-wrap: anywhere;
+  }
+
+  & .s2g-notice[data-variant='warning'] {
+    --_s2g-status-icon: url('data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2020%2020%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%221.6%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M8.6%202.8a1.6%201.6%200%200%201%202.8%200l7.2%2012.6a1.6%201.6%200%200%201-1.4%202.4H2.8a1.6%201.6%200%200%201-1.4-2.4ZM10%207v4M10%2014v.2%22/%3E%3C/svg%3E');
+  }
+
+  & .s2g-notice[data-variant='error'],
+  & .s2g-error-summary {
+    --_s2g-status-icon: url('data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2020%2020%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%221.6%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M6.5%201.5h7l5%205v7l-5%205h-7l-5-5v-7ZM7.5%207.5l5%205m0-5-5%205%22/%3E%3C/svg%3E');
+  }
+
+  & :where(.s2g-notice:not(.s2g-toast), .s2g-error-summary, .s2g-toast > [role='status']) {
+    grid-template-columns: var(--s2g-font-size-lg) minmax(0, 1fr);
+    column-gap: var(--s2g-space-3);
+
+    &:not([hidden]) {
+      display: grid;
+    }
+
+    &::before {
+      content: '';
+      grid-row: span 2;
+      inline-size: var(--s2g-font-size-lg);
+      block-size: var(--s2g-font-size-lg);
+      margin-block-start: calc((1lh - var(--s2g-font-size-lg)) / 2);
+      background: var(--_s2g-status-color);
+      mask: var(--_s2g-status-icon) center / contain no-repeat;
+
+      @media (forced-colors: active) {
+        forced-color-adjust: none;
+        background: CanvasText;
+      }
+    }
+  }
+}

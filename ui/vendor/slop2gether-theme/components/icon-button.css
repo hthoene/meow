@@ -1,0 +1,18 @@
+@import './button.css';
+
+:where([data-s2g-theme='keynote'], [data-s2g-theme='daylight']) .s2g-button.s2g-icon-button {
+  flex: none;
+  min-inline-size: var(--s2g-control-height);
+  padding: 0;
+
+  & > span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    & > :where(svg:not([width], [height])) {
+      inline-size: var(--s2g-icon-size);
+      block-size: var(--s2g-icon-size);
+    }
+  }
+}

@@ -250,6 +250,22 @@ fn a_failed_conversion_opens_the_profile_as_it_was() {
 }
 
 #[test]
+fn closing_a_failure_leads_to_the_question_behind_it() {
+    let mut fixture = Fixture::with_protected_profile();
+    let unprotect = json!({"type": "unprotectProfile", "id": 2, "current": RIGHT});
+    fixture.send_and_wait(2, &unprotect);
+    fixture.ready(TEMPORARY);
+    fixture.window(2, WindowEvent::Closed);
+    fixture.profile(SECOND, ProfileEvent::Released { is_in_use: true });
+    fixture.draw(3);
+    assert_eq!(fixture.step()["type"], "failed");
+    fixture.send_from(3, &json!({"type": "closeWindow"}));
+    assert_eq!(fixture.step()["type"], "password");
+    fixture.send_from(3, &json!({"type": "closeWindow"}));
+    assert!(fixture.calls().contains(&"close window 3".to_owned()));
+}
+
+#[test]
 fn a_password_can_change_and_is_not_needed_for_deleting() {
     let mut fixture = Fixture::with_protected_profile();
     let change = |current: &str| json!({"type": "changePassword", "id": 2, "current": current, "new": "new"});

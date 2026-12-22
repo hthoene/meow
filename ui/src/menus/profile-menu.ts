@@ -1,5 +1,5 @@
 import { texts } from '../language.ts';
-import { createDrawing, createMark, profileName } from '../profiles/mark.ts';
+import { createDrawing, createLock, createMark, profileName } from '../profiles/mark.ts';
 import { PERSON, PLUS } from '../profiles/symbols.ts';
 import type { ProfileEntry, Profiles, UiCommand } from '../protocol.ts';
 import { Menu } from './menu.ts';
@@ -12,13 +12,19 @@ const menu = new Menu((event) => {
   else if (event.type === 'profilesChanged') show(event.profiles);
 });
 
-function show({ current, all }: Profiles): void {
+function show({ current, all, protected: locked }: Profiles): void {
   const divider = document.createElement('hr');
   divider.className = 's2g-divider';
   const profiles = document.createElement('div');
   profiles.role = 'group';
   profiles.ariaLabel = texts().profiles;
-  profiles.append(...all.map((profile) => createProfile(profile, profile.id === current)));
+  profiles.append(
+    ...all.map((profile) => {
+      const entry = createProfile(profile, profile.id === current);
+      if (locked.includes(profile.id)) entry.append(createLock());
+      return entry;
+    }),
+  );
   menu.show(
     profiles,
     divider,

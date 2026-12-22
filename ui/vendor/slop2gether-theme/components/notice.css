@@ -1,0 +1,46 @@
+@import './icon-button.css';
+@import './notice-surface.css';
+
+:where([data-s2g-theme='keynote'], [data-s2g-theme='daylight']) .s2g-notice {
+  --_s2g-status-color: var(--s2g-notice-color, var(--s2g-text-muted));
+
+  padding: var(--s2g-notice-padding, var(--s2g-space-3) var(--s2g-space-4));
+  color: var(--_s2g-notice-text, var(--s2g-text-secondary));
+
+  &[data-variant='warning'] {
+    --_s2g-status-color: var(--s2g-notice-color, var(--s2g-attention-text));
+  }
+
+  &[data-variant='error'] {
+    --_s2g-status-color: var(--s2g-notice-color, var(--s2g-danger));
+  }
+
+  & > .s2g-notice-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--s2g-space-2);
+
+    & > :where(.s2g-icon-button) {
+      margin-block: calc((1em * var(--s2g-line-height) - var(--s2g-control-height)) / 2);
+      margin-inline-end: calc(-1 * var(--s2g-space-2));
+      color: var(--s2g-text-muted);
+      border-color: transparent;
+      background: transparent;
+
+      &:enabled:where(:not([aria-disabled='true'])):hover {
+        background: var(--s2g-page);
+        border-color: var(--s2g-border-strong);
+      }
+    }
+  }
+
+  & > .s2g-notice-header + .s2g-notice-body {
+    margin-inline-end: var(--s2g-control-height);
+  }
+
+  & .s2g-notice-label {
+    color: var(--s2g-text);
+    font-weight: var(--s2g-weight-semibold);
+  }
+}

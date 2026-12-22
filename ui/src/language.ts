@@ -1,4 +1,4 @@
-import { setAttribute, setText } from './dom.ts';
+import { setAttribute, setLabel, setText } from './dom.ts';
 import { de } from './languages/de.ts';
 import { en, type Texts } from './languages/en.ts';
 
@@ -61,6 +61,13 @@ export function applyLanguage(configured: string | null): boolean {
 export function setTextName(element: HTMLElement, name: keyof Texts): void {
   element.dataset['text'] = name;
   setText(element, plainText(texts(), name));
+}
+
+/** Like `setTextName` for a button that only shows an icon. */
+export function setLabelName(element: HTMLElement, name: keyof Texts): void {
+  element.dataset['label'] = name;
+  element.dataset['tooltip'] = name;
+  setLabel(element, plainText(texts(), name));
 }
 
 /** Returns a text by the name used in a page. A wrong name is a programming error. */

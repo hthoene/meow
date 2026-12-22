@@ -217,7 +217,7 @@ impl<E: Engine> Chooser<E> {
             WindowEvent::InterfaceMessage(message) => {
                 return self.interface_message(&Zeroizing::new(message));
             }
-            WindowEvent::CloseRequested => self.give_up(),
+            WindowEvent::CloseRequested => self.dismiss(),
             // Something new may have arrived while the window closed.
             WindowEvent::Closed if self.has_content() => self.ready(),
             WindowEvent::Closed => self.is_closed = true,
@@ -248,7 +248,7 @@ impl<E: Engine> Chooser<E> {
                 return Some(Answer::Password(id, password));
             }
             Ok(UiCommand::LeaveQuestion) => self.leave_question(),
-            Ok(UiCommand::CloseWindow) => self.give_up(),
+            Ok(UiCommand::CloseWindow) => self.dismiss(),
             Ok(_) => {}
             Err(_) => warn!("ignored an unknown message of the interface"),
         }
@@ -264,7 +264,17 @@ impl<E: Engine> Chooser<E> {
         }
     }
 
-    /// The user closes the window. Only a conversion goes on.
+    /// The user closes the window.
+    fn dismiss(&mut self) {
+        if !self.is_converting() && self.conversion.take().is_some() && self.has_content() {
+            // They have only read about a failure, and a profile still waits for its password.
+            self.show_choice();
+        } else {
+            self.give_up();
+        }
+    }
+
+    /// The window closes without an answer. Only a conversion goes on.
     pub(super) fn give_up(&mut self) {
         if !self.is_converting() {
             self.list = None;

@@ -101,6 +101,7 @@ function createDownloads(count: number): DownloadPart {
 /**
  * Reads options such as `?tabs=30&mode=pitchBlack&platform=macOs&side=left&address=centered&external=2&safeBrowsing&profiles=3&downloads=4&language=de`.
  * `addOns=running,off,failed,unusable` shows add-ons, `offer=first`, `more`, `older` or `failed` is the chosen file.
+ * `protected` gives the second profile a password, and `restart` makes Meow restart for the one of the first.
  * `guest` shows a guest window, `update=ready&updates=notify` shows an update, and `update=noKey` an obstacle.
  */
 export function createState(options: URLSearchParams): BrowserState {
@@ -221,9 +222,9 @@ function createProfiles(options: URLSearchParams): Profiles {
   return {
     current: isGuest ? null : 1,
     all: isGuest ? [] : all.slice(0, count),
-    protected: [],
-    needsRestart: null,
-    canProtect: !isGuest,
+    protected: options.has('protected') && !isGuest ? [2] : [],
+    needsRestart: options.has('restart') ? 1 : null,
+    canProtect: !isGuest && options.get('platform') !== 'macOs',
     options: { first: { type: 'last' }, button: 'automatic' },
   };
 }
