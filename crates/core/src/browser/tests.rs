@@ -1,7 +1,8 @@
-use std::{cell::RefCell, env, process, rc::Rc};
+use std::{cell::RefCell, rc::Rc};
 
 use meow_ui_protocol::{ExtensionId, Rect};
 use serde_json::{Value, json};
+use tempfile::TempDir;
 
 use super::*;
 use crate::{Key, KeyPress};
@@ -85,6 +86,8 @@ impl Engine for FakeEngine {
 struct Fixture {
     browser: Browser<FakeEngine>,
     engine: FakeEngine,
+    /// Comes last, because the browser saves its settings when it is dropped.
+    _folder: TempDir,
 }
 
 impl Fixture {
@@ -98,11 +101,15 @@ impl Fixture {
 
     fn hidden() -> Self {
         let engine = FakeEngine::default();
-        let settings = SettingsStore::open(
-            env::temp_dir().join(format!("meow-browser-{}/settings.json", process::id())),
-        );
+        // Tests run at the same time and must not see each other's settings.
+        let folder = tempfile::tempdir().unwrap();
+        let settings = SettingsStore::open(folder.path().join("settings.json"));
         let browser = Browser::start(engine.clone(), settings, Platform::Linux, &[]);
-        Self { browser, engine }
+        Self {
+            browser,
+            engine,
+            _folder: folder,
+        }
     }
 
     fn send(&mut self, command: &Value) {
