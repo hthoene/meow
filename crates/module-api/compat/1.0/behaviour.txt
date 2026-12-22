@@ -1,0 +1,97 @@
+info: start updated Some("0.9.0")
+info: tab-created: TabInfo { id: 3, window: 4, index: 5, url: "https://a.example/", title: "A", favicon: Some("https://a.example/icon"), loading: true, active: true, pinned: true, audible: true, muted: true, asleep: true, private: true, capturing: true, unsaved-input: true, opener: Some(2), last-active: 1000 } []
+info: tab-updated: TabInfo { id: 3, window: 4, index: 5, url: "https://a.example/", title: "A", favicon: Some("https://a.example/icon"), loading: true, active: true, pinned: true, audible: true, muted: true, asleep: true, private: true, capturing: true, unsaved-input: true, opener: Some(2), last-active: 1000 } ["url", "unsaved-input"]
+info: tab-activated: TabActivation { tab: 3, window: 4, previous: Some(2), private: true }
+info: tab-closed: Closing { window: 4, tab: Some(3), window-closing: true, private: true }
+info: window-created: WindowInfo { id: 4, bounds: Bounds { x: -1, y: 2, width: 3, height: 4 }, state: "fullscreen", focused: true, private: true, active-tab: Some(3) }
+info: window-updated: WindowInfo { id: 4, bounds: Bounds { x: -1, y: 2, width: 3, height: 4 }, state: "fullscreen", focused: true, private: true, active-tab: Some(3) }
+info: window-closed: Closing { window: 4, tab: None, window-closing: false, private: true }
+info: navigation-started: Navigation { id: 9, tab: 3, url: "https://a.example/", transition: "typed", private: true, status: None, title: "A", error: None }
+info: navigation-committed: Navigation { id: 9, tab: 3, url: "https://a.example/", transition: "typed", private: true, status: Some(200), title: "A", error: None }
+info: navigation-finished: Navigation { id: 9, tab: 3, url: "https://a.example/", transition: "typed", private: true, status: Some(200), title: "A", error: None }
+info: navigation-failed: Navigation { id: 9, tab: 3, url: "https://a.example/", transition: "typed", private: true, status: None, title: "A", error: Some("ERR_FAILED") }
+info: download-created: DownloadInfo { id: 6, url: "https://a.example/", state: "failed", path: Some("file.zip"), mime: "application/zip", received: 10, total: Some(20), speed: 30, started: 1, ended: Some(2), resumable: true, dangerous: true, tab: Some(3), private: true, error: Some("NETWORK_FAILED") }
+info: download-updated: DownloadInfo { id: 6, url: "https://a.example/", state: "failed", path: Some("file.zip"), mime: "application/zip", received: 10, total: Some(20), speed: 30, started: 1, ended: Some(2), resumable: true, dangerous: true, tab: Some(3), private: true, error: Some("NETWORK_FAILED") }
+info: theme-changed: Theme { id: "night", title: "Night", mode: "black", tokens: [Token { name: "color-accent", value: "#fff" }] }
+info: browsing-data-cleared: BrowsingData { kinds: ["history", "cache"], from: 7, until: Some(8) }
+info: memory-pressure: critical
+info: command-invoked: CommandInvocation { command: "other", source: "menu", argument: Some("argument"), window: Some(4), tab: Some(3), page-url: Some("https://a.example/"), link-url: Some("https://b.example/"), media-url: Some("https://c.example/"), selection: Some("text") }
+info: surface-message: SurfaceMessage { surface: 10, name: "side", json: "{}" }
+info: page-message: PageMessage { tab: 3, url: "https://a.example/", json: "[1]", main-frame: true }
+info: suggestions-requested: SuggestionQuery { id: 11, text: "exa", limit: 6, private: true }
+info: setting-changed: SettingChange { key: "list", value: SettingValue::List(["a"]) }
+info: permission-changed: fetch
+info: timer-fired: tick
+info: fetch-finished: FetchResult { id: 12, outcome: Ok(FetchResponse { status: 404, url: "https://a.example/", headers: [Header { name: "etag", value: "1" }], body: [1, 2] }) }
+info: fetch-finished: FetchResult { id: 12, outcome: Err(Error { kind: "invalid-argument", message: "no" }) }
+info: script-finished: ScriptResult { id: 13, outcome: Ok("null") }
+info: notification-clicked: NotificationClick { id: "done", action: Some("undo") }
+info: linux de-DE ["network.rules"]
+info: has tabs: true
+info: has telepathy: false
+info: Err("invalid-argument")
+info: TabInfo { id: 1, window: 1, index: 2, url: "https://b.example/", title: "A", favicon: None, loading: false, active: true, pinned: false, audible: false, muted: true, asleep: true, private: false, capturing: false, unsaved-input: false, opener: None, last-active: 0 }
+info: memory 0
+info: state 18 bytes
+info: 0 tabs, Err("not-found")
+info: WindowInfo { id: 2, bounds: Bounds { x: 1, y: 2, width: 300, height: 400 }, state: "maximized", focused: true, private: false, active-tab: None }
+info: 1 windows
+info: Err("invalid-argument")
+info: Err("invalid-argument")
+info: SettingValue::Bool(true)
+info: SettingValue::Bool(false) Err("not-found")
+info: [Entry { key: "a/1", value: [1, 2, 3] }] None
+info: Some("copied")
+info: 0 downloads, Err("not-found")
+info: Theme { id: "night", title: "Night", mode: "black", tokens: [Token { name: "color-accent", value: "#fff" }] } of 2
+info: command-invoked: CommandInvocation { command: "run", source: "palette", argument: None, window: None, tab: None, page-url: None, link-url: None, media-url: None, selection: None }
+info: stop shutdown
+tabs.create https://a.example/
+tabs.activate 1
+tabs.move_to 1 1 2
+tabs.navigate 1 https://b.example/
+tabs.reload 1 true
+tabs.stop 1
+tabs.go 1 -1
+tabs.set_pinned 1 false
+tabs.set_muted 1 true
+tabs.set_zoom 1 1.5
+tabs.sleep 1
+tabs.wake 1
+tabs.close 1
+windows.create 0 tabs
+windows.focus 2
+windows.set_state 2 maximized
+windows.set_bounds 2 1 2 300 400
+windows.close 2
+network.set_rules ads 6
+http.fetch 3 https://a.example/list
+http.cancel 3
+pages.add_script hide
+pages.run_script 4 1 2
+pages.insert_style 5 1 p{}
+pages.remove_style 1 5
+pages.post_message 1 {}
+ui.set_command_state run Run again 3
+ui.set_menu run a [b [c], d], e
+ui.open_page index
+ui.open_panel side
+ui.post_message 7 1
+ui.broadcast side 2
+ui.close 7
+ui.suggest 5 1
+settings.set toggle
+settings.reset toggle
+timers.set tick 1500 true
+timers.clear tick
+downloads.start 8 https://a.example/file
+downloads.pause 8
+downloads.resume 8
+downloads.cancel 8
+downloads.open 8
+downloads.reveal 8
+notifications.show done Done
+notifications.dismiss done
+themes.save night
+themes.activate night
+themes.remove night

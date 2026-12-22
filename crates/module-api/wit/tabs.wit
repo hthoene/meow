@@ -1,0 +1,93 @@
+/// Tabs. Needs the permission `tabs`.
+interface tabs {
+    use types.{error, tab-id, window-id, timestamp};
+
+    record tab-info {
+        id: tab-id,
+        window: window-id,
+        index: u32,
+        url: string,
+        title: string,
+        favicon: option<string>,
+        loading: bool,
+        active: bool,
+        pinned: bool,
+        audible: bool,
+        muted: bool,
+        asleep: bool,
+        private: bool,
+        capturing: bool,
+        unsaved-input: bool,
+        opener: option<tab-id>,
+        last-active: timestamp,
+    }
+
+    record new-tab {
+        url: string,
+        window: option<window-id>,
+        index: option<u32>,
+        background: bool,
+        pinned: bool,
+        asleep: bool,
+        title: option<string>,
+        opener: option<tab-id>,
+        state: option<list<u8>>,
+    }
+
+    %list: func(window: option<window-id>) -> result<list<tab-info>, error>;
+    get: func(tab: tab-id) -> result<tab-info, error>;
+    create: func(tab: new-tab) -> result<tab-id, error>;
+    close: func(tab: tab-id) -> result<_, error>;
+    activate: func(tab: tab-id) -> result<_, error>;
+    move-to: func(tab: tab-id, window: window-id, index: u32) -> result<_, error>;
+    navigate: func(tab: tab-id, url: string) -> result<_, error>;
+    reload: func(tab: tab-id, bypass-cache: bool) -> result<_, error>;
+    stop: func(tab: tab-id) -> result<_, error>;
+    go: func(tab: tab-id, steps: s32) -> result<_, error>;
+    set-pinned: func(tab: tab-id, pinned: bool) -> result<_, error>;
+    set-muted: func(tab: tab-id, muted: bool) -> result<_, error>;
+    set-zoom: func(tab: tab-id, factor: f64) -> result<_, error>;
+    sleep: func(tab: tab-id) -> result<_, error>;
+    wake: func(tab: tab-id) -> result<_, error>;
+    memory: func(tab: tab-id) -> result<u64, error>;
+    capture-state: func(tab: tab-id) -> result<list<u8>, error>;
+}
+
+/// Windows. Needs the permission `tabs`.
+interface windows {
+    use types.{error, tab-id, window-id};
+    use tabs.{new-tab};
+
+    record bounds {
+        x: s32,
+        y: s32,
+        width: u32,
+        height: u32,
+    }
+
+    record window-info {
+        id: window-id,
+        bounds: bounds,
+        /// A `WindowState`.
+        state: string,
+        focused: bool,
+        private: bool,
+        active-tab: option<tab-id>,
+    }
+
+    record new-window {
+        tabs: list<new-tab>,
+        bounds: option<bounds>,
+        /// A `WindowState`.
+        state: string,
+        private: bool,
+    }
+
+    %list: func() -> result<list<window-info>, error>;
+    get: func(window: window-id) -> result<window-info, error>;
+    create: func(window: new-window) -> result<window-id, error>;
+    close: func(window: window-id) -> result<_, error>;
+    focus: func(window: window-id) -> result<_, error>;
+    set-state: func(window: window-id, state: string) -> result<_, error>;
+    set-bounds: func(window: window-id, bounds: bounds) -> result<_, error>;
+}

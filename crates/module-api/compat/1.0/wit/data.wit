@@ -1,0 +1,84 @@
+/// An ordered key-value store that belongs to the add-on alone.
+interface storage {
+    use types.{error};
+
+    record entry {
+        key: string,
+        value: list<u8>,
+    }
+
+    record scan-options {
+        prefix: string,
+        after: option<string>,
+        reverse: bool,
+        limit: option<u32>,
+    }
+
+    variant storage-change {
+        set(entry),
+        remove(string),
+    }
+
+    get: func(key: string) -> result<option<list<u8>>, error>;
+    scan: func(options: scan-options) -> result<list<entry>, error>;
+    apply: func(changes: list<storage-change>) -> result<_, error>;
+}
+
+/// Wakes the add-on up later.
+interface timers {
+    use types.{error};
+
+    set: func(name: string, delay-ms: u64, repeat: bool) -> result<_, error>;
+    clear: func(name: string) -> result<_, error>;
+}
+
+/// Downloads. Needs the permission `downloads`.
+interface downloads {
+    use types.{error, tab-id, timestamp};
+
+    type download-id = u64;
+
+    record download-info {
+        id: download-id,
+        url: string,
+        /// A `DownloadState`.
+        state: string,
+        path: option<string>,
+        mime: string,
+        received: u64,
+        total: option<u64>,
+        speed: u64,
+        started: timestamp,
+        ended: option<timestamp>,
+        resumable: bool,
+        dangerous: bool,
+        tab: option<tab-id>,
+        private: bool,
+        error: option<string>,
+    }
+
+    record new-download {
+        url: string,
+        file-name: option<string>,
+        /// A `FileConflict`.
+        conflict: string,
+        ask: bool,
+    }
+
+    %list: func() -> result<list<download-info>, error>;
+    get: func(download: download-id) -> result<download-info, error>;
+    start: func(download: new-download) -> result<download-id, error>;
+    pause: func(download: download-id) -> result<_, error>;
+    resume: func(download: download-id) -> result<_, error>;
+    cancel: func(download: download-id) -> result<_, error>;
+    open: func(download: download-id) -> result<_, error>;
+    reveal: func(download: download-id) -> result<_, error>;
+}
+
+/// The clipboard. Needs the permissions `clipboard-read` and `clipboard-write`.
+interface clipboard {
+    use types.{error};
+
+    read-text: func() -> result<option<string>, error>;
+    write-text: func(text: string) -> result<_, error>;
+}

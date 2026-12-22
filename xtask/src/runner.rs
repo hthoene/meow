@@ -1,6 +1,6 @@
 //! Runs external commands and reports them.
 
-use std::{path::Path, process::Command, thread, time::Instant};
+use std::{borrow::Cow, path::Path, process::Command, thread, time::Instant};
 
 use crate::error::Error;
 
@@ -8,8 +8,8 @@ use crate::error::Error;
 pub(crate) struct Step {
     name: &'static str,
     program: &'static str,
-    args: Vec<&'static str>,
-    env: Option<(&'static str, &'static str)>,
+    args: Vec<Cow<'static, str>>,
+    env: Option<(&'static str, Cow<'static, str>)>,
 }
 
 impl Step {
@@ -18,13 +18,19 @@ impl Step {
         Self {
             name,
             program: words.next().unwrap_or_default(),
-            args: words.collect(),
+            args: words.map(Cow::from).collect(),
             env: None,
         }
     }
 
-    pub(crate) fn env(mut self, key: &'static str, value: &'static str) -> Self {
-        self.env = Some((key, value));
+    /// Adds an argument that is only known at run time or contains spaces.
+    pub(crate) fn arg(mut self, arg: impl Into<Cow<'static, str>>) -> Self {
+        self.args.push(arg.into());
+        self
+    }
+
+    pub(crate) fn env(mut self, key: &'static str, value: impl Into<Cow<'static, str>>) -> Self {
+        self.env = Some((key, value.into()));
         self
     }
 
@@ -35,7 +41,10 @@ impl Step {
             program => program,
         };
         let mut command = Command::new(program);
-        command.args(&self.args).current_dir(root).envs(self.env);
+        command
+            .args(self.args.iter().map(AsRef::as_ref))
+            .current_dir(root)
+            .envs(self.env.iter().map(|(key, value)| (key, value.as_ref())));
         let output = command.output().map_err(|source| Error::Start {
             program: program.to_owned(),
             source,
