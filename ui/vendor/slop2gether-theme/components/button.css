@@ -70,7 +70,8 @@
     }
   }
 
-  &:enabled:not(:where([aria-disabled='true'])):active {
+  /* Pressing shows on every button, also where a component hides the border. */
+  &.s2g-button:enabled:not([aria-disabled='true']):active {
     border-color: currentColor;
   }
 
