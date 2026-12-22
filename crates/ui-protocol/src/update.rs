@@ -103,4 +103,6 @@ pub struct Updates {
     pub version: String,
     pub settings: UpdateSettings,
     pub status: UpdateStatus,
+    /// Whether a guest window is open, which does not come back after a restart.
+    pub closes_guest: bool,
 }

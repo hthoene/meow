@@ -138,6 +138,7 @@ function createUpdates(options: URLSearchParams): Updates {
       checkIntervalHours: 4,
       maxKilobytesPerSecond: 1000,
     },
+    closesGuest: false,
     status: createUpdateStatus(options.get('update') ?? 'unknown'),
   };
 }

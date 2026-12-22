@@ -444,7 +444,11 @@ export type Updates = {
 /**
  * The version that is running.
  */
-version: string, settings: UpdateSettings, status: UpdateStatus, };
+version: string, settings: UpdateSettings, status: UpdateStatus, 
+/**
+ * Whether a guest window is open, which does not come back after a restart.
+ */
+closesGuest: boolean, };
 
 /**
  * How Meow gets new versions. It applies to the installation, so to all profiles.

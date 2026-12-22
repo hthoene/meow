@@ -8,7 +8,12 @@ import { buildSync } from 'esbuild';
 import '../build.mjs';
 
 const PORT = 4173;
-const TYPES = { '.css': 'text/css', '.html': 'text/html', '.js': 'text/javascript' };
+const TYPES = {
+  '.css': 'text/css',
+  '.html': 'text/html',
+  '.js': 'text/javascript',
+  '.svg': 'image/svg+xml',
+};
 const CONNECT = 'window.meow = parent.connectMeow(window);';
 const DEV_FILES = { '/': 'index.html', '/dev.css': 'dev.css', '/page.html': 'page.html' };
 

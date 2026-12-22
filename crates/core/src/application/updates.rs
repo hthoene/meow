@@ -15,6 +15,7 @@ impl<E> Shared<E> {
             version: self.environment.version.to_owned(),
             settings: self.settings.borrow().get().updates.clone(),
             status: self.update_service.borrow().status(),
+            closes_guest: self.has_guest.get(),
         }
     }
 }

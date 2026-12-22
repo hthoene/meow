@@ -279,6 +279,13 @@ export const en = {
   systemLanguage: 'System',
 
   updates: 'Updates',
+  update: 'Update',
+  updateNow: 'Update now',
+  updateIsAvailable: (version: string) => `Meow ${version} is available`,
+  updateIsReady: (version: string) => `Meow ${version} is ready`,
+  updateInBackground: 'You can go on browsing meanwhile',
+  restartKeepsTabs: 'Your windows and tabs come back after a restart',
+  restartClosesGuest: 'Your tabs come back after a restart, the guest window does not',
   updateNotice: 'New version of Meow',
   updateSteps: {
     checkForUpdate: 'Check now',
@@ -292,7 +299,7 @@ export const en = {
   updateDownloading: (version: string) =>
     `Meow ${version} is being downloaded. You can go on browsing.`,
   updateReady: (version: string) =>
-    `Meow ${version} is ready and starts the next time you open Meow. If you restart now, your windows and tabs come back.`,
+    `Meow ${version} is ready and starts the next time you open Meow.`,
   checkFailed: 'Meow could not look for a new version. Check your connection and try again.',
   updateFailed: (version: string) =>
     `Meow ${version} could not be downloaded. Check your connection and try again.`,

@@ -5,7 +5,12 @@ mod guest;
 mod profiles;
 mod updates;
 
-use std::{cell::RefCell, mem::take, rc::Rc, sync::Arc};
+use std::{
+    cell::{Cell, RefCell},
+    mem::take,
+    rc::Rc,
+    sync::Arc,
+};
 
 use meow_module_api::{ModuleEntry, system::Clipboard};
 use meow_ui_protocol::{ConnectionPrivacy, Platform, Privacy, Profiles, UiCommand};
@@ -130,6 +135,7 @@ pub(crate) struct Shared<E> {
     pub(crate) environment: Environment,
     settings: RefCell<Store<ApplicationSettings>>,
     update_service: RefCell<Box<dyn UpdateService>>,
+    has_guest: Cell<bool>,
 }
 
 impl<E> Shared<E> {
@@ -192,6 +198,7 @@ impl<E: Engine> Application<E> {
                 environment,
                 settings: RefCell::new(settings),
                 update_service: RefCell::new(update_service),
+                has_guest: Cell::new(false),
             }),
             profiles: Vec::new(),
             chooser: None,
@@ -218,6 +225,7 @@ impl<E: Engine> Application<E> {
         let mut profile = Profile::open(Rc::clone(&self.shared), data);
         profile.open_window(addresses);
         self.profiles.insert(0, profile);
+        self.notice_guest();
     }
 
     fn window_event(&mut self, window: WindowId, event: WindowEvent) {

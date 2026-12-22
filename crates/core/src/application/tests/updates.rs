@@ -1,6 +1,9 @@
 use serde_json::json;
 
-use super::{fixture::Fixture, profiles::two_open_profiles};
+use super::{
+    fixture::Fixture,
+    profiles::{TEMPORARY, two_open_profiles},
+};
 use crate::WindowEvent;
 
 #[test]
@@ -35,4 +38,14 @@ fn meow_stays_closed_if_a_page_prevented_the_restart_before() {
     fixture.take();
     fixture.window(1, WindowEvent::CloseRequested);
     assert_eq!(fixture.calls(), ["restart false", "close window 1"]);
+}
+
+#[test]
+fn a_restart_warns_while_a_guest_window_is_open() {
+    let mut fixture = two_open_profiles();
+    fixture.send(&json!({"type": "openGuestWindow"}));
+    assert_eq!(fixture.told("updatesChanged"), [1, 2]);
+    fixture.ready(TEMPORARY);
+    fixture.window(3, WindowEvent::Closed);
+    assert_eq!(fixture.told("updatesChanged"), [1, 2]);
 }

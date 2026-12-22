@@ -29,8 +29,25 @@ export function waitingVersion({ status, settings }: Updates): string | null {
   return isOffer && settings.mode === 'notify' ? status.version : null;
 }
 
+/** What the card says about the version that waits for the user. */
+export function describeOffer({ status, closesGuest }: Updates, version: string) {
+  const all = texts();
+  if (status.type === 'ready') {
+    return {
+      title: all.updateIsReady(version),
+      hint: closesGuest ? all.restartClosesGuest : all.restartKeepsTabs,
+      step: all.updateSteps.restartToUpdate,
+    };
+  }
+  return {
+    title: all.updateIsAvailable(version),
+    hint: status.type === 'failed' ? all.lastDownloadFailed : all.updateInBackground,
+    step: all.updateNow,
+  };
+}
+
 /** Describes a status in a sentence, or not at all if there is nothing to tell. */
-export function describeUpdate(status: UpdateStatus): string {
+export function describeUpdate({ status, closesGuest }: Updates): string {
   const all = texts();
   switch (status.type) {
     case 'unknown':
@@ -46,7 +63,7 @@ export function describeUpdate(status: UpdateStatus): string {
     case 'downloading':
       return all.updateDownloading(status.version);
     case 'ready':
-      return all.updateReady(status.version);
+      return `${all.updateReady(status.version)} ${closesGuest ? all.restartClosesGuest : all.restartKeepsTabs}.`;
     case 'failed':
       return status.version === null ? all.checkFailed : all.updateFailed(status.version);
   }
