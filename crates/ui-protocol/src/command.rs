@@ -56,6 +56,16 @@ pub enum UiCommand {
     ActivateTab {
         id: TabId,
     },
+    /// Puts a tab in front of another one, or at the end. The core always answers with
+    /// [`UiEvent::TabMoved`](crate::UiEvent::TabMoved) while the tab is open, even if it stays where
+    /// it is because `before` was closed.
+    MoveTab {
+        id: TabId,
+        before: Option<TabId>,
+    },
+    /// Gives the interface the keyboard focus, so that Escape can cancel the drag of a tab.
+    /// Activating a tab gives it back to the page.
+    FocusInterface,
     /// Loads what was typed into the address bar. The core decides between address and search.
     Navigate {
         id: TabId,

@@ -37,6 +37,6 @@ function receive(event: UiEvent): void {
     applyLanguage(state.appearance.language);
   }
   if (event.type === 'snapshot') layout.show();
-  for (const part of parts) part.render(state);
+  for (const part of parts) part.render(state, event);
   if (event.type === 'focusAddressBar') addressBar.focus();
 }

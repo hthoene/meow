@@ -8,6 +8,8 @@ export const en = {
   tabs: 'Tabs',
   newTab: 'New tab',
   closeTab: (title: string) => `Close ${title}`,
+  tabMoved: (title: string, position: number, count: number) =>
+    `${title} is now tab ${String(position)} of ${String(count)}`,
   sideWidth: 'Width of the tab list',
   sideWidthHelp: 'Drag or use the arrow keys to resize. Double-click or press Enter to reset.',
   pixels: (count: number) => `${String(count)} pixels`,

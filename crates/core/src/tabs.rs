@@ -76,6 +76,39 @@ impl Tabs {
         self.tabs.get(index).map(|tab| tab.id)
     }
 
+    /// Moves a tab in front of `before`, or to the end, and returns its index. It keeps its place if
+    /// `before` is not open.
+    pub(crate) fn move_before(&mut self, id: TabId, before: Option<TabId>) -> Option<usize> {
+        let index = self.index_of(id)?;
+        let target = before.map_or(Some(self.tabs.len()), |before| self.index_of(before));
+        // Everything right of the tab moves up once it is taken out.
+        let target = match target {
+            Some(target) if target > index => target - 1,
+            Some(target) => target,
+            None => index,
+        };
+        self.move_to(index, target);
+        Some(target)
+    }
+
+    /// Moves the active tab by `offset` places and returns it with its index, unless it would leave
+    /// the row.
+    pub(crate) fn move_active(&mut self, offset: isize) -> Option<(TabId, usize)> {
+        let active = self.active?;
+        let index = self.index_of(active)?;
+        let target = index.checked_add_signed(offset)?;
+        if target >= self.tabs.len() {
+            return None;
+        }
+        self.move_to(index, target);
+        Some((active, target))
+    }
+
+    fn move_to(&mut self, index: usize, target: usize) {
+        let tab = self.tabs.remove(index);
+        self.tabs.insert(target, tab);
+    }
+
     fn index_of(&self, id: TabId) -> Option<usize> {
         self.tabs.iter().position(|tab| tab.id == id)
     }
@@ -122,6 +155,39 @@ mod tests {
         assert!(tabs.remove(TabId(1)));
         assert!(!tabs.remove(TabId(1)));
         assert_eq!(tabs.active(), Some(TabId(2)));
+    }
+
+    #[test]
+    fn a_tab_moves_in_front_of_another_or_to_the_end() {
+        let mut tabs = tabs(&[1, 2, 3, 4], 2);
+        assert_eq!(tabs.move_before(TabId(1), Some(TabId(4))), Some(2));
+        assert_eq!(order(&tabs), [2, 3, 1, 4]);
+        assert_eq!(tabs.move_before(TabId(4), Some(TabId(2))), Some(0));
+        assert_eq!(order(&tabs), [4, 2, 3, 1]);
+        assert_eq!(tabs.move_before(TabId(4), None), Some(3));
+        assert_eq!(order(&tabs), [2, 3, 1, 4]);
+        assert_eq!(tabs.active(), Some(TabId(2)));
+    }
+
+    #[test]
+    fn a_tab_stays_if_its_new_neighbour_is_gone() {
+        let mut tabs = tabs(&[1, 2, 3], 1);
+        assert_eq!(tabs.move_before(TabId(2), Some(TabId(9))), Some(1));
+        assert_eq!(tabs.move_before(TabId(2), Some(TabId(2))), Some(1));
+        assert_eq!(tabs.move_before(TabId(9), None), None);
+        assert_eq!(order(&tabs), [1, 2, 3]);
+    }
+
+    #[test]
+    fn the_active_tab_moves_up_to_the_ends() {
+        let mut tabs = tabs(&[1, 2, 3], 2);
+        assert_eq!(tabs.move_active(1), Some((TabId(2), 2)));
+        assert_eq!(tabs.move_active(1), None);
+        assert_eq!(order(&tabs), [1, 3, 2]);
+        tabs.move_active(-1);
+        tabs.move_active(-1);
+        assert_eq!(tabs.move_active(-1), None);
+        assert_eq!(order(&tabs), [2, 1, 3]);
     }
 
     #[test]
