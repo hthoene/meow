@@ -2,6 +2,7 @@
 
 mod events;
 mod external_extensions;
+mod module_buttons;
 mod modules;
 mod settings_page;
 mod shortcuts;
@@ -258,10 +259,10 @@ impl<E: Engine> Profile<E> {
             UiCommand::ToggleMaximizeWindow => engine.toggle_maximize_window(window),
             UiCommand::CloseWindow => self.close_window(window),
             UiCommand::SetAppearance { appearance } => self.set_appearance(appearance),
-            UiCommand::SetModuleSetting { module, key, value } => {
-                self.set_module_setting(&module, &key, value);
-            }
-            UiCommand::ResetModuleSettings { module } => self.reset_module_settings(&module),
+            UiCommand::SetModuleSetting { .. }
+            | UiCommand::ResetModuleSettings { .. }
+            | UiCommand::PressModuleButton { .. }
+            | UiCommand::ShowModuleButton { .. } => self.module_command(window, command),
             // The application handles these, because they concern other profiles as well.
             UiCommand::SetPrivacy { .. }
             | UiCommand::SwitchProfile { .. }
@@ -293,6 +294,7 @@ impl<E: Engine> Profile<E> {
             external_extensions: self.external_extensions(),
             extension_settings: settings.extensions.clone(),
             appearance: settings.appearance.clone(),
+            module_buttons: shown.buttons.clone(),
             modules: self.describe_modules(),
             privacy: self.privacy(),
             profiles: self.shared.profiles(self.id()),

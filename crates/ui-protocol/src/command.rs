@@ -157,7 +157,18 @@ pub enum UiCommand {
         key: String,
         value: SettingValue,
     },
-    /// Returns all settings of a module to their defaults.
+    /// The user pressed the button of a module, which concerns the visible tab.
+    PressModuleButton {
+        module: String,
+        command: String,
+    },
+    /// Shows or hides the button of a module in the toolbar.
+    ShowModuleButton {
+        module: String,
+        command: String,
+        shown: bool,
+    },
+    /// Returns all settings of a module to their defaults, and which of its buttons are shown.
     ResetModuleSettings {
         module: String,
     },

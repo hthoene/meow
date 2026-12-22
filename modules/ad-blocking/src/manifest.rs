@@ -1,8 +1,8 @@
 //! What Meow shows of the module: settings and commands.
 
 use meow_module_api::{
-    ApiVersion, Manifest, Permission, StartMode, UrlPattern,
-    contribute::{Command, Contributions, MenuEntry, MenuLocation, Setting},
+    ApiVersion, EventKind, Manifest, Permission, StartMode, UrlPattern,
+    contribute::{Command, Contributions, Setting, ToolbarButton},
     feature,
     settings::SettingKind,
 };
@@ -32,7 +32,8 @@ pub(crate) fn manifest() -> Manifest {
         }))
         .chain(list_settings());
     let commands = [
-        Command::new(TOGGLE_SITE, "Block or allow ads on this website").icon("shield".to_owned()),
+        Command::new(TOGGLE_SITE, "Block or allow ads on the current website")
+            .icon("shield".to_owned()),
         Command::new(UPDATE_LISTS, "Update filter lists now"),
     ];
     Manifest::new(
@@ -42,7 +43,13 @@ pub(crate) fn manifest() -> Manifest {
         ApiVersion::new(1, 0),
     )
     .description("Blocks advertising and trackers on websites.")
-    .permissions([Permission::Network, Permission::Pages, Permission::Fetch])
+    .permissions([
+        Permission::Network,
+        Permission::Pages,
+        Permission::Fetch,
+        Permission::Tabs,
+    ])
+    .events([EventKind::NavigationCommitted])
     .sites([UrlPattern::all()])
     .requires([feature::REQUEST_FILTER, feature::DOCUMENT_HOOK].map(str::to_owned))
     .start(StartMode::BeforePages)
@@ -50,7 +57,7 @@ pub(crate) fn manifest() -> Manifest {
     .contributes(
         Contributions::new()
             .commands(commands)
-            .menus([MenuEntry::new(MenuLocation::Main, TOGGLE_SITE)])
+            .toolbar([ToolbarButton::new(TOGGLE_SITE)])
             .settings(settings.collect::<Vec<_>>()),
     )
     .translations([german()])
@@ -135,6 +142,7 @@ fn list_settings() -> [Setting; 3] {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::button;
 
     #[test]
     fn the_manifest_is_valid_and_complete_in_german() {
@@ -142,6 +150,9 @@ mod tests {
 
         assert_eq!(manifest.validate(), Ok(()));
         assert_eq!(manifest.untranslated("de"), Vec::<String>::new());
+        for title in [button::BLOCKED, button::ALLOWED] {
+            assert_ne!(manifest.translate("de", title), title);
+        }
         assert_eq!(
             manifest.localized("de-DE").name,
             "Werbe- und Trackerblocker"

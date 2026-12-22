@@ -39,6 +39,9 @@ impl<E: Engine> Profile<E> {
         let is_dark = self.data.settings.get().is_dark();
         self.engine().set_dark(self.id(), is_dark);
         if has_other_language {
+            let language = self.data.settings.get().appearance.language.as_deref();
+            self.data.modules.set_language(language);
+            self.update_all_module_buttons();
             self.show_modules();
         }
     }

@@ -108,6 +108,30 @@ impl Ui for TestHost {
         Ok(())
     }
 
+    fn set_tab_command_state(
+        &self,
+        command: &str,
+        tab: TabId,
+        state: Option<CommandState>,
+    ) -> Result<()> {
+        let look = state.map_or_else(
+            || "none".to_owned(),
+            |state| {
+                format!(
+                    "{} {} {}",
+                    state.title.unwrap_or_default(),
+                    state.icon.unwrap_or_default(),
+                    state.badge
+                )
+            },
+        );
+        self.note(format_args!(
+            "ui.set_tab_command_state {command} {tab} {}",
+            look.trim()
+        ));
+        Ok(())
+    }
+
     fn set_menu(&self, command: &str, items: Vec<MenuItem>) -> Result<()> {
         self.note(format_args!("ui.set_menu {command} {}", outline(&items)));
         Ok(())

@@ -7,12 +7,13 @@ use ts_rs::{Config, TS};
 use crate::{
     AddressBarWidth, AddressInput, Anchor, Appearance, BrowserState, ColorMode, Colors, DnsServer,
     ExtensionAccess, ExtensionAction, ExtensionId, ExtensionPermission, ExtensionSettings,
-    ExternalExtension, FirstProfile, HexColor, HttpsMode, Layout, Menu, ModuleSetting,
-    ModuleSettings, PageAddress, Platform, Privacy, ProfileButton, ProfileChoice, ProfileEntry,
-    ProfileId, ProfileLook, ProfileName, ProfileOptions, ProfileSymbol, Profiles, Rect, SecureDns,
-    SettingControl, SettingOption, SettingValue, SettingsPlace, Site, Tab, TabId, TabPlacement,
-    Threat, UiCommand, UiEvent, UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings,
-    UpdateStatus, Updates, Warning, WarningId, WindowState,
+    ExternalExtension, FirstProfile, HexColor, HttpsMode, Layout, Menu, ModuleButton,
+    ModuleButtonChoice, ModuleSetting, ModuleSettings, PageAddress, Platform, Privacy,
+    ProfileButton, ProfileChoice, ProfileEntry, ProfileId, ProfileLook, ProfileName,
+    ProfileOptions, ProfileSymbol, Profiles, Rect, SecureDns, SettingControl, SettingOption,
+    SettingValue, SettingsPlace, Site, Tab, TabId, TabPlacement, Threat, UiCommand, UiEvent,
+    UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings, UpdateStatus, Updates, Warning,
+    WarningId, WindowState,
 };
 
 const HEADER: &str = "// Generated from crates/ui-protocol. Do not edit.\n";
@@ -20,6 +21,19 @@ const HEADER: &str = "// Generated from crates/ui-protocol. Do not edit.\n";
 fn declare<T: TS>(config: &Config) -> String {
     let docs = T::docs().unwrap_or_default();
     format!("\n{docs}export {}\n", T::decl(config))
+}
+
+fn module_declarations(config: &Config) -> String {
+    [
+        declare::<ModuleButton>(config),
+        declare::<ModuleSettings>(config),
+        declare::<ModuleButtonChoice>(config),
+        declare::<ModuleSetting>(config),
+        declare::<SettingControl>(config),
+        declare::<SettingOption>(config),
+        declare::<SettingValue>(config),
+    ]
+    .concat()
 }
 
 fn declarations() -> String {
@@ -49,11 +63,7 @@ fn declarations() -> String {
         declare::<Layout>(&config),
         declare::<TabPlacement>(&config),
         declare::<AddressBarWidth>(&config),
-        declare::<ModuleSettings>(&config),
-        declare::<ModuleSetting>(&config),
-        declare::<SettingControl>(&config),
-        declare::<SettingOption>(&config),
-        declare::<SettingValue>(&config),
+        module_declarations(&config),
         declare::<ProfileId>(&config),
         declare::<ProfileName>(&config),
         declare::<ProfileSymbol>(&config),

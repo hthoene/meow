@@ -1,3 +1,4 @@
+mod buttons;
 mod external_extensions;
 mod fixture;
 mod managing;

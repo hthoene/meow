@@ -70,7 +70,11 @@ impl ModuleOptions {
     }
 
     /// The form the interface shows, in the language of `manifest`.
-    pub(crate) fn describe(&self, manifest: Manifest) -> protocol::ModuleSettings {
+    pub(crate) fn describe(
+        &self,
+        manifest: Manifest,
+        buttons: Vec<protocol::ModuleButtonChoice>,
+    ) -> protocol::ModuleSettings {
         let settings = manifest.contributes.settings.into_iter();
         protocol::ModuleSettings {
             settings: settings
@@ -79,6 +83,7 @@ impl ModuleOptions {
             id: manifest.id,
             name: manifest.name,
             description: manifest.description,
+            buttons,
         }
     }
 

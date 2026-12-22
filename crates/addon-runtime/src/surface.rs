@@ -178,6 +178,19 @@ impl ui::Host for State {
             .set_command_state(&command, state.into())?)
     }
 
+    fn set_tab_command_state(
+        &mut self,
+        command: String,
+        id: u64,
+        state: Option<ui::CommandState>,
+    ) -> Result<()> {
+        let state = state.map(Into::into);
+        Ok(self
+            .context
+            .ui()?
+            .set_tab_command_state(&command, tab(id), state)?)
+    }
+
     fn set_menu(&mut self, command: String, items: Vec<ui::MenuItem>) -> Result<()> {
         let items = parse::menu(items)?;
         Ok(self.context.ui()?.set_menu(&command, items)?)

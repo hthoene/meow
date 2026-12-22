@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Appearance, BrowserState, ExtensionAction, ExtensionSettings, ExternalExtension,
+    Appearance, BrowserState, ExtensionAction, ExtensionSettings, ExternalExtension, ModuleButton,
     ModuleSettings, PageAddress, Privacy, ProfileChoice, Profiles, Tab, TabId, Updates, Warning,
     WarningId, WindowState,
 };
@@ -48,6 +48,10 @@ pub enum UiEvent {
     },
     AppearanceChanged {
         appearance: Appearance,
+    },
+    /// The visible tab has other buttons of modules, or they look different.
+    ModuleButtonsChanged {
+        buttons: Vec<ModuleButton>,
     },
     /// Settings of modules have other values, or their texts another language.
     ModulesChanged {

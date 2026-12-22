@@ -28,6 +28,7 @@ export const en = {
   address: 'Search or enter address',
   notSecure: 'Not secure',
   extensions: 'Extensions',
+  moduleButtons: 'Features',
   addedByProgram: 'was added by another program on this computer.',
   enable: 'Enable',
   keepOff: 'Keep off',
@@ -287,6 +288,7 @@ export const en = {
   speedLimit: 'Speed limit for downloads',
   speedLimitHint: 'Leaves the rest of your connection to websites. 0 means no limit.',
 
+  buttonInToolbar: 'Button in the toolbar',
   resetSettings: 'Reset settings',
   undoReset: 'Undo reset',
   oneEntryPerLine: 'One per line',

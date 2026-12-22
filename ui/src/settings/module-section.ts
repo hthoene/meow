@@ -1,6 +1,6 @@
 import { texts } from '../language.ts';
 import type { SendCommand } from '../host.ts';
-import type { ModuleSettings, SettingValue } from '../protocol.ts';
+import type { ModuleButtonChoice, ModuleSetting, ModuleSettings, UiCommand } from '../protocol.ts';
 import { createBox } from './row.ts';
 import { createSettingRow, type SettingRow } from './setting-control.ts';
 
@@ -10,11 +10,12 @@ export class ModuleSection {
   readonly #send: SendCommand;
   readonly #reset = document.createElement('button');
   #rows = new Map<string, SettingRow>();
+  #buttonRows = new Map<string, SettingRow>();
   #module: ModuleSettings;
   /** The module without its values. Only when this changes, the rows are built again. */
   #structure = '';
   /** The values before a reset, as long as it can be taken back. */
-  #before: Map<string, SettingValue> | null = null;
+  #before: UiCommand[] | null = null;
 
   constructor(module: ModuleSettings, send: SendCommand) {
     this.#module = module;
@@ -37,6 +38,7 @@ export class ModuleSection {
       this.#build(module);
     }
     for (const { key, value } of module.settings) this.#rows.get(key)?.show(value);
+    for (const { command, shown } of module.buttons) this.#buttonRows.get(command)?.show(shown);
     this.#showReset();
   }
 
@@ -51,11 +53,16 @@ export class ModuleSection {
     const sections = new Map<string, HTMLElement[]>();
     for (const setting of module.settings) {
       const row = createSettingRow(setting, `${module.id}-${setting.key}`, (value) => {
-        this.#change(setting.key, value);
+        this.#change({ type: 'setModuleSetting', module: module.id, key: setting.key, value });
       });
       this.#rows.set(setting.key, row);
       sections.set(setting.section, [...(sections.get(setting.section) ?? []), row.element]);
     }
+    this.#buttonRows = new Map(
+      module.buttons.map((button) => [button.command, this.#createButtonRow(button)]),
+    );
+    const buttons = [...this.#buttonRows.values()].map(({ element }) => element);
+    if (buttons.length > 0) sections.set('', [...(sections.get('') ?? []), ...buttons]);
     this.element.replaceChildren(head);
     for (const [title, rows] of sections) {
       if (title) this.element.append(createText('h3', 'body', title));
@@ -63,9 +70,29 @@ export class ModuleSection {
     }
   }
 
-  #change(key: string, value: SettingValue): void {
+  #createButtonRow({ command, title, shown, default: isShown }: ModuleButtonChoice): SettingRow {
+    const setting: ModuleSetting = {
+      key: command,
+      title: texts().buttonInToolbar,
+      description: title,
+      section: '',
+      control: { type: 'toggle' },
+      value: shown,
+      default: isShown,
+    };
+    return createSettingRow(setting, `${this.#module.id}-button-${command}`, (value) => {
+      this.#change({
+        type: 'showModuleButton',
+        module: this.#module.id,
+        command,
+        shown: value === true,
+      });
+    });
+  }
+
+  #change(command: UiCommand): void {
     this.#before = null;
-    this.#send({ type: 'setModuleSetting', module: this.#module.id, key, value });
+    this.#send(command);
     this.#showReset();
   }
 
@@ -73,13 +100,20 @@ export class ModuleSection {
   #resetOrUndo(): void {
     const module = this.#module.id;
     if (this.#before) {
-      for (const [key, value] of this.#before) {
-        this.#send({ type: 'setModuleSetting', module, key, value });
-      }
+      for (const command of this.#before) this.#send(command);
       this.#before = null;
     } else {
-      const changed = this.#module.settings.filter((setting) => !isDefault(setting));
-      this.#before = new Map(changed.map(({ key, value }) => [key, value]));
+      const { settings, buttons } = this.#module;
+      this.#before = [
+        ...settings
+          .filter((setting) => !isDefault(setting))
+          .map(({ key, value }): UiCommand => ({ type: 'setModuleSetting', module, key, value })),
+        ...buttons
+          .filter((button) => button.shown !== button.default)
+          .map(({ command, shown }): UiCommand => {
+            return { type: 'showModuleButton', module, command, shown };
+          }),
+      ];
       this.#send({ type: 'resetModuleSettings', module });
     }
     this.#showReset();
@@ -87,12 +121,19 @@ export class ModuleSection {
 
   #showReset(): void {
     this.#reset.textContent = this.#before ? texts().undoReset : texts().resetSettings;
-    this.#reset.disabled = !this.#before && this.#module.settings.every(isDefault);
+    const { settings, buttons } = this.#module;
+    const isUnchanged =
+      settings.every(isDefault) && buttons.every((button) => button.shown === button.default);
+    this.#reset.disabled = !this.#before && isUnchanged;
   }
 }
 
 function describe(module: ModuleSettings): unknown {
-  return { ...module, settings: module.settings.map((setting) => ({ ...setting, value: null })) };
+  return {
+    ...module,
+    settings: module.settings.map((setting) => ({ ...setting, value: null })),
+    buttons: module.buttons.map((button) => ({ ...button, shown: null })),
+  };
 }
 
 function isDefault(setting: ModuleSettings['settings'][number]): boolean {

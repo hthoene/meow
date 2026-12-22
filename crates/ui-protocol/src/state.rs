@@ -3,8 +3,8 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Appearance, ExtensionAction, ExtensionSettings, ExternalExtension, ModuleSettings, Privacy,
-    Profiles, Updates,
+    Appearance, ExtensionAction, ExtensionSettings, ExternalExtension, ModuleButton,
+    ModuleSettings, Privacy, Profiles, Updates,
 };
 
 /// Identifies a tab for as long as the browser runs.
@@ -69,7 +69,9 @@ pub struct BrowserState {
     pub external_extensions: Vec<ExternalExtension>,
     pub extension_settings: ExtensionSettings,
     pub appearance: Appearance,
-    /// Modules that have settings.
+    /// Buttons of modules for the visible tab.
+    pub module_buttons: Vec<ModuleButton>,
+    /// Modules that have settings or buttons.
     pub modules: Vec<ModuleSettings>,
     pub privacy: Privacy,
     pub profiles: Profiles,

@@ -48,6 +48,10 @@
     background: var(--s2g-surface-sunken);
   }
 
+  &[aria-pressed='true'] {
+    color: var(--s2g-accent-text);
+  }
+
   & > img {
     inline-size: var(--s2g-icon-size);
     block-size: var(--s2g-icon-size);

@@ -20,7 +20,8 @@ manifest_record! {
         /// Language as a BCP 47 tag, such as `de` or `pt-BR`.
         language: String,
         ;
-        /// From each English text of the manifest to its translation. A missing text stays English.
+        /// From each English text of the manifest to its translation. A missing text stays English. Labels
+        /// that the module sets while it runs can be here too.
         texts: BTreeMap<String, String>,
     }
 }
@@ -40,6 +41,14 @@ impl Manifest {
             });
         }
         localized
+    }
+
+    /// A label that the module set while it runs, in the language `locale` if the manifest translates it.
+    pub fn translate(&self, locale: &str, text: &str) -> String {
+        let translated = self
+            .translation(locale)
+            .and_then(|translation| translation.texts.get(text));
+        translated.map_or(text, String::as_str).to_owned()
     }
 
     /// Texts of the manifest without a translation into the language `locale`, for tests of modules.

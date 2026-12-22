@@ -31,6 +31,8 @@ export function applyEvent(state: BrowserState, event: UiEvent): BrowserState {
       return { ...state, extensionSettings: event.settings };
     case 'appearanceChanged':
       return { ...state, appearance: event.appearance };
+    case 'moduleButtonsChanged':
+      return { ...state, moduleButtons: event.buttons };
     case 'modulesChanged':
       return { ...state, modules: event.modules };
     case 'privacyChanged':

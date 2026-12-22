@@ -180,6 +180,16 @@ fn use_ui() -> Result<(), Error> {
             badge: "3".to_owned(),
         },
     )?;
+    let paused = ui::CommandState {
+        title: Some("Go on".to_owned()),
+        icon: Some("play".to_owned()),
+        disabled: false,
+        hidden: false,
+        checked: false,
+        badge: String::new(),
+    };
+    ui::set_tab_command_state("run", 1, Some(&paused))?;
+    ui::set_tab_command_state("run", 1, None)?;
     let item = |depth, title: &str| ui::MenuItem {
         depth,
         title: title.to_owned(),

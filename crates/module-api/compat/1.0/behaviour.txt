@@ -73,6 +73,8 @@ pages.insert_style 5 1 p{}
 pages.remove_style 1 5
 pages.post_message 1 {}
 ui.set_command_state run Run again 3
+ui.set_tab_command_state run 1 Go on play
+ui.set_tab_command_state run 1 none
 ui.set_menu run a [b [c], d], e
 ui.open_page index
 ui.open_panel side

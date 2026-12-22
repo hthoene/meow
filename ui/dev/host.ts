@@ -91,14 +91,6 @@ function run(command: UiCommand): void {
       state.appearance = command.appearance;
       broadcast({ type: 'appearanceChanged', appearance: state.appearance });
       return;
-    case 'setModuleSetting':
-      changeModule(command.module, (setting) =>
-        setting.key === command.key ? { ...setting, value: command.value } : setting,
-      );
-      return;
-    case 'resetModuleSettings':
-      changeModule(command.module, (setting) => ({ ...setting, value: setting.default }));
-      return;
     case 'setExtensionEnabled':
       switchExtension(command.id, command.enabled);
       return;
@@ -127,6 +119,7 @@ function run(command: UiCommand): void {
 function runForAll(command: UiCommand): void {
   runOnProfiles(command);
   runOnUpdates(command);
+  runOnModules(command);
 }
 
 function runOnProfiles(command: UiCommand): void {
@@ -212,6 +205,29 @@ function switchExtension(id: string, enabled: boolean): void {
 function changeExternal(extensions: ExternalExtension[]): void {
   state.externalExtensions = extensions;
   broadcast({ type: 'externalExtensionsChanged', extensions });
+}
+
+function runOnModules(command: UiCommand): void {
+  switch (command.type) {
+    case 'setModuleSetting':
+      changeModule(command.module, (setting) =>
+        setting.key === command.key ? { ...setting, value: command.value } : setting,
+      );
+      return;
+    case 'resetModuleSettings':
+      changeModule(command.module, (setting) => ({ ...setting, value: setting.default }));
+      return;
+    case 'pressModuleButton':
+      pressButton(command.module);
+      return;
+  }
+}
+
+function pressButton(module: string): void {
+  state.moduleButtons = state.moduleButtons.map((button) =>
+    button.module === module ? { ...button, checked: !button.checked } : button,
+  );
+  broadcast({ type: 'moduleButtonsChanged', buttons: state.moduleButtons });
 }
 
 function changeModule(id: string, change: (setting: ModuleSetting) => ModuleSetting): void {

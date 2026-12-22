@@ -36,6 +36,16 @@
       <symbol id="icon-update" viewBox="0 0 24 24">
         <path d="M12 4v11m-5-5 5 5 5-5M5 19.5h14" />
       </symbol>
+      <symbol id="icon-shield" viewBox="0 0 24 24">
+        <path
+          d="M12 3.5c2.2 1.6 4.6 2.4 7.5 2.5v5.5c0 4.3-2.6 7.3-7.5 9-4.9-1.7-7.5-4.7-7.5-9V6c2.9-.1 5.3-.9 7.5-2.5z"
+        />
+      </symbol>
+      <symbol id="icon-shield-off" viewBox="0 0 24 24">
+        <path
+          d="M8.7 5.3A13 13 0 0 0 12 3.5c2.2 1.6 4.6 2.4 7.5 2.5v5.5c0 1.6-.4 3-1.1 4.2M4.8 6c-.1 0-.2 0-.3 0v5.5c0 4.3 2.6 7.3 7.5 9 1.9-.7 3.5-1.5 4.7-2.6M4 3.5l16.5 17"
+        />
+      </symbol>
       <symbol id="icon-warning" viewBox="0 0 24 24">
         <path d="M12 4.5 3.5 19h17zM12 10v4m0 2.4v.1" />
       </symbol>
@@ -127,6 +137,13 @@
         </form>
 
         <div id="tool-end" class="meow-tool-end">
+          <div
+            id="module-buttons"
+            class="meow-tools"
+            role="group"
+            data-label="moduleButtons"
+            hidden
+          ></div>
           <div id="extensions" class="meow-tools" role="group" data-label="extensions" hidden></div>
           <button
             id="update"

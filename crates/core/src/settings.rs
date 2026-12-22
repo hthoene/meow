@@ -8,7 +8,7 @@ use meow_ui_protocol::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::modules::Values;
+use crate::modules::{ButtonChoices, Values};
 
 /// Settings of one profile. New fields need a default, because older files do not have them.
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
@@ -26,6 +26,7 @@ pub struct Settings {
     pub close_window_with_last_tab: bool,
     /// Changed settings of the modules, by the identifier of the module.
     pub(crate) modules: BTreeMap<String, Values>,
+    pub(crate) module_buttons: ButtonChoices,
     pub privacy: WebsitePrivacy,
     pub extensions: ExtensionSettings,
     /// Whether the user wants to use an extension from another program, by its identifier.
@@ -40,6 +41,7 @@ impl Default for Settings {
             new_tab_address: "about:blank".to_owned(),
             close_window_with_last_tab: true,
             modules: BTreeMap::new(),
+            module_buttons: ButtonChoices::default(),
             privacy: WebsitePrivacy::default(),
             extensions: ExtensionSettings::default(),
             extension_decisions: BTreeMap::new(),

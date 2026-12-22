@@ -4,16 +4,17 @@ use std::sync::Arc;
 
 use adblock::Engine;
 use meow_module_api::{
-    Context, Error, Event, LogLevel, Module, Result, StartReason, pages::ScriptRun,
-    settings::SettingValue, ui::CommandInvocation,
+    Context, Error, Event, LogLevel, Module, Result, StartReason, settings::SettingValue,
+    ui::CommandInvocation,
 };
 use meow_module_lists::{Scope, Sites, Updates, forget_unknown, now, site_of};
 
 use crate::{
+    button,
     catalog::{LISTS, PAGE_SCRIPTS, REPLACEMENTS},
     compile, manifest,
     options::{File, Options},
-    page_messages::{PageMessages, host_of},
+    page_messages::PageMessages,
     protection::Protection,
     store,
 };
@@ -31,6 +32,7 @@ pub(crate) struct AdBlocking {
 
 impl Module for AdBlocking {
     fn start(&mut self, context: &Context, reason: &StartReason) -> Result<()> {
+        button::hide(context)?;
         if *reason == StartReason::Installed {
             enable_list_for_language(context)?;
         }
@@ -75,6 +77,10 @@ impl Module for AdBlocking {
             Event::CommandInvoked(command) if command.command == manifest::TOGGLE_SITE => {
                 self.toggle_site(context, command)
             }
+            Event::NavigationCommitted(navigation) => match &self.options {
+                Some(options) => button::show_in(context, options, navigation.tab, &navigation.url),
+                None => Ok(()),
+            },
             _ => Ok(()),
         }
     }
@@ -88,6 +94,7 @@ impl AdBlocking {
         if is_active {
             self.configure(context, &options)?;
         }
+        button::show_all(context, &options)?;
         self.options = Some(options);
         if !is_active {
             self.page_messages.forget();
@@ -167,22 +174,20 @@ impl AdBlocking {
     /// Adds the website in the tab to the exceptions or removes it, and reloads the tab.
     fn toggle_site(&mut self, context: &Context, command: &CommandInvocation) -> Result<()> {
         let url = command.page_url.as_deref().unwrap_or_default();
-        let host = host_of(url);
-        let site = site_of(&host).filter(|_| url.starts_with("http"));
-        let site = site.ok_or_else(|| Error::invalid("the tab shows no website"))?;
+        let no_website = || Error::invalid("the tab shows no website");
+        let host = button::website(url).ok_or_else(no_website)?;
         let mut options = Options::read(context);
         let entries = &mut options.allowed_sites;
         if Sites::new(&*entries).contains(&host) {
             entries.retain(|entry| !Sites::new([entry]).contains(&host));
         } else {
-            entries.push(site);
+            entries.push(site_of(&host).ok_or_else(no_website)?);
         }
         let entries = SettingValue::List(entries.clone());
         context.settings()?.set(manifest::ALLOWED_SITES, entries)?;
         self.apply(context, options)?;
         if let Some(tab) = command.tab {
-            let reload = ScriptRun::new("location.reload()");
-            context.pages()?.run_script(tab, reload)?;
+            context.tabs()?.reload(tab, false)?;
         }
         Ok(())
     }
