@@ -192,6 +192,13 @@ impl<E: Engine> Profile<E> {
         self.continue_tidying();
     }
 
+    /// The user pinned the tab. What a module decided before no longer counts.
+    pub(super) fn leave_alone(&mut self, tab: TabId) {
+        let candidates = &mut self.tidying.candidates;
+        candidates.retain(|known| known.tab != tab || known.is_leaving());
+        self.continue_tidying();
+    }
+
     /// The page of a tab is gone. It loads again when the tab is shown.
     pub(super) fn fall_asleep(&mut self, tab: TabId) {
         self.update_tab(tab, |tab| {

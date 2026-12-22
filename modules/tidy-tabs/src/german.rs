@@ -40,6 +40,14 @@ const TEXTS: &[(&str, &str)] = &[
         "Schlafen nach Stunden ohne Nutzung",
     ),
     (
+        "Let pinned tabs sleep too",
+        "Auch angeheftete Tabs schlafen lassen",
+    ),
+    (
+        "Pinned mail and chat pages send no notifications while they sleep.",
+        "Angeheftete Mail- und Chat-Seiten schicken keine Mitteilungen, solange sie schlafen.",
+    ),
+    (
         "Keep tabs together that you switch between",
         "Tabs zusammenhalten, zwischen denen du wechselst",
     ),

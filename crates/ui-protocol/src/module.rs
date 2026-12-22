@@ -64,6 +64,8 @@ pub struct ModuleSetting {
     pub description: String,
     /// Settings with the same section stand together under it. Empty for none.
     pub section: String,
+    /// Key of a switch of the same module. The setting is only visible while that one is on.
+    pub needs: Option<String>,
     pub control: SettingControl,
     pub value: SettingValue,
     pub default: SettingValue,

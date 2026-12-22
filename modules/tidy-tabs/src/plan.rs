@@ -52,14 +52,15 @@ impl Situation<'_> {
             .collect()
     }
 
-    /// Pinned tabs may sleep as well, because they stay where they are.
+    /// Pinned tabs stay awake unless the user wants otherwise, so that mail and chat pages keep notifying.
     pub(crate) fn to_sleep(&self, tabs: &[TabInfo]) -> Vec<TabId> {
         let Some(limit) = self.options.sleep_after else {
             return Vec::new();
         };
         let ages = self.ages(tabs, SHORTEST_BREAK);
         let awake = tabs.iter().filter(|tab| !tab.active && !tab.asleep);
-        awake
+        let allowed = awake.filter(|tab| !tab.pinned || self.options.pinned_sleep);
+        allowed
             .map(|tab| tab.id)
             .filter(|tab| ages.get(tab).is_some_and(|age| *age >= limit))
             .collect()
@@ -187,7 +188,7 @@ mod tests {
     }
 
     #[test]
-    fn a_tab_sleeps_after_two_hours_even_if_it_is_pinned() {
+    fn a_tab_sleeps_after_two_hours_and_a_pinned_one_only_if_allowed() {
         let tabs = [
             tab(1, "https://a.example/", 98),
             tab(2, "https://a.example/", 99),
@@ -196,6 +197,13 @@ mod tests {
             tab(5, "https://a.example/", 1).asleep(true),
         ];
         let options = Options::default();
+        with(&options, |situation| {
+            assert_eq!(ids(&situation.to_sleep(&tabs)), [1]);
+        });
+        let options = Options {
+            pinned_sleep: true,
+            ..options
+        };
         with(&options, |situation| {
             assert_eq!(ids(&situation.to_sleep(&tabs)), [1, 3]);
         });

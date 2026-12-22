@@ -104,6 +104,7 @@ impl ModuleOptions {
             title: setting.title,
             description: setting.description,
             section: setting.section,
+            needs: setting.needs,
             control,
             value,
             default,

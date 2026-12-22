@@ -176,5 +176,7 @@ manifest_record! {
         description: String,
         /// Settings with the same section stand together under it.
         section: String,
+        /// Key of a switch without which the setting has no effect. Meow shows it only while that one is on.
+        needs: Option<String>,
     }
 }

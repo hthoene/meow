@@ -210,6 +210,9 @@ impl<E: Engine> Profile<E> {
             self.report_update(id, &before);
             self.settle_gathered(id);
             self.report_move(id, tab, index);
+            if pinned {
+                self.leave_alone(tab);
+            }
         }
     }
 
