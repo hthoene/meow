@@ -13,32 +13,61 @@ use meow_module_api::{
 use meow_ui_protocol as protocol;
 use tracing::warn;
 
+use super::{
+    allowance::{Allowance, Kept},
+    weight::Weight,
+};
+
 /// Values of one module that differ from the default.
 pub(crate) type Values = BTreeMap<String, SettingValue>;
 
 /// The settings of a module, shared between its threads and the UI thread.
 pub(crate) struct ModuleOptions {
     declared: Vec<Setting>,
-    values: Mutex<Values>,
+    stored: Mutex<Stored>,
+}
+
+struct Stored {
+    values: Values,
+    kept: Kept,
 }
 
 impl ModuleOptions {
-    pub(crate) fn new(declared: Vec<Setting>, values: Values) -> Self {
+    pub(crate) fn new(declared: Vec<Setting>, values: Values, allowance: &Allowance) -> Self {
+        let kept = allowance.count(weight(&values));
         Self {
             declared,
-            values: Mutex::new(values),
+            stored: Mutex::new(Stored { values, kept }),
         }
     }
 
     pub(crate) fn get(&self, key: &str) -> Result<SettingValue> {
         let setting = self.find(key)?;
-        let values = self.values();
-        let stored = values.get(key).filter(|value| setting.kind.accepts(value));
+        let stored = self.stored();
+        let stored = stored.values.get(key);
+        let stored = stored.filter(|value| setting.kind.accepts(value));
         Ok(stored.map_or_else(|| setting.kind.default_value(), Clone::clone))
     }
 
-    /// Returns whether the value is another one now.
+    /// Sets what the user chose. Returns whether the value is another one now.
     pub(crate) fn set(&self, key: &str, value: SettingValue) -> Result<bool> {
+        self.change(key, value, |kept, weight| {
+            kept.set(weight);
+            Ok(())
+        })
+    }
+
+    /// Like [`Self::set`], but an add-on can only do that within its allowance.
+    pub(crate) fn set_within_limit(&self, key: &str, value: SettingValue) -> Result<bool> {
+        self.change(key, value, Kept::resize)
+    }
+
+    fn change(
+        &self,
+        key: &str,
+        value: SettingValue,
+        count: impl FnOnce(&mut Kept, usize) -> Result<()>,
+    ) -> Result<bool> {
         let setting = self.find(key)?;
         if !setting.kind.accepts(&value) {
             return Err(Error::invalid(format!("setting `{key}` rejects the value")));
@@ -46,10 +75,15 @@ impl ModuleOptions {
         if self.get(key)? == value {
             return Ok(false);
         }
+        let stored = &mut *self.stored();
+        let former = stored.values.get(key).map_or_default(Weight::weight);
+        let others = weight(&stored.values) - former;
         if setting.kind.default_value() == value {
-            self.values().remove(key);
+            stored.kept.set(others);
+            stored.values.remove(key);
         } else {
-            self.values().insert(key.to_owned(), value);
+            count(&mut stored.kept, others + value.weight())?;
+            stored.values.insert(key.to_owned(), value);
         }
         Ok(true)
     }
@@ -66,7 +100,7 @@ impl ModuleOptions {
 
     /// What has to be stored.
     pub(crate) fn changed_values(&self) -> Values {
-        self.values().clone()
+        self.stored().values.clone()
     }
 
     /// The form the interface shows, in the language of `manifest`.
@@ -118,9 +152,14 @@ impl ModuleOptions {
             .ok_or_else(|| Error::not_found(&format!("setting `{key}`")))
     }
 
-    fn values(&self) -> MutexGuard<'_, Values> {
-        self.values.lock().unwrap_or_else(PoisonError::into_inner)
+    fn stored(&self) -> MutexGuard<'_, Stored> {
+        self.stored.lock().unwrap_or_else(PoisonError::into_inner)
     }
+}
+
+/// Without the keys, of which there are only as many as the manifest declares.
+fn weight(values: &Values) -> usize {
+    values.values().map(Weight::weight).sum()
 }
 
 fn control(kind: SettingKind) -> Option<protocol::SettingControl> {
@@ -174,7 +213,11 @@ mod tests {
             max: 9,
         };
         let stored = Values::from([("size".to_owned(), 20.into())]);
-        let options = ModuleOptions::new(vec![Setting::new("size", "Size", kind)], stored);
+        let options = ModuleOptions::new(
+            vec![Setting::new("size", "Size", kind)],
+            stored,
+            &Allowance::default(),
+        );
 
         assert_eq!(options.get("size").unwrap(), 5.into());
         assert!(options.set("size", 0.into()).is_err());

@@ -9,6 +9,7 @@ use cef::{
     Callback, CefString, ImplResourceHandler, ImplResponse, Request, ResourceHandler,
     ResourceReadCallback, Response, WrapResourceHandler, rc::Rc, wrap_resource_handler,
 };
+use meow_core::Kept;
 use meow_module_api::pages::Resource;
 
 wrap_resource_handler! {
@@ -19,6 +20,8 @@ wrap_resource_handler! {
         // What a document in the answer may load.
         policy: Option<&'static str>,
         position: Arc<AtomicUsize>,
+        // Free again once the page has read the answer.
+        _kept: Arc<Kept>,
     }
 
     impl ResourceHandler {
@@ -86,13 +89,14 @@ impl Answer {
         resource: Arc<Resource>,
         reader: Option<&str>,
         policy: Option<&'static str>,
+        kept: Arc<Kept>,
     ) -> ResourceHandler {
         let mut parts = reader.unwrap_or_default().splitn(4, '/');
         let origin = match (parts.next(), parts.next(), parts.next()) {
             (Some(scheme), Some(""), Some(host)) => format!("{scheme}//{host}"),
             _ => "*".to_owned(),
         };
-        Self::new(resource, origin, policy, Arc::default())
+        Self::new(resource, origin, policy, Arc::default(), kept)
     }
 }
 

@@ -44,6 +44,12 @@ cargo xtask add-on add-on.wasm folder notes.meow
 Limits that apply in addition to those of the manifest format:
 
 - The file has at most 32 MiB, its manifest 256 KiB.
+- Its code has at most 4 MiB, and each function 384 KiB. What takes longer to compile counts for more: every
+  function 128 bytes extra, the values that calls and jumps pass on, and the code of a function with many
+  variables, 256 of which double it. Typical code counts for about 1.5 times its size. A parser for HTML, one
+  for JSON, regular expressions and a filter engine for ads fit together, a JavaScript engine does not.
+- It has at most 32 core modules, 1000 functions of its interface and 10,000 types. Components inside the
+  component may only describe an interface, so several components composed into one are refused.
 - Name and author have at most 60 characters, the version 40 and the description 300, in every language.
   Control characters and invisible ones are refused.
 - Websites are named as Chromium names them, so other letters as `xn--...`.
@@ -53,12 +59,25 @@ Limits that apply in addition to those of the manifest format:
 What an add-on may do while it runs has limits that are not part of its permissions:
 
 - Its memories and tables have at most 128 MiB together, and it has at most 32 instances of modules.
+- What Meow keeps for it has at most 64 MiB together: storage, timers, rules, scripts, menus, themes, settings,
+  answers and events that wait for it, and messages on their way. Every entry counts 1 KiB in addition to its content,
+  and a new value counts together with the old one until it has replaced it. 8 MiB are reserved for what is only on
+  its way. A call beyond that fails with `limit-exceeded`, and an answer that does not fit arrives as that error.
+  Other events that do not fit are lost.
+- Its page scripts have at most 4 MiB together, because every tab gets a copy.
 - With `tabs` it opens `http`, `https`, `about:blank` and its own pages, nothing else.
 - Redirects of its requests only lead to its own websites.
 - Its scripts run on its own websites only, even if the tab shows another page by then.
 - Its pages and panels have no connection to the internet and no WebRTC. They lead to a website only after a
   click, and have no connection to it.
+- Permissions are not a wall between it and the internet: with `tabs` or `downloads`, the addresses it opens
+  can carry data to any website. Meow tells the user so before the installation.
 - It loses its permissions as soon as the user switches it off or removes it.
+
+Meow compiles an add-on when it starts for the first time, and keeps the compiled code in the folder
+`<id>.compiled` next to the file. It belongs to exactly this file, this version of the runtime and this kind of
+processor. Meow deletes it when one of them changes or the add-on is removed. Nothing is compiled before the user
+agrees to the installation. A profile with a password keeps no compiled code, because it could not be encrypted.
 
 A file with the ID of an installed add-on replaces it and keeps its data and settings. Meow compares versions such
 as `1.10.2` by their numbers and points out older ones, so use numbers. `author` is optional and only shown.

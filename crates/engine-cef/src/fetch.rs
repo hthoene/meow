@@ -8,7 +8,7 @@ use cef::{
     UrlrequestStatus, WrapUrlrequestClient, post_data_create, post_data_element_create, rc::Rc,
     request_create, sys::cef_urlrequest_flags_t, urlrequest_create, wrap_urlrequest_client,
 };
-use meow_core::{ProfileEvent, ProfileId, Sites};
+use meow_core::{Kept, ProfileEvent, ProfileId, Sites};
 use meow_module_api::{
     Error, ErrorKind, UrlPattern,
     network::{FetchId, FetchRequest, FetchResponse, FetchResult},
@@ -45,6 +45,8 @@ struct Fetch {
     sites: Sites,
     retries: u8,
     redirects: u8,
+    /// What the module may still receive.
+    kept: Arc<Mutex<Kept>>,
 }
 
 impl State {
@@ -54,6 +56,7 @@ impl State {
         id: FetchId,
         request: FetchRequest,
         sites: Sites,
+        kept: Kept,
     ) {
         self.try_fetch(Fetch {
             profile,
@@ -62,6 +65,7 @@ impl State {
             sites,
             retries: RETRIES,
             redirects: REDIRECTS,
+            kept: Arc::new(Mutex::new(kept)),
         });
     }
 
@@ -151,7 +155,8 @@ wrap_urlrequest_client! {
         ) {
             let mut body = self.body.lock().unwrap_or_else(PoisonError::into_inner);
             let size = body.content.len().saturating_add(data_length);
-            if u64::try_from(size).is_ok_and(|size| size <= self.limit_bytes) {
+            let fits = u64::try_from(size).is_ok_and(|size| size <= self.limit_bytes);
+            if !body.is_too_large && fits && self.fetch.has_room(data_length) {
                 body.content.extend_from_slice(received(&data, data_length));
             } else if let Some(request) = request.filter(|_| !body.is_too_large) {
                 body.is_too_large = true;
@@ -184,6 +189,13 @@ wrap_urlrequest_client! {
             };
             state::with(|state| state.finish_fetch(fetch.profile, fetch.id, outcome));
         }
+    }
+}
+
+impl Fetch {
+    fn has_room(&self, more_bytes: usize) -> bool {
+        let mut kept = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
+        kept.grow(more_bytes).is_ok()
     }
 }
 

@@ -10,6 +10,8 @@ export const addOns = {
   addOnProblems: {
     unreadable: 'The file cannot be read.',
     tooLarge: 'The file is larger than 32 MB. Meow does not install add-ons of this size.',
+    codeTooLarge:
+      'The program in this add-on is too large or too complex. Meow does not install such add-ons.',
     invalid: 'This is no add-on for Meow, or the file is damaged.',
     needsNewerMeow: 'This add-on needs a newer version of Meow.',
     idTaken: 'This add-on uses an ID that belongs to Meow itself, so it cannot be installed.',
@@ -28,9 +30,10 @@ export const addOns = {
   addOnPermissions: {
     changePages: 'read and change web pages',
     changeRequests: 'block, redirect and change what web pages load',
-    controlTabs: 'see and control your tabs and windows',
+    controlTabs:
+      'see and control your tabs and windows, and send data out through addresses it opens',
     readClipboard: 'read the clipboard',
-    manageDownloads: 'start, see and open downloads',
+    manageDownloads: 'start, see and open downloads, and send data out through addresses it loads',
     useInternet: 'exchange data with the internet',
     noticeCleanup: 'see when you clear browsing data',
     writeClipboard: 'change the clipboard',

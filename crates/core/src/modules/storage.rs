@@ -4,7 +4,7 @@
 //! files first and then replaces the index in one step, so it is complete or absent after a crash.
 
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, HashSet},
     io,
     ops::Bound,
     path::PathBuf,
@@ -18,12 +18,18 @@ use meow_module_api::{
 };
 use serde::{Deserialize, Serialize};
 
+use super::allowance::{Allowance, ENTRY_BYTES, Kept};
+
 const INDEX: &str = "index.json";
 const VALUES: &str = "values";
 const OWN_FILES: &str = "files";
 
+/// Values by the names of their files.
+type NewValues = BTreeMap<u64, Vec<u8>>;
+
 pub(crate) struct ModuleStorage {
     folder: Files,
+    allowance: Allowance,
     access: Mutex<Access>,
 }
 
@@ -32,7 +38,7 @@ enum Access {
     /// The index is loaded with the first use.
     #[default]
     Unused,
-    Open(Index),
+    Open(Index, Kept),
     Closed,
 }
 
@@ -47,9 +53,10 @@ struct Index {
 }
 
 impl ModuleStorage {
-    pub(crate) fn new(folder: Files) -> Self {
+    pub(crate) fn new(folder: Files, allowance: Allowance) -> Self {
         Self {
             folder,
+            allowance,
             access: Mutex::default(),
         }
     }
@@ -118,17 +125,21 @@ impl ModuleStorage {
     }
 
     pub(crate) fn apply(&self, changes: Vec<StorageChange>) -> Result<()> {
-        self.with_index(|index| {
+        self.with_access(|index, kept| {
             let mut next = index.clone();
-            let saved = self.write(&mut next, changes).and_then(|()| {
-                self.save(&next)?;
-                Ok(())
-            });
+            let values = plan(&mut next, changes)?;
+            let former = kept.content_bytes();
+            let size = self.size_after(former, index, &next, &values);
+            kept.resize(size)?;
+            let saved = self.write(&values).and_then(|()| self.save(&next));
             let (outdated, result) = match saved {
                 Ok(()) => (unused(index, &next), Ok(())),
-                Err(cause) => (unused(&next, index), Err(cause.into())),
+                Err(cause) => {
+                    kept.set(former);
+                    (unused(&next, index), Err(cause.into()))
+                }
             };
-            for file in outdated {
+            for (_, file) in outdated {
                 // What is left over disappears with the next start.
                 let _ = self.folder.remove_file(path(file));
             }
@@ -137,6 +148,25 @@ impl ModuleStorage {
             }
             result
         })
+    }
+
+    /// How much there is after a change. Without a limit, nobody needs to know.
+    fn size_after(&self, size: usize, old: &Index, new: &Index, values: &NewValues) -> usize {
+        if !self.allowance.is_limited() {
+            return 0;
+        }
+        let removed = unused(old, new).into_iter();
+        let removed: usize = removed.map(|(key, file)| self.stored_size(key, file)).sum();
+        let added = unused(new, old).into_iter().map(|(key, file)| {
+            let value = values.get(&file).map_or(0, Vec::len);
+            entry_size(key, value)
+        });
+        size.saturating_sub(removed).saturating_add(added.sum())
+    }
+
+    fn stored_size(&self, key: &str, file: u64) -> usize {
+        let size = self.folder.size(path(file)).unwrap_or_default();
+        entry_size(key, usize::try_from(size).unwrap_or(usize::MAX))
     }
 
     /// A folder that belongs to the module alone. In a protected profile, the module would leave
@@ -151,21 +181,13 @@ impl ModuleStorage {
         })
     }
 
-    fn write(&self, index: &mut Index, changes: Vec<StorageChange>) -> io::Result<()> {
-        for change in changes {
-            match change {
-                StorageChange::Set { key, value } => {
-                    let file = index.next;
-                    index.next += 1;
-                    index.files.insert(key, file);
-                    self.folder.create_folder(VALUES)?;
-                    self.folder.write_through(path(file), &value)?;
-                }
-                StorageChange::Remove { key } => drop(index.files.remove(&key)),
-                _ => return Err(io::ErrorKind::Unsupported.into()),
-            }
+    fn write(&self, values: &NewValues) -> io::Result<()> {
+        if !values.is_empty() {
+            self.folder.create_folder(VALUES)?;
         }
-        Ok(())
+        values
+            .iter()
+            .try_for_each(|(file, value)| self.folder.write_through(path(*file), value))
     }
 
     fn save(&self, index: &Index) -> io::Result<()> {
@@ -181,12 +203,18 @@ impl ModuleStorage {
     }
 
     fn with_index<T>(&self, action: impl FnOnce(&mut Index) -> Result<T>) -> Result<T> {
+        self.with_access(|index, _| action(index))
+    }
+
+    fn with_access<T>(&self, action: impl FnOnce(&mut Index, &mut Kept) -> Result<T>) -> Result<T> {
         let mut access = self.lock();
         if matches!(*access, Access::Unused) {
-            *access = Access::Open(self.load()?);
+            let index = self.load()?;
+            let size = self.size_of_all(&index);
+            *access = Access::Open(index, self.allowance.count(size));
         }
         match &mut *access {
-            Access::Open(index) => action(index),
+            Access::Open(index, kept) => action(index, kept),
             Access::Unused | Access::Closed => {
                 Err(Error::new(ErrorKind::Interrupted, "the module has ended"))
             }
@@ -208,9 +236,17 @@ impl ModuleStorage {
         Ok(index)
     }
 
+    fn size_of_all(&self, index: &Index) -> usize {
+        if !self.allowance.is_limited() {
+            return 0;
+        }
+        let files = index.files.iter();
+        files.map(|(key, file)| self.stored_size(key, *file)).sum()
+    }
+
     /// Removes files that a crash left behind.
     fn remove_leftovers(&self, index: &Index) {
-        let used: Vec<String> = index.files.values().map(u64::to_string).collect();
+        let used: HashSet<String> = index.files.values().map(u64::to_string).collect();
         let files = self.folder.entries(VALUES).unwrap_or_default();
         for file in files.into_iter().filter(|file| !used.contains(&file.name)) {
             // It is tried again with the next start.
@@ -225,118 +261,36 @@ fn path(file: u64) -> PathBuf {
     PathBuf::from(VALUES).join(file.to_string())
 }
 
-/// Files of `old` that `new` no longer has.
-fn unused(old: &Index, new: &Index) -> Vec<u64> {
-    let kept: Vec<_> = new.files.values().collect();
-    let files = old.files.values();
-    files.filter(|file| !kept.contains(file)).copied().collect()
+/// Applies changes to an index. Returns the values that have to be written for it.
+fn plan(index: &mut Index, changes: Vec<StorageChange>) -> io::Result<NewValues> {
+    let mut values = NewValues::new();
+    for change in changes {
+        let former = match change {
+            StorageChange::Set { key, value } => {
+                let file = index.next;
+                index.next += 1;
+                values.insert(file, value);
+                index.files.insert(key, file)
+            }
+            StorageChange::Remove { key } => index.files.remove(&key),
+            _ => return Err(io::ErrorKind::Unsupported.into()),
+        };
+        // A later change can replace an earlier one.
+        former.and_then(|file| values.remove(&file));
+    }
+    Ok(values)
+}
+
+/// Files of `old` that `new` no longer has, with their keys.
+fn unused<'a>(old: &'a Index, new: &Index) -> Vec<(&'a str, u64)> {
+    let has = |key: &String, file: &u64| new.files.get(key) == Some(file);
+    let files = old.files.iter().filter(|(key, file)| !has(key, file));
+    files.map(|(key, file)| (&**key, *file)).collect()
+}
+
+const fn entry_size(key: &str, value: usize) -> usize {
+    value.saturating_add(key.len() + ENTRY_BYTES)
 }
 
 #[cfg(test)]
-mod tests {
-    use std::{env, fs, process};
-
-    use super::*;
-
-    struct Folder(PathBuf);
-
-    impl Folder {
-        fn new(name: &str) -> Self {
-            Self(env::temp_dir().join(format!("meow-storage-{name}-{}", process::id())))
-        }
-
-        fn open(&self) -> ModuleStorage {
-            ModuleStorage::new(Files::readable(self.0.clone()))
-        }
-    }
-
-    impl Drop for Folder {
-        fn drop(&mut self) {
-            fs::remove_dir_all(&self.0).unwrap();
-        }
-    }
-
-    fn set(key: &str, value: &str) -> StorageChange {
-        StorageChange::Set {
-            key: key.to_owned(),
-            value: value.into(),
-        }
-    }
-
-    fn keys(storage: &ModuleStorage, scan: &Scan) -> Vec<String> {
-        let entries = storage.scan(scan).unwrap();
-        entries.into_iter().map(|(key, _)| key).collect()
-    }
-
-    #[test]
-    fn nothing_is_written_after_the_end() {
-        let folder = Folder::new("end");
-        let storage = folder.open();
-        storage.apply(vec![set("a", "1")]).unwrap();
-        storage.close();
-        fs::remove_dir_all(&folder.0).unwrap();
-        assert!(storage.apply(vec![set("b", "2")]).is_err());
-        assert!(storage.directory().is_err());
-        assert!(!folder.0.exists());
-        fs::create_dir(&folder.0).unwrap();
-    }
-
-    #[test]
-    fn values_survive_a_restart_and_replaced_files_disappear() {
-        let folder = Folder::new("restart");
-        let storage = folder.open();
-        storage.apply(vec![set("a", "1"), set("b", "2")]).unwrap();
-        let remove = StorageChange::Remove {
-            key: "b".to_owned(),
-        };
-        storage.apply(vec![set("a", "3"), remove]).unwrap();
-
-        let storage = folder.open();
-        assert_eq!(storage.get("a").unwrap().as_deref(), Some(b"3".as_slice()));
-        assert_eq!(storage.get("b").unwrap(), None);
-        assert_eq!(fs::read_dir(folder.0.join(VALUES)).unwrap().count(), 1);
-    }
-
-    #[test]
-    fn a_failed_change_leaves_everything_as_it_was() {
-        let folder = Folder::new("failure");
-        let storage = folder.open();
-        storage.apply(vec![set("a", "1")]).unwrap();
-        // The index cannot be replaced while a folder has its name.
-        fs::remove_file(folder.0.join(INDEX)).unwrap();
-        fs::create_dir_all(folder.0.join(INDEX).join("x")).unwrap();
-
-        storage
-            .apply(vec![set("a", "2"), set("b", "2")])
-            .unwrap_err();
-        assert_eq!(storage.get("a").unwrap().as_deref(), Some(b"1".as_slice()));
-        assert_eq!(storage.get("b").unwrap(), None);
-    }
-
-    #[test]
-    fn scans_continue_in_both_directions() {
-        let folder = Folder::new("scan");
-        let storage = folder.open();
-        let entries = ["a/1", "a/2", "a/3", "b/1"].map(|key| set(key, ""));
-        storage.apply(entries.into()).unwrap();
-
-        let scan = Scan::new().prefix("a/").limit(2u32);
-        assert_eq!(keys(&storage, &scan), ["a/1", "a/2"]);
-        let next = scan.clone().after("a/2".to_owned());
-        assert_eq!(keys(&storage, &next), ["a/3"]);
-        assert_eq!(keys(&storage, &scan.reverse(true)), ["a/3", "a/2"]);
-    }
-
-    #[test]
-    fn a_module_learns_about_its_first_start_and_updates() {
-        let folder = Folder::new("version");
-        let storage = folder.open();
-        assert_eq!(storage.start_reason("1.0").unwrap(), StartReason::Installed);
-        storage.confirm_start("1.0").unwrap();
-        assert_eq!(storage.start_reason("1.0").unwrap(), StartReason::Normal);
-        let updated = StartReason::Updated {
-            from: "1.0".to_owned(),
-        };
-        assert_eq!(folder.open().start_reason("1.1").unwrap(), updated);
-    }
-}
+mod tests;

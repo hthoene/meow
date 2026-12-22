@@ -263,7 +263,7 @@ export type VersionOrder = "newer" | "same" | "older" | "unknown";
  */
 export type AddOnInstallation = { "type": "idle" } | { "type": "checking" } | { "type": "offered", offer: AddOnOffer, } | { "type": "installing" } | { "type": "done", name: string, version: string, } | { "type": "failed", problem: AddOnProblem, };
 
-export type AddOnProblem = "unreadable" | "tooLarge" | "invalid" | "needsNewerMeow" | "idTaken" | "unavailable" | "notStored";
+export type AddOnProblem = "unreadable" | "tooLarge" | "codeTooLarge" | "invalid" | "needsNewerMeow" | "idTaken" | "unavailable" | "notStored";
 
 /**
  * What an extension may read and change.

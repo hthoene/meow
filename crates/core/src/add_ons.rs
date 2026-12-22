@@ -8,10 +8,12 @@ mod candidate;
 mod offer;
 mod store;
 
-use std::{fmt::Debug, io, sync::Arc};
+use std::{fmt::Debug, io, path::PathBuf, sync::Arc};
 
 use meow_module_api::{Manifest, Module, ModuleEntry, pages::Resource};
 use tracing::warn;
+
+use crate::modules::Allowance;
 
 pub(crate) use self::{
     candidate::read,
@@ -35,10 +37,11 @@ pub enum AddOnFault {
 
 /// Runs the code of add-ons. What it needs for that is only loaded with the first use.
 pub trait AddOnRunner: Debug + Sync {
-    /// Whether the code can run, without running it. Takes a while.
+    /// Whether the code can run, without running it.
     fn check(&self, component: &[u8]) -> Result<(), AddOnFault>;
-    /// Creates the module at once. It reads and prepares its code when it starts.
-    fn create(&self, component: ReadComponent) -> Box<dyn Module>;
+    /// Creates the module at once. It reads and prepares its code when it starts, and may keep the prepared
+    /// code in the folder. Core deletes it when the add-on changes or goes.
+    fn create(&self, component: ReadComponent, compiled: Option<PathBuf>) -> Box<dyn Module>;
 }
 
 /// Where a module comes from.
@@ -48,6 +51,7 @@ pub(crate) enum ModuleSource {
     AddOn {
         file: Arc<StoredAddOnFile>,
         runner: &'static dyn AddOnRunner,
+        allowance: Allowance,
     },
 }
 
@@ -56,13 +60,22 @@ impl ModuleSource {
         matches!(self, Self::AddOn { .. })
     }
 
+    /// What Meow keeps for it at most.
+    pub(crate) fn allowance(&self) -> Allowance {
+        match self {
+            Self::BuiltIn(_) => Allowance::default(),
+            Self::AddOn { allowance, .. } => allowance.clone(),
+        }
+    }
+
     /// Creates the module without starting it.
     pub(crate) fn create(&self) -> Box<dyn Module> {
         match self {
             Self::BuiltIn(entry) => entry.create(),
-            Self::AddOn { file, runner } => {
+            Self::AddOn { file, runner, .. } => {
+                let compiled = file.compiled();
                 let file = file.clone();
-                runner.create(Box::new(move || file.read()))
+                runner.create(Box::new(move || file.read()), compiled)
             }
         }
     }

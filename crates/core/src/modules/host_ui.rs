@@ -16,6 +16,7 @@ use super::{
     own_pages,
     surfaces::can_open,
     tab_list::{to_module, window_from_module},
+    weight::Weight,
 };
 use crate::ModulePlace;
 
@@ -35,11 +36,14 @@ impl ModuleHost {
         state: Option<CommandState>,
     ) -> Result<()> {
         self.check_command(command)?;
-        self.shared.mailbox.post(Task::SetCommandState {
+        let weight = state.as_ref().map_or_default(Weight::weight);
+        let kept = self.allowance.keep(weight)?;
+        self.post_kept(Task::SetCommandState {
             module: self.index,
             command: command.to_owned(),
             tab,
             state,
+            kept,
         });
         Ok(())
     }
@@ -51,10 +55,15 @@ impl ModuleHost {
 
     fn send_to_pages(&self, places: Vec<ModulePlace>, json: &str) -> Result<()> {
         check_json(json)?;
-        self.shared.mailbox.post(Task::SendToPages {
+        // Every page gets a copy.
+        let kept = self
+            .allowance
+            .pass(json.len().saturating_mul(places.len()))?;
+        self.post_kept(Task::SendToPages {
             module: self.module.clone(),
             places,
             message: format!("{{\"message\":{json}}}"),
+            kept,
         });
         Ok(())
     }
@@ -77,10 +86,13 @@ impl Ui for ModuleHost {
 
     fn set_menu(&self, command: &str, items: Vec<MenuItem>) -> Result<()> {
         self.check_command(command)?;
-        self.shared.mailbox.post(Task::SetMenu {
+        let weight = items.iter().map(Weight::weight).sum();
+        let kept = self.allowance.keep(weight)?;
+        self.post_kept(Task::SetMenu {
             module: self.index,
             command: command.to_owned(),
             items,
+            kept,
         });
         Ok(())
     }
@@ -92,7 +104,7 @@ impl Ui for ModuleHost {
         }
         let address = own_pages::address(&self.module, path);
         let (opened, id) = channel();
-        self.shared.mailbox.post(Task::OpenPage { address, opened });
+        self.post(address.len(), Task::OpenPage { address, opened })?;
         Ok(to_module(wait_for(&id)?))
     }
 
@@ -111,13 +123,14 @@ impl Ui for ModuleHost {
         }
         let surface = self.shared.next_surface();
         let (opened, is_open) = channel();
-        self.shared.mailbox.post(Task::OpenPanel {
+        let task = Task::OpenPanel {
             module: self.index,
             command: button.command.clone(),
             window,
             surface,
             opened,
-        });
+        };
+        self.post(0, task)?;
         if wait_for(&is_open)? {
             Ok(surface)
         } else {
@@ -127,8 +140,7 @@ impl Ui for ModuleHost {
 
     fn close(&self, surface: SurfaceId) -> Result<()> {
         let place = self.place_of(surface)?;
-        self.shared.mailbox.post(Task::CloseSurface(place));
-        Ok(())
+        self.post(0, Task::CloseSurface(place))
     }
 
     fn post_message(&self, surface: SurfaceId, json: &str) -> Result<()> {
