@@ -15,6 +15,7 @@ use std::{
 
 use meow_module_api::{
     Error, LogLevel, Result, UrlPattern,
+    contribute::Contributions,
     host::{Host, HostInfo},
     navigation::NavigationGuard,
     network::{FetchId, FetchRequest, Http, Network, RequestFilter, Rule},
@@ -24,7 +25,7 @@ use meow_module_api::{
     system::{Clipboard, Timers},
     tabs::{TabId, Tabs},
     theme::Themes,
-    ui::Ui,
+    ui::{SurfaceId, Ui},
 };
 use tracing::{debug, error, info, warn};
 
@@ -33,6 +34,7 @@ use super::{
     options::ModuleOptions,
     rules::RuleSet,
     storage::ModuleStorage,
+    surfaces::Surfaces,
     tab_list::TabList,
     themes::ActiveTheme,
     timers::ModuleTimers,
@@ -49,6 +51,7 @@ pub(crate) struct Shared {
     pub(crate) tabs: Arc<TabList>,
     pub(crate) theme: Arc<ActiveTheme>,
     clipboard: Arc<dyn Clipboard + Send + Sync>,
+    pub(crate) surfaces: Arc<Surfaces>,
     last_id: Arc<AtomicU64>,
 }
 
@@ -59,9 +62,18 @@ impl Shared {
             mailbox: Arc::default(),
             tabs: Arc::default(),
             theme: Arc::default(),
+            surfaces: Arc::default(),
             clipboard,
             last_id: Arc::default(),
         }
+    }
+
+    fn next_id(&self) -> u64 {
+        self.last_id.fetch_add(1, Ordering::Relaxed) + 1
+    }
+
+    pub(crate) fn next_surface(&self) -> SurfaceId {
+        SurfaceId::from_raw(self.next_id())
     }
 }
 
@@ -71,8 +83,8 @@ pub(crate) struct ModuleHost {
     pub(crate) index: usize,
     pub(crate) module: Arc<str>,
     pub(crate) sites: Arc<[UrlPattern]>,
-    /// The names of its commands.
-    pub(crate) commands: Vec<String>,
+    /// What it adds to the interface.
+    pub(crate) shown: Contributions,
     pub(crate) options: Arc<ModuleOptions>,
     pub(crate) storage: Arc<ModuleStorage>,
     pub(crate) timers: ModuleTimers,
@@ -82,7 +94,7 @@ pub(crate) struct ModuleHost {
 
 impl ModuleHost {
     fn next_id(&self) -> u64 {
-        self.shared.last_id.fetch_add(1, Ordering::Relaxed) + 1
+        self.shared.next_id()
     }
 
     pub(crate) fn change_hooks<T>(&self, change: impl FnOnce(&mut Hooks) -> T) -> Result<T> {
@@ -243,9 +255,7 @@ impl Pages for ModuleHost {
     }
 
     fn post_message(&self, tab: TabId, json: &str) -> Result<()> {
-        if serde_json::from_str::<serde::de::IgnoredAny>(json).is_err() {
-            return Err(Error::invalid("the message is no valid JSON"));
-        }
+        check_json(json)?;
         self.run_in_page(tab, PageCommand::Message(json.to_owned()))
     }
 }
@@ -304,6 +314,12 @@ impl Timers for ModuleHost {
         self.timers.clear(name);
         Ok(())
     }
+}
+
+pub(super) fn check_json(message: &str) -> Result<()> {
+    let checked = serde_json::from_str::<serde::de::IgnoredAny>(message);
+    checked.map_err(|_| Error::invalid("the message is no valid JSON"))?;
+    Ok(())
 }
 
 pub(crate) fn no_access() -> Error {

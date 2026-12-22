@@ -14,7 +14,7 @@ use tracing::warn;
 
 use super::Profile;
 use crate::{
-    Engine, NavigationStep, PageCommand, WindowId,
+    Engine, ModulePlace, NavigationStep, PageCommand, WindowId,
     modules::{
         TabAction, Task, from_protocol, no_access, to_module, window_from_module, window_to_module,
     },
@@ -65,11 +65,7 @@ impl<E: Engine> Profile<E> {
                     self.engine().fetch(self.id(), id, request);
                 }
                 Task::CancelFetch(id) => self.engine().cancel_fetch(self.id(), id),
-                Task::SetColorMode(mode) => {
-                    let mut appearance = self.appearance().clone();
-                    appearance.mode = mode;
-                    self.set_appearance(appearance);
-                }
+                task => self.run_interface_task(task),
             }
         }
         self.update_all_module_buttons();
@@ -161,9 +157,11 @@ impl<E: Engine> Profile<E> {
                 self.change_options(&module, &[key], Some(value));
             }
             UiCommand::ResetModuleSettings { module } => self.reset_module_settings(&module),
-            UiCommand::PressModuleButton { module, command } => {
-                self.press_module_button(window, &module, &command);
-            }
+            UiCommand::PressModuleButton {
+                module,
+                command,
+                anchor,
+            } => self.press_module_button(window, &module, &command, anchor),
             UiCommand::ShowModuleButton {
                 module,
                 command,
@@ -247,6 +245,9 @@ impl<E: Engine> Profile<E> {
                 Event::TabUpdated(TabUpdate::new(info, changes))
             });
         }
+        if before.url != tab.url {
+            self.data.modules.update_surface(tab.id, &tab.url);
+        }
         if before.url != tab.url && self.wants_navigations() {
             let events = self
                 .navigations
@@ -274,6 +275,7 @@ impl<E: Engine> Profile<E> {
     pub(super) fn tell_modules_closed(&mut self, window: WindowId, tab: TabId, closing: bool) {
         self.data.modules.tabs().remove(tab);
         self.data.modules.forget_tab(tab);
+        self.data.modules.forget_surface(ModulePlace::Tab(tab));
         self.navigations.forget(tab);
         let closing = Closing::new(window_to_module(window))
             .tab(to_module(tab))

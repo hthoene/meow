@@ -1,8 +1,9 @@
 //! The channel between the pages of the interface and the core.
 //!
 //! Pages of the interface get `window.meow` with the function `send` for messages to the core. The
-//! core answers through `window.meow.onmessage`. Web pages never get the object, and the main process
-//! checks the sender again, because a hijacked page could send messages on its own.
+//! core answers through `window.meow.onmessage`. Pages of modules get the same, but what they send goes
+//! to their module only. Web pages never get the object, and the main process checks the sender again,
+//! because a hijacked page could send messages on its own.
 
 use cef::{
     Browser, CefString, Frame, ImplFrame, ImplListValue, ImplProcessMessage,
@@ -33,7 +34,8 @@ wrap_render_process_handler! {
             context: Option<&mut V8Context>,
         ) {
             if let (Some(frame), Some(context)) = (frame, context)
-                && is_interface(frame)
+                && frame.is_main() != 0
+                && interface::is_own_address(&address(frame))
             {
                 add_channel(context);
             }
@@ -41,8 +43,12 @@ wrap_render_process_handler! {
     }
 }
 
+fn address(frame: &Frame) -> String {
+    CefString::from(&frame.url()).to_string()
+}
+
 fn is_interface(frame: &Frame) -> bool {
-    frame.is_main() != 0 && interface::is_own_address(&CefString::from(&frame.url()).to_string())
+    frame.is_main() != 0 && interface::is_interface(&address(frame))
 }
 
 fn add_channel(context: &V8Context) {
@@ -83,20 +89,50 @@ wrap_v8_handler! {
     }
 }
 
-/// The text of a message, if a page of the interface sent it.
-pub(crate) fn received(frame: Option<&Frame>, message: Option<&ProcessMessage>) -> Option<String> {
-    let message = message.filter(|_| frame.is_some_and(is_interface))?;
+/// A message by who sent it.
+pub(crate) enum Received {
+    /// A page of the interface, for the core.
+    Interface(String),
+    /// A page that belongs to a module, for this module. The text is JSON.
+    ModulePage { address: String, text: String },
+}
+
+/// The message, if a page of Meow or of a module sent it.
+pub(crate) fn received(
+    frame: Option<&Frame>,
+    message: Option<&ProcessMessage>,
+) -> Option<Received> {
+    let (frame, message) = (frame.filter(|frame| frame.is_main() != 0)?, message?);
+    let address = address(frame);
     let name = CefString::from(&message.name()).to_string();
-    let text = (name == MESSAGE).then(|| message.argument_list())??;
-    Some(CefString::from(&text.string(0)).to_string())
+    if name != MESSAGE || !interface::is_own_address(&address) {
+        return None;
+    }
+    let text = CefString::from(&message.argument_list()?.string(0)).to_string();
+    Some(if interface::is_interface(&address) {
+        Received::Interface(text)
+    } else {
+        Received::ModulePage { address, text }
+    })
 }
 
 /// Hands a message over to a page of the interface.
 pub(crate) fn deliver(frame: &Frame, message: &str) {
     if is_interface(frame) {
-        // A JSON string is a valid JavaScript string.
-        let text = serde_json::Value::from(message);
-        let script = format!("window.meow?.onmessage?.({text})");
-        frame.execute_java_script(Some(&CefString::from(script.as_str())), None, 0);
+        run(frame, message);
     }
+}
+
+/// Hands a message over to a page of this module, unless something else is there by now.
+pub(crate) fn deliver_to_module(frame: &Frame, module: &str, message: &str) {
+    if interface::host(&address(frame)) == Some(module) && !is_interface(frame) {
+        run(frame, message);
+    }
+}
+
+fn run(frame: &Frame, message: &str) {
+    // A JSON string is a valid JavaScript string.
+    let text = serde_json::Value::from(message);
+    let script = format!("window.meow?.onmessage?.({text})");
+    frame.execute_java_script(Some(&CefString::from(script.as_str())), None, 0);
 }

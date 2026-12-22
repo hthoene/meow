@@ -14,7 +14,8 @@ pub use self::event::{
     TabEvent, WindowEvent,
 };
 use crate::{
-    Anchor, ConnectionPrivacy, ExtensionId, Menu, ProfileId, TabId, WebHooks, WebsitePrivacy,
+    Anchor, ConnectionPrivacy, ExtensionId, Menu, OwnPages, ProfileId, TabId, WebHooks,
+    WebsitePrivacy,
 };
 
 /// Shows web pages and the interface. All methods are called on the UI thread and return at once.
@@ -68,7 +69,11 @@ pub trait Engine {
     fn open_extension_popup(&self, window: WindowId, extension: &ExtensionId, anchor: Anchor);
     /// Opens the page of the interface with this menu in the same way.
     fn open_menu(&self, window: WindowId, menu: Menu, anchor: Anchor);
-    /// Closes the popup of an extension or the menu, if one is open.
+    /// Opens the page of a module in the same way.
+    fn open_panel(&self, window: WindowId, address: &str, anchor: Anchor);
+    /// Sends a message to a page of this module, unless something else is there by now.
+    fn send_to_module_page(&self, place: ModulePlace, module: &str, message: &str);
+    /// Closes the popup of an extension, the menu or the panel, if one is open.
     fn close_popup(&self, window: WindowId);
     /// Like [`Engine::set_extension_enabled`], but the engine first asks the user in this window to
     /// confirm it. Nothing happens if the user does not.
@@ -111,6 +116,8 @@ pub struct NewProfile {
     pub folders: Option<EngineFolders>,
     /// Apply to every page from the beginning.
     pub hooks: Arc<WebHooks>,
+    /// Answers for the addresses of modules.
+    pub own_pages: Arc<OwnPages>,
 }
 
 /// The folders of a stored profile.
@@ -120,6 +127,14 @@ pub struct EngineFolders {
     pub data: PathBuf,
     /// For files of Meow, which Chrome does not know. Inside of `data`.
     pub own: PathBuf,
+}
+
+/// Where a module shows a page of its own.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ModulePlace {
+    Tab(TabId),
+    /// Below the toolbar of this window.
+    Panel(WindowId),
 }
 
 /// What a module does in the page of a tab.

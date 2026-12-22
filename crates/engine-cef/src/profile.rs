@@ -6,6 +6,7 @@ use std::{
     fs, io,
     path::{Path, PathBuf},
     rc::Rc,
+    sync::Arc,
     time::Instant,
 };
 
@@ -15,7 +16,7 @@ use cef::{
     RequestContextSettings, ResourceRequestHandler, Urlrequest, WrapRequestContextHandler,
     rc::Rc as _, request_context_create_context, wrap_request_context_handler,
 };
-use meow_core::{NewProfile, ProfileEvent, ProfileId};
+use meow_core::{NewProfile, OwnPages, ProfileEvent, ProfileId};
 use meow_module_api::network::FetchId;
 use tracing::error;
 
@@ -46,6 +47,7 @@ pub(crate) fn prepare_unused(profiles: &Path) -> io::Result<()> {
 pub(crate) struct Profile {
     pub(crate) id: ProfileId,
     pub(crate) hooks: Hooks,
+    own_pages: Arc<OwnPages>,
     /// None if nothing is stored.
     pub(crate) folder: Option<PathBuf>,
     /// Chromium closes the files of the profile soon after the last browser and this are gone.
@@ -69,7 +71,12 @@ impl Profile {
 
 impl State {
     pub(crate) fn open_profile(&self, new: NewProfile) {
-        let NewProfile { id, folders, hooks } = new;
+        let NewProfile {
+            id,
+            folders,
+            hooks,
+            own_pages,
+        } = new;
         if let Some(folders) = &folders {
             databases::protect(folders, cef::sys::CHROME_VERSION_MAJOR);
         }
@@ -92,6 +99,7 @@ impl State {
         self.profiles.borrow_mut().push(Rc::new(Profile {
             id,
             hooks,
+            own_pages,
             folder,
             context,
             fetches: RefCell::default(),
@@ -106,7 +114,11 @@ impl State {
         let Some(profile) = self.profile(id) else {
             return;
         };
-        interface::serve(&profile.context, self.interface_files);
+        interface::serve(
+            &profile.context,
+            self.interface_files,
+            profile.own_pages.clone(),
+        );
         if profile.folder.is_some() {
             profile.extensions.set(extensions::watch(&profile));
         }

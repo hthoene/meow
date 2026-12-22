@@ -1,4 +1,5 @@
-//! Small windows below a button of the interface: the popup of an extension or a menu.
+//! Small windows below a button of the interface: the popup of an extension, a menu or the panel of a
+//! module.
 //!
 //! Extensions may exchange or remove their popup at any time, and only a page of the extension can
 //! ask which one is set. The window therefore starts with the manifest, a page every extension has,
@@ -10,10 +11,10 @@ use std::{
 };
 
 use cef::{
-    Browser, CefString, Frame, ImplBrowser, ImplBrowserHost, ImplFrame, ImplPanel,
-    ImplPanelDelegate, ImplView, ImplViewDelegate, ImplWindow, ImplWindowDelegate, Rect,
-    Registration, RuntimeStyle, Size, View, Window, WindowDelegate, WrapWindowDelegate, rc::Rc,
-    window_create_top_level, wrap_window_delegate,
+    Browser, BrowserView, CefString, Frame, ImplBrowser, ImplBrowserHost, ImplBrowserView,
+    ImplFrame, ImplPanel, ImplPanelDelegate, ImplView, ImplViewDelegate, ImplWindow,
+    ImplWindowDelegate, Rect, Registration, RuntimeStyle, Size, View, Window, WindowDelegate,
+    WrapWindowDelegate, rc::Rc, window_create_top_level, wrap_window_delegate,
 };
 use meow_core::{Anchor, ExtensionId, Menu, WindowId};
 
@@ -56,6 +57,7 @@ chrome.tabs.query({ active: true, lastFocusedWindow: true })
 #[derive(Default)]
 pub(crate) struct Popup {
     pub(crate) window: RefCell<Option<Window>>,
+    view: RefCell<Option<BrowserView>>,
     button: Cell<Option<meow_core::Rect>>,
     /// The first page, which tells the popups of the buttons apart.
     address: RefCell<String>,
@@ -77,6 +79,10 @@ impl Popup {
         pressed_at.is_some_and(|pressed_at| {
             is_same && (self.is_open() || lost_focus_at.is_some_and(|at| at >= pressed_at))
         })
+    }
+
+    pub(crate) fn browser(&self) -> Option<Browser> {
+        self.view.borrow().as_ref()?.browser()
     }
 
     fn is_open(&self) -> bool {
@@ -108,6 +114,10 @@ pub(crate) fn open_menu(window: &BrowserWindow, menu: Menu, anchor: Anchor) {
     open(window, Role::Menu(window.id), page, anchor);
 }
 
+pub(crate) fn open_panel(window: &BrowserWindow, address: &str, anchor: Anchor) {
+    open(window, Role::Panel(window.id), address, anchor);
+}
+
 fn open(window: &BrowserWindow, role: Role, address: &str, anchor: Anchor) {
     let is_dismissed = window.popup.is_dismissed_by(address, anchor.pressed_at);
     close(window);
@@ -120,12 +130,14 @@ fn open(window: &BrowserWindow, role: Role, address: &str, anchor: Anchor) {
         window.popup.address.replace(address.to_owned());
         window.popup.lost_focus_at.set(None);
         let mut popup = PopupWindow::new(window.id, View::from(&view));
+        window.popup.view.replace(Some(view));
         window_create_top_level(Some(&mut popup));
     }
 }
 
 pub(crate) fn close(window: &BrowserWindow) {
     window.popup.click_observer.take();
+    window.popup.view.take();
     let popup = window.popup.window.take();
     if let Some(popup) = popup {
         popup.close();
@@ -170,7 +182,7 @@ pub(crate) fn resize(window: &BrowserWindow, size: &Size) {
     }
 }
 
-/// Shows the menu as soon as its page has content, so that it never flashes empty.
+/// Shows a menu or panel as soon as its page has content, so that it never flashes empty.
 pub(crate) fn show_filled(window: &BrowserWindow, size: &Size) {
     if size.height > MIN_SIZE.height && !window.popup.is_loaded.replace(true) {
         post(Job::ShowPopup(window.id));

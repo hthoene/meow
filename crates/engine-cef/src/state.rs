@@ -153,6 +153,7 @@ impl State {
             Role::Interface(_)
             | Role::ExtensionPopup(_)
             | Role::Menu(_)
+            | Role::Panel(_)
             | Role::ExtensionChange(_) => {}
         }
     }
@@ -192,6 +193,7 @@ impl State {
             Role::Interface(_)
             | Role::ExtensionPopup(_)
             | Role::Menu(_)
+            | Role::Panel(_)
             | Role::ExtensionChange(_) => {}
         }
         self.open_browsers.set(self.open_browsers.get() - 1);

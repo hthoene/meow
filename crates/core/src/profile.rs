@@ -3,6 +3,7 @@
 mod events;
 mod external_extensions;
 mod module_buttons;
+mod module_pages;
 mod modules;
 mod settings_page;
 mod shortcuts;
@@ -105,6 +106,7 @@ impl<E: Engine> Profile<E> {
                 own: folder.own().to_owned(),
             }),
             hooks: data.modules.hooks(),
+            own_pages: data.modules.own_pages(),
         });
         Self {
             shared,
@@ -258,9 +260,8 @@ impl<E: Engine> Profile<E> {
             UiCommand::Reload { id } => engine.reload(id),
             UiCommand::Stop { id } => engine.stop(id),
             UiCommand::OpenSettings { place } => self.open_settings(window, place),
-            UiCommand::OpenMenu { menu, anchor } => engine.open_menu(window, menu, anchor),
-            UiCommand::ActivateExtension { id, anchor } => {
-                engine.open_extension_popup(window, &id, anchor);
+            UiCommand::OpenMenu { .. } | UiCommand::ActivateExtension { .. } => {
+                self.open_popup(window, command);
             }
             UiCommand::SetExtensionEnabled { id, enabled } => {
                 self.set_extension_enabled(id, enabled);

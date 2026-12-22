@@ -14,9 +14,10 @@ use tempfile::TempDir;
 
 use crate::{
     Application, ConnectionPrivacy, Engine, EngineEvent, Environment, EventHandler, Folders,
-    Insets, Key, KeyPress, Launch, Menu, NewProfile, PageCommand, Platform, Preparation,
-    ProfileEvent, ProfileId, TabEvent, TabId, UpdateService, UpdateSettings, UpdateStatus,
-    WebsitePrivacy, WindowContent, WindowEvent, WindowId, WindowState, modules::NoClipboard,
+    Insets, Key, KeyPress, Launch, Menu, ModulePlace, NewProfile, PageCommand, Platform,
+    Preparation, ProfileEvent, ProfileId, TabEvent, TabId, UpdateService, UpdateSettings,
+    UpdateStatus, WebsitePrivacy, WindowContent, WindowEvent, WindowId, WindowState,
+    modules::NoClipboard,
 };
 
 /// Records what the browser asks for.
@@ -110,6 +111,12 @@ impl Engine for FakeEngine {
     fn open_menu(&self, window: WindowId, menu: Menu, _anchor: Anchor) {
         self.log(format!("menu {menu:?} in {}", window.0));
     }
+    fn open_panel(&self, window: WindowId, address: &str, _anchor: Anchor) {
+        self.log(format!("panel {address} in {}", window.0));
+    }
+    fn send_to_module_page(&self, place: ModulePlace, module: &str, message: &str) {
+        self.log(format!("to {module} in {place:?}: {message}"));
+    }
     fn close_popup(&self, window: WindowId) {
         self.log(format!("close popup in {}", window.0));
     }
@@ -147,6 +154,11 @@ impl Engine for FakeEngine {
     fn run_in_page(&self, tab: TabId, module: &str, _command: PageCommand) {
         self.log(format!("run in {} for {module}", tab.0));
     }
+}
+
+/// The place of a button, as the interface describes it.
+pub(super) fn anchor() -> Value {
+    json!({"button": {"x": 0.0, "y": 0.0, "width": 9.0, "height": 9.0}, "pressedAt": null})
 }
 
 /// Always has a new version.

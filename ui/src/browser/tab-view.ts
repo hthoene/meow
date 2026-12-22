@@ -11,7 +11,8 @@ export function tabTitle({ title, url }: Tab): string {
 /** The symbol of a tab whose website has no icon. */
 function symbolOf(url: string): string {
   if (url.startsWith('meow://warning/')) return 'warning';
-  return url.startsWith('meow:') ? 'settings' : 'globe';
+  if (url.startsWith('meow://settings/')) return 'settings';
+  return url.startsWith('meow:') ? 'puzzle' : 'globe';
 }
 
 /** One tab in the tab bar with its close button. */

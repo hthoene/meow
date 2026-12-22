@@ -2,17 +2,17 @@
 
 use std::{
     mem::take,
-    sync::{Mutex, OnceLock, PoisonError, mpsc::Sender},
+    sync::{Arc, Mutex, OnceLock, PoisonError, mpsc::Sender},
 };
 
 use meow_module_api::{
     network::{FetchId, FetchRequest},
     tabs::NewTab,
-    ui::CommandState,
+    ui::{CommandState, SurfaceId},
 };
 use meow_ui_protocol::{ColorMode, TabId};
 
-use crate::PageCommand;
+use crate::{ModulePlace, PageCommand, WindowId};
 
 /// Work for the UI thread. `module` is the position of the module that asks.
 pub(crate) enum Task {
@@ -50,6 +50,26 @@ pub(crate) enum Task {
     },
     CancelFetch(FetchId),
     SetColorMode(ColorMode),
+    /// Opens the page of a module or switches to it.
+    OpenPage {
+        address: String,
+        opened: Sender<TabId>,
+    },
+    /// Opens the panel of a button. The answer is whether the button is there.
+    OpenPanel {
+        module: usize,
+        command: String,
+        window: Option<WindowId>,
+        surface: SurfaceId,
+        opened: Sender<bool>,
+    },
+    CloseSurface(ModulePlace),
+    SendToPages {
+        module: Arc<str>,
+        places: Vec<ModulePlace>,
+        /// For the script that Meow adds to these pages.
+        message: String,
+    },
 }
 
 pub(crate) enum TabAction {

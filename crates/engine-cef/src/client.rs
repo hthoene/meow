@@ -10,7 +10,8 @@ use cef::{
 use meow_core::{TabId, WindowId};
 
 use crate::{
-    bridge, canvas,
+    bridge::{self, Received},
+    canvas,
     commands::{Commands, Keyboard},
     hooks::Hooks,
     navigation::{Display, Load, Requests, is_foreground},
@@ -25,6 +26,8 @@ pub(crate) enum Role {
     ExtensionPopup(WindowId),
     /// A menu, which is a page of the interface in a popup.
     Menu(WindowId),
+    /// The panel of a module, which is a page in a popup.
+    Panel(WindowId),
     /// Changes an extension and never appears.
     ExtensionChange(u32),
     /// Chrome opened it in a window of its own.
@@ -82,11 +85,17 @@ wrap_client! {
                 }
                 return 1;
             }
-            let text = bridge::received(frame.as_deref(), message.as_deref());
-            let handled = text.is_some();
-            if let (Some(text), Some(browser)) = (text, browser) {
-                state::with(|state| state.receive_from_interface(self.role, browser, text));
-            }
+            let received = bridge::received(frame.as_deref(), message.as_deref());
+            let handled = received.is_some();
+            state::with(|state| match (received, browser) {
+                (Some(Received::Interface(text)), Some(browser)) => {
+                    state.receive_from_interface(self.role, browser, text);
+                }
+                (Some(Received::ModulePage { address, text }), _) => {
+                    state.receive_from_module_page(self.role, address, text);
+                }
+                _ => {}
+            });
             handled.into()
         }
     }

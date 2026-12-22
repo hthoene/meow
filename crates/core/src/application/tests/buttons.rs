@@ -9,7 +9,7 @@ use meow_module_api::{
 };
 use serde_json::{Value, json};
 
-use super::fixture::Fixture;
+use super::fixture::{Fixture, anchor};
 use crate::{ProfileEvent, ProfileId, TabChange, TabEvent};
 
 /// How often the module below was pressed.
@@ -63,7 +63,9 @@ fn a_button_looks_different_in_each_tab_and_can_be_hidden() {
     let address = TabChange::Address(PAGE.to_owned());
     fixture.tab(1, TabEvent::Changed(address));
 
-    fixture.send(&json!({"type": "pressModuleButton", "module": "pressed", "command": "press"}));
+    fixture.send(&json!({
+        "type": "pressModuleButton", "module": "pressed", "command": "press", "anchor": anchor()
+    }));
     let pressed = PRESSED.lock().unwrap();
     drop(CHANGED.wait_while(pressed, |count| *count == 0).unwrap());
     assert_eq!(titles(&mut fixture), Some(vec![json!(PAGE)]));

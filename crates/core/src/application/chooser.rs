@@ -30,6 +30,7 @@ impl<E: Engine> Chooser<E> {
             id,
             folders: None,
             hooks: Arc::new(WebHooks::default()),
+            own_pages: Arc::default(),
         });
         Self {
             shared,
@@ -90,6 +91,7 @@ impl<E: Engine> Chooser<E> {
             WindowEvent::CloseRequested => self.close(),
             WindowEvent::Closed => self.is_closed = true,
             WindowEvent::TabRequested { .. }
+            | WindowEvent::PanelMessage { .. }
             | WindowEvent::Shortcut(_)
             | WindowEvent::Changed(_) => {}
         }

@@ -41,6 +41,14 @@ impl ActiveTheme {
         is_other.then_some(theme)
     }
 
+    pub(super) fn appearance(&self) -> Appearance {
+        self.get().appearance
+    }
+
+    pub(super) fn language(&self) -> String {
+        self.get().language
+    }
+
     fn get(&self) -> Look {
         let look = self.0.read().unwrap_or_else(PoisonError::into_inner);
         look.clone()

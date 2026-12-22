@@ -3,7 +3,9 @@
 use std::rc::Rc;
 
 use cef::{Browser, ImplBrowser, ImplView, ImplWindow, Window};
-use meow_core::{ProfileId, TabId, WindowContent, WindowEvent, WindowId, WindowState};
+use meow_core::{
+    ModulePlace, ProfileId, TabEvent, TabId, WindowContent, WindowEvent, WindowId, WindowState,
+};
 
 use super::State;
 use crate::{
@@ -41,9 +43,10 @@ impl State {
     /// The window a browser belongs to. Those of Chrome belong to none.
     pub(crate) fn window_of_role(&self, role: Role) -> Option<Rc<BrowserWindow>> {
         match role {
-            Role::Interface(window) | Role::ExtensionPopup(window) | Role::Menu(window) => {
-                self.window(window)
-            }
+            Role::Interface(window)
+            | Role::ExtensionPopup(window)
+            | Role::Menu(window)
+            | Role::Panel(window) => self.window(window),
             Role::Tab(tab) => self.window_of(tab),
             Role::ExtensionChange(_) | Role::Chrome => None,
         }
@@ -104,6 +107,31 @@ impl State {
         };
         window.add_interface_page(browser);
         self.emit_for_window(window.id, WindowEvent::InterfaceMessage(message));
+    }
+
+    /// Only the core knows which module that is.
+    pub(crate) fn receive_from_module_page(&self, role: Role, address: String, json: String) {
+        match role {
+            Role::Tab(tab) => {
+                self.emit_for_tab(tab, TabEvent::ModulePageMessage { address, json });
+            }
+            Role::Panel(window) => {
+                self.emit_for_window(window, WindowEvent::PanelMessage { address, json });
+            }
+            _ => {}
+        }
+    }
+
+    pub(crate) fn send_to_module_page(&self, place: ModulePlace, module: &str, message: &str) {
+        let browser = match place {
+            ModulePlace::Tab(tab) => self.tab_browser(tab),
+            ModulePlace::Panel(window) => self
+                .window(window)
+                .and_then(|window| window.popup.browser()),
+        };
+        if let Some(frame) = browser.and_then(|browser| browser.main_frame()) {
+            bridge::deliver_to_module(&frame, module, message);
+        }
     }
 
     pub(super) fn report_window(&self, window: &BrowserWindow) {

@@ -57,6 +57,13 @@
     block-size: var(--s2g-icon-size);
   }
 
+  & > .meow-module-icon {
+    inline-size: var(--s2g-icon-size);
+    block-size: var(--s2g-icon-size);
+    background: currentcolor;
+    mask: center / contain no-repeat;
+  }
+
   & > .meow-badge {
     position: absolute;
     inset-block-end: var(--s2g-space-1);

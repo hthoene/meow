@@ -42,6 +42,7 @@ export function applyEvent(state: BrowserState, event: UiEvent): BrowserState {
     case 'updatesChanged':
       return { ...state, updates: event.updates };
     // These change nothing, or are for other pages.
+    case 'modulePanelRequested':
     case 'profileMenuRequested':
     case 'profileChoice':
     case 'warning':
