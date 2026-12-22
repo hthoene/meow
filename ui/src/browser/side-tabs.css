@@ -93,7 +93,7 @@
 
   & .meow-window-controls {
     align-self: stretch;
-    margin-block: calc(-1 * var(--s2g-space-1));
+    margin-block: calc(-1 * var(--s2g-space-2));
     margin-inline-end: calc(-1 * var(--s2g-space-2));
   }
 }
