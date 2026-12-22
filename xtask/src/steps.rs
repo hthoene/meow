@@ -35,12 +35,24 @@ pub(crate) fn check(root: &Path, scope: Scope) -> Result<(), Error> {
     }
 }
 
+/// Runs one step of the checks for an operating system. CI spreads them over several machines.
+pub(crate) fn check_host_step(root: &Path, name: &str) -> Result<(), Error> {
+    let steps = cargo_steps(Scope::Host);
+    let step = steps.iter().find(|step| step.name() == name);
+    let step = step.ok_or_else(|| Error::Step(name.to_owned()))?;
+    if report(step.name(), || step.run(root).map(drop)) {
+        Ok(())
+    } else {
+        Err(Error::Checks(vec![step.name()]))
+    }
+}
+
 /// Steps that share Cargo's build folder and would only wait for each other side by side.
 fn cargo_steps(scope: Scope) -> Vec<Step> {
     let mut steps = vec![
         Step::new(
             "clippy",
-            "cargo clippy --workspace --all-targets --all-features --locked",
+            "cargo clippy --workspace --all-targets --all-features --locked --keep-going",
         )
         .env("CARGO_BUILD_WARNINGS", "deny"),
     ];
@@ -57,12 +69,12 @@ fn cargo_steps(scope: Scope) -> Vec<Step> {
     if scope == Scope::Fast {
         steps.push(Step::new(
             "tests",
-            "cargo test --workspace --lib --bins --tests --locked",
+            "cargo test --workspace --lib --bins --tests --locked --no-fail-fast",
         ));
     } else {
         steps.push(Step::new(
             "tests",
-            "cargo test --workspace --all-features --locked",
+            "cargo test --workspace --all-features --locked --no-fail-fast",
         ));
     }
     if scope == Scope::Full {

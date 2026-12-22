@@ -1,0 +1,43 @@
+name: Prepare
+description: Installs Rust and CEF and restores what earlier runs have built
+
+inputs:
+  key:
+    description: Tells the caches of jobs apart that share a job id
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    # The build of aws-lc-sys remembers the short names of its files, such as AWS-LC~2. They differ once
+    # the cache is restored, which would build it and everything up to CEF again.
+    - name: Turn off short file names
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: fsutil 8dot3name set 1
+    - name: Install Rust without the parts that only the checks on Linux need
+      if: runner.os != 'Linux'
+      shell: bash
+      run: |
+        channel="$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)"
+        rustup toolchain install "$channel" --profile minimal --component clippy --no-self-update
+        echo "RUSTUP_TOOLCHAIN=$channel" >> "$GITHUB_ENV"
+    # What is built with CEF has to be newer than its files. So a new build of CEF gets a new cache, and
+    # its files are stored before anything is built with them, even if a check fails afterwards.
+    - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      with:
+        key: ${{ inputs.key }}-${{ hashFiles('cef.toml') }}
+        save-if: ${{ github.ref == 'refs/heads/dev' }}
+        cache-on-failure: true
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      id: cef
+      with:
+        path: .cef
+        key: cef-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('cef.toml') }}
+    - shell: bash
+      run: cargo xtask cef
+    - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      if: steps.cef.outputs.cache-hit != 'true'
+      with:
+        path: .cef
+        key: ${{ steps.cef.outputs.cache-primary-key }}
