@@ -106,13 +106,15 @@ impl State {
         }));
     }
 
-    /// Lets Chromium use the files of a protected profile.
+    /// Lets Chromium use the files of a profile.
     fn unlock(&self, folders: &EngineFolders) -> io::Result<()> {
+        let name = folder_name(&folders.data).ok_or(io::ErrorKind::InvalidFilename)?;
+        self.keep_key(name);
         if let Some(encryption) = folders.files.encryption() {
-            let name = folder_name(&folders.data).ok_or(io::ErrorKind::InvalidFilename)?;
-            self.keep_key(name);
-            redirect::unlock(name, &encryption.key)?;
+            return redirect::unlock(name, &encryption.key);
         }
+        // Its password may just be gone. With the key, its paths would still lead to encrypted files.
+        redirect::lock(name);
         Ok(())
     }
 
