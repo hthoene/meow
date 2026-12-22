@@ -10,13 +10,6 @@
     gap: var(--s2g-color-field-gap, var(--s2g-space-2));
   }
 
-  & .s2g-color-trigger {
-    inline-size: var(--s2g-color-picker-width, calc(1.5 * var(--s2g-control-height)));
-    padding: var(--s2g-space-1);
-    border-color: var(--s2g-border-control);
-    border-radius: var(--s2g-radius-sm);
-  }
-
   & .s2g-color-swatch {
     flex: auto;
     align-self: stretch;
@@ -24,6 +17,25 @@
     box-shadow: inset 0 0 0 var(--s2g-border-width)
       color-mix(in srgb, var(--s2g-text) 20%, transparent);
     forced-color-adjust: none;
+  }
+
+  /* The swatch draws fill and border itself. Browsers can round nested boxes unevenly. */
+  & .s2g-color-trigger {
+    inline-size: var(--s2g-color-picker-width, calc(1.5 * var(--s2g-control-height)));
+    padding: 0;
+    border: none;
+    border-radius: var(--s2g-radius-sm);
+    background: transparent;
+
+    & > .s2g-color-swatch {
+      border: var(--s2g-border-width) solid var(--s2g-border-control);
+      border-radius: inherit;
+      box-shadow: none;
+    }
+
+    &:where(:enabled:not([aria-disabled='true']):hover) > .s2g-color-swatch {
+      border-color: var(--s2g-text-secondary);
+    }
   }
 
   & input[type='text'] {

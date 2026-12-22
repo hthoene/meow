@@ -84,6 +84,49 @@ export const de: Texts = {
   centered: 'Mittig',
   length: 'Länge',
 
+  privacy: 'Datenschutz',
+  privacyIntroduction:
+    'Meow sendet keine Nutzungsdaten. Änderungen gelten für Seiten, die du ab jetzt öffnest.',
+  protection: 'Schutz vor Tracking',
+  connections: 'Verbindungen',
+  automatic: 'Automatisch',
+  ask: 'Fragen',
+  custom: 'Eigener',
+  off: 'Aus',
+  onePerLine: 'Eine Website pro Zeile',
+  siteError: (input) => `„${input}“ ist keine Website. Gib sie so ein: example.org.`,
+  blockCookies: 'Cookies von Drittanbietern blockieren',
+  blockCookiesHint:
+    'Andere können dir nicht über mehrere Websites folgen. Du bleibst überall angemeldet.',
+  cookieExceptions: 'Erlaubte Cookies von Drittanbietern',
+  cookieExceptionsHint: 'Für Websites, die ohne sie nicht funktionieren',
+  https: 'Sichere Verbindungen bevorzugen',
+  httpsHint:
+    'Websites ohne HTTPS öffnet „Automatisch“ trotzdem, bei „Fragen“ wirst du vorher gewarnt.',
+  httpExceptions: 'Ohne HTTPS erlaubt',
+  httpExceptionsHint: 'Diese Websites öffnen ohne sichere Verbindung.',
+  optOut: 'Websites bitten, deine Daten nicht weiterzugeben',
+  optOutHint: 'Sendet das Signal „Global Privacy Control“. Gilt nach einem Neustart.',
+  localAddresses: 'Deine Adresse im lokalen Netzwerk verbergen',
+  localAddressesHint:
+    'Websites könnten sie sonst über WebRTC herausfinden, die Technik für Videoanrufe.',
+  safeBrowsing: 'Google Safe Browsing',
+  safeBrowsingHint:
+    'Soll vor gefährlichen Websites warnen. Google gibt Meow die Listen noch nicht, deshalb gibt es keine Warnungen.',
+  secureDns: 'Verschlüsseltes DNS',
+  secureDnsHint:
+    'Dein Netzwerk kann nicht mitlesen, welche Websites du suchst. „Automatisch“ behält deinen bisherigen Server.',
+  dnsServer: 'DNS-Server',
+  dnsServerHint: 'Solange keiner eingetragen ist, gilt „Automatisch“.',
+  dnsServerError: 'Gib eine Adresse ein, die mit https:// beginnt.',
+  preload: 'Seiten vorab laden',
+  preloadHint:
+    'Vorgeschlagene Links öffnen schneller, ihre Websites werden aber schon vor dem Klick kontaktiert.',
+  spelling: 'Rechtschreibung prüfen',
+  spellingHint: 'Lädt eventuell ein Wörterbuch von Google. Dein Text bleibt auf diesem Computer.',
+  networkSignIn: 'Anmeldeseiten von WLANs finden',
+  networkSignInHint: 'Fragt bei Google nach, wenn sichere Seiten nicht laden.',
+
   language: 'Sprache',
   languageHint: '„System“ richtet sich nach der Sprache deines Computers.',
   systemLanguage: 'System',

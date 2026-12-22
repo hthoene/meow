@@ -22,7 +22,6 @@
 
   & > [aria-hidden='true']:not([data-bounds], [data-marks]) {
     box-sizing: border-box;
-    min-inline-size: min(7ch, 100%);
     padding: var(--s2g-space-1) var(--s2g-space-2);
     border-radius: var(--s2g-radius-xs);
     background: var(--s2g-accent-soft);

@@ -4,12 +4,12 @@
  * What the interface asks the core to do. Commands have no direct answer. Their effect comes
  * back as a [`UiEvent`](crate::UiEvent).
  */
-export type UiCommand = { "type": "ready" } | { "type": "resized", height: number, left: number, right: number, } | { "type": "newTab" } | { "type": "closeTab", id: TabId, } | { "type": "activateTab", id: TabId, } | { "type": "moveTab", id: TabId, before: TabId | null, } | { "type": "focusInterface" } | { "type": "navigate", id: TabId, input: AddressInput, } | { "type": "back", id: TabId, } | { "type": "forward", id: TabId, } | { "type": "reload", id: TabId, } | { "type": "stop", id: TabId, } | { "type": "openSettings" } | { "type": "activateExtension", id: ExtensionId, anchor: Rect, } | { "type": "minimizeWindow" } | { "type": "toggleMaximizeWindow" } | { "type": "closeWindow" } | { "type": "setAppearance", appearance: Appearance, };
+export type UiCommand = { "type": "ready" } | { "type": "resized", height: number, left: number, right: number, } | { "type": "newTab" } | { "type": "closeTab", id: TabId, } | { "type": "activateTab", id: TabId, } | { "type": "moveTab", id: TabId, before: TabId | null, } | { "type": "focusInterface" } | { "type": "navigate", id: TabId, input: AddressInput, } | { "type": "back", id: TabId, } | { "type": "forward", id: TabId, } | { "type": "reload", id: TabId, } | { "type": "stop", id: TabId, } | { "type": "openSettings" } | { "type": "activateExtension", id: ExtensionId, anchor: Rect, } | { "type": "minimizeWindow" } | { "type": "toggleMaximizeWindow" } | { "type": "closeWindow" } | { "type": "setAppearance", appearance: Appearance, } | { "type": "setPrivacy", privacy: Privacy, };
 
 /**
  * What the core reports to the interface.
  */
-export type UiEvent = { "type": "snapshot", state: BrowserState, } | { "type": "tabOpened", tab: Tab, index: number, } | { "type": "tabUpdated", tab: Tab, } | { "type": "tabClosed", id: TabId, } | { "type": "tabMoved", id: TabId, index: number, } | { "type": "tabActivated", id: TabId, } | { "type": "windowChanged", window: WindowState, } | { "type": "extensionsChanged", extensions: Array<ExtensionAction>, } | { "type": "appearanceChanged", appearance: Appearance, } | { "type": "focusAddressBar" };
+export type UiEvent = { "type": "snapshot", state: BrowserState, } | { "type": "tabOpened", tab: Tab, index: number, } | { "type": "tabUpdated", tab: Tab, } | { "type": "tabClosed", id: TabId, } | { "type": "tabMoved", id: TabId, index: number, } | { "type": "tabActivated", id: TabId, } | { "type": "windowChanged", window: WindowState, } | { "type": "extensionsChanged", extensions: Array<ExtensionAction>, } | { "type": "appearanceChanged", appearance: Appearance, } | { "type": "privacyChanged", privacy: Privacy, } | { "type": "focusAddressBar" };
 
 /**
  * Everything one window of the interface shows.
@@ -18,7 +18,7 @@ export type BrowserState = { platform: Platform, window: WindowState,
 /**
  * In the order of the tab bar.
  */
-tabs: Array<Tab>, activeTab: TabId | null, extensions: Array<ExtensionAction>, appearance: Appearance, };
+tabs: Array<Tab>, activeTab: TabId | null, extensions: Array<ExtensionAction>, appearance: Appearance, privacy: Privacy, };
 
 export type Platform = "windows" | "linux" | "macOs";
 
@@ -115,3 +115,59 @@ centeredAddressWidth: number | null, };
 export type TabPlacement = "top" | "left" | "right";
 
 export type AddressBarWidth = "full" | "centered";
+
+/**
+ * Protection against tracking and connections that Meow opens on its own. This is also the stored
+ * form, so new fields need a default.
+ */
+export type Privacy = { blockThirdPartyCookies: boolean, 
+/**
+ * Websites that may use third-party cookies anyway.
+ */
+cookieExceptions: Array<Site>, https: HttpsMode, 
+/**
+ * Websites that open without HTTPS.
+ */
+httpExceptions: Array<Site>, 
+/**
+ * Global Privacy Control. Changes need a restart.
+ */
+sendOptOut: boolean, 
+/**
+ * Keeps websites from learning the addresses in the local network through WebRTC.
+ */
+hideLocalAddresses: boolean, safeBrowsing: boolean, secureDns: SecureDns, dnsServer: DnsServer | null, 
+/**
+ * Loads pages in advance if the current one suggests it.
+ */
+preloadPages: boolean, 
+/**
+ * Loads a dictionary from Google once for each language.
+ */
+checkSpelling: boolean, 
+/**
+ * Asks Google whether a network wants a sign-in when secure pages fail to load.
+ */
+detectNetworkSignIn: boolean, };
+
+/**
+ * The host of a website in lower case, such as `example.org`. It stands for its subdomains too.
+ * `Debug` hides it to keep it out of logs.
+ */
+export type Site = string;
+
+/**
+ * What happens with websites that are reached without encryption.
+ */
+export type HttpsMode = "automatic" | "ask" | "off";
+
+/**
+ * Whether the names of websites are looked up over an encrypted connection.
+ */
+export type SecureDns = "automatic" | "custom" | "off";
+
+/**
+ * The address of a DNS server that is asked over HTTPS. It can identify the user, so `Debug` hides
+ * it.
+ */
+export type DnsServer = string;

@@ -3,7 +3,7 @@
 use std::mem::take;
 
 use meow_ui_protocol::{
-    Appearance, BrowserState, Platform, TabId, UiCommand, UiEvent, WindowState,
+    Appearance, BrowserState, HttpsMode, Platform, Privacy, TabId, UiCommand, UiEvent, WindowState,
 };
 use tracing::{debug, error, warn};
 
@@ -61,6 +61,7 @@ impl<E: Engine> Browser<E> {
             closing: false,
         };
         browser.engine.set_dark(browser.settings.get().is_dark());
+        browser.engine.set_privacy(&browser.settings.get().privacy);
         match addresses {
             [] => browser.open_new_tab_page(),
             [first, others @ ..] => {
@@ -98,8 +99,11 @@ impl<E: Engine> Browser<E> {
             }
             UiCommand::FocusInterface => self.engine.focus_interface(),
             UiCommand::Navigate { id, input } => {
+                let settings = self.settings.get();
+                // The engine tries HTTPS first and knows a way on for sites without it.
+                let upgrades = settings.privacy.https != HttpsMode::Off;
                 if let Some(address) =
-                    address::resolve(&input.0, &self.settings.get().search_address)
+                    address::resolve(&input.0, &settings.search_address, upgrades)
                 {
                     self.engine.navigate(id, &address);
                 }
@@ -116,6 +120,7 @@ impl<E: Engine> Browser<E> {
             UiCommand::ToggleMaximizeWindow => self.engine.toggle_maximize_window(),
             UiCommand::CloseWindow => self.close_window(),
             UiCommand::SetAppearance { appearance } => self.set_appearance(appearance),
+            UiCommand::SetPrivacy { privacy } => self.set_privacy(privacy),
         }
     }
 
@@ -127,6 +132,7 @@ impl<E: Engine> Browser<E> {
             active_tab: self.tabs.active(),
             extensions: self.extensions.iter().map(Extension::to_action).collect(),
             appearance: self.settings.get().appearance.clone(),
+            privacy: self.settings.get().privacy.clone(),
         }
     }
 
@@ -298,6 +304,14 @@ impl<E: Engine> Browser<E> {
         self.settings
             .update(|settings| settings.appearance = appearance);
         self.engine.set_dark(self.settings.get().is_dark());
+    }
+
+    fn set_privacy(&mut self, privacy: Privacy) {
+        self.engine.set_privacy(&privacy);
+        self.emit(&UiEvent::PrivacyChanged {
+            privacy: privacy.clone(),
+        });
+        self.settings.update(|settings| settings.privacy = privacy);
     }
 
     fn focus_address_bar_if_empty(&self, id: TabId) {

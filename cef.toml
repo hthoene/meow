@@ -1,5 +1,5 @@
 # The build of CEF that Meow uses, from https://cef-builds.spotifycdn.com. `cargo xtask cef` loads it.
-# A newer build of the same branch needs only `version` and the checksums.
+# `cargo xtask cef update` writes the newest build of the same branch into `version` and the checksums.
 version = "156.0.35+gee5e2fa+chromium-156.0.8078.149"
 # The build the pinned `cef-dll-sys` crate was made for. Its API is frozen for the whole branch.
 crate_version = "156.0.30"

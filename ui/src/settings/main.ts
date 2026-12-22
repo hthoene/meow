@@ -28,6 +28,7 @@ import { contrastRatio } from './color.ts';
 import { Choice } from './choice.ts';
 import { ColorField } from './color-field.ts';
 import { accentPresets } from './palette.ts';
+import { PrivacySection } from './privacy-section.ts';
 
 const READABLE_CONTRAST = 4.5;
 /** The value of the language option that stands for `null`. */
@@ -45,6 +46,7 @@ let sending = false;
 const send = connectHost(receive);
 const fields = new Map(COLOR_NAMES.map((name) => [name, createField(name)]));
 byId('colors', HTMLElement).append(...[...fields.values()].map((field) => field.element));
+const privacy = new PrivacySection(send);
 const mode = new Choice<ColorMode>('mode', (value) => {
   if (appearance) change({ ...appearance, mode: value });
   showFields();
@@ -75,9 +77,14 @@ send({ type: 'ready' });
 
 function receive(event: UiEvent): void {
   const isSnapshot = event.type === 'snapshot';
-  if (!isSnapshot && event.type !== 'appearanceChanged') return;
+  if (!isSnapshot && event.type !== 'appearanceChanged' && event.type !== 'privacyChanged') return;
   // While someone edits here, this page is ahead of what the browser reports back.
   if (!isSnapshot && document.hasFocus()) return;
+  if (event.type === 'privacyChanged') {
+    privacy.show(event.privacy);
+    return;
+  }
+  if (isSnapshot) privacy.show(event.state.privacy);
   appearance = isSnapshot ? event.state.appearance : event.appearance;
   showAppearance(appearance);
   showFields();

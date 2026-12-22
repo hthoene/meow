@@ -2,7 +2,7 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-use crate::Appearance;
+use crate::{Appearance, Privacy};
 
 /// Identifies a tab for as long as the browser runs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -82,4 +82,5 @@ pub struct BrowserState {
     pub active_tab: Option<TabId>,
     pub extensions: Vec<ExtensionAction>,
     pub appearance: Appearance,
+    pub privacy: Privacy,
 }

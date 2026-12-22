@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use crate::{Extension, ExtensionId, KeyPress, Rect, TabId, WindowState};
+use crate::{Extension, ExtensionId, KeyPress, Privacy, Rect, TabId, WindowState};
 
 /// Shows web pages and the interface. All methods are called on the UI thread and return at once.
 /// Results arrive as an [`EngineEvent`], never from inside the call.
@@ -32,6 +32,8 @@ pub trait Engine {
 
     /// Whether pages and the windows of the engine use dark colours.
     fn set_dark(&self, dark: bool);
+    /// Protects pages that load from now on. Called before the first tab opens.
+    fn set_privacy(&self, privacy: &Privacy);
     /// Gives the interface the keyboard focus.
     fn focus_interface(&self);
     /// Sends a message to every page of the interface.

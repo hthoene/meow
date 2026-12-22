@@ -4,7 +4,7 @@ use std::{
     process::ExitCode,
 };
 
-use crate::theme::ThemeError;
+use crate::{cef::CefError, theme::ThemeError};
 
 #[derive(Debug, thiserror::Error)]
 pub(crate) enum Error {
@@ -56,6 +56,8 @@ pub(crate) enum Error {
     Target(String),
     #[error(transparent)]
     Theme(#[from] ThemeError),
+    #[error(transparent)]
+    Cef(#[from] CefError),
 }
 
 impl Error {
@@ -67,10 +69,12 @@ impl Error {
         }
     }
 
-    /// An outdated theme gets its own code, so that scripts can tell it from a failure.
+    /// An outdated theme or build of CEF gets its own code, so that scripts can tell it from a failure.
     pub(crate) fn exit_code(&self) -> ExitCode {
         match self {
-            Self::Theme(ThemeError::Outdated(_)) => ExitCode::from(2),
+            Self::Theme(ThemeError::Outdated(_)) | Self::Cef(CefError::Outdated) => {
+                ExitCode::from(2)
+            }
             _ => ExitCode::FAILURE,
         }
     }

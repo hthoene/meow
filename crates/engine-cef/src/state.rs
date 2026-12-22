@@ -40,6 +40,7 @@ pub(crate) struct State {
     pub(crate) popup_size: Cell<Option<(i32, i32)>>,
     /// CEF reports to the observer as long as this exists.
     pub(crate) click_observer: RefCell<Option<Registration>>,
+    pub(crate) send_opt_out: bool,
     profile: PathBuf,
     interface_files: interface::Files,
     start: Cell<Option<StartBrowser>>,
@@ -69,6 +70,7 @@ pub(crate) fn prepare(config: Config) {
         popup_is_loaded: Cell::default(),
         popup_size: Cell::default(),
         click_observer: RefCell::default(),
+        send_opt_out: config.send_opt_out,
         profile: config.profile,
         interface_files: config.interface,
         start: Cell::new(Some(config.start)),

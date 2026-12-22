@@ -10,7 +10,7 @@ use meow_core::EngineEvent;
 use crate::{
     bridge::Bridge,
     client::{MeowClient, Role},
-    interface,
+    interface, privacy,
     state::{self, State},
 };
 
@@ -58,17 +58,10 @@ fn configure(command_line: &mut CommandLine) {
     if cfg!(target_os = "linux") && command_line.has_switch(Some(&platform)) == 0 {
         set("ozone-platform", "x11");
     }
-    if cfg!(debug_assertions) {
-        // Lets developers start Meow with an unpacked extension.
-        let name = CefString::from("disable-features");
-        // CEF already put features here that crash without Chrome's own window.
-        let existing = CefString::from(&command_line.switch_value(Some(&name)));
-        command_line.remove_switch(Some(&name));
-        set(
-            "disable-features",
-            &format!("{existing},DisableLoadExtensionCommandLineSwitch"),
-        );
-    }
+    privacy::configure(
+        command_line,
+        state::with(|state| state.send_opt_out) == Some(true),
+    );
 }
 
 wrap_browser_process_handler! {

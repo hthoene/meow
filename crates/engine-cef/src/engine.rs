@@ -4,9 +4,9 @@ use cef::{
     Browser, CefString, ColorVariant, ImplBrowser, ImplFrame, ImplRequestContext, ImplWindow,
     request_context_get_global_context,
 };
-use meow_core::{Engine, ExtensionId, Insets, Rect, TabId};
+use meow_core::{Engine, ExtensionId, Insets, Privacy, Rect, TabId};
 
-use crate::{popup, state::State, tab};
+use crate::{popup, privacy, state::State, tab};
 
 /// Chromium, controlled through CEF.
 #[expect(
@@ -107,6 +107,10 @@ impl Engine for CefEngine {
         if let Some(context) = request_context_get_global_context() {
             context.set_chrome_color_scheme(mode, 0);
         }
+    }
+
+    fn set_privacy(&self, privacy: &Privacy) {
+        privacy::apply(privacy);
     }
 
     fn focus_interface(&self) {

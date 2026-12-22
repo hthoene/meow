@@ -22,14 +22,14 @@ fn config() -> Config {
     if !is_named {
         warn!("the system names no folder for data, using a temporary one");
     }
-    let settings = data.join("settings.json");
+    let settings = SettingsStore::open(data.join("settings.json"));
     let installed = updates::Installed::find();
     Config {
         profile: data.join("profile"),
         language: meow_platform::language().unwrap_or_else(|| "en-US".to_owned()),
+        send_opt_out: settings.get().privacy.send_opt_out,
         interface: INTERFACE,
         start: Box::new(move |engine| {
-            let settings = SettingsStore::open(settings);
             let updates = settings.get().updates.clone();
             let browser = Box::new(Browser::start(engine, settings, platform(), &addresses()));
             match installed {
