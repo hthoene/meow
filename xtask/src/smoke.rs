@@ -1,5 +1,5 @@
-//! Starts the bundled Meow and checks from outside that it works: the interface, a page, an
-//! extension with a background worker and a content script, and a clean end.
+//! Starts the bundled Meow and checks from outside that it works: the interface, pages, an
+//! extension with a background worker and a content script, hidden tabs, and a clean end.
 
 use std::{
     env,
@@ -37,6 +37,7 @@ pub(crate) fn check(root: &Path, args: &[&str]) -> Result<(), Error> {
         .args(args)
         .arg(format!("--remote-debugging-port={devtools}"))
         .arg(format!("--load-extension={}", extension.display()))
+        .arg(format!("{address}/first"))
         .arg(format!("{address}/start"))
         .env("MEOW_DATA", &data)
         .spawn()
@@ -57,15 +58,17 @@ pub(crate) fn check(root: &Path, args: &[&str]) -> Result<(), Error> {
 fn drive(meow: &mut Child, devtools: u16) -> Result<(), Error> {
     let expected = [
         ("the interface", "url", "meow://ui/index.html"),
-        ("the page", "title", "content script /start"),
+        // Only one of the two is ever shown, and the tab of the extension then covers that one.
+        ("the first page", "title", "content script /first hidden"),
+        ("the page", "title", "content script /start hidden"),
         (
             "the tab of the extension",
             "title",
-            "content script /from-extension",
+            "content script /from-extension visible",
         ),
     ];
     wait(
-        "the interface, the page and the tab of the extension",
+        "the interface, two hidden pages and the visible tab of the extension",
         || {
             let targets = targets(devtools);
             let found = |(_, key, value): &(_, &str, &str)| {
