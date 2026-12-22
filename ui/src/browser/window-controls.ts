@@ -1,7 +1,7 @@
 import { byId, setIcon, setLabel } from '../dom.ts';
 import type { SendCommand } from '../host.ts';
+import { texts } from '../language.ts';
 import type { BrowserState } from '../protocol.ts';
-import { MAXIMIZE_LABEL, RESTORE_LABEL } from '../strings.ts';
 
 /** Minimize, maximize and close for the frameless window. macOS draws its own buttons. */
 export class WindowControls {
@@ -25,6 +25,6 @@ export class WindowControls {
     root.toggleAttribute('data-unfocused', !focused);
     byId('window-controls', HTMLElement).hidden = platform === 'macOs';
     setIcon(this.#maximize, maximized ? 'restore' : 'maximize');
-    setLabel(this.#maximize, maximized ? RESTORE_LABEL : MAXIMIZE_LABEL);
+    setLabel(this.#maximize, maximized ? texts().restore : texts().maximize);
   }
 }

@@ -1,5 +1,6 @@
-import { byId } from '../dom.ts';
+import { byId, setAttribute } from '../dom.ts';
 import type { SendCommand } from '../host.ts';
+import { texts } from '../language.ts';
 import { SIDE_WIDTH } from '../layout-widths.ts';
 import type { Appearance, BrowserState } from '../protocol.ts';
 
@@ -45,6 +46,7 @@ export class SideEdge {
     const width = appearance.layout.sideTabsWidth;
     // Until the browser confirms a new width, its reports still contain the old one.
     if (width !== previous && !this.#drag) this.#show(width ?? SIDE_WIDTH.default);
+    this.#describeWidth();
   }
 
   #runKey(key: string): boolean {
@@ -99,7 +101,11 @@ export class SideEdge {
     this.#edge.setAttribute('aria-valuemin', String(SIDE_WIDTH.min));
     this.#edge.setAttribute('aria-valuemax', String(SIDE_WIDTH.max));
     this.#edge.setAttribute('aria-valuenow', String(width));
-    this.#edge.setAttribute('aria-valuetext', `${String(width)} pixels`);
+    this.#describeWidth();
+  }
+
+  #describeWidth(): void {
+    setAttribute(this.#edge, 'aria-valuetext', texts().pixels(this.#width));
   }
 
   #save(sideTabsWidth: number | null): void {

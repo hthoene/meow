@@ -87,7 +87,7 @@ pub struct Layout {
     pub centered_address_width: Option<u16>,
 }
 
-/// How Meow looks. Each mode keeps its own colours. This is also the stored form, so new fields
+/// How Meow looks, including its language. Each mode keeps its own colours. This is also the stored form, so new fields
 /// need a default.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
@@ -98,6 +98,9 @@ pub struct Appearance {
     pub pitch_black: Colors,
     pub light: Colors,
     pub layout: Layout,
+    /// Tag of the language of the interface, such as `de`. `None` follows the system, and so does
+    /// a language the interface does not know.
+    pub language: Option<String>,
 }
 
 #[cfg(test)]
