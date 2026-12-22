@@ -12,6 +12,27 @@ pub(crate) fn identify() -> bool {
     true
 }
 
+/// Chrome brings its own allocator. CEF is built without it on Linux and uses the one of glibc, which
+/// keeps up to eight arenas per processor and raises its thresholds with the size of what a page
+/// frees. Pages then hold on to memory long after they loaded. Fixed values stop that. The processes
+/// for pages are copies of one that started here, so they inherit them.
+#[expect(
+    unsafe_code,
+    reason = "the standard library does not configure the allocator"
+)]
+pub(crate) fn return_unused_memory() -> bool {
+    const ARENAS: libc::c_int = 2;
+    const THRESHOLD_BYTES: libc::c_int = 128 * 1024;
+    [
+        (libc::M_ARENA_MAX, ARENAS),
+        (libc::M_TRIM_THRESHOLD, THRESHOLD_BYTES),
+        (libc::M_MMAP_THRESHOLD, THRESHOLD_BYTES),
+    ]
+    .into_iter()
+    // SAFETY: The call takes no pointers, and no other thread uses the allocator yet.
+    .all(|(parameter, value)| unsafe { libc::mallopt(parameter, value) == 1 })
+}
+
 #[expect(unsafe_code, reason = "the standard library cannot change priorities")]
 pub(crate) fn enter_background() -> bool {
     const LOWEST: libc::c_int = 19;

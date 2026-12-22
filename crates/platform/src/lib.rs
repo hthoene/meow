@@ -25,6 +25,12 @@ pub fn identify() -> bool {
     system::identify()
 }
 
+/// Makes this process return memory it no longer needs to the system. Has to be the first call of the
+/// program, before other threads start. Returns whether the system agreed.
+pub fn return_unused_memory() -> bool {
+    system::return_unused_memory()
+}
+
 /// Lets the calling thread work only while nothing else needs the processor or the disk. Returns
 /// whether the system agreed.
 pub fn enter_background() -> bool {

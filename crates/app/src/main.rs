@@ -2,6 +2,8 @@
 
 #[cfg(not(target_os = "windows"))]
 fn main() -> std::process::ExitCode {
+    // Without it, Meow works as well and only needs more memory.
+    let _agreed = meow_platform::return_unused_memory();
     meow_app::main()
 }
 

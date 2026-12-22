@@ -11,6 +11,11 @@ pub(crate) fn identify() -> bool {
     true
 }
 
+/// Nothing to do: Chromium uses its own allocator here.
+pub(crate) fn return_unused_memory() -> bool {
+    true
+}
+
 #[expect(unsafe_code, reason = "the standard library cannot change priorities")]
 pub(crate) fn enter_background() -> bool {
     // SAFETY: The call takes no pointers and affects only the calling thread.

@@ -23,6 +23,11 @@ pub(crate) fn identify() -> bool {
     unsafe { SetCurrentProcessExplicitAppUserModelID(w!("Meow.Meow")) >= 0 }
 }
 
+/// Nothing to do: Chromium uses its own allocator here.
+pub(crate) fn return_unused_memory() -> bool {
+    true
+}
+
 #[expect(unsafe_code, reason = "the standard library cannot change priorities")]
 pub(crate) fn enter_background() -> bool {
     // SAFETY: The handle stands for the calling thread, is always valid and need not be closed.
