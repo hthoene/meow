@@ -13,7 +13,6 @@
   background-color: var(--s2g-page);
   color: var(--s2g-text);
   font-family: var(--s2g-font-sans);
-  font-size: var(--s2g-font-size-body);
   font-weight: var(--s2g-weight-normal);
   line-height: var(--s2g-line-height);
   font-variant-numeric: tabular-nums;
@@ -44,6 +43,11 @@
   }
 }
 
+/* Every rem follows the root, so its size stays with the browser or the project. */
+:where(:is([data-s2g-theme='keynote'], [data-s2g-theme='daylight']):not(:root)) {
+  font-size: var(--s2g-font-size-body);
+}
+
 /* A whole-page theme has to win over the html and body rules of starter styles. */
 :is(html, body)[data-s2g-theme],
 html[data-s2g-theme] > body:not([data-s2g-theme]) {
@@ -51,9 +55,13 @@ html[data-s2g-theme] > body:not([data-s2g-theme]) {
   background-color: var(--s2g-page);
   color: var(--s2g-text);
   font-family: var(--s2g-font-sans);
-  font-size: var(--s2g-font-size-body);
   font-weight: var(--s2g-weight-normal);
   line-height: var(--s2g-line-height);
   letter-spacing: normal;
   font-variant-numeric: tabular-nums;
+}
+
+body[data-s2g-theme],
+html[data-s2g-theme] > body:not([data-s2g-theme]) {
+  font-size: var(--s2g-font-size-body);
 }
