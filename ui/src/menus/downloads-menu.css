@@ -1,4 +1,5 @@
 @import url('../theme/appearance.css');
+@import url('../theme/scrollbar.css');
 @import url('@slop2gether/theme/components/button.css');
 @import url('@slop2gether/theme/components/progress.css');
 
@@ -87,7 +88,7 @@ ul {
 /* Shows about six downloads. The browser limits the height of the window. */
 .meow-download-list {
   max-block-size: 22rem;
-  padding: 0 var(--s2g-space-1) var(--s2g-space-1);
+  padding: 0 0 var(--s2g-space-1) var(--s2g-space-1);
   overflow-y: auto;
   overscroll-behavior: contain;
   list-style: none;

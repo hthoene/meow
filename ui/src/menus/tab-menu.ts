@@ -20,7 +20,6 @@ const menu = new Menu(
 
 function show(content: TabMenuContent): void {
   if (content.type === 'tab') origin = { type: 'tab', id: content.id };
-  scrollTo(0, 0);
   menu.showContext(...createEntries(content));
 }
 

@@ -49,18 +49,6 @@
     margin-inline-end: calc(-1 * var(--s2g-space-2));
     overflow: hidden auto;
     scrollbar-width: auto;
-    scrollbar-gutter: stable;
-
-    /* The scrollbar lies in the padding of the list, so tabs keep their width. */
-    &::-webkit-scrollbar {
-      inline-size: var(--s2g-space-2);
-    }
-
-    &::-webkit-scrollbar-thumb {
-      border: var(--side-gap) solid transparent;
-      border-radius: var(--s2g-radius-pill);
-      background: var(--s2g-border-strong) content-box;
-    }
   }
 
   & .meow-tab {
