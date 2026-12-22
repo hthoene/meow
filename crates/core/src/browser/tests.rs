@@ -5,10 +5,10 @@ use std::{
     sync::atomic::{AtomicU32, Ordering},
 };
 
-use meow_ui_protocol::{ExtensionId, Rect};
+use meow_ui_protocol::{ExtensionId, Privacy, Rect};
 use serde_json::{Value, json};
 
-use super::*;
+use super::{settings_page::SETTINGS_PAGE, *};
 use crate::{Key, KeyPress};
 
 /// Records what the browser asks for.

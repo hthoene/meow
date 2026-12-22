@@ -1,10 +1,10 @@
 //! Connects the interface, the tabs and the engine.
 
+mod settings_page;
+
 use std::mem::take;
 
-use meow_ui_protocol::{
-    Appearance, BrowserState, HttpsMode, Platform, Privacy, TabId, UiCommand, UiEvent, WindowState,
-};
+use meow_ui_protocol::{BrowserState, HttpsMode, Platform, TabId, UiCommand, UiEvent, WindowState};
 use tracing::{debug, error, warn};
 
 use crate::{
@@ -15,7 +15,6 @@ use crate::{
 };
 
 const EMPTY_PAGE: &str = "about:blank";
-const SETTINGS_PAGE: &str = "meow://settings/";
 
 /// One browser window with its tabs. It lives on the UI thread.
 #[expect(
@@ -194,19 +193,6 @@ impl<E: Engine> Browser<E> {
         }
     }
 
-    fn open_settings(&mut self) {
-        let open = self
-            .tabs
-            .all()
-            .iter()
-            .find(|tab| tab.url == SETTINGS_PAGE)
-            .map(|tab| tab.id);
-        match open {
-            Some(tab) => self.activate(tab),
-            None => self.open(SETTINGS_PAGE, self.tabs.active()),
-        }
-    }
-
     fn activate(&mut self, id: TabId) {
         if self.tabs.activate(id) {
             self.closing = false;
@@ -295,23 +281,6 @@ impl<E: Engine> Browser<E> {
                 tab.can_go_forward = can_go_forward;
             }
         });
-    }
-
-    fn set_appearance(&mut self, appearance: Appearance) {
-        self.emit(&UiEvent::AppearanceChanged {
-            appearance: appearance.clone(),
-        });
-        self.settings
-            .update(|settings| settings.appearance = appearance);
-        self.engine.set_dark(self.settings.get().is_dark());
-    }
-
-    fn set_privacy(&mut self, privacy: Privacy) {
-        self.engine.set_privacy(&privacy);
-        self.emit(&UiEvent::PrivacyChanged {
-            privacy: privacy.clone(),
-        });
-        self.settings.update(|settings| settings.privacy = privacy);
     }
 
     fn focus_address_bar_if_empty(&self, id: TabId) {
