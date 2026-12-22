@@ -69,6 +69,9 @@ pub struct Request<'a> {
     pub initiator: Option<&'a str>,
     /// Host of [`Self::initiator`], in lower case.
     pub initiator_host: Option<&'a str>,
+    /// Host of the page in the tab, in lower case. It differs from [`Self::initiator_host`] for requests of
+    /// frames. For [`ResourceKind::Document`] it is the page that is about to load.
+    pub page_host: Option<&'a str>,
     /// It goes to another site (registrable domain) than the page in the tab.
     pub third_party: bool,
     /// Tab it belongs to, if any.
@@ -91,6 +94,7 @@ impl<'a> Request<'a> {
             kind,
             initiator: None,
             initiator_host: None,
+            page_host: None,
             third_party: false,
             tab: None,
             private: false,
@@ -165,7 +169,8 @@ pub enum RequestAction {
     Block,
     /// Load another address instead.
     Redirect(String),
-    /// Answer it with this content instead of asking the server.
+    /// Answer it with this content instead of asking the server. The page may read the answer even if it asked
+    /// another site.
     Respond(Arc<Resource>),
     /// Send it with other headers.
     ModifyHeaders(Vec<HeaderChange>),

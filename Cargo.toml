@@ -25,6 +25,10 @@ bipatch = "1.0.0"
 # The crate decides about the API, cef.toml about the build of CEF. Both crates have to stay equal.
 cef = { version = "=156.6.1", default-features = false }
 cef-dll-sys = { version = "=156.6.1", default-features = false }
+# Matches requests and page elements against filter lists. Maintained by Brave for its browser.
+adblock = { version = "0.14.0", default-features = false, features = ["embedded-domain-resolver", "full-regex-handling"] }
+# `adblock` exchanges replacement files in this encoding.
+base64 = "0.23.0"
 libc = { version = "0.2.192", default-features = false }
 minisign = "0.11.0"
 minisign-verify = "0.3.2"

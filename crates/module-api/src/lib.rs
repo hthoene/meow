@@ -53,6 +53,7 @@ pub mod tabs;
 #[cfg(feature = "testing")]
 pub mod testing;
 pub mod theme;
+mod translation;
 pub mod ui;
 mod version;
 
@@ -66,5 +67,6 @@ pub use crate::{
     pattern::UrlPattern,
     permission::{Grants, Permission},
     shortcut::Shortcut,
+    translation::Translation,
     version::ApiVersion,
 };
