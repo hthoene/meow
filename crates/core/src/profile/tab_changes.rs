@@ -49,6 +49,10 @@ impl<E: Engine> Profile<E> {
         if let Some(tab) = self.tab_mut(id) {
             tab.route.follow(&step);
         }
+        // Extensions can also load the page of a tab that sleeps.
+        if matches!(step, NavigationStep::Started { .. }) {
+            self.wake(id);
+        }
         self.tell_modules_navigation(id, step);
     }
 

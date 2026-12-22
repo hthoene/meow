@@ -143,7 +143,10 @@ pub trait Tabs {
     fn set_zoom(&self, tab: TabId, factor: f64) -> Result<()>;
 
     /// Ends the tab's page to free memory. It loads again when the user returns or [`Tabs::wake`] is
-    /// called.
+    /// called, with its history and scroll position.
+    ///
+    /// The browser keeps a tab awake that is visible or in use: while it loads, with sound, camera, microphone
+    /// or screen sharing, a running download or input. A tab that stays awake is not reported.
     fn sleep(&self, tab: TabId) -> Result<()>;
 
     /// Loads the page of a sleeping tab.

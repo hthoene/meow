@@ -140,7 +140,7 @@ impl State {
             for fetch in fetches.values() {
                 cef::ImplUrlrequest::cancel(fetch);
             }
-            self.abandon_changes(&profile);
+            self.abandon_calls(&profile);
             close_download_page(&profile);
             for browser in self.kept_browsers(id) {
                 close_browser(&browser, true);

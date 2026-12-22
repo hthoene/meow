@@ -69,7 +69,7 @@ pub(crate) fn configure(command_line: &CommandLine, send_opt_out: bool, google_k
 }
 
 /// Adds to the list in a switch. CEF already disables features that crash without Chrome's own window.
-fn extend(command_line: &CommandLine, switch: &str, more: &[&str]) {
+pub(crate) fn extend(command_line: &CommandLine, switch: &str, more: &[&str]) {
     let switch = CefString::from(switch);
     let existing = CefString::from(&command_line.switch_value(Some(&switch))).to_string();
     let mut all: Vec<&str> = existing

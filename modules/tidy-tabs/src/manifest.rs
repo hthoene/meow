@@ -10,11 +10,15 @@ use crate::german::german;
 
 pub(crate) const GATHER: &str = "gather";
 pub(crate) const GATHER_HOURS: &str = "gather-hours";
+pub(crate) const SLEEP: &str = "sleep";
+pub(crate) const SLEEP_HOURS: &str = "sleep-hours";
 pub(crate) const KEEP_TOGETHER: &str = "keep-together";
 pub(crate) const CLOSE: &str = "close";
 pub(crate) const CLOSE_DAYS: &str = "close-days";
 pub(crate) const BREAK_HOURS: &str = "break-hours";
 pub(crate) const NOTICE_MINUTES: &str = "notice-minutes";
+
+const SHORT_BREAKS: &str = "Of a break without Meow, only half an hour counts.";
 
 pub(crate) fn manifest() -> Manifest {
     Manifest::new(
@@ -23,7 +27,7 @@ pub(crate) fn manifest() -> Manifest {
         env!("CARGO_PKG_VERSION"),
         ApiVersion::new(1, 0),
     )
-    .description("Tabs that you no longer use move together and close after a while.")
+    .description("Tabs that you no longer use move together, fall asleep and close after a while.")
     .permissions([Permission::Tabs])
     .events([EventKind::TabActivated, EventKind::UserActive])
     .contributes(
@@ -40,7 +44,12 @@ fn settings() -> Vec<Setting> {
             "Tabs of the same website share one entry in the tab bar. A click on it lists them.",
         ),
         number(GATHER_HOURS, "Gather after hours without use", 2, 1, 72)
-            .description("Of a break without Meow, only half an hour counts."),
+            .description(SHORT_BREAKS),
+        toggle(SLEEP, "Put unused tabs to sleep").description(
+            "A sleeping tab keeps its place and frees its memory. The page loads again when you look at it. Tabs with sound, a recording, a download or input stay awake.",
+        ),
+        number(SLEEP_HOURS, "Sleep after hours without use", 2, 1, 72)
+            .description(SHORT_BREAKS),
         toggle(KEEP_TOGETHER, "Keep tabs together that you switch between").description(
             "If you go back and forth twice within ten minutes, using one tab also keeps the other for three days.",
         ),

@@ -75,9 +75,17 @@ impl<E: Engine> Profile<E> {
                 .as_ref()
                 .and_then(|wanted| self.find_open(wanted, None));
             if let Some(open) = open {
-                self.show_open(open, None);
-                if wanted.is_some_and(|wanted| wanted.is_local()) {
-                    self.reload_local(open);
+                let is_local = wanted.is_some_and(|wanted| wanted.is_local());
+                let reloads = is_local && self.data.settings.get().tabs.reload_local;
+                if reloads && self.is_asleep(open) {
+                    // Showing it could bring back the page as it was.
+                    self.load(open);
+                    self.show_open(open, None);
+                } else {
+                    self.show_open(open, None);
+                    if reloads {
+                        self.reload_local(open);
+                    }
                 }
             } else {
                 if is_shown {
@@ -91,7 +99,7 @@ impl<E: Engine> Profile<E> {
     /// Someone who opens a page of their own computer again mostly changed it.
     fn reload_local(&mut self, tab: TabId) {
         let is_loading = self.tab(tab).is_none_or(|tab| tab.shown.loading);
-        if self.data.settings.get().tabs.reload_local && !is_loading {
+        if !is_loading {
             self.engine().reload_unless_edited(tab);
         }
     }

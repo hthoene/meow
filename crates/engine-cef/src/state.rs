@@ -24,10 +24,10 @@ use crate::{
     client::Role,
     context_menu::OpenMenu,
     downloads::Found,
-    extensions,
+    extensions, hidden_page,
     hooks::Hooks,
     inspector::Inspector,
-    interface, manage, popup,
+    interface, popup,
     process::{Icon, StartBrowser},
     profile::Profile,
     quiet::{Question, QuietTab},
@@ -53,9 +53,9 @@ pub(crate) struct State {
     pub(crate) kept_tabs: RefCell<Vec<Tab>>,
     /// Connections to tabs in which modules run scripts.
     pub(crate) inspectors: RefCell<HashMap<TabId, Inspector>>,
-    /// Changes of extensions that are being made.
-    pub(crate) changes: RefCell<Vec<manage::Running>>,
-    pub(crate) last_change: Cell<u32>,
+    /// Calls that Chromium only accepts from its own pages.
+    pub(crate) calls: RefCell<Vec<hidden_page::Call>>,
+    pub(crate) last_call: Cell<u32>,
     pub(crate) send_opt_out: bool,
     pub(crate) google_key: Option<&'static str>,
     pub(crate) interface_files: interface::Files,
@@ -82,8 +82,8 @@ pub(crate) fn prepare(config: Config) {
         tabs: RefCell::default(),
         kept_tabs: RefCell::default(),
         inspectors: RefCell::default(),
-        changes: RefCell::default(),
-        last_change: Cell::default(),
+        calls: RefCell::default(),
+        last_call: Cell::default(),
         send_opt_out: config.send_opt_out,
         google_key: config.google_key,
         interface_files: config.interface,
@@ -187,7 +187,7 @@ impl State {
             | Role::ExtensionPopup(_)
             | Role::Menu(_)
             | Role::Panel(_)
-            | Role::ExtensionChange(_)
+            | Role::HiddenPage(_)
             | Role::DownloadPage(_) => {}
         }
     }
@@ -228,7 +228,7 @@ impl State {
             | Role::ExtensionPopup(_)
             | Role::Menu(_)
             | Role::Panel(_)
-            | Role::ExtensionChange(_)
+            | Role::HiddenPage(_)
             | Role::DownloadPage(_) => {}
         }
         self.end_downloads_of(browser);
@@ -292,8 +292,8 @@ pub(crate) enum Job {
     FindExtensions(ProfileId),
     ReportExtensions(ProfileId, Vec<Extension>),
     TakeOverNewTab(Browser),
-    FinishChange(u32, manage::Outcome),
-    ExpireChange(u32),
+    FinishCall(u32, hidden_page::Outcome),
+    ExpireCall(u32),
     DropQuestion(i32),
     EndQuiet(TabId, i32),
     ReportOpened(TabId),
@@ -346,8 +346,8 @@ impl State {
                 self.emit_for_profile(*id, event);
             }
             Job::TakeOverNewTab(browser) => self.take_over_new_tab(browser),
-            Job::FinishChange(number, outcome) => self.finish_change(*number, *outcome),
-            Job::ExpireChange(number) => self.expire_change(*number),
+            Job::FinishCall(number, outcome) => self.finish_call(*number, outcome),
+            Job::ExpireCall(number) => self.expire_call(*number),
             Job::DropQuestion(number) => self.receive_answer(*number, true),
             Job::EndQuiet(tab, number) => self.expire_quiet(*tab, *number),
             Job::ReportOpened(id) => self.report_unknown_tab(*id),

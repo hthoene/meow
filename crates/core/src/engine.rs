@@ -112,6 +112,9 @@ pub trait Engine {
     /// Closes the tab, but the page asks nothing. It ends with [`TabEvent::Closed`] or
     /// [`TabEvent::Kept`].
     fn close_quietly(&self, tab: TabId);
+    /// Ends the page of a hidden tab, which keeps its history and loads again once it is shown. It ends with
+    /// a [`TabEvent::FellAsleep`] if that worked.
+    fn sleep_tab(&self, tab: TabId);
     fn stop(&self, tab: TabId);
     /// Saves an address as a file, with the logins of the profile the tab belongs to.
     fn download(&self, tab: TabId, address: &str);

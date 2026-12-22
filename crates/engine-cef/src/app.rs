@@ -11,7 +11,7 @@ use crate::{
     bridge::Bridge,
     client::{MeowClient, Role},
     hooks::Hooks,
-    interface, page_scheme, privacy,
+    interface, page_scheme, privacy, sleep,
     state::{self, State},
 };
 
@@ -64,6 +64,7 @@ fn configure(command_line: &mut CommandLine) {
         set("ozone-platform", "x11");
     }
     state::with(|state| privacy::configure(command_line, state.send_opt_out, state.google_key));
+    sleep::configure(command_line);
 }
 
 wrap_browser_process_handler! {

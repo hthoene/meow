@@ -72,7 +72,7 @@ wrap_display_handler! {
                 }
                 Role::Menu(_) | Role::Panel(_) => popup::follow_page_size(browser),
                 Role::ExtensionPopup(_)
-                | Role::ExtensionChange(_)
+                | Role::HiddenPage(_)
                 | Role::DownloadPage(_)
                 | Role::Interface(_)
                 | Role::Chrome => {}
@@ -167,9 +167,9 @@ wrap_load_handler! {
                 (Role::ExtensionPopup(window), Some(frame)) => {
                     popup::continue_loading(window, frame);
                 }
-                (Role::ExtensionChange(number), Some(frame)) => {
+                (Role::HiddenPage(number), Some(frame)) => {
                     if let Some(browser) = browser {
-                        state::with(|state| state.make_change(number, browser, frame));
+                        state::with(|state| state.run_call(number, browser, frame));
                     }
                 }
                 (Role::DownloadPage(profile), _) => {
@@ -255,7 +255,7 @@ wrap_request_handler! {
                 | Role::ExtensionPopup(_)
                 | Role::Menu(_)
                 | Role::Panel(_)
-                | Role::ExtensionChange(_)
+                | Role::HiddenPage(_)
                 | Role::DownloadPage(_) => false,
             };
             cancel.into()

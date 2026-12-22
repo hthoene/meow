@@ -1,4 +1,4 @@
-//! Finds out whether the user started to fill something in on a page, or whether it plays something.
+//! Finds out whether the user started to fill something in on a page, or whether it is in use otherwise.
 //!
 //! The process that shows the page watches for input and keeps what it learns to itself until the main
 //! process asks. A page that does not answer counts as one in use.
@@ -17,8 +17,8 @@ const ANSWER: &str = "used";
 const SENT_FORM: &str = "sent-form";
 
 /// Gets a function to call when a form opens a tab. Returns a function that tells whether the document has input,
-/// or also whether it plays something. Terms to search for do not count, nor
-/// does what a form has sent and the page took out of its fields.
+/// or, before the page is left, also whether it plays something or wants to ask. Terms to search for
+/// do not count, nor does what a form has sent and the page took out of its fields.
 const WATCH: &str = r"
 ((reportSent) => {
   const SEARCH = '[type=search], [role=searchbox], [enterkeyhint=search], [inputmode=search], ' +
@@ -73,7 +73,14 @@ const WATCH: &str = r"
       !element.paused && !element.ended && (element.srcObject || (!element.muted && element.volume));
     return media.some(isPlaying) || (isTouched && media.length === 0);
   };
-  return (countsMedia) => hasInput() || (countsMedia && plays());
+  // Chromium lets a page ask before it is left only once the user did something there.
+  const asksBeforeLeaving = () => {
+    if (!navigator.userActivation.hasBeenActive) return false;
+    const leave = document.createEvent('BeforeUnloadEvent');
+    leave.initEvent('beforeunload', false, true);
+    return !dispatchEvent(leave) || leave.returnValue !== '';
+  };
+  return (isLeaving) => hasInput() || (isLeaving && (plays() || asksBeforeLeaving()));
 })";
 /// For documents that nobody watched: whether there is anything to fill in.
 const HAS_FIELDS: &str = "document.querySelector('input:not([type=hidden]), textarea, select, [contenteditable]') !== null";
@@ -146,12 +153,12 @@ pub(crate) fn forget(frame: &Frame, context: &mut V8Context) {
     drop(former);
 }
 
-fn is_used(frame: &Frame, counts_media: bool) -> bool {
+fn is_used(frame: &Frame, is_leaving: bool) -> bool {
     let watched = WATCHED.with_borrow(|known| known.get(&identifier(frame)).cloned());
     let answer = match watched {
         Some((mut context, is_used)) => {
-            let counts_media = v8_value_create_bool(counts_media.into());
-            is_used.execute_function_with_context(Some(&mut context), None, Some(&[counts_media]))
+            let is_leaving = v8_value_create_bool(is_leaving.into());
+            is_used.execute_function_with_context(Some(&mut context), None, Some(&[is_leaving]))
         }
         None => frame.v8_context().and_then(|context| {
             let entered = context.enter() != 0;
@@ -174,19 +181,19 @@ fn message(name: &str, number: i32, value: bool) -> Option<ProcessMessage> {
     Some(message)
 }
 
-/// Asks the document in a frame whether it has input or, if that counts, plays something. The answer
-/// comes with the same number.
-pub(crate) fn ask(frame: &Frame, number: i32, counts_media: bool) {
-    let mut question = message(QUESTION, number, counts_media);
+/// Asks the document in a frame whether it has input or, if the page is about to be left, plays something
+/// or wants to ask. The answer comes with the same number.
+pub(crate) fn ask(frame: &Frame, number: i32, is_leaving: bool) {
+    let mut question = message(QUESTION, number, is_leaving);
     frame.send_process_message(ProcessId::RENDERER, question.as_mut());
 }
 
 /// Answers a question in the process that shows the page. Returns whether it was one.
 pub(crate) fn answer(frame: Option<&Frame>, question: Option<&ProcessMessage>) -> bool {
-    let (Some(frame), Some((number, counts_media))) = (frame, content(question, QUESTION)) else {
+    let (Some(frame), Some((number, is_leaving))) = (frame, content(question, QUESTION)) else {
         return false;
     };
-    let mut answer = message(ANSWER, number, is_used(frame, counts_media));
+    let mut answer = message(ANSWER, number, is_used(frame, is_leaving));
     frame.send_process_message(ProcessId::BROWSER, answer.as_mut());
     true
 }

@@ -16,6 +16,7 @@ mod tab_changes;
 mod tab_menu;
 mod tabs;
 mod tidying;
+mod unused;
 mod warnings;
 
 use std::rc::Rc;

@@ -94,7 +94,13 @@ fn unused_tabs_move_together_after_two_hours() {
         assert!(browser.use_at(FRIDAY + step * 10 * MINUTE).is_empty());
     }
     let calls = browser.use_at(FRIDAY + 2 * HOUR + MINUTE);
-    assert_eq!(calls, ["tabs.gather 1,2 a.example"]);
+    let expected = [
+        "tabs.gather 1,2 a.example",
+        "tabs.sleep 1",
+        "tabs.sleep 2",
+        "tabs.sleep 3",
+    ];
+    assert_eq!(calls, expected);
     assert!(browser.use_at(FRIDAY + 3 * HOUR).is_empty());
 
     browser.host.set_setting("gather", false);
@@ -105,6 +111,26 @@ fn unused_tabs_move_together_after_two_hours() {
         .deliver(&Event::SettingChanged(change))
         .unwrap();
     assert_eq!(browser.host.calls()[before..], ["tabs.gather 1,2 "]);
+}
+
+#[test]
+fn a_tab_that_stays_awake_is_asked_about_again_after_an_hour() {
+    let mut browser = Browser::with_tabs(FRIDAY);
+    browser.host.set_setting("gather", false);
+    browser.begin_at(FRIDAY);
+    let mut calls = Vec::new();
+    for step in 1..=18 {
+        let time = FRIDAY + step * 10 * MINUTE + MINUTE;
+        let more = browser.use_at(time).into_iter();
+        calls.extend(more.map(|call| (step, call)));
+        // The page is in use.
+        browser
+            .host
+            .update_tab(TabId::from_raw(2), |tab| tab.asleep = false);
+    }
+    let expected = [(12, 1), (12, 2), (12, 3), (18, 2)];
+    let expected = expected.map(|(step, tab)| (step, format!("tabs.sleep {tab}")));
+    assert_eq!(calls, expected);
 }
 
 #[test]
@@ -150,11 +176,8 @@ fn using_one_of_two_tabs_keeps_the_other() {
     }
     for step in 1..=12 {
         browser.show(3, FRIDAY + step * 10 * MINUTE);
-        assert!(
-            browser
-                .use_at(FRIDAY + step * 10 * MINUTE + MINUTE)
-                .is_empty()
-        );
+        let calls = browser.use_at(FRIDAY + step * 10 * MINUTE + MINUTE);
+        assert!(calls.iter().all(|call| call == "tabs.sleep 2"));
     }
     let mut browser = browser.restart();
     let calls = browser.begin_at(FRIDAY + 2 * HOUR + 15 * MINUTE);

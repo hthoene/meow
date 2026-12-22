@@ -1,4 +1,4 @@
-//! Which tabs move together and which ones close.
+//! Which tabs move together, which ones fall asleep and which ones close.
 
 use std::collections::{BTreeMap, HashMap};
 
@@ -48,6 +48,19 @@ impl Situation<'_> {
         let ages = self.ages(tabs, self.options.longest_break);
         let old = tabs.iter().filter(|tab| !tab.pinned && !tab.active);
         old.map(|tab| tab.id)
+            .filter(|tab| ages.get(tab).is_some_and(|age| *age >= limit))
+            .collect()
+    }
+
+    /// Pinned tabs may sleep as well, because they stay where they are.
+    pub(crate) fn to_sleep(&self, tabs: &[TabInfo]) -> Vec<TabId> {
+        let Some(limit) = self.options.sleep_after else {
+            return Vec::new();
+        };
+        let ages = self.ages(tabs, SHORTEST_BREAK);
+        let awake = tabs.iter().filter(|tab| !tab.active && !tab.asleep);
+        awake
+            .map(|tab| tab.id)
             .filter(|tab| ages.get(tab).is_some_and(|age| *age >= limit))
             .collect()
     }
@@ -170,6 +183,28 @@ mod tests {
         with(&options, |situation| {
             assert!(situation.to_close(&tabs).is_empty());
             assert!(situation.to_gather(&tabs).is_empty());
+        });
+    }
+
+    #[test]
+    fn a_tab_sleeps_after_two_hours_even_if_it_is_pinned() {
+        let tabs = [
+            tab(1, "https://a.example/", 98),
+            tab(2, "https://a.example/", 99),
+            tab(3, "https://a.example/", 1).pinned(true),
+            tab(4, "https://a.example/", 1).active(true),
+            tab(5, "https://a.example/", 1).asleep(true),
+        ];
+        let options = Options::default();
+        with(&options, |situation| {
+            assert_eq!(ids(&situation.to_sleep(&tabs)), [1, 3]);
+        });
+        let options = Options {
+            sleep_after: None,
+            ..options
+        };
+        with(&options, |situation| {
+            assert!(situation.to_sleep(&tabs).is_empty());
         });
     }
 

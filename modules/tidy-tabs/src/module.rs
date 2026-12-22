@@ -1,5 +1,7 @@
 //! Decides now and then what to tidy up, while the user is there to see it.
 
+use std::collections::HashMap;
+
 use meow_module_api::{
     Context, Event, Module, Result, StartReason, StopReason,
     event::TabActivation,
@@ -19,8 +21,8 @@ const STORED: &str = "times";
 /// Nobody wants to see tabs move or go right after the start or a break.
 const FIRST_CHECK: u64 = MINUTE;
 const CHECK_INTERVAL: u64 = 10 * MINUTE;
-/// Tabs that stayed open because they are in use are asked about again after this time.
-const CLOSE_INTERVAL: u64 = HOUR;
+/// Tabs that stayed open or awake because they are in use are asked about again after this time.
+const RETRY_INTERVAL: u64 = HOUR;
 const SAVE_INTERVAL: u64 = 5 * MINUTE;
 
 #[derive(Default, Serialize, Deserialize)]
@@ -36,6 +38,8 @@ pub(crate) struct TidyTabs {
     /// None until the user does something.
     next_check: Option<u64>,
     next_closing: u64,
+    /// When tabs that are still awake should have fallen asleep.
+    sent_to_sleep: HashMap<TabId, u64>,
     next_save: u64,
 }
 
@@ -111,13 +115,26 @@ impl TidyTabs {
         if now.0 >= self.next_closing {
             let old = situation.to_close(&tabs);
             if !old.is_empty() {
-                self.next_closing = now.0 + CLOSE_INTERVAL;
+                self.next_closing = now.0 + RETRY_INTERVAL;
                 context.tabs()?.close_unused(&old, options.notice_minutes)?;
                 tabs.retain(|tab| !old.contains(&tab.id));
             }
         }
         for entry in situation.to_gather(&tabs) {
             context.tabs()?.gather(&entry.tabs, &entry.name)?;
+        }
+        let old = situation.to_sleep(&tabs);
+        self.put_to_sleep(context, &old, now)
+    }
+
+    fn put_to_sleep(&mut self, context: &Context, tabs: &[TabId], now: Timestamp) -> Result<()> {
+        self.sent_to_sleep
+            .retain(|tab, at| tabs.contains(tab) && now.0 < *at + RETRY_INTERVAL);
+        for tab in tabs {
+            // One that is gone by now needs nothing.
+            if !self.sent_to_sleep.contains_key(tab) && context.tabs()?.sleep(*tab).is_ok() {
+                self.sent_to_sleep.insert(*tab, now.0);
+            }
         }
         Ok(())
     }

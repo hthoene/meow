@@ -115,8 +115,8 @@ impl Tabs for ModuleHost {
         Err(Error::unsupported("zooming"))
     }
 
-    fn sleep(&self, _tab: TabId) -> Result<()> {
-        Err(Error::unsupported("putting tabs to sleep"))
+    fn sleep(&self, tab: TabId) -> Result<()> {
+        self.change_tab(tab, TabAction::Sleep)
     }
 
     fn wake(&self, tab: TabId) -> Result<()> {

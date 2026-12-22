@@ -61,17 +61,17 @@ impl State {
             .filter_map(|name| browser.frame_by_identifier(Some(&CefString::from(name.as_str()))))
             .collect();
         let number = self.next_number();
-        let counts_media = purpose == Purpose::Tell;
+        let is_leaving = purpose == Purpose::Tell;
         self.questions.borrow_mut().push(Question {
             number,
             tab,
             purpose,
-            missing_answers: frames.len() + usize::from(counts_media),
+            missing_answers: frames.len() + usize::from(is_leaving),
         });
         for frame in &frames {
-            page_use::ask(frame, number, counts_media);
+            page_use::ask(frame, number, is_leaving);
         }
-        if counts_media {
+        if is_leaving {
             self.look_for_media(tab, &browser, number);
         }
         post_delayed(Job::DropQuestion(number), ANSWER_MILLISECONDS);

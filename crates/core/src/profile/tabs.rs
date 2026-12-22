@@ -68,8 +68,7 @@ impl<E: Engine> Profile<E> {
         foreground: bool,
     ) -> TabId {
         let tab = self.engine().next_tab_id();
-        let mut opened = self.describe_new_tab(tab, address);
-        opened.shown.asleep = true;
+        let opened = self.describe_new_tab(tab, address).not_loaded();
         let window = self.window_mut(id);
         let has_to_wait = window.filter(|window| !window.shown && window.tabs.active().is_some());
         let is_waiting = has_to_wait.is_some();
@@ -128,28 +127,45 @@ impl<E: Engine> Profile<E> {
 
     /// Loads the page of a tab that sleeps.
     pub(super) fn load(&mut self, tab: TabId) {
-        let Some(sleeping) = self.tab(tab).filter(|tab| tab.shown.asleep) else {
+        if self.is_asleep(tab) {
+            if self.is_in_engine(tab) {
+                self.engine().reload(tab);
+            } else {
+                self.open_in_engine(tab);
+            }
+            self.wake(tab);
+        }
+    }
+
+    fn open_in_engine(&mut self, id: TabId) {
+        let Some(window) = self.window_of(id) else {
             return;
         };
-        let address = Some(sleeping.shown.url.clone()).filter(|address| !address.is_empty());
-        if let Some(window) = self.window_of(tab) {
-            let address = address.as_deref().unwrap_or(EMPTY_PAGE);
-            self.engine().open_tab(tab, window, address);
-            self.update_tab(tab, |tab| tab.asleep = false);
-        }
+        let Some(tab) = self.tab_mut(id) else {
+            return;
+        };
+        tab.is_in_engine = true;
+        let address = Some(tab.shown.url.clone()).filter(|address| !address.is_empty());
+        let address = address.as_deref().unwrap_or(EMPTY_PAGE);
+        self.engine().open_tab(id, window, address);
+    }
+
+    /// The page of a tab loads again.
+    pub(super) fn wake(&mut self, tab: TabId) {
+        self.update_tab(tab, |tab| tab.asleep = false);
     }
 
     pub(super) fn navigate(&mut self, tab: TabId, address: &str) {
         if let Some(window) = self.window_of(tab) {
             self.keep_window(window);
         }
-        if self.is_asleep(tab) {
+        if self.is_in_engine(tab) {
+            self.engine().navigate(tab, address);
+        } else {
             if let Some(sleeping) = self.tab_mut(tab) {
                 sleeping.route = Route::new(address);
             }
             self.update_tab(tab, |tab| address.clone_into(&mut tab.url));
-        } else {
-            self.engine().navigate(tab, address);
         }
     }
 
@@ -163,6 +179,10 @@ impl<E: Engine> Profile<E> {
 
     pub(super) fn is_asleep(&self, tab: TabId) -> bool {
         self.tab(tab).is_some_and(|tab| tab.shown.asleep)
+    }
+
+    pub(super) fn is_in_engine(&self, tab: TabId) -> bool {
+        self.tab(tab).is_some_and(|tab| tab.is_in_engine)
     }
 
     pub(super) fn duplicate(&mut self, tab: TabId) {
@@ -222,7 +242,12 @@ impl<E: Engine> Profile<E> {
         };
         self.settle_gathered(id);
         self.tell_modules_activated(id, tab);
-        self.load(tab);
+        if self.is_in_engine(tab) {
+            // The engine loads the page of a tab that it shows.
+            self.wake(tab);
+        } else {
+            self.load(tab);
+        }
         self.emit(id, &UiEvent::TabActivated { id: tab });
         self.update_module_buttons(id);
         if self.window(id).is_some_and(|window| window.shown) {
@@ -236,10 +261,10 @@ impl<E: Engine> Profile<E> {
         if let Some(window) = self.window_of(tab) {
             self.keep_window(window);
         }
-        if self.is_asleep(tab) {
-            self.close(tab);
-        } else {
+        if self.is_in_engine(tab) {
             self.engine().close_tab(tab);
+        } else {
+            self.close(tab);
         }
     }
 
@@ -288,8 +313,7 @@ impl<E: Engine> Profile<E> {
         let was_active = window.tabs.active() == Some(tab);
         let is_closing = window.closing.is_some();
         let removed = window.tabs.remove(tab);
-        // The engine does not know those that sleep.
-        let is_gone = |tab: &OpenTab| is_closing && tab.shown.asleep;
+        let is_gone = |tab: &OpenTab| is_closing && !tab.is_in_engine;
         let is_empty = window.tabs.all().iter().all(is_gone);
         let removed = removed.filter(|_| !is_closing);
         let closed = removed.and_then(|(index, tab)| self.remember_closed(id, index, &tab));

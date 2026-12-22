@@ -1,10 +1,10 @@
-//! Tabs that nobody uses move together and close at last.
+//! Tabs that nobody uses move together, fall asleep and close at last.
 
 use meow_ui_protocol::EntryName;
 use serde_json::{Value, json};
 
 use super::fixture::{Fixture, wait};
-use crate::{Key, TabEvent, TabId};
+use crate::{Key, NavigationStep, TabEvent, TabId};
 
 const HOUR: u64 = 60 * 60 * 1000;
 
@@ -19,6 +19,12 @@ impl Fixture {
     fn close_unused(&mut self, tabs: &[u32]) {
         let tabs: Vec<_> = tabs.iter().copied().map(TabId).collect();
         self.browser.profiles[0].close_unused(&tabs, 2);
+    }
+
+    fn sleep(&mut self, tabs: &[u32]) {
+        for tab in tabs {
+            self.browser.profiles[0].sleep(TabId(*tab));
+        }
     }
 
     fn answer(&mut self, tab: u32, is_used: bool) {
@@ -155,4 +161,64 @@ fn a_tab_that_stays_or_that_the_user_closes_does_not_count() {
     fixture.tab(2, TabEvent::Kept);
     fixture.tab(4, TabEvent::Closed);
     assert_eq!(fixture.messages("tabsTidied")[0]["count"], 1);
+}
+
+#[test]
+fn unused_tabs_sleep_in_place_until_someone_looks_at_them() {
+    let mut fixture = Fixture::with_website();
+    fixture.gather(&[2, 5], "a.example");
+    fixture.send(&json!({"type": "pinTab", "id": 3, "pinned": true}));
+    fixture.take();
+    // The visible one is not even asked. A pinned one may sleep.
+    fixture.sleep(&[2, 3, 4, 5, 6]);
+    assert_eq!(fixture.calls(), ["ask 2", "ask 3", "ask 4", "ask 5"]);
+    fixture.answer(2, false);
+    fixture.answer(3, false);
+    fixture.answer(4, true);
+    assert!(fixture.calls().is_empty());
+    fixture.answer(5, false);
+    assert_eq!(fixture.calls(), ["sleep 2", "sleep 3", "sleep 5"]);
+    for tab in [2, 3, 5] {
+        fixture.tab(tab, TabEvent::FellAsleep);
+    }
+    let bar = ["(b)", "(a)>a.example", "c", "(a2)>a.example", "d*"];
+    assert_eq!(fixture.bar(1), bar);
+    fixture.sleep(&[2]);
+    assert!(fixture.calls().is_empty());
+
+    // The engine loads the page of a tab that it shows.
+    fixture.send(&json!({"type": "activateTab", "id": 3}));
+    assert_eq!(fixture.calls(), ["show 3"]);
+    fixture.send(&json!({"type": "closeTab", "id": 2}));
+    assert_eq!(fixture.calls(), ["close 2"]);
+    fixture.tab(2, TabEvent::Closed);
+    assert_eq!(fixture.bar(1), ["b*", "c", "(a2)", "d"]);
+    let address = "https://a.example/2".to_owned();
+    let is_redirect = false;
+    let started = NavigationStep::Started {
+        address,
+        is_redirect,
+    };
+    fixture.tab(5, TabEvent::Navigation(started));
+    assert_eq!(fixture.bar(1), ["b*", "c", "a2", "d"]);
+    // The user was faster than the engine.
+    fixture.tab(3, TabEvent::FellAsleep);
+    assert_eq!(fixture.calls(), ["reload 3"]);
+    assert_eq!(fixture.bar(1), ["b*", "c", "a2", "d"]);
+}
+
+#[test]
+fn a_sleeping_tab_is_shown_instead_of_a_second_one() {
+    let mut fixture = Fixture::with_website();
+    fixture.open(1, "http://localhost:3000/");
+    fixture.open(1, "https://e.example/");
+    wait(HOUR);
+    fixture.take();
+    fixture.tab(2, TabEvent::FellAsleep);
+    fixture.tab(7, TabEvent::FellAsleep);
+    fixture.relaunch(&["https://a.example"]);
+    assert_eq!(fixture.calls(), ["focus window 1", "show 2"]);
+    // What sleeps can be out of date.
+    fixture.relaunch(&["http://localhost:3000"]);
+    assert_eq!(fixture.calls(), ["reload 7", "focus window 1", "show 7"]);
 }
