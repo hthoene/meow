@@ -151,7 +151,7 @@ impl Default for Privacy {
             http_exceptions: Vec::new(),
             send_opt_out: true,
             hide_local_addresses: true,
-            safe_browsing: true,
+            safe_browsing: false,
             secure_dns: SecureDns::default(),
             dns_server: None,
             preload_pages: true,
