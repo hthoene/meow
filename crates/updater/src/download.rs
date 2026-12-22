@@ -22,6 +22,8 @@ pub(crate) struct Downloader<'a> {
     pub(crate) archive: &'a str,
     pub(crate) folder: PathBuf,
     pub(crate) max_bytes_per_second: Option<u64>,
+    /// Asked after every chunk.
+    pub(crate) is_interrupted: &'a dyn Fn() -> bool,
 }
 
 impl Downloader<'_> {
@@ -71,6 +73,9 @@ impl Downloader<'_> {
             file.write_all(chunk.get(..length).unwrap_or_default())
                 .at(path)?;
             loaded += length as u64;
+            if (self.is_interrupted)() {
+                return Err(Error::Interrupted);
+            }
             self.slow_down(loaded, started);
         }
         if loaded < missing {

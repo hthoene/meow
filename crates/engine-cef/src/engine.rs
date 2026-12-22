@@ -91,6 +91,10 @@ impl Engine for CefEngine {
         })
     }
 
+    fn application_waker(&self) -> Box<dyn Fn() + Send + Sync> {
+        Box::new(|| post(Job::Emit(Arc::new(|| EngineEvent::Woken))))
+    }
+
     fn update_isolated_scripts(&self, profile: ProfileId) {
         self.state.update_isolated_scripts(profile);
     }

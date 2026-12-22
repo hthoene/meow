@@ -268,7 +268,11 @@ impl<E: Engine> Profile<E> {
             | UiCommand::CreateProfile { .. }
             | UiCommand::ChangeProfile { .. }
             | UiCommand::DeleteProfile { .. }
-            | UiCommand::SetProfileOptions { .. } => {}
+            | UiCommand::SetProfileOptions { .. }
+            | UiCommand::SetUpdateSettings { .. }
+            | UiCommand::CheckForUpdate
+            | UiCommand::InstallUpdate
+            | UiCommand::RestartToUpdate => {}
             UiCommand::DescribeWarning { id } => self.describe_warning(window, id),
             UiCommand::LeaveWarning { id } => self.leave_warning(id),
             UiCommand::IgnoreWarning { id } => self.ignore_warning(window, id),
@@ -292,6 +296,7 @@ impl<E: Engine> Profile<E> {
             modules: self.describe_modules(),
             privacy: self.privacy(),
             profiles: self.shared.profiles(self.id()),
+            updates: self.shared.updates(),
             has_safe_browsing: self.shared.environment.has_safe_browsing,
         };
         self.emit(
@@ -325,6 +330,20 @@ impl<E: Engine> Profile<E> {
     pub(crate) fn show_profiles(&self) {
         let profiles = self.shared.profiles(self.id());
         self.emit_to_all(&UiEvent::ProfilesChanged { profiles });
+    }
+
+    pub(crate) fn show_updates(&self) {
+        let updates = self.shared.updates();
+        self.emit_to_all(&UiEvent::UpdatesChanged { updates });
+    }
+
+    /// Closes all windows, unless a page keeps its tab open.
+    pub(crate) fn close_windows(&mut self) {
+        self.requested = None;
+        for window in &mut self.windows {
+            window.closing = true;
+            self.shared.engine.close_window(window.id);
+        }
     }
 
     fn close_window(&mut self, id: WindowId) {

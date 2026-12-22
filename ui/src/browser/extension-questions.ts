@@ -35,17 +35,17 @@ export class ExtensionQuestions {
     strong.textContent = name;
     title.append(strong, ` ${all.addedByProgram}`);
     const details = document.createElement('p');
-    details.className = hasFailed ? 'meow-question-error' : 'meow-question-access';
+    details.className = hasFailed ? 'meow-notice-error' : 'meow-notice-access';
     details.textContent = hasFailed ? all.extensionFailed : describeAccess(access);
     const text = document.createElement('div');
-    text.className = 'meow-question-text';
+    text.className = 'meow-notice-text';
     text.append(title, details);
 
     const setEnabled = (enabled: boolean) => () => {
       this.#send({ type: 'setExtensionEnabled', id, enabled });
     };
     const actions = document.createElement('div');
-    actions.className = 'meow-question-actions';
+    actions.className = 'meow-notice-actions';
     actions.append(
       createButton(`${id}-remove`, all.remove, all.removeExtension(name), () => {
         this.#send({ type: 'removeExtension', id });
@@ -55,7 +55,7 @@ export class ExtensionQuestions {
     );
 
     const element = document.createElement('div');
-    element.className = 'meow-question';
+    element.className = 'meow-notice';
     element.append(createQuestionIcon(icon), text, actions);
     return element;
   }

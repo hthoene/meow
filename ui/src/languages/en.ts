@@ -247,6 +247,44 @@ export const en = {
   languageHint: '“System” follows the language of your computer.',
   systemLanguage: 'System',
 
+  updates: 'Updates',
+  updateNotice: 'New version of Meow',
+  updateSteps: {
+    checkForUpdate: 'Check now',
+    installUpdate: 'Download',
+    restartToUpdate: 'Restart now',
+  },
+  checkingForUpdate: 'Looking for a new version …',
+  noUpdate: 'There is no newer version.',
+  updateAvailable: (version: string) => `Meow ${version} is available.`,
+  updateDownloading: (version: string) =>
+    `Meow ${version} is being downloaded. You can go on browsing.`,
+  updateReady: (version: string) =>
+    `Meow ${version} is ready and starts the next time you open Meow. Restarting now closes your open tabs.`,
+  checkFailed: 'Meow could not look for a new version. Check your connection and try again.',
+  updateFailed: (version: string) =>
+    `Meow ${version} could not be downloaded. Check your connection and try again.`,
+  updateObstacles: {
+    system: 'Meow does not update itself on this system. Install new versions yourself.',
+    notInstalled: 'This Meow does not update itself, because it did not come from the installer.',
+    noAccess: 'Meow cannot update itself, because it cannot change the folder it is installed in.',
+    noKey:
+      'This Meow does not update itself, because it was built without the key that proves where new versions come from.',
+  },
+  updateMode: 'New versions',
+  updateModeHint:
+    'Automatic downloads them while you browse. Notify only lets you start the download.',
+  notifyOnly: 'Notify only',
+  updateChannel: 'Channel',
+  updateChannelHint:
+    'Beta gets new versions first, for testing. If you go back to Stable, Meow keeps its version until Stable catches up.',
+  stable: 'Stable',
+  beta: 'Beta',
+  checkInterval: 'Look for new versions every',
+  checkIntervalHint: 'Meow also looks shortly after each start.',
+  speedLimit: 'Speed limit for downloads',
+  speedLimitHint: 'Leaves the rest of your connection to websites. 0 means no limit.',
+
   resetSettings: 'Reset settings',
   undoReset: 'Undo reset',
   oneEntryPerLine: 'One per line',

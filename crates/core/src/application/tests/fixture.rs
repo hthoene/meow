@@ -15,7 +15,8 @@ use tempfile::TempDir;
 use crate::{
     Application, ConnectionPrivacy, Engine, EngineEvent, Environment, EventHandler, Folders,
     Insets, Key, KeyPress, Launch, NewProfile, PageCommand, Platform, Preparation, ProfileEvent,
-    ProfileId, TabEvent, TabId, WebsitePrivacy, WindowContent, WindowEvent, WindowId, WindowState,
+    ProfileId, TabEvent, TabId, UpdateService, UpdateSettings, UpdateStatus, WebsitePrivacy,
+    WindowContent, WindowEvent, WindowId, WindowState,
 };
 
 /// Records what the browser asks for.
@@ -52,6 +53,9 @@ impl Engine for FakeEngine {
         self.log("connections".to_owned());
     }
     fn waker(&self, _profile: ProfileId) -> Box<dyn Fn() + Send + Sync> {
+        Box::new(|| {})
+    }
+    fn application_waker(&self) -> Box<dyn Fn() + Send + Sync> {
         Box::new(|| {})
     }
     fn update_isolated_scripts(&self, _profile: ProfileId) {}
@@ -145,6 +149,24 @@ impl Engine for FakeEngine {
     }
 }
 
+/// Always has a new version.
+impl UpdateService for FakeEngine {
+    fn start(&mut self, _settings: &UpdateSettings, _changed: Box<dyn Fn() + Send + Sync>) {}
+    fn status(&self) -> UpdateStatus {
+        UpdateStatus::Ready {
+            version: "9.0.0".to_owned(),
+        }
+    }
+    fn configure(&self, settings: &UpdateSettings) {
+        self.log(format!("updates {:?}", settings.mode));
+    }
+    fn check(&self) {}
+    fn install(&self) {}
+    fn set_restart(&self, restart: bool) {
+        self.log(format!("restart {restart}"));
+    }
+}
+
 /// A module with one setting.
 struct Silent;
 
@@ -200,7 +222,7 @@ impl Fixture {
         let preparation = Preparation::new(environment, Launch::from_arguments(arguments));
         let engine = FakeEngine::default();
         Self {
-            browser: Application::start(engine.clone(), preparation),
+            browser: Application::start(engine.clone(), preparation, Box::new(engine.clone())),
             engine,
             folder,
         }

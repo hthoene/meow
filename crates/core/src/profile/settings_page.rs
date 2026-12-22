@@ -17,6 +17,7 @@ impl<E: Engine> Profile<E> {
             SettingsPlace::Anywhere => "",
             SettingsPlace::Profiles => "#profiles",
             SettingsPlace::NewProfile => "#profiles/new",
+            SettingsPlace::Updates => "#updates",
         };
         let address = format!("{SETTINGS_PAGE}{category}");
         let mut tabs = window.tabs.all().iter();

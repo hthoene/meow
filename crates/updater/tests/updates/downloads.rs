@@ -1,6 +1,8 @@
-use std::{fs, ops::Range};
+use std::{fs, ops::Range, sync::mpsc::channel};
 
-use meow_updater::{Error, Event, Installation, Mode, Release, Updater, Version};
+use meow_updater::{
+    Command, Error, Event, Installation, Mode, Release, Settings, Updater, Version,
+};
 use tempfile::TempDir;
 
 use crate::publisher::{self, CHANNEL, Files, Publisher};
@@ -40,8 +42,10 @@ fn scene(files: Files) -> Scene {
 impl Scene {
     fn update(&self, mode: Mode) -> Result<Option<Event>, Error> {
         let keys = self.publisher.trusted_keys();
+        let mut last = None;
         Updater::new(self.installation.clone(), OLD, keys, &self.publisher)
-            .update(CHANNEL, mode, None)
+            .update(CHANNEL, mode, None, &|| false, |event| last = Some(event))
+            .map(|_| last)
     }
 
     fn installed(&self, path: &str) -> Vec<u8> {
@@ -170,7 +174,7 @@ fn a_release_with_a_wrong_signature_is_refused() {
     scene.publisher.publish(&NEW, &[("engine.dll", b"x")], &[]);
     let updater = Updater::new(scene.installation.clone(), OLD, keys, &scene.publisher);
     assert!(matches!(
-        updater.update(CHANNEL, Mode::Automatic, None),
+        updater.update(CHANNEL, Mode::Automatic, None, &|| false, drop),
         Err(Error::UntrustedRelease)
     ));
 }
@@ -220,4 +224,43 @@ fn the_same_files_move_from_beta_to_stable() {
     scene.publisher.publish_release(CHANNEL, &stable);
     assert!(scene.update(Mode::Automatic).is_ok());
     assert_eq!(scene.pending(), Some(NEW.to_string()));
+}
+
+#[test]
+fn changed_settings_do_not_stop_a_download_that_the_user_started() {
+    let content = noise(8);
+    let scene = scene(&[]);
+    scene
+        .publisher
+        .publish(&NEW, &[("engine.dll", &content)], &[]);
+    let keys = scene.publisher.trusted_keys();
+    let updater = Updater::new(scene.installation.clone(), OLD, keys, &scene.publisher);
+    let (sender, commands) = channel();
+    sender.send(Command::Install).unwrap();
+    let mut sender = Some(sender);
+    let mut events = Vec::new();
+    updater.run(Settings::default(), &commands, |event| {
+        if event == Event::Downloading(NEW) && events.is_empty() {
+            let mode = Mode::Off;
+            let settings = Settings {
+                mode,
+                ..Settings::default()
+            };
+            sender
+                .as_ref()
+                .unwrap()
+                .send(Command::Configure(settings))
+                .unwrap();
+        }
+        if event == Event::Ready(NEW) {
+            sender = None;
+        }
+        events.push(event);
+    });
+    let (started, stopped) = (Event::Downloading(NEW), Event::Available(NEW));
+    assert_eq!(
+        events,
+        [started.clone(), stopped, started, Event::Ready(NEW)]
+    );
+    assert_eq!(scene.installed("engine.dll"), content);
 }

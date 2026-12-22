@@ -22,6 +22,7 @@ mod http;
 mod installation;
 mod launch;
 mod release;
+mod requests;
 mod stage;
 mod state;
 mod transport;

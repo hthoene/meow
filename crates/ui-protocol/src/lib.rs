@@ -14,6 +14,7 @@ mod profile;
 mod state;
 #[cfg(test)]
 mod typescript;
+mod update;
 mod warning;
 
 pub use appearance::{
@@ -35,4 +36,7 @@ pub use profile::{
     ProfileOptions, ProfileSymbol, Profiles,
 };
 pub use state::{BrowserState, Platform, Tab, TabId, WindowState};
+pub use update::{
+    UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings, UpdateStatus, Updates,
+};
 pub use warning::{PageAddress, Threat, Warning, WarningId};

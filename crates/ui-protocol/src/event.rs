@@ -2,8 +2,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     Appearance, BrowserState, ExtensionAction, ExtensionSettings, ExternalExtension,
-    ModuleSettings, PageAddress, Privacy, ProfileChoice, Profiles, Tab, TabId, Warning, WarningId,
-    WindowState,
+    ModuleSettings, PageAddress, Privacy, ProfileChoice, Profiles, Tab, TabId, Updates, Warning,
+    WarningId, WindowState,
 };
 
 /// What the core reports to the interface.
@@ -58,6 +58,9 @@ pub enum UiEvent {
     },
     ProfilesChanged {
         profiles: Profiles,
+    },
+    UpdatesChanged {
+        updates: Updates,
     },
     /// The whole state of the window that asks for a profile, sent in answer to
     /// [`UiCommand::Ready`](crate::UiCommand::Ready) and after every change.

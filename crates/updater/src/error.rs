@@ -22,6 +22,9 @@ pub enum Error {
     InvalidRelease(&'static str),
     #[error("cannot read the release description: {0}")]
     Json(#[from] serde_json::Error),
+    /// Something else has to happen first. The next attempt continues where this one stopped.
+    #[error("the download was interrupted")]
+    Interrupted,
     /// A file does not have the content that the signed release promises.
     #[error("{0} is damaged or was changed")]
     Damaged(String),

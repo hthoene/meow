@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     Appearance, ExtensionId, ExtensionSettings, Privacy, ProfileId, ProfileLook, ProfileOptions,
-    SettingValue, TabId, WarningId,
+    SettingValue, TabId, UpdateSettings, WarningId,
 };
 
 /// What someone typed into the address bar. `Debug` hides it to keep it out of logs.
@@ -39,6 +39,7 @@ pub enum SettingsPlace {
     Profiles,
     /// The form for a new profile.
     NewProfile,
+    Updates,
 }
 
 /// What the interface asks the core to do. Commands have no direct answer. Their effect comes
@@ -180,4 +181,14 @@ pub enum UiCommand {
     SetProfileOptions {
         options: ProfileOptions,
     },
+    /// Replaces the settings for updates, like [`UiCommand::SetAppearance`].
+    SetUpdateSettings {
+        settings: UpdateSettings,
+    },
+    /// Looks for a new version now.
+    CheckForUpdate,
+    /// Downloads the new version now.
+    InstallUpdate,
+    /// Closes all windows and starts the new version. A page can keep its tab open, and Meow with it.
+    RestartToUpdate,
 }

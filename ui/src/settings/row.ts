@@ -7,8 +7,15 @@ export type SettingName = {
 
 type TextName = { [Name in keyof Texts]: Texts[Name] extends string ? Name : never }[keyof Texts];
 
-/** Creates a SettingRow of the theme. The control gets its name and explanation from the texts. */
-export function createRow(name: SettingName, control: HTMLElement): HTMLElement {
+/**
+ * Creates a SettingRow of the theme. The control gets its name and explanation from the texts. It can be
+ * part of a larger element.
+ */
+export function createRow(
+  name: SettingName,
+  control: HTMLElement,
+  element: HTMLElement = control,
+): HTMLElement {
   const title = document.createElement(control instanceof HTMLDivElement ? 'div' : 'label');
   const hint = createBox('s2g-form-field-hint');
   title.id = `${name}-title`;
@@ -23,7 +30,7 @@ export function createRow(name: SettingName, control: HTMLElement): HTMLElement 
   return createBox(
     's2g-setting-row',
     createBox('s2g-setting-row-text', title, hint),
-    createBox('s2g-setting-row-control', control),
+    createBox('s2g-setting-row-control', element),
   );
 }
 

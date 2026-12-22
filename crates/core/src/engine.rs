@@ -33,6 +33,8 @@ pub trait Engine {
     fn set_connection_privacy(&self, privacy: &ConnectionPrivacy);
     /// Returns a function for other threads. Each call leads to a [`ProfileEvent::Woken`].
     fn waker(&self, profile: ProfileId) -> Box<dyn Fn() + Send + Sync>;
+    /// Like [`Engine::waker`] for what belongs to no profile. It leads to an [`EngineEvent::Woken`].
+    fn application_waker(&self) -> Box<dyn Fn() + Send + Sync>;
     /// The result of [`WebHooks::isolated_scripts`] is another one. Pages change with their next load.
     fn update_isolated_scripts(&self, profile: ProfileId);
     /// Only for what the user decided. It ends with a [`ProfileEvent::ExtensionsChanged`] or a

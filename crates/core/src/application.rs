@@ -2,6 +2,7 @@
 
 mod chooser;
 mod profiles;
+mod updates;
 
 use std::{cell::RefCell, rc::Rc};
 
@@ -9,9 +10,12 @@ use meow_module_api::ModuleEntry;
 use meow_ui_protocol::{ConnectionPrivacy, Platform, Privacy, Profiles, UiCommand};
 use tracing::{debug, warn};
 
-use self::chooser::Chooser;
+use self::{
+    chooser::Chooser,
+    updates::{abandons_restart, command_abandons_restart},
+};
 use crate::{
-    ApplicationSettings, Folders, Launch, ProfileId, Store, WindowId,
+    ApplicationSettings, Folders, Launch, ProfileId, Store, UpdateService, WindowId,
     engine::{Engine, EngineEvent, EventHandler, ProfileEvent, WindowEvent},
     launch::RequestedProfile,
     profile::{Profile, ProfileData},
@@ -92,6 +96,7 @@ pub(crate) struct Shared<E> {
     pub(crate) engine: E,
     pub(crate) environment: Environment,
     settings: RefCell<Store<ApplicationSettings>>,
+    update_service: RefCell<Box<dyn UpdateService>>,
 }
 
 impl<E> Shared<E> {
@@ -125,11 +130,17 @@ pub struct Application<E: Engine> {
     next_temporary: ProfileId,
     /// Deleted profiles whose folders are being removed.
     removals: Vec<Removal>,
+    has_started_updates: bool,
+    is_restarting: bool,
 }
 
 impl<E: Engine> Application<E> {
     /// Opens a window as soon as the first profile is ready.
-    pub fn start(engine: E, preparation: Preparation) -> Self {
+    pub fn start(
+        engine: E,
+        preparation: Preparation,
+        update_service: Box<dyn UpdateService>,
+    ) -> Self {
         let Preparation {
             environment,
             settings,
@@ -143,11 +154,14 @@ impl<E: Engine> Application<E> {
                 engine,
                 environment,
                 settings: RefCell::new(settings),
+                update_service: RefCell::new(update_service),
             }),
             profiles: Vec::new(),
             chooser: None,
             next_temporary: FIRST_TEMPORARY,
             removals,
+            has_started_updates: false,
+            is_restarting: false,
         };
         if let Some(first) = first {
             if first.is_temporary() {
@@ -167,6 +181,12 @@ impl<E: Engine> Application<E> {
     }
 
     fn window_event(&mut self, window: WindowId, event: WindowEvent) {
+        if matches!(event, WindowEvent::InterfaceMessage(_)) {
+            self.start_updates();
+        }
+        if abandons_restart(&event) {
+            self.set_restart(false);
+        }
         if let Some(chooser) = &mut self.chooser
             && chooser.is_window(window)
         {
@@ -199,6 +219,9 @@ impl<E: Engine> Application<E> {
 
     /// Does what concerns more than the profile at `position`, and leaves the rest to it.
     fn command(&mut self, position: usize, window: WindowId, command: UiCommand) {
+        if command_abandons_restart(&command) {
+            self.set_restart(false);
+        }
         match command {
             UiCommand::SetPrivacy { privacy } => self.set_privacy(position, privacy),
             UiCommand::SwitchProfile { id } => {
@@ -210,6 +233,10 @@ impl<E: Engine> Application<E> {
             UiCommand::ChangeProfile { id, look } => self.change_profile(id, look),
             UiCommand::DeleteProfile { id } => self.delete_profile(id),
             UiCommand::SetProfileOptions { options } => self.set_profile_options(options),
+            UiCommand::SetUpdateSettings { settings } => self.set_update_settings(settings),
+            UiCommand::CheckForUpdate => self.shared.update_service.borrow().check(),
+            UiCommand::InstallUpdate => self.shared.update_service.borrow().install(),
+            UiCommand::RestartToUpdate => self.restart_to_update(),
             command => {
                 if let Some(profile) = self.profiles.get_mut(position) {
                     profile.command(window, command);
@@ -274,7 +301,9 @@ impl<E: Engine> EventHandler for Application<E> {
                     profile.profile_event(event);
                 }
             }
+            EngineEvent::Woken => self.show_updates(),
             EngineEvent::Relaunched(arguments) => {
+                self.set_restart(false);
                 self.launch(Launch::from_arguments(arguments.0));
             }
         }

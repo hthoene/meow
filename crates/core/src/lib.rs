@@ -15,6 +15,7 @@ mod settings;
 mod shortcut;
 mod store;
 mod tabs;
+mod updates;
 mod website;
 mod window;
 
@@ -29,10 +30,12 @@ pub use folders::{Folders, ProfileFolder};
 pub use launch::Launch;
 pub use meow_ui_protocol::{
     ConnectionPrivacy, ExtensionId, HttpsMode, Platform, ProfileEntry, ProfileId, Rect, SecureDns,
-    Site, TabId, WebsitePrivacy, WindowState,
+    Site, TabId, UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings, UpdateStatus,
+    WebsitePrivacy, WindowState,
 };
 pub use modules::{Additions, IsolatedScript, WebHooks};
-pub use settings::{ApplicationSettings, Settings, UpdateMode, UpdateSettings};
+pub use settings::{ApplicationSettings, Settings};
 pub use shortcut::{Key, KeyPress};
 pub use store::{Configuration, Store};
+pub use updates::UpdateService;
 pub use website::{host_of, is_third_party};

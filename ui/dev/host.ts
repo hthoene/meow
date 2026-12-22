@@ -8,6 +8,7 @@ import type {
   Tab,
   UiCommand,
   UiEvent,
+  Updates,
 } from '../src/protocol.ts';
 import { createState, createTab, openTab } from './sample.ts';
 import { createWarning, isAboutWarning, pageOf, warningUrl } from './warnings.ts';
@@ -117,9 +118,15 @@ function run(command: UiCommand): void {
       broadcast({ type: 'windowChanged', window: state.window });
       return;
     default:
-      runOnProfiles(command);
+      runForAll(command);
       if ('id' in command && typeof command.id === 'number') runOnTab(command.id, command);
   }
+}
+
+/** What concerns more than one window. */
+function runForAll(command: UiCommand): void {
+  runOnProfiles(command);
+  runOnUpdates(command);
 }
 
 function runOnProfiles(command: UiCommand): void {
@@ -144,6 +151,31 @@ function runOnProfiles(command: UiCommand): void {
       changeProfiles({ options: command.options });
       return;
   }
+}
+
+function runOnUpdates(command: UiCommand): void {
+  switch (command.type) {
+    case 'setUpdateSettings':
+      changeUpdates({ settings: command.settings });
+      return;
+    case 'checkForUpdate':
+      changeUpdates({ status: { type: 'checking' } });
+      setTimeout(() => {
+        changeUpdates({ status: { type: 'upToDate' } });
+      }, loadTime);
+      return;
+    case 'installUpdate':
+      changeUpdates({ status: { type: 'downloading', version: '0.2.0' } });
+      setTimeout(() => {
+        changeUpdates({ status: { type: 'ready', version: '0.2.0' } });
+      }, loadTime);
+      return;
+  }
+}
+
+function changeUpdates(change: Partial<Updates>): void {
+  state.updates = { ...state.updates, ...change };
+  broadcast({ type: 'updatesChanged', updates: state.updates });
 }
 
 function nextProfile(): number {

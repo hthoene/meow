@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use meow_ui_protocol::{
     Appearance, ColorMode, ConnectionPrivacy, ExtensionSettings, FirstProfile, ProfileEntry,
-    ProfileId, ProfileLook, ProfileOptions, WebsitePrivacy,
+    ProfileId, ProfileLook, ProfileOptions, UpdateSettings, WebsitePrivacy,
 };
 use serde::{Deserialize, Serialize};
 
@@ -59,6 +59,8 @@ impl Settings {
 #[serde(default, rename_all = "camelCase")]
 pub struct ApplicationSettings {
     pub updates: UpdateSettings,
+    /// Where to load releases from instead of the official place.
+    pub update_address: Option<String>,
     pub connections: ConnectionPrivacy,
     /// All stored profiles. There is always one.
     pub profiles: Vec<ProfileEntry>,
@@ -75,6 +77,7 @@ impl Default for ApplicationSettings {
     fn default() -> Self {
         Self {
             updates: UpdateSettings::default(),
+            update_address: None,
             connections: ConnectionPrivacy::default(),
             profiles: vec![ProfileEntry {
                 id: ProfileId::FIRST,
@@ -141,41 +144,5 @@ impl ApplicationSettings {
             self.profile_options.first = FirstProfile::default();
         }
         true
-    }
-}
-
-/// How Meow gets new versions.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default, rename_all = "camelCase")]
-pub struct UpdateSettings {
-    pub mode: UpdateMode,
-    /// Which releases to follow, for example `stable` or `beta`.
-    pub channel: String,
-    pub check_interval_hours: u32,
-    /// Leaves the rest of the connection to the pages. 0 means no limit.
-    pub max_kilobytes_per_second: u32,
-    /// Where to load releases from instead of the official place.
-    pub address: Option<String>,
-}
-
-/// What Meow does about a new version. It is used after the next restart in any case.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum UpdateMode {
-    #[default]
-    Automatic,
-    Notify,
-    Off,
-}
-
-impl Default for UpdateSettings {
-    fn default() -> Self {
-        Self {
-            mode: UpdateMode::default(),
-            channel: "stable".to_owned(),
-            check_interval_hours: 4,
-            max_kilobytes_per_second: 1000,
-            address: None,
-        }
     }
 }
