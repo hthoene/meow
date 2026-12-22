@@ -1,0 +1,179 @@
+//! Places the windows of the tabs on the main window.
+
+use cef::{
+    Browser, CefString, ImplBrowserView, ImplDisplay, ImplView, ImplWindow, Rect, Size, Window,
+};
+use meow_core::{Insets, TabId};
+
+use super::State;
+use crate::tab::pixels;
+
+/// The edge of the main window that stays free, because the user resizes the window there.
+const RESIZE_EDGE: i32 = 4;
+
+impl State {
+    /// Where the page goes, in coordinates of the screen.
+    pub(crate) fn page_area(&self) -> Rect {
+        let Some(window) = self.window() else {
+            return Rect::default();
+        };
+        let edge = if window.is_maximized() != 0 || window.is_fullscreen() != 0 {
+            0
+        } else {
+            RESIZE_EDGE
+        };
+        page_area(
+            &window.client_area_bounds_in_screen(),
+            self.insets.get(),
+            edge,
+        )
+    }
+
+    pub(crate) fn set_insets(&self, insets: Insets) {
+        self.insets.set(insets);
+        self.layout();
+    }
+
+    /// Hidden tabs follow when they are shown.
+    pub(crate) fn layout(&self) {
+        let Some(tab) = self.active.get().and_then(|id| self.tab_window(id)) else {
+            return;
+        };
+        // Only Windows and macOS enlarge a window for the full screen on their own.
+        if tab.is_fullscreen() == 0 || cfg!(target_os = "linux") {
+            tab.set_bounds(Some(&self.tab_area(&tab)));
+        }
+    }
+
+    /// Whether these bounds of the active tab are not the ones it should have.
+    pub(crate) fn is_misplaced(&self, id: TabId, bounds: Option<&Rect>) -> bool {
+        if self.active.get() != Some(id) {
+            return false;
+        }
+        let (Some(bounds), Some(tab)) = (bounds, self.tab_window(id)) else {
+            return false;
+        };
+        let area = self.page_area();
+        tab.is_fullscreen() == 0
+            && (bounds.x, bounds.y, bounds.width, bounds.height)
+                != (area.x, area.y, area.width, area.height)
+    }
+
+    fn tab_area(&self, tab: &Window) -> Rect {
+        tab.display()
+            .filter(|_| tab.is_fullscreen() != 0)
+            .map_or_else(|| self.page_area(), |display| display.bounds())
+    }
+
+    pub(crate) fn tab_size(&self, id: TabId) -> Size {
+        let area = self
+            .tab_window(id)
+            .map_or_else(|| self.page_area(), |tab| self.tab_area(&tab));
+        Size {
+            width: area.width,
+            height: area.height,
+        }
+    }
+
+    pub(crate) fn show_tab(&self, id: TabId) {
+        let Some(window) = self.tab_window(id) else {
+            return;
+        };
+        let previous = self.active.replace(Some(id));
+        self.layout();
+        // The new page covers the old one before that disappears, so the background never flashes.
+        window.show();
+        window.activate();
+        if let Some(view) = self.tab_view(id) {
+            view.request_focus();
+        }
+        if let Some(previous) = previous.filter(|previous| *previous != id)
+            && let Some(previous) = self.tab_window(previous)
+        {
+            previous.hide();
+        }
+        let title = self.title(id);
+        if let Some(window) = self.window() {
+            window.set_title(title.as_ref());
+        }
+    }
+
+    /// The system shows the title of the active page, for example in the task bar.
+    pub(crate) fn show_title(&self, id: TabId, title: &CefString) {
+        if let Some(tab) = self.tabs.borrow_mut().iter_mut().find(|tab| tab.id == id) {
+            tab.title = Some(title.clone());
+        }
+        if let Some(window) = self.window().filter(|_| self.active.get() == Some(id)) {
+            window.set_title(Some(title));
+        }
+    }
+
+    fn title(&self, id: TabId) -> Option<CefString> {
+        let tabs = self.tabs.borrow();
+        tabs.iter().find(|tab| tab.id == id)?.title.clone()
+    }
+
+    /// Stores the window and returns the view that belongs into it.
+    pub(crate) fn set_tab_window(&self, id: TabId, window: &Window) -> Option<cef::BrowserView> {
+        let mut tabs = self.tabs.borrow_mut();
+        let tab = tabs.iter_mut().find(|tab| tab.id == id)?;
+        tab.window = Some(window.clone());
+        Some(tab.view.clone())
+    }
+
+    fn tab_window(&self, id: TabId) -> Option<Window> {
+        let tabs = self.tabs.borrow();
+        tabs.iter().find(|tab| tab.id == id)?.window.clone()
+    }
+
+    pub(crate) fn tab_browser(&self, id: TabId) -> Option<Browser> {
+        self.tab_view(id)?.browser()
+    }
+
+    pub(crate) fn bring_to_front(&self) {
+        if let Some(window) = self.window() {
+            if window.is_minimized() != 0 {
+                window.restore();
+            }
+            window.activate();
+        }
+    }
+}
+
+fn page_area(window: &Rect, insets: Insets, edge: i32) -> Rect {
+    let left = pixels(insets.left).max(edge);
+    let top = pixels(insets.top).max(edge);
+    let right = pixels(insets.right).max(edge);
+    let bottom = pixels(insets.bottom).max(edge);
+    Rect {
+        x: window.x + left,
+        y: window.y + top,
+        width: (window.width - left - right).max(1),
+        height: (window.height - top - bottom).max(1),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pages_leave_space_for_the_interface_and_the_edge() {
+        let window = Rect {
+            x: 100,
+            y: 50,
+            width: 1000,
+            height: 700,
+        };
+        let insets = Insets {
+            top: 80.4,
+            left: 200.0,
+            ..Insets::default()
+        };
+        let area = page_area(&window, insets, 4);
+        assert_eq!((area.x, area.y), (300, 130));
+        assert_eq!((area.width, area.height), (796, 616));
+        let area = page_area(&window, Insets::default(), 0);
+        assert_eq!((area.width, area.height), (1000, 700));
+    }
+}

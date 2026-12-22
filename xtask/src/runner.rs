@@ -35,29 +35,42 @@ impl Step {
     }
 
     pub(crate) fn run(&self, root: &Path) -> Result<String, Error> {
-        // Windows installs npm as a batch file, which needs its extension to be found.
-        let program = match self.program {
-            "npm" if cfg!(windows) => "npm.cmd",
-            program => program,
-        };
-        let mut command = Command::new(program);
-        command
-            .args(self.args.iter().map(AsRef::as_ref))
-            .current_dir(root)
-            .envs(self.env.iter().map(|(key, value)| (key, value.as_ref())));
-        let output = command.output().map_err(|source| Error::Start {
-            program: program.to_owned(),
-            source,
-        })?;
-        let stdout = String::from_utf8_lossy(&output.stdout);
-        if output.status.success() {
-            return Ok(stdout.into_owned());
-        }
-        Err(Error::Command {
-            command: format!("{program} {}", self.args.join(" ")),
-            output: format!("{stdout}{}", String::from_utf8_lossy(&output.stderr)),
-        })
+        let args: Vec<&str> = self.args.iter().map(AsRef::as_ref).collect();
+        let env = self.env.as_ref().map(|(key, value)| (*key, value.as_ref()));
+        run_with(root, self.program, &args, env)
     }
+}
+
+/// Runs a program and returns what it prints.
+pub(crate) fn run(folder: &Path, program: &str, args: &[&str]) -> Result<String, Error> {
+    run_with(folder, program, args, None)
+}
+
+fn run_with(
+    folder: &Path,
+    program: &str,
+    args: &[&str],
+    env: Option<(&str, &str)>,
+) -> Result<String, Error> {
+    // Windows installs npm as a batch file, which needs its extension to be found.
+    let program = match program {
+        "npm" if cfg!(windows) => "npm.cmd",
+        program => program,
+    };
+    let mut command = Command::new(program);
+    command.args(args).current_dir(folder).envs(env);
+    let output = command.output().map_err(|source| Error::Start {
+        program: program.to_owned(),
+        source,
+    })?;
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    if output.status.success() {
+        return Ok(stdout.into_owned());
+    }
+    Err(Error::Command {
+        command: format!("{program} {}", args.join(" ")),
+        output: format!("{stdout}{}", String::from_utf8_lossy(&output.stderr)),
+    })
 }
 
 /// Runs the chains side by side and the steps of a chain one after the other. A failed step stops

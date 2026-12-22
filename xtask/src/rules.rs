@@ -4,7 +4,7 @@ mod dependencies;
 mod files;
 mod ui_packages;
 
-use std::{fs, path::Path};
+use std::path::Path;
 
 use serde_json::Value;
 
@@ -19,13 +19,6 @@ pub(crate) fn check(root: &Path) -> Result<(), Error> {
     } else {
         Err(Error::Rules(broken))
     }
-}
-
-fn read(path: &Path) -> Result<String, Error> {
-    fs::read_to_string(path).map_err(|source| Error::Read {
-        path: path.to_owned(),
-        source,
-    })
 }
 
 fn parse(origin: &str, text: &str) -> Result<Value, Error> {

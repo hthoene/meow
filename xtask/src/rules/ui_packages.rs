@@ -4,8 +4,8 @@ use std::path::Path;
 
 use serde_json::Value;
 
-use super::{entries, parse, read, text};
-use crate::error::Error;
+use super::{entries, parse, text};
+use crate::{error::Error, files::read};
 
 /// The licenses that `deny.toml` allows for crates, as far as npm packages use them.
 const LICENSES: [&str; 7] = [

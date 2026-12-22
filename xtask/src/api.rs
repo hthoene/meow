@@ -51,7 +51,7 @@ pub(crate) fn check(root: &Path) -> Result<(), Error> {
 /// The version that was recorded last, such as `1.0`.
 fn newest_release(root: &Path) -> Result<String, Error> {
     let folder = root.join(RELEASES);
-    let read = |source| Error::Read {
+    let read = |source| Error::File {
         path: folder.clone(),
         source,
     };
@@ -85,7 +85,7 @@ fn unpack(root: &Path, version: &str, target: &Path) -> Result<(), Error> {
     // Without its own workspace Cargo would look for the crate in the one around it.
     let manifest = target.join("Cargo.toml");
     let content = fs::read_to_string(&manifest);
-    let content = content.map_err(|source| Error::Read {
+    let content = content.map_err(|source| Error::File {
         path: manifest.clone(),
         source,
     })?;
@@ -112,7 +112,7 @@ fn document(root: &Path, folder: &str, build: &str) -> Result<String, Error> {
 
 fn load(root: &Path, path: &str) -> Result<Value, Error> {
     let path = root.join(path);
-    let text = fs::read_to_string(&path).map_err(|source| Error::Read { path, source })?;
+    let text = fs::read_to_string(&path).map_err(|source| Error::File { path, source })?;
     serde_json::from_str(&text).map_err(|source| Error::Json {
         origin: "rustdoc".to_owned(),
         source,

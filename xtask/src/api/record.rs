@@ -87,7 +87,7 @@ fn copy(from: &Path, to: &Path) -> Result<(), Error> {
 }
 
 fn copy_folder(from: &Path, to: &Path) -> Result<(), Error> {
-    let read = |source| Error::Read {
+    let read = |source| Error::File {
         path: from.to_owned(),
         source,
     };

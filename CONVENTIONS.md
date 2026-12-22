@@ -5,35 +5,40 @@ where every warning is an error. The others are part of every review.
 
 ## Checks
 
-| Command                  | What it does                                                         |
-| ------------------------ | -------------------------------------------------------------------- |
-| `cargo xtask check`      | Fast checks, run before every push                                   |
-| `cargo xtask check full` | Adds doc tests, documentation and known vulnerabilities, runs in CI  |
-| `cargo xtask check host` | Clippy and tests only, for the systems that CI checks besides Linux  |
-| `cargo xtask rules`      | Only the rules of this file that no existing tool knows              |
+| Command                  | What it does                                                        |
+| ------------------------ | ------------------------------------------------------------------- |
+| `cargo xtask check`      | Fast checks, run before every push                                  |
+| `cargo xtask check full` | Adds doc tests, documentation and known vulnerabilities, runs in CI |
+| `cargo xtask check host` | Clippy and tests only, for the systems that CI checks besides Linux |
+| `cargo xtask rules`      | Only the rules of this file that no existing tool knows             |
+| `cargo xtask smoke`      | Starts Meow with a page and an extension, runs in CI on Windows     |
 
 The checks need [rustup](https://rustup.rs), Node.js 22.18 or later,
 [gitleaks](https://github.com/gitleaks/gitleaks) and
 `cargo install --locked cargo-deny cargo-semver-checks`.
 `cargo fmt --all` and `npm --prefix ui run format` format everything.
 
+The environment variable `CEF_PATH` names a folder for builds of CEF, best shared by all clones.
+`cargo xtask cef` loads the build from `cef.toml` into it. For a newer build within the same branch of
+CEF, only `cef.toml` changes. A new branch also needs the matching version of the crate `cef`.
+
 A new check goes into `xtask/src/steps.rs`, so that it runs locally and in CI alike. A check may be
 made faster, but not weaker.
 
 ## Structure
 
-| Folder              | Crate                | Responsibility                                                |
-| ------------------- | -------------------- | ------------------------------------------------------------- |
-| `crates/app`        | `meow`               | Starts Meow and connects all parts                            |
-| `crates/core`       | `meow-core`          | Tabs, windows, sessions, settings, commands. Knows no CEF     |
-| `crates/engine-cef` | `meow-engine-cef`    | The only place that uses CEF, which keeps it replaceable      |
-| `crates/platform`   | `meow-platform`      | Windows, Linux and macOS specifics                            |
-| `crates/module-api` | `meow-module-api`    | Interface for all features                                    |
-| `crates/ui-protocol` | `meow-ui-protocol`  | Messages between core and interface, source of the TypeScript types |
-| `crates/addon-runtime` | `meow-addon-runtime` | Runs external WebAssembly add-ons as modules               |
-| `modules/<name>`    | `meow-module-<name>` | One feature each                                              |
-| `ui`                |                      | Interface in HTML, CSS and TypeScript, slop2gether theme      |
-| `xtask`             | `xtask`              | Checks and automation, never shipped                          |
+| Folder                 | Crate                | Responsibility                                                      |
+| ---------------------- | -------------------- | ------------------------------------------------------------------- |
+| `crates/app`           | `meow`               | Starts Meow and connects all parts                                  |
+| `crates/core`          | `meow-core`          | Tabs, windows, sessions, settings, commands. Knows no CEF           |
+| `crates/engine-cef`    | `meow-engine-cef`    | The only place that uses CEF, which keeps it replaceable            |
+| `crates/platform`      | `meow-platform`      | Windows, Linux and macOS specifics                                  |
+| `crates/module-api`    | `meow-module-api`    | Interface for all features                                          |
+| `crates/ui-protocol`   | `meow-ui-protocol`   | Messages between core and interface, source of the TypeScript types |
+| `crates/addon-runtime` | `meow-addon-runtime` | Runs external WebAssembly add-ons as modules                        |
+| `modules/<name>`       | `meow-module-<name>` | One feature each                                                    |
+| `ui`                   |                      | Interface in HTML, CSS and TypeScript, slop2gether theme            |
+| `xtask`                | `xtask`              | Checks and automation, never shipped                                |
 
 Dependencies point in one direction ✓:
 

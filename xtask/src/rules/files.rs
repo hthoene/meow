@@ -2,8 +2,7 @@
 
 use std::path::Path;
 
-use super::read;
-use crate::{error::Error, runner::Step};
+use crate::{error::Error, files::read, runner::Step};
 
 const MAX_LINES: usize = 400;
 const SOURCES: [&str; 6] = ["rs", "ts", "js", "mjs", "css", "html"];
