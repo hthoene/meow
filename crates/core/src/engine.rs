@@ -4,8 +4,13 @@ mod download;
 mod event;
 mod menu;
 
-use std::{path::PathBuf, sync::Arc, time::Duration};
+use std::{
+    path::{Path, PathBuf},
+    sync::Arc,
+    time::Duration,
+};
 
+use meow_files::Files;
 use meow_module_api::{
     UrlPattern,
     network::{FetchId, FetchRequest},
@@ -38,6 +43,13 @@ pub trait Engine {
     /// Gives up a profile whose windows are gone and closes its files. The engine ends with the last
     /// one.
     fn close_profile(&self, profile: ProfileId);
+    /// Waits until the files of a closed profile in this folder are closed as well. It ends with a
+    /// [`ProfileEvent::Released`]. The profile must not open again before that.
+    fn await_release(&self, profile: ProfileId, folder: &Path);
+    /// Whether the files of the profile in this folder stay open until the engine ends.
+    fn keeps_open(&self, folder: &Path) -> bool;
+    /// Whether this system can encrypt profiles. All others can still be used if not.
+    fn can_protect_profiles(&self) -> bool;
     /// Whether pages and the windows of the engine use dark colours.
     fn set_dark(&self, profile: ProfileId, dark: bool);
     /// Protects pages that load from now on. Called before the first tab opens.
@@ -132,7 +144,7 @@ pub trait Engine {
 pub enum WindowContent {
     /// Tabs, the address bar and pages.
     Browser,
-    /// The question for the first profile, in a small window without tabs.
+    /// Questions about profiles, in a small window without tabs.
     ProfileChoice,
 }
 
@@ -155,10 +167,13 @@ pub struct NewProfile {
 /// The folders of a stored profile.
 #[derive(Debug, Clone)]
 pub struct EngineFolders {
-    /// For cookies, extensions and everything else pages and Chrome store.
+    /// Where Chrome stores cookies, extensions and everything else. If the profile is protected, there
+    /// is no such folder, and the engine has to lead Chrome to `files`.
     pub data: PathBuf,
-    /// For files of Meow, which Chrome does not know. Inside of `data`.
-    pub own: PathBuf,
+    /// The content of `data`.
+    pub files: Files,
+    /// For files of Meow, which Chrome does not know. A part of `files`.
+    pub own: Files,
 }
 
 /// Where a module shows a page of its own.

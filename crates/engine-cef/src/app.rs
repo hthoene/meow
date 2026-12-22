@@ -11,7 +11,7 @@ use crate::{
     bridge::Bridge,
     client::{MeowClient, Role},
     hooks::Hooks,
-    interface, page_scheme, privacy, sleep,
+    interface, page_scheme, privacy, redirect, sleep,
     state::{self, State},
 };
 
@@ -63,7 +63,10 @@ fn configure(command_line: &mut CommandLine) {
     if cfg!(target_os = "linux") && command_line.has_switch(Some(&platform)) == 0 {
         set("ozone-platform", "x11");
     }
-    state::with(|state| privacy::configure(command_line, state.send_opt_out, state.google_key));
+    state::with(|state| {
+        privacy::configure(command_line, state.send_opt_out, state.google_key);
+        state.first_profile.configure(command_line);
+    });
     sleep::configure(command_line);
 }
 
@@ -73,6 +76,14 @@ wrap_browser_process_handler! {
     impl BrowserProcessHandler {
         fn on_context_initialized(&self) {
             state::with(State::start);
+        }
+
+        fn on_before_child_process_launch(&self, command_line: Option<&mut CommandLine>) {
+            if let (Some(command_line), Some((switch, value))) = (command_line, redirect::switch())
+            {
+                let (switch, value) = (CefString::from(switch), CefString::from(&*value));
+                command_line.append_switch_with_value(Some(&switch), Some(&value));
+            }
         }
 
         /// Chrome uses this client for windows it opens on its own, for example for an extension.

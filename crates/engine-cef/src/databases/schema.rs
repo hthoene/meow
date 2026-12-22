@@ -3,11 +3,9 @@
 //! Chromium stores it in the table `meta` of a SQLite file. The format of these files never changes
 //! (<https://sqlite.org/fileformat2.html>), so the few parts needed here do not justify a whole SQLite.
 
-use std::{
-    fs::File,
-    io::{Read, Seek, SeekFrom},
-    path::Path,
-};
+use std::path::Path;
+
+use meow_files::Files;
 
 const MAGIC: &[u8; 16] = b"SQLite format 3\0";
 /// The first page starts with a header for the whole file.
@@ -24,15 +22,15 @@ pub(super) struct Schema {
     pub(super) readable_from: i64,
 }
 
-pub(super) fn is_database(path: &Path) -> bool {
-    let mut start = [0; MAGIC.len()];
-    File::open(path).is_ok_and(|mut file| file.read_exact(&mut start).is_ok() && start == *MAGIC)
+pub(super) fn is_database(files: &Files, path: &Path) -> bool {
+    let start = files.read_part(path, 0, MAGIC.len());
+    start.is_ok_and(|start| start == MAGIC)
 }
 
 impl Schema {
     /// Returns nothing if the file is damaged or has no version.
-    pub(super) fn read(path: &Path) -> Option<Self> {
-        let mut pages = Pages::open(path)?;
+    pub(super) fn read(files: &Files, path: &Path) -> Option<Self> {
+        let pages = Pages::open(files, path)?;
         let tables = pages.rows(1)?;
         let meta = tables.iter().find(|row| {
             let is = |column, text: &str| row.get(column) == Some(&Value::Text(text.to_owned()));
@@ -70,25 +68,28 @@ impl Value {
     }
 }
 
-struct Pages {
-    file: File,
+struct Pages<'a> {
+    files: &'a Files,
+    path: &'a Path,
     size_bytes: usize,
 }
 
-impl Pages {
-    fn open(path: &Path) -> Option<Self> {
-        let mut file = File::open(path).ok()?;
-        let mut header = [0; FILE_HEADER_BYTES];
-        file.read_exact(&mut header).ok()?;
+impl<'a> Pages<'a> {
+    fn open(files: &'a Files, path: &'a Path) -> Option<Self> {
+        let header = files.read_part(path, 0, FILE_HEADER_BYTES).ok()?;
         let size_bytes = match unsigned(&header, 16, 2)? {
             1 => 65536,
             size => usize::try_from(size).ok()?,
         };
-        (header.starts_with(MAGIC) && size_bytes >= 512).then_some(Self { file, size_bytes })
+        (header.starts_with(MAGIC) && size_bytes >= 512).then_some(Self {
+            files,
+            path,
+            size_bytes,
+        })
     }
 
     /// All rows of the table that starts at the page `root`.
-    fn rows(&mut self, root: i64) -> Option<Vec<Vec<Value>>> {
+    fn rows(&self, root: i64) -> Option<Vec<Vec<Value>>> {
         let mut rows = Vec::new();
         let mut open = vec![root];
         let mut read = 0;
@@ -122,13 +123,11 @@ impl Pages {
     }
 
     /// Pages are counted from 1.
-    fn page(&mut self, number: i64) -> Option<Vec<u8>> {
+    fn page(&self, number: i64) -> Option<Vec<u8>> {
         let index = u64::try_from(number).ok()?.checked_sub(1)?;
         let start = index.checked_mul(u64::try_from(self.size_bytes).ok()?)?;
-        self.file.seek(SeekFrom::Start(start)).ok()?;
-        let mut page = vec![0; self.size_bytes];
-        self.file.read_exact(&mut page).ok()?;
-        Some(page)
+        let page = self.files.read_part(self.path, start, self.size_bytes);
+        page.ok().filter(|page| page.len() == self.size_bytes)
     }
 }
 

@@ -32,6 +32,8 @@ impl<E: Engine> Profile<E> {
             ProfileEvent::Reminded => self.save_tabs(),
             ProfileEvent::Download(report) => self.change_download(report),
             ProfileEvent::DownloadFolder(folder) => self.change_download_folder(folder),
+            // The application waits for it, because the profile is closed by then.
+            ProfileEvent::Released { .. } => {}
             ProfileEvent::FetchFinished(result) => self.data.modules.finish_fetch(result),
             ProfileEvent::ScriptFinished(result) => self.data.modules.finish_script(result),
         }

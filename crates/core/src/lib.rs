@@ -22,6 +22,7 @@ mod settings;
 mod shortcut;
 mod site_access;
 mod store;
+mod stored_file;
 mod tabs;
 mod updates;
 mod website;
@@ -40,7 +41,7 @@ pub use engine::{
 pub use extension::{Extension, ExtensionSource, ExtensionStatus, ManifestError};
 pub use file_opener::FileOpener;
 pub use folders::{Folders, ProfileFolder};
-pub use launch::Launch;
+pub use launch::{Launch, Protection};
 pub use meow_ui_protocol::{
     Anchor, ConnectionPrivacy, Danger, DownloadFailure, DownloadId, DownloadSettings, ExtensionId,
     HttpsMode, Menu, Platform, ProfileEntry, ProfileId, Rect, SecureDns, Site, TabId,
@@ -51,5 +52,6 @@ pub use modules::{Additions, IsolatedScript, OwnFile, OwnPages, WebHooks};
 pub use settings::{ApplicationSettings, Settings};
 pub use shortcut::{Key, KeyPress};
 pub use store::{Configuration, Store};
-pub use updates::UpdateService;
+pub use stored_file::StoredFile;
+pub use updates::{RestartReason, UpdateService};
 pub use website::{host_of, is_third_party};

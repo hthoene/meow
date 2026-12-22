@@ -32,6 +32,7 @@ mod engine;
 mod error;
 mod extensions;
 mod fetch;
+mod first_profile;
 mod hidden_page;
 mod hooks;
 mod icon;
@@ -50,6 +51,9 @@ mod process;
 mod profile;
 mod protocol;
 mod quiet;
+#[cfg_attr(target_os = "macos", path = "redirect/missing.rs")]
+mod redirect;
+mod release;
 mod response_filter;
 mod sleep;
 mod state;

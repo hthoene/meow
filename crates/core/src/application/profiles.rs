@@ -2,37 +2,55 @@
 
 use std::rc::Rc;
 
-use meow_ui_protocol::{ProfileId, ProfileLook, ProfileOptions};
+use meow_ui_protocol::{Password, ProfileEntry, ProfileId, ProfileLook, ProfileOptions};
 
 use super::{Application, chooser::Chooser};
 use crate::{
-    Launch,
+    Launch, WindowId,
     engine::Engine,
     launch::RequestedProfile,
     profile::{Profile, ProfileData},
 };
 
-impl<E: Engine> Application<E> {
+impl<E: Engine + 'static> Application<E> {
     /// Opens addresses where the user expects them, or only shows what is open.
     pub(super) fn launch(&mut self, launch: Launch) {
         let requested = launch.profile.filter(|profile| self.exists(*profile));
         if let Some(requested) = requested {
             self.open(requested, launch.addresses);
-        } else if let Some(chooser) = &mut self.chooser {
-            chooser.launch(launch.addresses);
-        } else if let Some(profile) = self.profiles.iter_mut().find(|open| !open.is_deleted()) {
+        } else if let Some(profile) = self.usable_profile() {
             profile.launch(launch.addresses);
+        } else if let Some(conversion) = &self.conversion {
+            self.open(
+                RequestedProfile::Stored(conversion.profile()),
+                launch.addresses,
+            );
+        } else if let Some(chooser) = self.chooser.as_mut().filter(|open| open.has_content()) {
+            chooser.launch(launch.addresses);
         } else {
             self.open_last(launch.addresses);
         }
     }
 
-    fn exists(&self, profile: RequestedProfile) -> bool {
+    /// The one that was used last and stays open.
+    fn usable_profile(&mut self) -> Option<&mut Profile<E>> {
+        let conversion = self.conversion.as_ref().map(super::Conversion::profile);
+        let mut profiles = self.profiles.iter_mut();
+        profiles.find(|open| !open.is_deleted() && Some(open.id()) != conversion)
+    }
+
+    pub(super) fn exists(&self, profile: RequestedProfile) -> bool {
         profile.exists(self.shared.settings.borrow().get())
     }
 
     /// Shows the last window of a profile, or opens the first one.
     pub(super) fn open(&mut self, requested: RequestedProfile, addresses: Vec<String>) {
+        if let RequestedProfile::Stored(id) = requested
+            && self.is_converting(id)
+        {
+            self.open_after_conversion(addresses);
+            return;
+        }
         let is_requested = |open: &&mut Profile<E>| match requested {
             RequestedProfile::Stored(id) => open.id() == id,
             RequestedProfile::Temporary => open.is_temporary(),
@@ -42,6 +60,12 @@ impl<E: Engine> Application<E> {
             return;
         }
         let data = match requested {
+            RequestedProfile::Stored(id)
+                if self.shared.environment.folders.protected(id).exists() =>
+            {
+                self.ask_password(id, addresses);
+                return;
+            }
             RequestedProfile::Stored(id) => ProfileData::stored(id, &self.shared.environment),
             RequestedProfile::Temporary => {
                 let appearance = self.last_appearance();
@@ -58,18 +82,39 @@ impl<E: Engine> Application<E> {
 
     /// Lets the user choose the profile.
     pub(super) fn ask(&mut self, addresses: Vec<String>) {
-        let id = self.next_temporary();
-        self.chooser = Some(Chooser::open(Rc::clone(&self.shared), id, addresses));
+        self.with_chooser(|chooser| chooser.show_list(addresses));
     }
 
+    /// Does something with the small window, which opens if necessary.
+    pub(super) fn with_chooser(&mut self, action: impl FnOnce(&mut Chooser<E>)) {
+        if self.chooser.is_none() {
+            let id = self.next_temporary();
+            self.chooser = Some(Chooser::open(Rc::clone(&self.shared), id));
+        }
+        if let Some(chooser) = &mut self.chooser {
+            action(chooser);
+        }
+    }
+
+    /// Called after another window has opened, because the engine would end without any.
+    pub(super) fn close_unused_chooser(&self) {
+        if let Some(chooser) = self.chooser.as_ref().filter(|open| !open.has_content()) {
+            chooser.close();
+        }
+    }
+
+    /// The user has chosen a profile from the list. If it is locked, the same window asks for its
+    /// password.
     pub(super) fn choose(&mut self, id: ProfileId, addresses: Vec<String>) {
         let requested = RequestedProfile::Stored(id);
         if self.exists(requested) {
-            // The engine would end if the window closed before.
             self.open(requested, addresses);
-            if let Some(chooser) = &self.chooser {
-                chooser.close();
+            if let Some(chooser) = &mut self.chooser
+                && !chooser.waiting().any(|waiting| waiting == id)
+            {
+                chooser.forget_list();
             }
+            self.close_unused_chooser();
         }
     }
 
@@ -81,17 +126,28 @@ impl<E: Engine> Application<E> {
     }
 
     /// The new profile looks like the one at `position` until the user changes it.
-    pub(super) fn create_profile(&mut self, position: usize, look: ProfileLook) {
-        let environment = &self.shared.environment;
-        let folders = &environment.folders;
-        let id =
-            self.shared.settings.borrow_mut().update(|settings| {
-                settings.create_profile(look, |id| !folders.profile(id).exists())
-            });
-        let mut data = ProfileData::stored(id, environment);
-        if let Some(creator) = self.profiles.get(position) {
-            data.set_appearance(creator.appearance().clone());
+    pub(super) fn create_profile(
+        &mut self,
+        position: usize,
+        window: WindowId,
+        look: ProfileLook,
+        password: Option<Password>,
+    ) {
+        let creator = self.profiles.get(position);
+        let appearance = creator.map(|creator| creator.appearance().clone());
+        let appearance = appearance.unwrap_or_default();
+        if let Some(password) = password {
+            self.create_protected(window, look, password, appearance);
+            return;
         }
+        let environment = &self.shared.environment;
+        let id = self.shared.settings.borrow_mut().update(|settings| {
+            let id = settings.next_profile(|id| !environment.folders.has_data(id));
+            settings.profiles.push(ProfileEntry { id, look });
+            id
+        });
+        let mut data = ProfileData::stored(id, environment);
+        data.set_appearance(appearance);
         self.add(data, Vec::new());
         self.show_profiles();
     }
@@ -115,6 +171,9 @@ impl<E: Engine> Application<E> {
     }
 
     pub(super) fn delete_profile(&mut self, id: ProfileId) {
+        if self.is_converting(id) || self.background.is_busy(id) {
+            return;
+        }
         let mut settings = self.shared.settings.borrow_mut();
         let is_deleted = settings.update(|settings| settings.delete_profile(id));
         drop(settings);
@@ -134,7 +193,11 @@ impl<E: Engine> Application<E> {
         } else {
             self.remove_data(id);
         }
+        if let Some(chooser) = &mut self.chooser {
+            chooser.forget(id);
+        }
         self.show_profiles();
+        self.close_unused_chooser();
     }
 
     /// Lets go of profiles without windows, and of the data if the profile was deleted.
@@ -144,11 +207,13 @@ impl<E: Engine> Application<E> {
             .extract_if(.., |open| open.is_over())
             .collect();
         for profile in closed {
-            let deleted = profile.is_deleted().then(|| profile.id());
+            let (id, is_deleted) = (profile.id(), profile.is_deleted());
             // Modules store what is left when they end.
             drop(profile);
-            if let Some(id) = deleted {
+            if is_deleted {
                 self.remove_data(id);
+            } else if self.is_converting(id) {
+                self.await_release(id);
             }
         }
         self.notice_guest();
@@ -156,11 +221,11 @@ impl<E: Engine> Application<E> {
 
     fn remove_data(&mut self, id: ProfileId) {
         self.removals.retain(|removal| !removal.is_finished());
-        let folder = self.shared.environment.folders.profile(id);
-        self.removals.extend(folder.remove());
+        let removal = self.shared.environment.folders.remove_profile(id);
+        self.removals.push(removal);
     }
 
-    fn show_profiles(&self) {
+    pub(super) fn show_profiles(&self) {
         for profile in &self.profiles {
             profile.show_profiles();
         }

@@ -6,7 +6,7 @@
 use std::{
     fs::{self, File, TryLockError},
     io,
-    path::Path,
+    path::{Path, PathBuf},
     sync::OnceLock,
 };
 
@@ -23,7 +23,7 @@ pub(crate) enum Instance {
     First(Box<Preparation>),
     /// Another process uses the data. It could end before this one asks it, so this can still become
     /// the only one.
-    Another(File, Environment, Launch),
+    Another(File, Box<Environment>, Launch),
 }
 
 impl Instance {
@@ -32,7 +32,7 @@ impl Instance {
             Ok(lock) => match lock.try_lock() {
                 Ok(()) => hold(lock),
                 Err(TryLockError::WouldBlock) => {
-                    return Self::Another(lock, environment, launch);
+                    return Self::Another(lock, Box::new(environment), launch);
                 }
                 Err(TryLockError::Error(cause)) => report(&cause),
             },
@@ -50,6 +50,14 @@ impl Instance {
         }
     }
 
+    /// The folder of the profile that certainly opens first.
+    pub(crate) fn first_profile(&self) -> Option<PathBuf> {
+        match self {
+            Self::First(preparation) => preparation.first_profile(),
+            Self::Another(..) => None,
+        }
+    }
+
     /// Called once it is certain that no other process runs any more.
     pub(crate) fn prepare(self) -> Preparation {
         match self {
@@ -60,7 +68,7 @@ impl Instance {
                     Ok(()) => hold(lock),
                     Err(cause) => report(&cause),
                 }
-                Preparation::new(environment, launch)
+                Preparation::new(*environment, launch)
             }
         }
     }

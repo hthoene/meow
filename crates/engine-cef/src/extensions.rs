@@ -2,7 +2,6 @@
 //! preferences and reports changes.
 
 use std::{
-    fs,
     path::Path,
     thread,
     time::{Duration, Instant},
@@ -14,6 +13,7 @@ use cef::{
     write_json,
 };
 use meow_core::{Extension, ExtensionId, ExtensionSource, ExtensionStatus, ProfileId};
+use meow_files::Files;
 use serde_json::{Map, Value};
 use tracing::warn;
 
@@ -74,18 +74,24 @@ pub(crate) fn find(profile: &Profile) {
     let list = profile
         .context()
         .preference(Some(&CefString::from(PREFERENCE)));
-    let (Some(mut list), Some(folder)) = (list, &profile.folder) else {
+    let (Some(mut list), Some(folders)) = (list, &profile.folders) else {
         return;
     };
     let list = write_json(Some(&mut list), JsonWriterOptions::default());
     let list = CefString::from(&list).to_string();
-    let (id, folder) = (profile.id, folder.join("Extensions"));
+    let (id, files) = (profile.id, folders.files.folder("Extensions"));
     thread::spawn(move || {
         let entries: Map<String, Value> = serde_json::from_str(&list).unwrap_or_default();
         let extensions = entries
             .iter()
             .filter_map(|(id, entry)| {
-                let folder = folder.join(entry.get("path")?.as_str()?);
+                let path = Path::new(entry.get("path")?.as_str()?);
+                let folder = if path.is_absolute() {
+                    // The user has loaded it from there.
+                    Files::readable(path.to_owned())
+                } else {
+                    files.folder(path)
+                };
                 load(id, status(entry)?, &folder)
             })
             .collect();
@@ -125,8 +131,8 @@ fn status(entry: &Value) -> Option<ExtensionStatus> {
     })
 }
 
-fn load(id: &str, status: ExtensionStatus, folder: &Path) -> Option<Extension> {
-    let read = |path: &str| fs::read(folder.join(path.trim_start_matches('/'))).ok();
+fn load(id: &str, status: ExtensionStatus, folder: &Files) -> Option<Extension> {
+    let read = |path: &str| folder.read(path.trim_start_matches('/')).ok();
     let id = ExtensionId(id.to_owned());
     let address = |path: &str, content: &[u8]| icon::data_address(mime_type(path), content);
     let extension = Extension::from_manifest(id, status, &read("manifest.json")?, read, address);

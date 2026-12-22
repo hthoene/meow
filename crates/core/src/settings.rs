@@ -127,12 +127,9 @@ impl ApplicationSettings {
         }
     }
 
-    /// `is_free` tells whether a number has no data yet. Others appear if this file was lost.
-    pub(crate) fn create_profile(
-        &mut self,
-        look: ProfileLook,
-        is_free: impl Fn(ProfileId) -> bool,
-    ) -> ProfileId {
+    /// Returns a number for a new profile that will never be used for another. `is_free` tells whether
+    /// it has no data yet. Others appear if this file was lost.
+    pub(crate) fn next_profile(&mut self, is_free: impl Fn(ProfileId) -> bool) -> ProfileId {
         let known = self.profiles.iter().map(|profile| profile.id.0);
         let newest = known.fold(self.newest_profile.0, u32::max);
         let mut id = ProfileId(newest + 1);
@@ -140,7 +137,6 @@ impl ApplicationSettings {
             id.0 += 1;
         }
         self.newest_profile = id;
-        self.profiles.push(ProfileEntry { id, look });
         id
     }
 

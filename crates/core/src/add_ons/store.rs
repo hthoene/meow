@@ -5,8 +5,7 @@
 //! is interrupted, the next start continues.
 
 use std::{
-    fs, io,
-    path::{Path, PathBuf},
+    io,
     sync::{
         Arc,
         mpsc::{Sender, channel},
@@ -15,11 +14,12 @@ use std::{
 };
 
 use meow_addon_file::{AddOnFile, EXTENSION};
+use meow_files::Files;
 use meow_module_api::{ApiVersion, Manifest};
 use tracing::{error, warn};
 
 use super::StoredAddOn;
-use crate::modules::{ModuleStorage, write_completely};
+use crate::modules::ModuleStorage;
 
 const NEW: &str = "new";
 const REMOVED: &str = "removed";
@@ -28,15 +28,15 @@ type Job = Box<dyn FnOnce() + Send>;
 
 /// Changes the files one after the other on a thread of its own.
 pub(crate) struct AddOnStore {
-    folder: PathBuf,
+    folder: Files,
     /// The folder with the data of all modules.
-    data: PathBuf,
+    data: Files,
     /// Starts with the first change.
     thread: Option<(Sender<Job>, JoinHandle<()>)>,
 }
 
 impl AddOnStore {
-    pub(crate) const fn new(folder: PathBuf, data: PathBuf) -> Self {
+    pub(crate) const fn new(folder: Files, data: Files) -> Self {
         Self {
             folder,
             data,
@@ -45,8 +45,11 @@ impl AddOnStore {
     }
 
     /// Where the file of an add-on is once it is installed.
-    pub(crate) fn file(&self, id: &str) -> PathBuf {
-        path(&self.folder, id, EXTENSION)
+    pub(crate) fn file(&self, id: &str) -> StoredAddOnFile {
+        StoredAddOnFile {
+            folder: self.folder.clone(),
+            name: name(id, EXTENSION),
+        }
     }
 
     /// Calls `done` on another thread. After an error, everything is as it was.
@@ -72,9 +75,8 @@ impl AddOnStore {
             for storage in storages {
                 storage.close();
             }
-            let marker = path(&folder, &id, REMOVED);
-            let renamed = fs::rename(path(&folder, &id, EXTENSION), &marker);
-            if let Err(cause) = renamed.and_then(|()| finish_removal(&marker, &data, &id)) {
+            let renamed = folder.rename(name(&id, EXTENSION), name(&id, REMOVED));
+            if let Err(cause) = renamed.and_then(|()| finish_removal(&folder, &data, &id)) {
                 error!(module = id, kind = ?cause.kind(), "cannot remove an add-on completely");
             }
         }));
@@ -105,8 +107,8 @@ impl Drop for AddOnStore {
 }
 
 /// All add-ons in a folder by their names, after finishing what a crash interrupted.
-pub(crate) fn load(folder: &Path, data: &Path) -> Vec<StoredAddOn> {
-    let entries = match fs::read_dir(folder) {
+pub(crate) fn load(folder: &Files, data: &Files) -> Vec<StoredAddOn> {
+    let entries = match folder.entries("") {
         Ok(entries) => entries,
         Err(cause) => {
             if cause.kind() != io::ErrorKind::NotFound {
@@ -116,35 +118,50 @@ pub(crate) fn load(folder: &Path, data: &Path) -> Vec<StoredAddOn> {
         }
     };
     let mut found = Vec::new();
-    for file in entries.flatten().map(|entry| entry.path()) {
-        let name = file.file_name().and_then(|name| name.to_str());
-        let Some((id, kind)) = name.and_then(|name| name.rsplit_once('.')) else {
+    for entry in entries {
+        let Some((id, kind)) = entry.name.rsplit_once('.') else {
             continue;
         };
         let cleaned = match kind {
             EXTENSION => {
-                found.push(describe(id, &file));
+                let file = StoredAddOnFile {
+                    folder: folder.clone(),
+                    name: entry.name.clone(),
+                };
+                found.push(describe(id, file));
                 Ok(())
             }
-            REMOVED => finish_removal(&file, data, id),
-            NEW => fs::remove_file(&file),
+            REMOVED => finish_removal(folder, data, id),
+            NEW => folder.remove_file(&entry.name),
             _ => Ok(()),
         };
         if let Err(cause) = cleaned {
             warn!(kind = ?cause.kind(), "something of an add-on stays until the next start");
         }
     }
-    found.sort_by(|one, other| one.file.cmp(&other.file));
+    found.sort_by(|one, other| one.file.name.cmp(&other.file.name));
     found
 }
 
-pub(super) fn open(file: &Path) -> io::Result<AddOnFile> {
-    let bytes = fs::read(file)?;
-    AddOnFile::parse(bytes, ApiVersion::CURRENT).map_err(io::Error::other)
+/// The file of an add-on in its profile.
+#[derive(Clone)]
+pub(crate) struct StoredAddOnFile {
+    folder: Files,
+    name: String,
 }
 
-fn describe(id: &str, file: &Path) -> StoredAddOn {
-    let manifest = open(file).and_then(|add_on| {
+impl StoredAddOnFile {
+    pub(super) fn read(&self) -> io::Result<Vec<u8>> {
+        self.folder.read(&self.name)
+    }
+
+    pub(super) fn open(&self) -> io::Result<AddOnFile> {
+        AddOnFile::parse(self.read()?, ApiVersion::CURRENT).map_err(io::Error::other)
+    }
+}
+
+fn describe(id: &str, file: StoredAddOnFile) -> StoredAddOn {
+    let manifest = file.open().and_then(|add_on| {
         let manifest = add_on.manifest().clone();
         let is_same = manifest.id == id;
         is_same
@@ -157,43 +174,43 @@ fn describe(id: &str, file: &Path) -> StoredAddOn {
     StoredAddOn {
         is_damaged: manifest.is_err(),
         manifest: manifest.unwrap_or_else(|_| Manifest::new(id, id, "", ApiVersion::CURRENT)),
-        file: file.to_owned(),
+        file,
     }
 }
 
-fn replace(folder: &Path, id: &str, content: &[u8]) -> io::Result<()> {
-    fs::create_dir_all(folder)?;
-    let new = path(folder, id, NEW);
-    let replaced = write_completely(&new, content)
-        .and_then(|()| fs::rename(&new, path(folder, id, EXTENSION)));
+fn replace(folder: &Files, id: &str, content: &[u8]) -> io::Result<()> {
+    folder.create_folder("")?;
+    let new = name(id, NEW);
+    let replaced = folder.write_through(&new, content);
+    let replaced = replaced.and_then(|()| folder.rename(&new, name(id, EXTENSION)));
     if let Err(cause) = &replaced {
         error!(module = id, kind = ?cause.kind(), "cannot store an add-on");
         // It may not even exist, and disappears with the next start otherwise.
-        let _ = fs::remove_file(&new);
+        let _ = folder.remove_file(&new);
     }
     replaced
 }
 
 /// Otherwise the next start would delete the data of the add-on that comes now.
-fn finish_earlier_removal(folder: &Path, data: &Path, id: &str) -> io::Result<()> {
-    let marker = path(folder, id, REMOVED);
-    if marker.try_exists()? {
-        finish_removal(&marker, data, id)?;
+fn finish_earlier_removal(folder: &Files, data: &Files, id: &str) -> io::Result<()> {
+    match folder.metadata(name(id, REMOVED)) {
+        Ok(_) => finish_removal(folder, data, id),
+        Err(cause) if cause.kind() == io::ErrorKind::NotFound => Ok(()),
+        Err(cause) => Err(cause),
     }
-    Ok(())
 }
 
-fn finish_removal(marker: &Path, data: &Path, id: &str) -> io::Result<()> {
-    match fs::remove_dir_all(data.join(id)) {
+fn finish_removal(folder: &Files, data: &Files, id: &str) -> io::Result<()> {
+    match data.remove_folder(id) {
         Err(cause) if cause.kind() != io::ErrorKind::NotFound => return Err(cause),
         _ => {}
     }
-    fs::remove_file(marker)
+    folder.remove_file(name(id, REMOVED))
 }
 
 /// Identifiers contain dots, so nothing in them may be mistaken for the extension.
-fn path(folder: &Path, id: &str, extension: &str) -> PathBuf {
-    folder.join(format!("{id}.{extension}"))
+fn name(id: &str, extension: &str) -> String {
+    format!("{id}.{extension}")
 }
 
 #[cfg(test)]

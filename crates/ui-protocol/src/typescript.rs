@@ -11,13 +11,13 @@ use crate::{
     DownloadFailure, DownloadId, DownloadSettings, DownloadState, EntryName, ExtensionAccess,
     ExtensionAction, ExtensionId, ExtensionPermission, ExtensionSettings, ExternalExtension,
     FirstProfile, GatheredTab, HexColor, HttpsMode, Layout, Menu, ModuleButton, ModuleButtonChoice,
-    ModuleSetting, ModuleSettings, PageAddress, Platform, Privacy, ProfileButton, ProfileChoice,
-    ProfileEntry, ProfileId, ProfileLook, ProfileName, ProfileOptions, ProfileSymbol, Profiles,
-    Rect, ReplacedAddOn, SecureDns, SettingControl, SettingOption, SettingValue, SettingsArea,
-    SettingsPlace, Site, StartTabs, Tab, TabId, TabMenu, TabMenuContent, TabMenuTopic,
-    TabPlacement, TabSettings, Threat, UiCommand, UiEvent, UpdateChannel, UpdateMode,
-    UpdateObstacle, UpdateSettings, UpdateStatus, Updates, VersionOrder, Warning, WarningId,
-    WindowState,
+    ModuleSetting, ModuleSettings, PageAddress, Password, PasswordAction, PasswordProblem,
+    Platform, Privacy, ProfileButton, ProfileChoice, ProfileEntry, ProfileId, ProfileLook,
+    ProfileName, ProfileOptions, ProfileStep, ProfileSymbol, Profiles, Rect, ReplacedAddOn,
+    SecureDns, SettingControl, SettingOption, SettingValue, SettingsArea, SettingsPlace, Site,
+    StartTabs, Tab, TabId, TabMenu, TabMenuContent, TabMenuTopic, TabPlacement, TabSettings,
+    Threat, UiCommand, UiEvent, UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings,
+    UpdateStatus, Updates, VersionOrder, Warning, WarningId, WindowState,
 };
 
 const HEADER: &str = "// Generated from crates/ui-protocol. Do not edit.\n";
@@ -116,16 +116,7 @@ fn declarations() -> String {
         declare::<AddressBarWidth>(&config),
         module_declarations(&config),
         download_declarations(&config),
-        declare::<ProfileId>(&config),
-        declare::<ProfileName>(&config),
-        declare::<ProfileSymbol>(&config),
-        declare::<ProfileLook>(&config),
-        declare::<ProfileEntry>(&config),
-        declare::<FirstProfile>(&config),
-        declare::<ProfileButton>(&config),
-        declare::<ProfileOptions>(&config),
-        declare::<Profiles>(&config),
-        declare::<ProfileChoice>(&config),
+        profile_declarations(&config),
         declare::<SettingsPlace>(&config),
         declare::<Privacy>(&config),
         declare::<Site>(&config),
@@ -142,6 +133,26 @@ fn declarations() -> String {
         declare::<WarningId>(&config),
         declare::<Threat>(&config),
         declare::<PageAddress>(&config),
+    ]
+    .concat()
+}
+
+fn profile_declarations(config: &Config) -> String {
+    [
+        declare::<ProfileId>(config),
+        declare::<ProfileName>(config),
+        declare::<ProfileSymbol>(config),
+        declare::<ProfileLook>(config),
+        declare::<ProfileEntry>(config),
+        declare::<FirstProfile>(config),
+        declare::<ProfileButton>(config),
+        declare::<ProfileOptions>(config),
+        declare::<Profiles>(config),
+        declare::<ProfileChoice>(config),
+        declare::<ProfileStep>(config),
+        declare::<Password>(config),
+        declare::<PasswordAction>(config),
+        declare::<PasswordProblem>(config),
     ]
     .concat()
 }

@@ -8,7 +8,7 @@ mod candidate;
 mod offer;
 mod store;
 
-use std::{fmt::Debug, io, path::PathBuf, sync::Arc};
+use std::{fmt::Debug, io, sync::Arc};
 
 use meow_module_api::{Manifest, Module, ModuleEntry, pages::Resource};
 use tracing::warn;
@@ -16,7 +16,7 @@ use tracing::warn;
 pub(crate) use self::{
     candidate::read,
     offer::{describe_access, describe_offer},
-    store::{AddOnStore, load},
+    store::{AddOnStore, StoredAddOnFile, load},
 };
 
 /// Reads the component of an add-on.
@@ -46,7 +46,7 @@ pub trait AddOnRunner: Debug + Sync {
 pub(crate) enum ModuleSource {
     BuiltIn(ModuleEntry),
     AddOn {
-        file: Arc<PathBuf>,
+        file: Arc<StoredAddOnFile>,
         runner: &'static dyn AddOnRunner,
     },
 }
@@ -62,7 +62,7 @@ impl ModuleSource {
             Self::BuiltIn(entry) => entry.create(),
             Self::AddOn { file, runner } => {
                 let file = file.clone();
-                runner.create(Box::new(move || std::fs::read(&*file)))
+                runner.create(Box::new(move || file.read()))
             }
         }
     }
@@ -71,7 +71,7 @@ impl ModuleSource {
     pub(crate) fn file(&self, path: &str) -> Option<Resource> {
         match self {
             Self::BuiltIn(entry) => entry.file(path),
-            Self::AddOn { file, .. } => match store::open(file) {
+            Self::AddOn { file, .. } => match file.open() {
                 Ok(add_on) => add_on.file(path),
                 Err(cause) => {
                     warn!(%cause, "cannot read a file of an add-on");
@@ -85,7 +85,7 @@ impl ModuleSource {
 /// An add-on in the profile.
 pub(crate) struct StoredAddOn {
     pub(crate) manifest: Manifest,
-    pub(crate) file: PathBuf,
+    pub(crate) file: StoredAddOnFile,
     /// Whether only its name is known, because the file is damaged.
     pub(crate) is_damaged: bool,
 }

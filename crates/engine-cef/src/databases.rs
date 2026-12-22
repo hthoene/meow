@@ -9,12 +9,13 @@ mod schema;
 
 use std::{
     ffi::OsString,
-    fs, io,
+    io,
     path::{Path, PathBuf},
     time::Duration,
 };
 
 use meow_core::EngineFolders;
+use meow_files::Files;
 use tracing::{info, warn};
 
 use schema::Schema;
@@ -37,118 +38,119 @@ pub(crate) fn protect(profile: &EngineFolders, chromium: i32) {
 }
 
 fn try_protect(profile: &EngineFolders, chromium: i32) -> io::Result<()> {
-    let EngineFolders { data, own } = profile;
-    fs::create_dir_all(own)?;
-    let (used_by, copy) = (own.join(USED_BY), own.join(COPY));
-    let last = match fs::read_to_string(&used_by) {
-        Ok(last) => last.trim().parse::<i32>().ok(),
+    let EngineFolders { files, own, .. } = profile;
+    own.create_folder("")?;
+    let last = match own.read(USED_BY) {
+        Ok(last) => std::str::from_utf8(&last)
+            .ok()
+            .and_then(|last| last.trim().parse::<i32>().ok()),
         Err(error) if error.kind() == io::ErrorKind::NotFound => None,
         Err(error) => return Err(error),
     };
     match last {
         Some(last) if last < chromium => {
             info!(last, chromium, "copying the databases before the update");
-            copy_databases(data, &copy)?;
+            copy_databases(files, own)?;
         }
         Some(last) if last > chromium => {
-            let restored = restore_databases(data, &copy)?;
+            let restored = restore_databases(files, own)?;
             info!(last, chromium, restored, "returned to an older version");
         }
-        Some(_) => remove_outdated(&copy)?,
+        Some(_) => remove_outdated(own)?,
         None => {}
     }
     if last != Some(chromium) {
-        let new = used_by.with_extension("new");
-        fs::write(&new, chromium.to_string())?;
-        fs::rename(new, used_by)?;
+        let new = "chromium.new";
+        own.write(new, chromium.to_string().as_bytes())?;
+        own.rename(new, USED_BY)?;
     }
     Ok(())
 }
 
-fn copy_databases(profile: &Path, copy: &Path) -> io::Result<()> {
-    let unfinished = copy.with_extension("unfinished");
-    remove_folder(&unfinished)?;
+fn copy_databases(profile: &Files, own: &Files) -> io::Result<()> {
+    const UNFINISHED: &str = "before-update.unfinished";
+    remove_folder(own, UNFINISHED)?;
+    let unfinished = own.folder(UNFINISHED);
     for database in databases(profile)? {
-        let target = unfinished.join(&database);
-        if let Some(parent) = target.parent() {
-            fs::create_dir_all(parent)?;
+        if let Some(parent) = database.parent() {
+            unfinished.create_folder(parent)?;
         }
-        let source = profile.join(&database);
-        fs::copy(&source, &target)?;
+        profile.copy_to(&database, &unfinished, &database)?;
         for log in LOGS {
-            let source = with_suffix(&source, log);
-            if source.exists() {
-                fs::copy(source, with_suffix(&target, log))?;
+            let log = with_suffix(&database, log);
+            if profile.exists(&log) {
+                profile.copy_to(&log, &unfinished, &log)?;
             }
         }
     }
-    remove_folder(copy)?;
-    if unfinished.exists() {
-        fs::rename(unfinished, copy)?;
+    remove_folder(own, COPY)?;
+    if own.exists(UNFINISHED) {
+        own.rename(UNFINISHED, COPY)?;
     }
     Ok(())
 }
 
 /// Puts back what this version could not read and returns how many databases that were.
-fn restore_databases(profile: &Path, copy: &Path) -> io::Result<usize> {
-    if !copy.exists() {
+fn restore_databases(profile: &Files, own: &Files) -> io::Result<usize> {
+    if !own.exists(COPY) {
         return Ok(0);
     }
+    let copy = own.folder(COPY);
     let mut restored = 0;
-    for database in databases(copy)? {
-        let (saved, current) = (copy.join(&database), profile.join(&database));
-        if !current.exists() || is_readable(&current, &saved) {
+    for database in databases(&copy)? {
+        if !profile.exists(&database) || is_readable(profile, &copy, &database) {
             continue;
         }
         for log in LOGS {
-            remove_file(&with_suffix(&current, log))?;
+            ignore_missing(profile.remove_file(with_suffix(&database, log)))?;
         }
-        fs::rename(&saved, &current)?;
+        copy.move_to(&database, profile, &database)?;
         for log in LOGS {
-            let saved = with_suffix(&saved, log);
-            if saved.exists() {
-                fs::rename(saved, with_suffix(&current, log))?;
+            let log = with_suffix(&database, log);
+            if copy.exists(&log) {
+                copy.move_to(&log, profile, &log)?;
             }
         }
         restored += 1;
     }
-    remove_folder(copy)?;
+    remove_folder(own, COPY)?;
     Ok(restored)
 }
 
 /// Whether the version of Chromium that wrote `saved` can still read `current`.
-fn is_readable(current: &Path, saved: &Path) -> bool {
-    let Some(saved) = Schema::read(saved) else {
+fn is_readable(current: &Files, saved: &Files, database: &Path) -> bool {
+    let Some(saved) = Schema::read(saved, database) else {
         // Not versioned, so there is nothing that could be too new.
         return true;
     };
     // The version may still be in the log.
-    let has_log = fs::metadata(with_suffix(current, "-wal")).is_ok_and(|log| log.len() > 0);
-    !has_log && Schema::read(current).is_some_and(|current| current.readable_from <= saved.version)
+    let has_log = current
+        .size(with_suffix(database, "-wal"))
+        .is_ok_and(|size| size > 0);
+    let current = Schema::read(current, database);
+    !has_log && current.is_some_and(|current| current.readable_from <= saved.version)
 }
 
-fn remove_outdated(copy: &Path) -> io::Result<()> {
-    let Ok(age) = fs::metadata(copy).and_then(|copy| copy.modified()) else {
+fn remove_outdated(own: &Files) -> io::Result<()> {
+    let Ok(age) = own.metadata(COPY).and_then(|copy| copy.modified()) else {
         return Ok(());
     };
     if age.elapsed().is_ok_and(|age| age > MAX_COPY_AGE) {
-        remove_folder(copy)?;
+        remove_folder(own, COPY)?;
     }
     Ok(())
 }
 
 /// All databases below `folder`, relative to it.
-fn databases(folder: &Path) -> io::Result<Vec<PathBuf>> {
+fn databases(folder: &Files) -> io::Result<Vec<PathBuf>> {
     let mut found = Vec::new();
     let mut open = vec![PathBuf::new()];
     while let Some(parent) = open.pop() {
-        for entry in fs::read_dir(folder.join(&parent))? {
-            let entry = entry?;
-            let kind = entry.file_type()?;
-            let path = parent.join(entry.file_name());
-            if kind.is_dir() && path.components().count() < MAX_DEPTH {
+        for entry in folder.entries(&parent)? {
+            let path = parent.join(entry.name);
+            if entry.is_folder && path.components().count() < MAX_DEPTH {
                 open.push(path);
-            } else if kind.is_file() && schema::is_database(&entry.path()) {
+            } else if !entry.is_folder && schema::is_database(folder, &path) {
                 found.push(path);
             }
         }
@@ -162,12 +164,8 @@ fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
     name.into()
 }
 
-fn remove_folder(folder: &Path) -> io::Result<()> {
-    ignore_missing(fs::remove_dir_all(folder))
-}
-
-fn remove_file(file: &Path) -> io::Result<()> {
-    ignore_missing(fs::remove_file(file))
+fn remove_folder(files: &Files, folder: &str) -> io::Result<()> {
+    ignore_missing(files.remove_folder(folder))
 }
 
 fn ignore_missing(result: io::Result<()>) -> io::Result<()> {

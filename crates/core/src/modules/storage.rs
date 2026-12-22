@@ -5,13 +5,13 @@
 
 use std::{
     collections::BTreeMap,
-    fs::{self, File},
-    io::{self, Write},
+    io,
     ops::Bound,
-    path::{Path, PathBuf},
+    path::PathBuf,
     sync::{Mutex, MutexGuard, PoisonError},
 };
 
+use meow_files::Files;
 use meow_module_api::{
     Error, ErrorKind, Result, StartReason,
     storage::{Scan, StorageChange},
@@ -23,7 +23,7 @@ const VALUES: &str = "values";
 const OWN_FILES: &str = "files";
 
 pub(crate) struct ModuleStorage {
-    folder: PathBuf,
+    folder: Files,
     access: Mutex<Access>,
 }
 
@@ -47,7 +47,7 @@ struct Index {
 }
 
 impl ModuleStorage {
-    pub(crate) fn new(folder: PathBuf) -> Self {
+    pub(crate) fn new(folder: Files) -> Self {
         Self {
             folder,
             access: Mutex::default(),
@@ -130,7 +130,7 @@ impl ModuleStorage {
             };
             for file in outdated {
                 // What is left over disappears with the next start.
-                let _ = fs::remove_file(self.path(file));
+                let _ = self.folder.remove_file(path(file));
             }
             if result.is_ok() {
                 *index = next;
@@ -139,12 +139,15 @@ impl ModuleStorage {
         })
     }
 
-    /// A folder that belongs to the module alone.
+    /// A folder that belongs to the module alone. In a protected profile, the module would leave
+    /// readable files there.
     pub(crate) fn directory(&self) -> Result<PathBuf> {
         self.with_index(|_| {
-            let folder = self.folder.join(OWN_FILES);
-            fs::create_dir_all(&folder)?;
-            Ok(folder)
+            if self.folder.encryption().is_some() {
+                return Err(Error::unsupported("a folder in a protected profile"));
+            }
+            self.folder.create_folder(OWN_FILES)?;
+            Ok(self.folder.path(OWN_FILES)?)
         })
     }
 
@@ -155,8 +158,8 @@ impl ModuleStorage {
                     let file = index.next;
                     index.next += 1;
                     index.files.insert(key, file);
-                    fs::create_dir_all(self.folder.join(VALUES))?;
-                    write_completely(&self.path(file), &value)?;
+                    self.folder.create_folder(VALUES)?;
+                    self.folder.write_through(path(file), &value)?;
                 }
                 StorageChange::Remove { key } => drop(index.files.remove(&key)),
                 _ => return Err(io::ErrorKind::Unsupported.into()),
@@ -166,18 +169,15 @@ impl ModuleStorage {
     }
 
     fn save(&self, index: &Index) -> io::Result<()> {
-        fs::create_dir_all(&self.folder)?;
-        let temporary = self.folder.join("index.tmp");
-        write_completely(&temporary, &serde_json::to_vec(index)?)?;
-        fs::rename(&temporary, self.folder.join(INDEX))
+        self.folder.create_folder("")?;
+        let temporary = "index.tmp";
+        self.folder
+            .write_through(temporary, &serde_json::to_vec(index)?)?;
+        self.folder.rename(temporary, INDEX)
     }
 
     fn read(&self, file: u64) -> io::Result<Vec<u8>> {
-        fs::read(self.path(file))
-    }
-
-    fn path(&self, file: u64) -> PathBuf {
-        self.folder.join(VALUES).join(file.to_string())
+        self.folder.read(path(file))
     }
 
     fn with_index<T>(&self, action: impl FnOnce(&mut Index) -> Result<T>) -> Result<T> {
@@ -198,7 +198,7 @@ impl ModuleStorage {
     }
 
     fn load(&self) -> Result<Index> {
-        let index = match fs::read(self.folder.join(INDEX)) {
+        let index = match self.folder.read(INDEX) {
             // Starting over with an unreadable index would delete everything the module has.
             Ok(text) => serde_json::from_slice(&text).map_err(io::Error::from)?,
             Err(cause) if cause.kind() == io::ErrorKind::NotFound => Index::default(),
@@ -211,15 +211,18 @@ impl ModuleStorage {
     /// Removes files that a crash left behind.
     fn remove_leftovers(&self, index: &Index) {
         let used: Vec<String> = index.files.values().map(u64::to_string).collect();
-        let files = fs::read_dir(self.folder.join(VALUES));
-        for file in files.into_iter().flatten().flatten() {
-            let name = file.file_name();
-            if !used.iter().any(|used| **used == *name) {
-                // It is tried again with the next start.
-                let _ = fs::remove_file(file.path());
-            }
+        let files = self.folder.entries(VALUES).unwrap_or_default();
+        for file in files.into_iter().filter(|file| !used.contains(&file.name)) {
+            // It is tried again with the next start.
+            let _ = self
+                .folder
+                .remove_file(PathBuf::from(VALUES).join(file.name));
         }
     }
+}
+
+fn path(file: u64) -> PathBuf {
+    PathBuf::from(VALUES).join(file.to_string())
 }
 
 /// Files of `old` that `new` no longer has.
@@ -229,16 +232,9 @@ fn unused(old: &Index, new: &Index) -> Vec<u64> {
     files.filter(|file| !kept.contains(file)).copied().collect()
 }
 
-/// Returns once the content is really on the disk.
-pub(crate) fn write_completely(path: &Path, content: &[u8]) -> io::Result<()> {
-    let mut file = File::create(path)?;
-    file.write_all(content)?;
-    file.sync_all()
-}
-
 #[cfg(test)]
 mod tests {
-    use std::{env, process};
+    use std::{env, fs, process};
 
     use super::*;
 
@@ -250,7 +246,7 @@ mod tests {
         }
 
         fn open(&self) -> ModuleStorage {
-            ModuleStorage::new(self.0.clone())
+            ModuleStorage::new(Files::readable(self.0.clone()))
         }
     }
 

@@ -1,3 +1,5 @@
+use std::fs;
+
 use tempfile::TempDir;
 
 use super::*;
@@ -40,10 +42,15 @@ impl Setup {
         self.root.path().join("profile-1")
     }
 
+    fn files(&self) -> Files {
+        Files::readable(self.profile())
+    }
+
     fn start(&self, chromium: i32) {
         let data = self.profile();
-        let own = data.join("Meow");
-        try_protect(&EngineFolders { data, own }, chromium).unwrap();
+        let files = self.files();
+        let own = files.folder("Meow");
+        try_protect(&EngineFolders { data, files, own }, chromium).unwrap();
     }
 
     fn write(&self, file: &str, content: &[u8]) {
@@ -58,7 +65,7 @@ impl Setup {
 #[test]
 fn reads_the_version_of_a_database() {
     let setup = Setup::new();
-    let schema = Schema::read(&setup.profile().join("Web Data"));
+    let schema = Schema::read(&setup.files(), Path::new("Web Data"));
     let expected = Schema {
         version: 161,
         readable_from: 160,

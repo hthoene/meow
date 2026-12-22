@@ -138,3 +138,14 @@ fn a_chosen_folder_applies_at_once() {
     let chosen = Some(Path::new("/downloads").join("chosen"));
     assert_eq!(fixture.calls(), [format!("downloads {chosen:?}")]);
 }
+
+#[test]
+fn a_profile_is_not_protected_while_it_loses_a_download() {
+    let mut fixture = Fixture::new();
+    report(&mut fixture, 7, DownloadStatus::Running);
+    fixture.take();
+    fixture.send(&json!({"type": "protectProfile", "id": 1, "password": "long enough"}));
+    let (calls, messages) = fixture.take();
+    assert!(calls.is_empty(), "{calls:?}");
+    assert_eq!(messages[0]["problem"], "unfinishedDownloads");
+}

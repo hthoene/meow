@@ -1,13 +1,13 @@
-//! Removes the folder of a deleted profile on a thread of its own while Meow runs.
+//! Removes the data of a deleted profile on a thread of its own while Meow runs.
 //!
 //! The engine only lets go of a profile some time after its last window. Until then it may write into
-//! the folder again, and Windows keeps files that are still open. So the folder is removed as often as
+//! the folder again, and Windows keeps files that are still open. So everything is removed as often as
 //! it takes. [`Folders::remove_deleted_profiles`](crate::Folders::remove_deleted_profiles) does the rest
 //! once the engine has ended.
 
 use std::{
     fs, io,
-    path::{Path, PathBuf},
+    path::PathBuf,
     sync::mpsc::{RecvTimeoutError, Sender, channel},
     thread::{self, JoinHandle},
     time::{Duration, Instant},
@@ -31,12 +31,12 @@ pub(crate) struct Removal {
 }
 
 impl Removal {
-    pub(crate) fn start(folder: PathBuf) -> Self {
+    pub(crate) fn start(paths: Vec<PathBuf>) -> Self {
         let (end, ended) = channel();
         let thread = thread::spawn(move || {
             let start = Instant::now();
             loop {
-                let is_gone = remove(&folder).is_ok();
+                let is_gone = remove(&paths).is_ok();
                 let elapsed = start.elapsed();
                 if is_gone && elapsed > LONGEST_USE {
                     return;
@@ -71,12 +71,12 @@ impl Drop for Removal {
     }
 }
 
-/// Removes the folder after the engine has ended. Its other processes end a moment later, and Windows
+/// Removes everything after the engine has ended. Its other processes end a moment later, and Windows
 /// keeps their files until then.
-pub(crate) fn finish(folder: &Path) -> io::Result<()> {
+pub(crate) fn finish(paths: &[PathBuf]) -> io::Result<()> {
     let end = Instant::now() + LONGEST_LAST_TRY;
     loop {
-        let removed = remove(folder);
+        let removed = remove(paths);
         if removed.is_ok() || Instant::now() >= end {
             return removed;
         }
@@ -84,10 +84,19 @@ pub(crate) fn finish(folder: &Path) -> io::Result<()> {
     }
 }
 
-/// Succeeds if nothing is left.
-fn remove(folder: &Path) -> io::Result<()> {
-    match fs::remove_dir_all(folder) {
-        Err(cause) if cause.kind() != io::ErrorKind::NotFound => Err(cause),
-        _ => Ok(()),
+/// Succeeds if nothing is left. Tries all of them, not only up to the first one that stays.
+fn remove(paths: &[PathBuf]) -> io::Result<()> {
+    let mut result = Ok(());
+    for path in paths {
+        let removed = if path.is_file() {
+            fs::remove_file(path)
+        } else {
+            fs::remove_dir_all(path)
+        };
+        match removed {
+            Err(cause) if cause.kind() != io::ErrorKind::NotFound => result = Err(cause),
+            _ => {}
+        }
     }
+    result
 }

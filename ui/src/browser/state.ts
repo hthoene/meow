@@ -55,6 +55,7 @@ export function applyEvent(state: BrowserState, event: UiEvent): BrowserState {
     case 'profileMenuRequested':
     case 'downloadMenuRequested':
     case 'profileChoice':
+    case 'passwordAnswered':
     case 'warning':
     case 'warningIgnored':
     case 'focusAddressBar':

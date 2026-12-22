@@ -26,7 +26,7 @@ fn a_restart_closes_every_window() {
         "close popup in 1",
         "close window 1",
         "close window 2",
-        "restart true",
+        "restart Some(Update)",
     ];
     assert_eq!(calls, expected);
 }
@@ -37,7 +37,7 @@ fn meow_stays_closed_if_a_page_prevented_the_restart_before() {
     fixture.send(&json!({"type": "restartToUpdate"}));
     fixture.take();
     fixture.window(1, WindowEvent::CloseRequested);
-    assert_eq!(fixture.calls(), ["restart false", "close window 1"]);
+    assert_eq!(fixture.calls(), ["restart None", "close window 1"]);
 }
 
 #[test]
