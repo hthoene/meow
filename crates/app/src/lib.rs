@@ -1,5 +1,7 @@
 //! Connects the parts of Meow.
 
+mod updates;
+
 use std::env;
 
 use meow_core::{Browser, Platform, SettingsStore};
@@ -25,13 +27,19 @@ fn config() -> Config {
         env::temp_dir().join("meow")
     });
     let settings = data.join("settings.json");
+    let installed = updates::Installed::find();
     Config {
         profile: data.join("profile"),
         language: meow_platform::language().unwrap_or_else(|| "en-US".to_owned()),
         interface: INTERFACE,
         start: Box::new(move |engine| {
             let settings = SettingsStore::open(settings);
-            Box::new(Browser::start(engine, settings, platform(), &addresses()))
+            let updates = settings.get().updates.clone();
+            let browser = Box::new(Browser::start(engine, settings, platform(), &addresses()));
+            match installed {
+                Some(installed) => installed.watch(browser, updates),
+                None => browser,
+            }
         }),
     }
 }
