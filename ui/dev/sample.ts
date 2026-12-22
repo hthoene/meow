@@ -222,6 +222,7 @@ function createProfiles(options: URLSearchParams): Profiles {
     current: isGuest ? null : 1,
     all: isGuest ? [] : all.slice(0, count),
     protected: [],
+    needsRestart: null,
     canProtect: !isGuest,
     options: { first: { type: 'last' }, button: 'automatic' },
   };
