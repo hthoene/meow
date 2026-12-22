@@ -57,7 +57,7 @@
     );
   }
 
-  @media (pointer: coarse), (width < 40rem) {
+  @media (pointer: coarse) {
     --s2g-font-size-body: 1rem;
     --s2g-control-height: 2.75rem;
   }
