@@ -13,6 +13,7 @@ use meow_core::{TabEvent, TabId, WindowId};
 use tracing::error;
 
 use crate::{
+    canvas::Canvas,
     client::{MeowClient, Role},
     profile::Profile,
     state::{self, Job, State, post},
@@ -28,6 +29,7 @@ pub(crate) struct Tab {
     pub(crate) title: String,
     /// The page, as long as it takes itself for visible although nobody saw it yet.
     pub(crate) never_shown: Option<String>,
+    pub(crate) canvas: Canvas,
 }
 
 /// CEF rounds coordinates to whole units, which are independent of the scale of the screen.
@@ -77,6 +79,7 @@ fn open_window(state: &State, id: TabId, owner: Rc<BrowserWindow>, view: Browser
         window: None,
         title: String::new(),
         never_shown: None,
+        canvas: Canvas::default(),
     });
     window_create_top_level(Some(&mut TabWindow::new(id)));
 }
@@ -86,7 +89,13 @@ wrap_browser_view_delegate! {
         style: RuntimeStyle,
     }
 
-    impl ViewDelegate {}
+    impl ViewDelegate {
+        fn on_theme_changed(&self, view: Option<&mut View>) {
+            if let Some(view) = view {
+                state::with(|state| state.restore_canvas(view));
+            }
+        }
+    }
 
     impl BrowserViewDelegate {
         fn browser_runtime_style(&self) -> RuntimeStyle {

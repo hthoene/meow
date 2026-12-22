@@ -30,7 +30,13 @@ pub(super) fn evaluate(devtools: u16, target: &Value, expression: &str) -> Optio
     let message = json!({
         "id": REQUEST_ID,
         "method": "Runtime.evaluate",
-        "params": { "expression": expression, "returnByValue": true },
+        "params": {
+            "expression": expression,
+            "returnByValue": true,
+            "awaitPromise": true,
+            // Some functions only work after a click.
+            "userGesture": true,
+        },
     });
     send(&mut stream, message.to_string().as_bytes())?;
     loop {

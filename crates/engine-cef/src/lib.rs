@@ -20,6 +20,7 @@ mod answer;
 mod app;
 mod background;
 mod bridge;
+mod canvas;
 mod click;
 mod client;
 mod commands;

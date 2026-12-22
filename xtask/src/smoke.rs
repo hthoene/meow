@@ -1,7 +1,8 @@
 //! Starts the bundled Meow and checks from outside that it works: the interface, pages, an
 //! extension with a background worker and a content script, an extension from another program, hidden
-//! tabs, and a clean end. Then checks profiles and the launcher.
+//! tabs, and a clean end. Then checks profiles, the colour of pages and the launcher.
 
+mod canvas;
 mod external;
 mod installed;
 mod page;
@@ -54,6 +55,7 @@ pub(crate) fn check(root: &Path, args: &[&str]) -> Result<(), Error> {
         ])
         .and_then(|meow| supervise(meow, |meow| drive(meow, devtools)))
         .and_then(|()| profiles::check(&start, &address))
+        .and_then(|()| canvas::check(&start, &address))
         .and_then(|()| installed::check(root, &bundle, args, &data, devtools));
     files::remove_folder(&data)?;
     result
