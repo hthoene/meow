@@ -80,6 +80,11 @@ pub enum AddressBarWidth {
 pub struct Layout {
     pub tabs: TabPlacement,
     pub address_bar: AddressBarWidth,
+    /// Width of the tab list at the side in CSS pixels. `None` keeps the default. The interface
+    /// limits it to what fits the window.
+    pub side_tabs_width: Option<u16>,
+    /// Length of the centred address bar in CSS pixels. `None` keeps the default.
+    pub centered_address_width: Option<u16>,
 }
 
 /// How Meow looks. Each mode keeps its own colours. This is also the stored form, so new fields
@@ -107,6 +112,15 @@ mod tests {
         assert!(parse("#12abEF").is_ok());
         assert!(parse("red;}").is_err());
         assert!(parse("#12abé").is_err());
+    }
+
+    #[test]
+    fn layout_stored_before_widths_existed_keeps_the_default_widths() {
+        let stored = r#"{"tabs":"left","addressBar":"centered"}"#;
+        let layout = serde_json::from_str::<Layout>(stored).unwrap();
+        assert_eq!(layout.tabs, TabPlacement::Left);
+        assert_eq!(layout.side_tabs_width, None);
+        assert_eq!(layout.centered_address_width, None);
     }
 
     #[test]

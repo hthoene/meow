@@ -2,6 +2,7 @@
 @import url('@slop2gether/theme/components/typography.css');
 @import url('@slop2gether/theme/components/segmented-control.css');
 @import url('@slop2gether/theme/components/setting-row.css');
+@import url('@slop2gether/theme/components/slider.css');
 @import url('@slop2gether/theme/components/color-field.css');
 
 .meow-page {
@@ -48,6 +49,7 @@
   }
 
   & :is(.s2g-color-field, .s2g-segmented-control) {
+    box-sizing: border-box;
     inline-size: var(--s2g-popover-width);
     max-inline-size: 100%;
   }
@@ -55,6 +57,11 @@
   & [data-part='error']:empty {
     display: none;
   }
+}
+
+.meow-stacked-control {
+  flex-direction: column;
+  gap: var(--s2g-space-3);
 }
 
 .meow-row-label {

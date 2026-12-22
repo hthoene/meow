@@ -7,7 +7,15 @@ import {
 } from '../appearance.ts';
 import { byId } from '../dom.ts';
 import { connectHost } from '../host.ts';
-import type { AddressBarWidth, Appearance, ColorMode, TabPlacement, UiEvent } from '../protocol.ts';
+import { ADDRESS_WIDTH } from '../layout-widths.ts';
+import type {
+  AddressBarWidth,
+  Appearance,
+  ColorMode,
+  Layout,
+  TabPlacement,
+  UiEvent,
+} from '../protocol.ts';
 import { COLOR_TEXTS, CONTRAST_WARNING } from '../strings.ts';
 import { contrastRatio } from './color.ts';
 import { Choice } from './choice.ts';
@@ -18,6 +26,9 @@ const READABLE_CONTRAST = 4.5;
 
 const page = byId('settings', HTMLElement);
 const reset = byId('reset', HTMLButtonElement);
+const addressWidth = byId('address-width', HTMLInputElement);
+const addressWidthField = byId('address-width-field', HTMLElement);
+const addressWidthValue = byId('address-width-value', HTMLElement);
 const contrast = byId('contrast', HTMLElement);
 let appearance: Appearance | null = null;
 let sending = false;
@@ -30,10 +41,16 @@ const mode = new Choice<ColorMode>('mode', (value) => {
   showFields();
 });
 const tabs = new Choice<TabPlacement>('tabs', (value) => {
-  if (appearance) change({ ...appearance, layout: { ...appearance.layout, tabs: value } });
+  changeLayout({ tabs: value });
 });
 const addressBar = new Choice<AddressBarWidth>('address-bar', (value) => {
-  if (appearance) change({ ...appearance, layout: { ...appearance.layout, addressBar: value } });
+  changeLayout({ addressBar: value });
+});
+addressWidth.min = String(ADDRESS_WIDTH.min);
+addressWidth.max = String(ADDRESS_WIDTH.max);
+addressWidth.step = String(ADDRESS_WIDTH.step);
+addressWidth.addEventListener('input', () => {
+  changeLayout({ centeredAddressWidth: addressWidth.valueAsNumber });
 });
 reset.addEventListener('click', () => {
   if (!appearance) return;
@@ -65,6 +82,10 @@ function createField(name: ColorName): ColorField {
   });
 }
 
+function changeLayout(layout: Partial<Layout>): void {
+  if (appearance) change({ ...appearance, layout: { ...appearance.layout, ...layout } });
+}
+
 /** Applies a change here at once and sends at most one message per frame. */
 function change(next: Appearance): void {
   appearance = next;
@@ -82,10 +103,18 @@ function showAppearance(current: Appearance): void {
   mode.show(current.mode);
   tabs.show(current.layout.tabs);
   addressBar.show(current.layout.addressBar);
+  showAddressWidth(current.layout);
   const colors = current[current.mode];
   reset.disabled = COLOR_NAMES.every((name) => colors[name] === null);
   const ratio = contrastRatio(currentColor('text'), currentColor('background'));
   contrast.textContent = ratio < READABLE_CONTRAST ? CONTRAST_WARNING : '';
+}
+
+function showAddressWidth(layout: Layout): void {
+  addressWidthField.hidden = layout.addressBar !== 'centered';
+  addressWidth.value = String(layout.centeredAddressWidth ?? ADDRESS_WIDTH.default);
+  addressWidthValue.textContent = `${addressWidth.value} px`;
+  addressWidth.setAttribute('aria-valuetext', `${addressWidth.value} pixels`);
 }
 
 function showFields(): void {
