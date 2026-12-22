@@ -65,7 +65,7 @@ pub(crate) fn create(
 }
 
 /// Also makes sure that the versions built from this source accept the signature.
-fn sign(root: &Path, release: &Release) -> Result<SignedRelease, Error> {
+pub(crate) fn sign(root: &Path, release: &Release) -> Result<SignedRelease, Error> {
     let secret = env::var("MEOW_UPDATE_SECRET_KEY").unwrap_or_default();
     // The first line of a key file is a comment. Both ways to copy the key are fine.
     let secret = secret.lines().last().ok_or(Error::NoUpdateKey)?;
@@ -81,11 +81,11 @@ fn sign(root: &Path, release: &Release) -> Result<SignedRelease, Error> {
     Ok(signed)
 }
 
-fn to_json(value: &impl Serialize) -> Result<String, Error> {
+pub(crate) fn to_json(value: &impl Serialize) -> Result<String, Error> {
     serde_json::to_string(value).map_err(invalid_json("the release"))
 }
 
-fn from_json<T: DeserializeOwned>(path: &Path, text: &str) -> Result<T, Error> {
+pub(crate) fn from_json<T: DeserializeOwned>(path: &Path, text: &str) -> Result<T, Error> {
     serde_json::from_str(text).map_err(invalid_json(&path.to_string_lossy()))
 }
 

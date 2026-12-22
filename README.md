@@ -36,6 +36,9 @@ Raise `version` in `Cargo.toml`, bring that commit to `main` and push the tag `v
 "Release" builds and signs everything and publishes it as a beta. It describes the secrets it uses.
 Started by hand on `dev`, it does the same with throwaway keys and publishes nothing.
 
+Once the beta is tested, start the workflow "Release as stable" by hand and choose the tag of the version
+instead of a branch. It offers the same files to everyone.
+
 ## Contribute
 
 Read [CONVENTIONS.md](CONVENTIONS.md) first. It describes the structure, the rules and the checks.

@@ -1,0 +1,104 @@
+name: Release as stable
+
+# Offers a tested beta to everyone, with exactly the files that were tested. Nothing is built again,
+# only the description of the version gets a new signature.
+#
+# Start it by hand and choose the tag of the version, such as v1.2.3, under "Use workflow from", or run
+#   gh workflow run release-stable.yml --ref v1.2.3
+# The tag is the version. It also gives access to the update key: the environment release-signing
+# only accepts such tags, so nothing happens on a branch.
+#
+# The dry run of the workflow "Release" tries the signature as well.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+
+env:
+  DESCRIPTION: windows-x86_64.json
+
+jobs:
+  # Apart from the signature, so that nothing is built next to the key.
+  prepare:
+    name: Load the tested version
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Load the descriptions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p target/tested target/current
+          gh release download "$GITHUB_REF_NAME" --pattern "$DESCRIPTION" --dir target/tested
+          releases="$(gh release list --limit 1000 --json tagName --jq '.[].tagName')"
+          if grep -qx stable <<< "$releases"; then
+            gh release download stable --pattern "$DESCRIPTION" --dir target/current
+          fi
+      - run: cargo build --locked --package xtask --target-dir target/xtask
+      - uses: ./.github/actions/store
+        with:
+          name: tested
+          paths: target/tested target/current target/xtask/debug/xtask
+          key: nothing secret inside
+
+  sign:
+    name: Sign it for the stable channel
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: release-signing
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/load
+        with:
+          name: tested
+          key: nothing secret inside
+      - name: Check and sign
+        env:
+          MEOW_UPDATE_SECRET_KEY: ${{ secrets.MEOW_UPDATE_SECRET_KEY }}
+        run: |
+          shopt -s nullglob
+          target/xtask/debug/xtask promote "target/tested/$DESCRIPTION" stable target/current/*
+      - uses: ./.github/actions/store
+        with:
+          name: promoted
+          paths: target/promoted
+          key: nothing secret inside
+
+  publish:
+    name: Publish
+    needs: sign
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/load
+        with:
+          name: promoted
+          key: nothing secret inside
+      - name: Show the version as a full release
+        run: gh release edit "$GITHUB_REF_NAME" --prerelease=false --latest
+      - name: Offer it to everyone who follows the stable channel
+        run: |
+          if ! gh release view stable > /dev/null 2>&1; then
+            gh release create stable --latest=false --title "Stable channel" \
+              --notes "Meow looks here for new versions. Downloads are in the release of each version."
+          fi
+          gh release upload stable "target/promoted/$DESCRIPTION" --clobber

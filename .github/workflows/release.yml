@@ -1,7 +1,8 @@
 name: Release
 
-# A tag like v1.2.3 on main publishes that version as a beta. Started by hand, it does the same with
-# throwaway keys and a throwaway certificate, but publishes nothing.
+# A tag like v1.2.3 on main publishes that version as a beta, which "Release as stable" offers to
+# everyone later. Started by hand, it does the same with throwaway keys and a throwaway certificate, but
+# publishes nothing.
 #
 # Secrets of the environment release-signing, which only such tags can use. Each may be missing:
 #   CERTUM_SIMPLYSIGN_USER, CERTUM_TOTP_URI   sign the programs and the installer
@@ -119,6 +120,12 @@ jobs:
         run: |
           shopt -s nullglob
           target/xtask/debug/xtask.exe release x86_64-pc-windows-msvc beta older/*
+      - name: Try the release as stable
+        if: needs.plan.outputs.environment == 'release-dry-run' && steps.key.outputs.exists == 'true'
+        env:
+          MEOW_UPDATE_SECRET_KEY: ${{ secrets.MEOW_UPDATE_SECRET_KEY }}
+        run: |
+          target/xtask/debug/xtask.exe promote target/release-files/windows-x86_64.json stable
       - uses: ./.github/actions/store
         if: steps.key.outputs.exists == 'true'
         with:
