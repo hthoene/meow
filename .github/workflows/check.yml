@@ -2,10 +2,9 @@ name: Check
 
 on:
   pull_request:
-  # Pull requests can only reuse caches of the main branch, so main refreshes them when they change.
+  # Changes go straight to dev and are checked there. main only receives releases.
   push:
-    branches: [main]
-    paths: [Cargo.lock, cef.toml, rust-toolchain.toml, ui/package-lock.json, .github/workflows/check.yml]
+    branches: [dev]
   # Finds new vulnerabilities and checks macOS, whose runners are too expensive for every change.
   schedule:
     - cron: '17 4 * * 1'
@@ -16,7 +15,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   CARGO_INCREMENTAL: 0
@@ -33,6 +32,7 @@ jobs:
         with:
           fetch-depth: 0 # The secret scan reads the history.
           persist-credentials: false
+          ref: ${{ github.event_name == 'schedule' && 'dev' || '' }} # Schedules start on main.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: ui/package.json
@@ -40,7 +40,7 @@ jobs:
           cache-dependency-path: ui/package-lock.json
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/dev' }}
       - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
         with:
           tool: cargo-deny@0.20.2,cargo-semver-checks@0.51.0
@@ -75,9 +75,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ github.event_name == 'schedule' && 'dev' || '' }} # Schedules start on main.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/dev' }}
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: hashFiles('cef.toml') != ''
         with:
