@@ -6,8 +6,9 @@ use ts_rs::{Config, TS};
 
 use crate::{
     AddressBarWidth, AddressInput, Appearance, BrowserState, ColorMode, Colors, DnsServer,
-    ExtensionAction, ExtensionId, HexColor, HttpsMode, Layout, Platform, Privacy, Rect, SecureDns,
-    Site, Tab, TabId, TabPlacement, UiCommand, UiEvent, WindowState,
+    ExtensionAction, ExtensionId, HexColor, HttpsMode, Layout, ModuleSetting, ModuleSettings,
+    Platform, Privacy, Rect, SecureDns, SettingControl, SettingOption, SettingValue, Site, Tab,
+    TabId, TabPlacement, UiCommand, UiEvent, WindowState,
 };
 
 const HEADER: &str = "// Generated from crates/ui-protocol. Do not edit.\n";
@@ -38,6 +39,11 @@ fn declarations() -> String {
         declare::<Layout>(&config),
         declare::<TabPlacement>(&config),
         declare::<AddressBarWidth>(&config),
+        declare::<ModuleSettings>(&config),
+        declare::<ModuleSetting>(&config),
+        declare::<SettingControl>(&config),
+        declare::<SettingOption>(&config),
+        declare::<SettingValue>(&config),
         declare::<Privacy>(&config),
         declare::<Site>(&config),
         declare::<HttpsMode>(&config),

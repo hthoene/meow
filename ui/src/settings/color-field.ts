@@ -8,7 +8,8 @@ import type { ColorName } from '../appearance.ts';
 import type { Preset } from './palette.ts';
 
 export interface ColorFieldOptions {
-  name: ColorName;
+  /** Unique in the page. */
+  name: string;
   onChange: (color: string) => void;
 }
 

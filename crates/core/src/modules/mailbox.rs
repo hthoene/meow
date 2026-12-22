@@ -1,0 +1,83 @@
+//! What the threads of modules ask of the UI thread.
+
+use std::{
+    mem::take,
+    sync::{Mutex, OnceLock, PoisonError, mpsc::Sender},
+};
+
+use meow_module_api::{
+    network::{FetchId, FetchRequest},
+    tabs::NewTab,
+};
+use meow_ui_protocol::TabId;
+
+use crate::PageCommand;
+
+/// Work for the UI thread. `module` is the position of the module that asks.
+pub(crate) enum Task {
+    OpenTab {
+        tab: NewTab,
+        opened: Sender<TabId>,
+    },
+    ChangeTab(TabId, TabAction),
+    RunInPage {
+        module: usize,
+        tab: TabId,
+        command: PageCommand,
+    },
+    /// The scripts that belong into every page are different now.
+    UpdatePageScripts,
+    /// The module changed its own settings.
+    SaveSettings {
+        module: usize,
+    },
+    Fetch {
+        module: usize,
+        id: FetchId,
+        request: FetchRequest,
+    },
+    CancelFetch(FetchId),
+}
+
+pub(crate) enum TabAction {
+    Close,
+    Activate,
+    /// To a position among all tabs.
+    Move(u32),
+    Navigate(String),
+    Reload,
+    Stop,
+    Back,
+    Forward,
+}
+
+type Wake = Box<dyn Fn() + Send + Sync>;
+
+/// Collects tasks. Modules already start while there is no UI thread that could take them.
+#[derive(Default)]
+pub(crate) struct Mailbox {
+    tasks: Mutex<Vec<Task>>,
+    wake: OnceLock<Wake>,
+}
+
+impl Mailbox {
+    pub(crate) fn post(&self, task: Task) {
+        let was_empty = {
+            let mut tasks = self.tasks.lock().unwrap_or_else(PoisonError::into_inner);
+            tasks.push(task);
+            tasks.len() == 1
+        };
+        if let Some(wake) = self.wake.get().filter(|_| was_empty) {
+            wake();
+        }
+    }
+
+    /// Calls `wake` now and from then on whenever there is something to [`Self::take`].
+    pub(crate) fn connect(&self, wake: Wake) {
+        self.wake.get_or_init(|| wake)();
+    }
+
+    pub(crate) fn take(&self) -> Vec<Task> {
+        take(&mut *self.tasks.lock().unwrap_or_else(PoisonError::into_inner))
+    }
+}

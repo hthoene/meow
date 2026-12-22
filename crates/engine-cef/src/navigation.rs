@@ -3,18 +3,21 @@
 use std::mem::take;
 
 use cef::{
-    Browser, CefString, CefStringList, DisplayHandler, Frame, ImplBrowser, ImplBrowserHost,
-    ImplDisplayHandler, ImplFrame, ImplLoadHandler, ImplRequest, ImplRequestHandler, LoadHandler,
-    Request, RequestHandler, Size, WindowOpenDisposition, WrapDisplayHandler, WrapLoadHandler,
-    WrapRequestHandler, rc::Rc, wrap_display_handler, wrap_load_handler, wrap_request_handler,
+    Browser, CefString, CefStringList, DisplayHandler, Errorcode, Frame, ImplBrowser,
+    ImplBrowserHost, ImplDisplayHandler, ImplFrame, ImplLoadHandler, ImplRequest,
+    ImplRequestHandler, LoadHandler, Request, RequestHandler, ResourceRequestHandler, Size,
+    TransitionType, WindowOpenDisposition, WrapDisplayHandler, WrapLoadHandler, WrapRequestHandler,
+    rc::Rc, wrap_display_handler, wrap_load_handler, wrap_request_handler,
 };
-use meow_core::{EngineEvent, TabChange, TabId};
+use meow_core::{EngineEvent, NavigationStep, TabChange, TabId};
+use meow_module_api::tabs::Transition;
 
 use crate::{
     click,
     client::Role,
     commands, icon, popup,
     state::{self, Job, post_delayed},
+    web_requests,
 };
 
 const NEW_TAB_PAGES: [&str; 2] = ["chrome://newtab/", "chrome://new-tab-page/"];
@@ -28,6 +31,10 @@ pub(crate) fn is_foreground(disposition: WindowOpenDisposition) -> bool {
 
 fn report(tab: TabId, change: TabChange) {
     state::with(|state| state.emit(EngineEvent::TabChanged { tab, change }));
+}
+
+fn report_step(tab: TabId, step: NavigationStep) {
+    state::with(|state| state.emit(EngineEvent::Navigation { tab, step }));
 }
 
 wrap_display_handler! {
@@ -109,14 +116,50 @@ wrap_load_handler! {
             }
         }
 
+        fn on_load_start(
+            &self,
+            _browser: Option<&mut Browser>,
+            frame: Option<&mut Frame>,
+            transition: TransitionType,
+        ) {
+            let frame = frame.filter(|frame| frame.is_main() != 0);
+            if let (Role::Tab(tab), Some(frame)) = (self.role, frame) {
+                state::with(|state| state.page_replaced(tab));
+                let address = CefString::from(&frame.url()).to_string();
+                let transition = kind_of(transition);
+                report_step(tab, NavigationStep::Committed { address, transition });
+            }
+        }
+
         fn on_load_end(
             &self,
             _browser: Option<&mut Browser>,
             frame: Option<&mut Frame>,
-            _status: i32,
+            status: i32,
         ) {
-            if let (Role::ExtensionPopup, Some(frame)) = (self.role, frame) {
-                popup::continue_loading(frame);
+            match (self.role, frame) {
+                (Role::ExtensionPopup, Some(frame)) => popup::continue_loading(frame),
+                (Role::Tab(tab), Some(frame)) if frame.is_main() != 0 => {
+                    let status = u16::try_from(status).ok().filter(|status| *status > 0);
+                    report_step(tab, NavigationStep::Finished { status });
+                }
+                _ => {}
+            }
+        }
+
+        fn on_load_error(
+            &self,
+            _browser: Option<&mut Browser>,
+            frame: Option<&mut Frame>,
+            _code: Errorcode,
+            error: Option<&CefString>,
+            address: Option<&CefString>,
+        ) {
+            let is_main = frame.is_some_and(|frame| frame.is_main() != 0);
+            if let (Role::Tab(tab), true) = (self.role, is_main) {
+                let address = address.map_or_default(CefString::to_string);
+                let error = error.map_or_default(CefString::to_string);
+                report_step(tab, NavigationStep::Failed { address, error });
             }
         }
     }
@@ -134,7 +177,7 @@ wrap_request_handler! {
             frame: Option<&mut Frame>,
             request: Option<&mut Request>,
             _user_gesture: i32,
-            _is_redirect: i32,
+            is_redirect: i32,
         ) -> i32 {
             let (Some(browser), Some(request)) = (browser, request) else {
                 return 0;
@@ -145,9 +188,28 @@ wrap_request_handler! {
             let address = CefString::from(&request.url()).to_string();
             let cancel = match self.role {
                 Role::Chrome => take_over(browser, address),
-                Role::Interface | Role::Tab(_) | Role::ExtensionPopup => false,
+                Role::Tab(tab) => {
+                    let is_redirect = is_redirect != 0;
+                    report_step(tab, NavigationStep::Started { address, is_redirect });
+                    false
+                }
+                Role::Interface | Role::ExtensionPopup => false,
             };
             cancel.into()
+        }
+
+        fn resource_request_handler(
+            &self,
+            browser: Option<&mut Browser>,
+            frame: Option<&mut Frame>,
+            request: Option<&mut Request>,
+            _is_navigation: i32,
+            _is_download: i32,
+            initiator: Option<&CefString>,
+            _disable_default_handling: Option<&mut i32>,
+        ) -> Option<ResourceRequestHandler> {
+            let (browser, frame) = (browser.as_deref(), frame.as_deref());
+            web_requests::handler(self.role, browser, frame, request?, initiator)
         }
 
         /// Links opened with the middle mouse button, with Ctrl or from the context menu.
@@ -167,6 +229,28 @@ wrap_request_handler! {
             state::with(|state| state.emit(EngineEvent::TabRequested { address, foreground }));
             1
         }
+    }
+}
+
+/// Why the page loads, as modules see it.
+fn kind_of(transition: TransitionType) -> Transition {
+    let value = *transition.as_ref() as u32;
+    let has = |flag: TransitionType| value & *flag.as_ref() as u32 != 0;
+    if has(TransitionType::FORWARD_BACK_FLAG) {
+        return Transition::History;
+    }
+    let source = value & *TransitionType::SOURCE_MASK.as_ref() as u32;
+    let is = |kind: TransitionType| source == *kind.as_ref() as u32;
+    if is(TransitionType::RELOAD) {
+        Transition::Reload
+    } else if is(TransitionType::FORM_SUBMIT) {
+        Transition::Form
+    } else if is(TransitionType::EXPLICIT) {
+        Transition::Typed
+    } else if is(TransitionType::LINK) {
+        Transition::Link
+    } else {
+        Transition::Other
     }
 }
 

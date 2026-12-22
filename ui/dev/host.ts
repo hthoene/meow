@@ -1,6 +1,6 @@
 /** Plays the browser core for work on the interface. It is never part of a build. */
 import type { HostChannel } from '../src/host.ts';
-import type { BrowserState, Tab, UiCommand, UiEvent } from '../src/protocol.ts';
+import type { BrowserState, ModuleSetting, Tab, UiCommand, UiEvent } from '../src/protocol.ts';
 import { createState, createTab, openTab } from './sample.ts';
 
 declare global {
@@ -75,6 +75,14 @@ function run(command: UiCommand): void {
       state.appearance = command.appearance;
       broadcast({ type: 'appearanceChanged', appearance: state.appearance });
       return;
+    case 'setModuleSetting':
+      changeModule(command.module, (setting) =>
+        setting.key === command.key ? { ...setting, value: command.value } : setting,
+      );
+      return;
+    case 'resetModuleSettings':
+      changeModule(command.module, (setting) => ({ ...setting, value: setting.default }));
+      return;
     case 'setPrivacy':
       state.privacy = command.privacy;
       broadcast({ type: 'privacyChanged', privacy: state.privacy });
@@ -86,6 +94,13 @@ function run(command: UiCommand): void {
     default:
       if ('id' in command && typeof command.id === 'number') runOnTab(command.id, command);
   }
+}
+
+function changeModule(id: string, change: (setting: ModuleSetting) => ModuleSetting): void {
+  state.modules = state.modules.map((module) =>
+    module.id === id ? { ...module, settings: module.settings.map(change) } : module,
+  );
+  broadcast({ type: 'modulesChanged', modules: state.modules });
 }
 
 /** The interface gets the whole window only while the tabs are at the side. */

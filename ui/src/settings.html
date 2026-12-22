@@ -13,157 +13,161 @@
   </head>
   <body>
     <main id="settings" class="meow-page" hidden>
-      <h1 class="s2g-typography" data-variant="title" data-text="settings"></h1>
+      <header class="meow-page-head">
+        <h1 class="s2g-typography" data-variant="title" data-text="settings"></h1>
+        <nav data-label="categories">
+          <ul id="category-links" class="meow-category-links"></ul>
+        </nav>
+      </header>
 
-      <section class="meow-group" aria-labelledby="appearance-title">
-        <h2
-          id="appearance-title"
-          class="s2g-typography"
-          data-variant="heading"
-          data-text="appearance"
-        ></h2>
-        <div id="modes" class="s2g-segmented-control" role="radiogroup" data-label="mode">
-          <label>
-            <input type="radio" name="mode" value="dark" />
-            <span data-text="dark"></span>
-          </label>
-          <label>
-            <input type="radio" name="mode" value="pitchBlack" />
-            <span data-text="pitchBlack"></span>
-          </label>
-          <label>
-            <input type="radio" name="mode" value="light" />
-            <span data-text="light"></span>
-          </label>
-        </div>
-      </section>
+      <div id="categories">
+        <section id="appearance" class="meow-group" aria-labelledby="appearance-title">
+          <h2
+            id="appearance-title"
+            class="s2g-typography"
+            data-variant="heading"
+            data-text="appearance"
+          ></h2>
+          <div id="modes" class="s2g-segmented-control" role="radiogroup" data-label="mode">
+            <label>
+              <input type="radio" name="mode" value="dark" />
+              <span data-text="dark"></span>
+            </label>
+            <label>
+              <input type="radio" name="mode" value="pitchBlack" />
+              <span data-text="pitchBlack"></span>
+            </label>
+            <label>
+              <input type="radio" name="mode" value="light" />
+              <span data-text="light"></span>
+            </label>
+          </div>
+          <div class="meow-group-head">
+            <div>
+              <h3 class="s2g-typography" data-variant="body" data-text="colorsTitle"></h3>
+              <p class="s2g-typography" data-variant="caption" data-text="colorsHint"></p>
+            </div>
+            <button id="reset" class="s2g-button" type="button" data-text="resetColors"></button>
+          </div>
+          <div id="colors" class="meow-rows"></div>
+          <p id="contrast" class="meow-contrast" role="status"></p>
+        </section>
 
-      <section class="meow-group" aria-labelledby="colors-title">
-        <div class="meow-group-head">
+        <section id="layout" class="meow-group" aria-labelledby="layout-title">
+          <h2
+            id="layout-title"
+            class="s2g-typography"
+            data-variant="heading"
+            data-text="layout"
+          ></h2>
+          <div class="meow-rows">
+            <div class="s2g-setting-row">
+              <div class="s2g-setting-row-text">
+                <div id="tabs-label" class="meow-row-label" data-text="tabs"></div>
+                <div id="tabs-hint" class="s2g-form-field-hint" data-text="tabsHint"></div>
+              </div>
+              <div class="s2g-setting-row-control">
+                <div
+                  class="s2g-segmented-control"
+                  role="radiogroup"
+                  aria-labelledby="tabs-label"
+                  aria-describedby="tabs-hint"
+                >
+                  <label>
+                    <input type="radio" name="tabs" value="top" />
+                    <span data-text="top"></span>
+                  </label>
+                  <label>
+                    <input type="radio" name="tabs" value="left" />
+                    <span data-text="left"></span>
+                  </label>
+                  <label>
+                    <input type="radio" name="tabs" value="right" />
+                    <span data-text="right"></span>
+                  </label>
+                </div>
+              </div>
+            </div>
+            <div class="s2g-setting-row">
+              <div class="s2g-setting-row-text">
+                <div id="address-bar-label" class="meow-row-label" data-text="addressBar"></div>
+                <div
+                  id="address-bar-hint"
+                  class="s2g-form-field-hint"
+                  data-text="addressBarHint"
+                ></div>
+              </div>
+              <div class="s2g-setting-row-control meow-stacked-control">
+                <div
+                  class="s2g-segmented-control"
+                  role="radiogroup"
+                  aria-labelledby="address-bar-label"
+                  aria-describedby="address-bar-hint"
+                >
+                  <label>
+                    <input type="radio" name="address-bar" value="full" />
+                    <span data-text="fullWidth"></span>
+                  </label>
+                  <label>
+                    <input type="radio" name="address-bar" value="centered" />
+                    <span data-text="centered"></span>
+                  </label>
+                </div>
+                <label id="address-width-field" class="s2g-slider" hidden>
+                  <span data-text="length"></span>
+                  <span id="address-width-value" aria-hidden="true"></span>
+                  <input id="address-width" type="range" />
+                </label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="privacy" class="meow-group" aria-labelledby="privacy-title">
           <div>
             <h2
-              id="colors-title"
+              id="privacy-title"
               class="s2g-typography"
               data-variant="heading"
-              data-text="colorsTitle"
+              data-text="privacy"
             ></h2>
-            <p class="s2g-typography" data-variant="caption" data-text="colorsHint"></p>
+            <p class="s2g-typography" data-variant="caption" data-text="privacyIntroduction"></p>
           </div>
-          <button id="reset" class="s2g-button" type="button" data-text="resetColors"></button>
-        </div>
-        <div id="colors" class="meow-rows"></div>
-        <p id="contrast" class="meow-contrast" role="status"></p>
-      </section>
+          <h3 class="s2g-typography" data-variant="body" data-text="protection"></h3>
+          <div id="protection" class="meow-rows"></div>
+          <h3 class="s2g-typography" data-variant="body" data-text="connections"></h3>
+          <div id="connections" class="meow-rows"></div>
+        </section>
 
-      <section class="meow-group" aria-labelledby="layout-title">
-        <h2 id="layout-title" class="s2g-typography" data-variant="heading" data-text="layout"></h2>
-        <div class="meow-rows">
-          <div class="s2g-setting-row">
-            <div class="s2g-setting-row-text">
-              <div id="tabs-label" class="meow-row-label" data-text="tabs"></div>
-              <div id="tabs-hint" class="s2g-form-field-hint" data-text="tabsHint"></div>
-            </div>
-            <div class="s2g-setting-row-control">
-              <div
-                class="s2g-segmented-control"
-                role="radiogroup"
-                aria-labelledby="tabs-label"
-                aria-describedby="tabs-hint"
-              >
-                <label>
-                  <input type="radio" name="tabs" value="top" />
-                  <span data-text="top"></span>
-                </label>
-                <label>
-                  <input type="radio" name="tabs" value="left" />
-                  <span data-text="left"></span>
-                </label>
-                <label>
-                  <input type="radio" name="tabs" value="right" />
-                  <span data-text="right"></span>
-                </label>
-              </div>
-            </div>
+        <section id="language" class="meow-group" aria-labelledby="language-title">
+          <div>
+            <h2
+              id="language-title"
+              class="s2g-typography"
+              data-variant="heading"
+              data-text="language"
+            ></h2>
+            <p
+              id="language-hint"
+              class="s2g-typography"
+              data-variant="caption"
+              data-text="languageHint"
+            ></p>
           </div>
-          <div class="s2g-setting-row">
-            <div class="s2g-setting-row-text">
-              <div id="address-bar-label" class="meow-row-label" data-text="addressBar"></div>
-              <div
-                id="address-bar-hint"
-                class="s2g-form-field-hint"
-                data-text="addressBarHint"
-              ></div>
-            </div>
-            <div class="s2g-setting-row-control meow-stacked-control">
-              <div
-                class="s2g-segmented-control"
-                role="radiogroup"
-                aria-labelledby="address-bar-label"
-                aria-describedby="address-bar-hint"
-              >
-                <label>
-                  <input type="radio" name="address-bar" value="full" />
-                  <span data-text="fullWidth"></span>
-                </label>
-                <label>
-                  <input type="radio" name="address-bar" value="centered" />
-                  <span data-text="centered"></span>
-                </label>
-              </div>
-              <label id="address-width-field" class="s2g-slider" hidden>
-                <span data-text="length"></span>
-                <span id="address-width-value" aria-hidden="true"></span>
-                <input id="address-width" type="range" />
-              </label>
-            </div>
+          <div
+            id="languages"
+            class="s2g-segmented-control"
+            role="radiogroup"
+            aria-labelledby="language-title"
+            aria-describedby="language-hint"
+          >
+            <label>
+              <input type="radio" name="language" value="system" />
+              <span data-text="systemLanguage"></span>
+            </label>
           </div>
-        </div>
-      </section>
-
-      <section class="meow-group" aria-labelledby="privacy-title">
-        <div>
-          <h2
-            id="privacy-title"
-            class="s2g-typography"
-            data-variant="heading"
-            data-text="privacy"
-          ></h2>
-          <p class="s2g-typography" data-variant="caption" data-text="privacyIntroduction"></p>
-        </div>
-        <h3 class="s2g-typography" data-variant="body" data-text="protection"></h3>
-        <div id="protection" class="meow-rows"></div>
-        <h3 class="s2g-typography" data-variant="body" data-text="connections"></h3>
-        <div id="connections" class="meow-rows"></div>
-      </section>
-
-      <section class="meow-group" aria-labelledby="language-title">
-        <div>
-          <h2
-            id="language-title"
-            class="s2g-typography"
-            data-variant="heading"
-            data-text="language"
-          ></h2>
-          <p
-            id="language-hint"
-            class="s2g-typography"
-            data-variant="caption"
-            data-text="languageHint"
-          ></p>
-        </div>
-        <div
-          id="languages"
-          class="s2g-segmented-control"
-          role="radiogroup"
-          aria-labelledby="language-title"
-          aria-describedby="language-hint"
-        >
-          <label>
-            <input type="radio" name="language" value="system" />
-            <span data-text="systemLanguage"></span>
-          </label>
-        </div>
-      </section>
+        </section>
+      </div>
     </main>
 
     <template id="color-field">

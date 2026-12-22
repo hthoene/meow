@@ -1,0 +1,122 @@
+//! Tabs for modules.
+
+use std::{sync::mpsc::channel, time::Duration};
+
+use meow_module_api::{
+    Error, ErrorKind, Result,
+    tabs::{NewTab, TabId, TabInfo, TabState, Tabs, WindowId},
+};
+
+use super::{
+    host::ModuleHost,
+    mailbox::{TabAction, Task},
+    tab_list::{WINDOW, to_module},
+};
+
+/// A new tab takes a moment on the UI thread. At the start and at the end nobody answers there.
+const OPENING_LIMIT: Duration = Duration::from_secs(5);
+
+impl ModuleHost {
+    fn change_tab(&self, tab: TabId, action: TabAction) -> Result<()> {
+        let tab = self.shared.tabs.resolve(tab)?;
+        self.shared.mailbox.post(Task::ChangeTab(tab, action));
+        Ok(())
+    }
+}
+
+impl Tabs for ModuleHost {
+    fn list(&self, window: Option<WindowId>) -> Result<Vec<TabInfo>> {
+        check_window(window)?;
+        Ok(self.shared.tabs.all())
+    }
+
+    fn get(&self, tab: TabId) -> Result<TabInfo> {
+        self.shared.tabs.get(tab)
+    }
+
+    fn create(&self, tab: NewTab) -> Result<TabId> {
+        check_window(tab.window)?;
+        if tab.pinned || tab.asleep || tab.index.is_some() || tab.state.is_some() {
+            return Err(Error::unsupported(
+                "opening a tab pinned, asleep, at a position or with a state",
+            ));
+        }
+        let (opened, id) = channel();
+        self.shared.mailbox.post(Task::OpenTab { tab, opened });
+        let id = id.recv_timeout(OPENING_LIMIT);
+        id.map(to_module)
+            .map_err(|_| Error::new(ErrorKind::Interrupted, "the tab did not open in time"))
+    }
+
+    fn close(&self, tab: TabId) -> Result<()> {
+        self.change_tab(tab, TabAction::Close)
+    }
+
+    fn activate(&self, tab: TabId) -> Result<()> {
+        self.change_tab(tab, TabAction::Activate)
+    }
+
+    fn move_to(&self, tab: TabId, window: WindowId, index: u32) -> Result<()> {
+        check_window(Some(window))?;
+        self.change_tab(tab, TabAction::Move(index))
+    }
+
+    fn navigate(&self, tab: TabId, url: &str) -> Result<()> {
+        self.change_tab(tab, TabAction::Navigate(url.to_owned()))
+    }
+
+    fn reload(&self, tab: TabId, bypass_cache: bool) -> Result<()> {
+        if bypass_cache {
+            return Err(Error::unsupported("reloading without the cache"));
+        }
+        self.change_tab(tab, TabAction::Reload)
+    }
+
+    fn stop(&self, tab: TabId) -> Result<()> {
+        self.change_tab(tab, TabAction::Stop)
+    }
+
+    fn go(&self, tab: TabId, steps: i32) -> Result<()> {
+        match steps {
+            -1 => self.change_tab(tab, TabAction::Back),
+            1 => self.change_tab(tab, TabAction::Forward),
+            _ => Err(Error::unsupported("moving several pages at once")),
+        }
+    }
+
+    fn set_pinned(&self, _tab: TabId, _pinned: bool) -> Result<()> {
+        Err(Error::unsupported("pinning tabs"))
+    }
+
+    fn set_muted(&self, _tab: TabId, _muted: bool) -> Result<()> {
+        Err(Error::unsupported("muting tabs"))
+    }
+
+    fn set_zoom(&self, _tab: TabId, _factor: f64) -> Result<()> {
+        Err(Error::unsupported("zooming"))
+    }
+
+    fn sleep(&self, _tab: TabId) -> Result<()> {
+        Err(Error::unsupported("putting tabs to sleep"))
+    }
+
+    fn wake(&self, _tab: TabId) -> Result<()> {
+        Err(Error::unsupported("putting tabs to sleep"))
+    }
+
+    fn memory(&self, _tab: TabId) -> Result<u64> {
+        Err(Error::unsupported("measuring the memory of tabs"))
+    }
+
+    fn capture_state(&self, _tab: TabId) -> Result<TabState> {
+        Err(Error::unsupported("saving the state of tabs"))
+    }
+}
+
+fn check_window(window: Option<WindowId>) -> Result<()> {
+    if window.is_none_or(|window| window == WINDOW) {
+        Ok(())
+    } else {
+        Err(Error::not_found("the window"))
+    }
+}

@@ -28,6 +28,7 @@ export const de: Texts = {
   notSecure: 'Nicht sicher',
   extensions: 'Erweiterungen',
   settings: 'Einstellungen',
+  categories: 'Kategorien der Einstellungen',
 
   appearance: 'Aussehen',
   mode: 'Modus',
@@ -130,4 +131,11 @@ export const de: Texts = {
   language: 'Sprache',
   languageHint: '„System“ richtet sich nach der Sprache deines Computers.',
   systemLanguage: 'System',
+
+  resetSettings: 'Einstellungen zurücksetzen',
+  undoReset: 'Zurücksetzen rückgängig machen',
+  oneEntryPerLine: 'Eine Angabe pro Zeile',
+  chooseColor: (setting) => `Farbe für ${setting} wählen`,
+  decrease: (setting) => `${setting} verringern`,
+  increase: (setting) => `${setting} erhöhen`,
 };

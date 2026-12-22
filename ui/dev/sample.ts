@@ -4,6 +4,8 @@ import type {
   Colors,
   ExtensionAction,
   Layout,
+  ModuleSetting,
+  ModuleSettings,
   Tab,
 } from '../src/protocol.ts';
 
@@ -50,6 +52,7 @@ export function createState(options: URLSearchParams): BrowserState {
     tabs,
     activeTab: first?.id ?? null,
     extensions: createExtensions(),
+    modules: createModules(),
     privacy: {
       blockThirdPartyCookies: true,
       cookieExceptions: [],
@@ -78,6 +81,36 @@ export function createState(options: URLSearchParams): BrowserState {
       },
     },
   };
+}
+
+/** One module with every kind of control. */
+function createModules(): ModuleSettings[] {
+  const setting = (
+    key: string,
+    title: string,
+    control: ModuleSetting['control'],
+    value: ModuleSetting['value'],
+    section = '',
+  ): ModuleSetting => {
+    const description = `What “${title}” changes`;
+    return { key, title, description, section, control, value, default: value };
+  };
+  const options = ['Small', 'Medium', 'Large'].map((title) => ({ value: title, title }));
+  return [
+    {
+      id: 'sample',
+      name: 'Sample module',
+      description: 'Shows every kind of setting.',
+      settings: [
+        setting('enabled', 'Enabled', { type: 'toggle' }, true),
+        setting('size', 'Size', { type: 'choice', options }, 'Medium'),
+        setting('color', 'Colour', { type: 'color' }, '#4a90d9'),
+        setting('name', 'Name', { type: 'text' }, 'Meow'),
+        setting('hours', 'Hours', { type: 'integer', min: 1, max: 720 }, 24, 'Details'),
+        setting('websites', 'Websites', { type: 'list' }, [], 'Details'),
+      ],
+    },
+  ];
 }
 
 function createExtensions(): ExtensionAction[] {

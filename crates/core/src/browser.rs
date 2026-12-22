@@ -6,11 +6,14 @@ use meow_ui_protocol::{
 use tracing::{debug, error, warn};
 
 use crate::{
-    Extension, NewTab, SettingsStore, address,
+    Extension, Modules, NewTab, SettingsStore, address,
     engine::{Engine, EngineEvent, EventHandler, Insets, TabChange},
-    shortcut::Shortcut,
+    modules::Navigations,
     tabs::Tabs,
 };
+
+mod modules;
+mod shortcuts;
 
 const EMPTY_PAGE: &str = "about:blank";
 const SETTINGS_PAGE: &str = "meow://settings/";
@@ -22,6 +25,8 @@ const SETTINGS_PAGE: &str = "meow://settings/";
 )]
 pub struct Browser<E> {
     engine: E,
+    modules: Modules,
+    navigations: Navigations,
     settings: SettingsStore,
     platform: Platform,
     tabs: Tabs,
@@ -37,11 +42,14 @@ impl<E: Engine> Browser<E> {
     pub fn start(
         engine: E,
         settings: SettingsStore,
+        modules: Modules,
         platform: Platform,
         addresses: &[String],
     ) -> Self {
         let mut browser = Self {
             engine,
+            modules,
+            navigations: Navigations::default(),
             settings,
             platform,
             tabs: Tabs::default(),
@@ -54,6 +62,7 @@ impl<E: Engine> Browser<E> {
             closing: false,
         };
         browser.engine.set_dark(browser.settings.get().is_dark());
+        browser.connect_modules();
         browser.engine.set_privacy(&browser.settings.get().privacy);
         for address in addresses {
             browser.open(address, None);
@@ -110,6 +119,10 @@ impl<E: Engine> Browser<E> {
             UiCommand::ToggleMaximizeWindow => self.engine.toggle_maximize_window(),
             UiCommand::CloseWindow => self.close_window(),
             UiCommand::SetAppearance { appearance } => self.set_appearance(appearance),
+            UiCommand::SetModuleSetting { module, key, value } => {
+                self.set_module_setting(&module, &key, value);
+            }
+            UiCommand::ResetModuleSettings { module } => self.reset_module_settings(&module),
             UiCommand::SetPrivacy { privacy } => self.set_privacy(privacy),
         }
     }
@@ -122,6 +135,7 @@ impl<E: Engine> Browser<E> {
             active_tab: self.tabs.active(),
             extensions: self.extensions.iter().map(Extension::to_action).collect(),
             appearance: self.settings.get().appearance.clone(),
+            modules: self.describe_modules(),
             privacy: self.settings.get().privacy.clone(),
         }
     }
@@ -141,6 +155,7 @@ impl<E: Engine> Browser<E> {
         }
         self.shown = true;
         self.engine.show_window();
+        self.modules.start_others();
         if let Some(active) = self.tabs.active() {
             self.engine.show_tab(active);
             self.focus_address_bar_if_empty(active);
@@ -169,6 +184,7 @@ impl<E: Engine> Browser<E> {
     fn add(&mut self, id: TabId, opener: Option<TabId>, foreground: bool) {
         let index = self.tabs.insert(id, opener);
         if let Some(tab) = self.tabs.get(id).cloned() {
+            self.tell_modules_opened(index, &tab);
             let index = u32::try_from(index).unwrap_or(u32::MAX);
             self.emit(&UiEvent::TabOpened { tab, index });
         }
@@ -182,7 +198,7 @@ impl<E: Engine> Browser<E> {
             .tabs
             .all()
             .iter()
-            .find(|tab| tab.url == SETTINGS_PAGE)
+            .find(|tab| tab.url.starts_with(SETTINGS_PAGE))
             .map(|tab| tab.id);
         match open {
             Some(tab) => self.activate(tab),
@@ -193,17 +209,13 @@ impl<E: Engine> Browser<E> {
     fn activate(&mut self, id: TabId) {
         if self.tabs.activate(id) {
             self.closing = false;
+            self.tell_modules_activated(id);
             self.show_active();
         }
     }
 
-    fn move_active(&mut self, offset: isize) {
-        if let Some((id, index)) = self.tabs.move_active(offset) {
-            self.report_move(id, index);
-        }
-    }
-
     fn report_move(&self, id: TabId, index: usize) {
+        self.tell_modules_moved(id, index);
         let index = u32::try_from(index).unwrap_or(u32::MAX);
         self.emit(&UiEvent::TabMoved { id, index });
     }
@@ -223,6 +235,7 @@ impl<E: Engine> Browser<E> {
         if !self.tabs.remove(id) {
             return;
         }
+        self.tell_modules_closed(id);
         self.emit(&UiEvent::TabClosed { id });
         if self.tabs.all().is_empty() {
             if self.closing || self.settings.get().close_window_with_last_tab {
@@ -248,6 +261,7 @@ impl<E: Engine> Browser<E> {
         change(tab);
         if *tab != before {
             let tab = tab.clone();
+            self.tell_modules_updated(&before, &tab);
             self.emit(&UiEvent::TabUpdated { tab });
         }
     }
@@ -281,12 +295,16 @@ impl<E: Engine> Browser<E> {
     }
 
     fn set_appearance(&mut self, appearance: Appearance) {
+        let has_other_language = self.settings.get().appearance.language != appearance.language;
         self.emit(&UiEvent::AppearanceChanged {
             appearance: appearance.clone(),
         });
         self.settings
             .update(|settings| settings.appearance = appearance);
         self.engine.set_dark(self.settings.get().is_dark());
+        if has_other_language {
+            self.show_modules();
+        }
     }
 
     fn set_privacy(&mut self, privacy: Privacy) {
@@ -306,35 +324,6 @@ impl<E: Engine> Browser<E> {
     fn focus_address_bar(&self) {
         self.engine.focus_interface();
         self.emit(&UiEvent::FocusAddressBar);
-    }
-
-    fn shortcut(&mut self, shortcut: Shortcut) {
-        let active = self.tabs.active();
-        let tab_at = |index: usize| self.tabs.all().get(index).map(|tab| tab.id);
-        let target = match shortcut {
-            Shortcut::NextTab => self.tabs.relative_to_active(1),
-            Shortcut::PreviousTab => self.tabs.relative_to_active(-1),
-            Shortcut::TabAt(index) => tab_at(index),
-            Shortcut::LastTab => self.tabs.all().last().map(|tab| tab.id),
-            Shortcut::MoveTabForward => return self.move_active(1),
-            Shortcut::MoveTabBack => return self.move_active(-1),
-            Shortcut::NewTab => return self.open_empty_tab(),
-            Shortcut::FocusAddressBar => return self.focus_address_bar(),
-            Shortcut::CloseWindow => return self.close_window(),
-            Shortcut::CloseTab => return self.on_active(Engine::close_tab),
-            Shortcut::Reload => return self.on_active(Engine::reload),
-            Shortcut::Back => return self.on_active(Engine::go_back),
-            Shortcut::Forward => return self.on_active(Engine::go_forward),
-        };
-        if let Some(target) = target.filter(|_| target != active) {
-            self.activate(target);
-        }
-    }
-
-    fn on_active(&self, action: impl FnOnce(&E, TabId)) {
-        if let Some(active) = self.tabs.active() {
-            action(&self.engine, active);
-        }
     }
 }
 
@@ -380,6 +369,11 @@ impl<E: Engine> EventHandler for Browser<E> {
                     self.shortcut(shortcut);
                 }
             }
+            EngineEvent::Woken => self.run_module_tasks(),
+            EngineEvent::Navigation { tab, step } => self.tell_modules_navigation(tab, step),
+            EngineEvent::FetchFinished(result) => self.modules.finish_fetch(result),
+            EngineEvent::ScriptFinished(result) => self.modules.finish_script(result),
+            EngineEvent::PageMessage { module, message } => self.receive_message(&module, message),
         }
     }
 }

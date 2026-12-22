@@ -4,12 +4,12 @@
  * What the interface asks the core to do. Commands have no direct answer. Their effect comes
  * back as a [`UiEvent`](crate::UiEvent).
  */
-export type UiCommand = { "type": "ready" } | { "type": "resized", height: number, left: number, right: number, } | { "type": "newTab" } | { "type": "closeTab", id: TabId, } | { "type": "activateTab", id: TabId, } | { "type": "moveTab", id: TabId, before: TabId | null, } | { "type": "focusInterface" } | { "type": "navigate", id: TabId, input: AddressInput, } | { "type": "back", id: TabId, } | { "type": "forward", id: TabId, } | { "type": "reload", id: TabId, } | { "type": "stop", id: TabId, } | { "type": "openSettings" } | { "type": "activateExtension", id: ExtensionId, anchor: Rect, } | { "type": "minimizeWindow" } | { "type": "toggleMaximizeWindow" } | { "type": "closeWindow" } | { "type": "setAppearance", appearance: Appearance, } | { "type": "setPrivacy", privacy: Privacy, };
+export type UiCommand = { "type": "ready" } | { "type": "resized", height: number, left: number, right: number, } | { "type": "newTab" } | { "type": "closeTab", id: TabId, } | { "type": "activateTab", id: TabId, } | { "type": "moveTab", id: TabId, before: TabId | null, } | { "type": "focusInterface" } | { "type": "navigate", id: TabId, input: AddressInput, } | { "type": "back", id: TabId, } | { "type": "forward", id: TabId, } | { "type": "reload", id: TabId, } | { "type": "stop", id: TabId, } | { "type": "openSettings" } | { "type": "activateExtension", id: ExtensionId, anchor: Rect, } | { "type": "minimizeWindow" } | { "type": "toggleMaximizeWindow" } | { "type": "closeWindow" } | { "type": "setAppearance", appearance: Appearance, } | { "type": "setModuleSetting", module: string, key: string, value: SettingValue, } | { "type": "resetModuleSettings", module: string, } | { "type": "setPrivacy", privacy: Privacy, };
 
 /**
  * What the core reports to the interface.
  */
-export type UiEvent = { "type": "snapshot", state: BrowserState, } | { "type": "tabOpened", tab: Tab, index: number, } | { "type": "tabUpdated", tab: Tab, } | { "type": "tabClosed", id: TabId, } | { "type": "tabMoved", id: TabId, index: number, } | { "type": "tabActivated", id: TabId, } | { "type": "windowChanged", window: WindowState, } | { "type": "extensionsChanged", extensions: Array<ExtensionAction>, } | { "type": "appearanceChanged", appearance: Appearance, } | { "type": "privacyChanged", privacy: Privacy, } | { "type": "focusAddressBar" };
+export type UiEvent = { "type": "snapshot", state: BrowserState, } | { "type": "tabOpened", tab: Tab, index: number, } | { "type": "tabUpdated", tab: Tab, } | { "type": "tabClosed", id: TabId, } | { "type": "tabMoved", id: TabId, index: number, } | { "type": "tabActivated", id: TabId, } | { "type": "windowChanged", window: WindowState, } | { "type": "extensionsChanged", extensions: Array<ExtensionAction>, } | { "type": "appearanceChanged", appearance: Appearance, } | { "type": "modulesChanged", modules: Array<ModuleSettings>, } | { "type": "privacyChanged", privacy: Privacy, } | { "type": "focusAddressBar" };
 
 /**
  * Everything one window of the interface shows.
@@ -18,7 +18,11 @@ export type BrowserState = { platform: Platform, window: WindowState,
 /**
  * In the order of the tab bar.
  */
-tabs: Array<Tab>, activeTab: TabId | null, extensions: Array<ExtensionAction>, appearance: Appearance, privacy: Privacy, };
+tabs: Array<Tab>, activeTab: TabId | null, extensions: Array<ExtensionAction>, appearance: Appearance, 
+/**
+ * Modules that have settings.
+ */
+modules: Array<ModuleSettings>, privacy: Privacy, };
 
 export type Platform = "windows" | "linux" | "macOs";
 
@@ -115,6 +119,29 @@ centeredAddressWidth: number | null, };
 export type TabPlacement = "top" | "left" | "right";
 
 export type AddressBarWidth = "full" | "centered";
+
+/**
+ * The settings of a module, with texts in the language of the interface.
+ */
+export type ModuleSettings = { id: string, name: string, description: string, settings: Array<ModuleSetting>, };
+
+export type ModuleSetting = { key: string, title: string, description: string, 
+/**
+ * Settings with the same section stand together under it. Empty for none.
+ */
+section: string, control: SettingControl, value: SettingValue, default: SettingValue, };
+
+/**
+ * What the user changes a setting with.
+ */
+export type SettingControl = { "type": "toggle" } | { "type": "integer", min: number, max: number, } | { "type": "text" } | { "type": "choice", options: Array<SettingOption>, } | { "type": "list" } | { "type": "color" };
+
+export type SettingOption = { value: string, title: string, };
+
+/**
+ * The value of a setting. `Debug` hides it, because it can name websites of the user.
+ */
+export type SettingValue = boolean | number | string | Array<string>;
 
 /**
  * Protection against tracking and connections that Meow opens on its own. This is also the stored
