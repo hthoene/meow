@@ -12,10 +12,9 @@ publish.workspace = true
 adblock.workspace = true
 base64.workspace = true
 meow-module-api.workspace = true
+meow-module-lists.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-sha2.workspace = true
-thiserror.workspace = true
 
 [dev-dependencies]
 meow-module-api = { workspace = true, features = ["testing"] }

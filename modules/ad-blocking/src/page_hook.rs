@@ -7,9 +7,8 @@ use adblock::{
     filters::cosmetic::{CosmeticFilterAction, CosmeticFilterOperator},
 };
 use meow_module_api::pages::{Document, DocumentHook, Injection};
+use meow_module_lists::Sites;
 use serde::Deserialize;
-
-use crate::sites::Sites;
 
 pub(crate) struct PageHook {
     engine: Arc<Engine>,

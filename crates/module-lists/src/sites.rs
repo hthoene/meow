@@ -1,13 +1,17 @@
-//! Websites the user excludes from blocking.
+//! Websites the user excludes.
 
 use std::collections::HashSet;
 
 /// A set of websites. Each entry stands for a domain with all its subdomains.
 #[derive(Clone, Default, PartialEq, Eq)]
-pub(crate) struct Sites(HashSet<String>);
+#[expect(
+    missing_debug_implementations,
+    reason = "websites of the user must not be printed"
+)]
+pub struct Sites(HashSet<String>);
 
 impl Sites {
-    pub(crate) fn new<'a>(entries: impl IntoIterator<Item = &'a String>) -> Self {
+    pub fn new<'a>(entries: impl IntoIterator<Item = &'a String>) -> Self {
         Self(
             entries
                 .into_iter()
@@ -17,17 +21,17 @@ impl Sites {
     }
 
     /// Whether the page with this host is excluded. `host` is in lower case.
-    pub(crate) fn contains(&self, host: &str) -> bool {
+    pub fn contains(&self, host: &str) -> bool {
         !self.0.is_empty() && with_parents(host).any(|domain| self.0.contains(domain))
     }
 
-    pub(crate) fn iter(&self) -> impl Iterator<Item = &str> {
+    pub fn iter(&self) -> impl Iterator<Item = &str> {
         self.0.iter().map(String::as_str)
     }
 }
 
 /// The entry for what a user may type: a domain, a host or a whole address.
-pub(crate) fn site_of(entry: &str) -> Option<String> {
+pub fn site_of(entry: &str) -> Option<String> {
     let entry = entry.trim().to_ascii_lowercase();
     let rest = entry.split_once("://").map_or(&*entry, |(_, rest)| rest);
     let host = rest.split(['/', '?', '#', ':']).next()?;
@@ -39,7 +43,7 @@ pub(crate) fn site_of(entry: &str) -> Option<String> {
 }
 
 /// `a.b.c`, `b.c` and `c`.
-pub(crate) fn with_parents(host: &str) -> impl Iterator<Item = &str> {
+pub fn with_parents(host: &str) -> impl Iterator<Item = &str> {
     std::iter::successors(Some(host), |domain| {
         domain.split_once('.').map(|(_, parent)| parent)
     })

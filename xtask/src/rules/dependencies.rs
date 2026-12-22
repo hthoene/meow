@@ -13,6 +13,9 @@ const RESERVED: [(&str, &str); 2] = [
     ("cef-dll-sys", "meow-engine-cef"),
 ];
 
+/// Crates that are named like modules, but are what modules build on.
+const SHARED_BY_MODULES: [&str; 2] = ["meow-module-api", "meow-module-lists"];
+
 pub(super) fn check(root: &Path) -> Result<Vec<String>, Error> {
     let command = "cargo metadata --no-deps --locked --format-version 1";
     let metadata = &parse("cargo metadata", &Step::new("metadata", command).run(root)?)?;
@@ -64,7 +67,11 @@ fn may_use(from: &str, to: &str) -> bool {
         }
         "meow-addon-runtime" => to == "meow-module-api",
         module if module.starts_with("meow-module-") => {
-            to == "meow-module-api" && from != "meow-module-api"
+            let is_module = !SHARED_BY_MODULES.contains(&from);
+            match to {
+                "meow-module-api" => from != to,
+                shared => is_module && SHARED_BY_MODULES.contains(&shared),
+            }
         }
         _ => false,
     }
@@ -83,6 +90,7 @@ mod tests {
             { "name": "meow-module-api", "dependencies": [] },
             { "name": "meow-ui-protocol", "dependencies": [] },
             { "name": "meow-module-history", "dependencies": [] },
+            { "name": "meow-module-lists", "dependencies": [] },
         ]});
         !check_directions(&metadata).is_empty()
     }
@@ -93,8 +101,12 @@ mod tests {
         assert!(!broken("meow-engine-cef", "meow-core"));
         assert!(!broken("meow-addon-runtime", "meow-module-api"));
         assert!(!broken("meow-module-bookmarks", "meow-module-api"));
+        assert!(!broken("meow-module-bookmarks", "meow-module-lists"));
+        assert!(!broken("meow-module-lists", "meow-module-api"));
         assert!(broken("meow-core", "meow-module-history"));
         assert!(broken("meow-module-api", "meow-core"));
+        assert!(broken("meow-module-api", "meow-module-lists"));
+        assert!(broken("meow-module-lists", "meow-module-history"));
     }
 
     #[test]

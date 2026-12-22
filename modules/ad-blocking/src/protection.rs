@@ -7,8 +7,9 @@ use meow_module_api::{
     Context, ErrorKind, Result, UrlPattern,
     pages::{PageScript, RunAt},
 };
+use meow_module_lists::Sites;
 
-use crate::{page_hook::PageHook, request_filter::Filter, sites::Sites};
+use crate::{page_hook::PageHook, request_filter::Filter};
 
 const PAGE_SCRIPT: &str = "elements";
 

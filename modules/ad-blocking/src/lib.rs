@@ -5,7 +5,6 @@
 //! because their licenses differ from Meow's. Every list is kept until a newer one has arrived completely.
 
 mod catalog;
-mod check;
 mod compile;
 mod german;
 mod manifest;
@@ -16,9 +15,7 @@ mod page_messages;
 mod protection;
 mod request_filter;
 mod resources;
-mod sites;
 mod store;
-mod updates;
 
 use meow_module_api::ModuleEntry;
 
