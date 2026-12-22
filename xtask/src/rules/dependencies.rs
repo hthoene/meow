@@ -57,8 +57,10 @@ fn check_directions(metadata: &Value) -> Vec<String> {
 fn may_use(from: &str, to: &str) -> bool {
     match from {
         "meow" => to != "xtask",
-        "meow-core" => to == "meow-module-api",
-        "meow-engine-cef" | "meow-platform" => matches!(to, "meow-core" | "meow-module-api"),
+        "meow-core" => matches!(to, "meow-module-api" | "meow-ui-protocol"),
+        "meow-engine-cef" | "meow-platform" => {
+            matches!(to, "meow-core" | "meow-module-api" | "meow-ui-protocol")
+        }
         module if module.starts_with("meow-module-") => {
             to == "meow-module-api" && from != "meow-module-api"
         }
@@ -77,6 +79,7 @@ mod tests {
             { "name": from, "dependencies": [{ "name": to }] },
             { "name": "meow-core", "dependencies": [] },
             { "name": "meow-module-api", "dependencies": [] },
+            { "name": "meow-ui-protocol", "dependencies": [] },
             { "name": "meow-module-history", "dependencies": [] },
         ]});
         !check_directions(&metadata).is_empty()
@@ -95,6 +98,12 @@ mod tests {
     fn modules_know_neither_each_other_nor_the_core() {
         assert!(broken("meow-module-bookmarks", "meow-module-history"));
         assert!(broken("meow-module-bookmarks", "meow-core"));
+    }
+
+    #[test]
+    fn the_core_speaks_the_ui_protocol_but_not_the_other_way_round() {
+        assert!(!broken("meow-core", "meow-ui-protocol"));
+        assert!(broken("meow-ui-protocol", "meow-core"));
     }
 
     #[test]

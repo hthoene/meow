@@ -1,0 +1,55 @@
+@import url('../theme/appearance.css');
+@import url('./tab-bar.css');
+@import url('./tool-bar.css');
+
+/* Sizes that shape the look of the bar. */
+:root {
+  --tab-width: 15rem;
+  --tab-min-width: 2.5rem;
+  --window-button-width: 2.875rem;
+  --window-icon-size: 0.625rem;
+  --drag-space: 3rem;
+}
+
+html {
+  overflow: hidden;
+}
+
+svg {
+  flex: none;
+  inline-size: var(--s2g-icon-size);
+  block-size: var(--s2g-icon-size);
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+button {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: default;
+  -webkit-app-region: no-drag;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition-property: background-color, color, opacity;
+    transition-duration: var(--s2g-motion-duration-fast);
+    transition-timing-function: var(--s2g-motion-easing);
+  }
+
+  &:focus-visible {
+    outline: var(--s2g-focus-width) solid var(--s2g-accent-text);
+    outline-offset: calc(-1 * var(--s2g-focus-width));
+  }
+}
+
+.meow-bar {
+  border-block-end: var(--s2g-border-width) solid var(--s2g-border);
+  user-select: none;
+}

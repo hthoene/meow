@@ -1,0 +1,64 @@
+:where([data-s2g-theme='keynote'], [data-s2g-theme='daylight']) {
+  --s2g-font-sans: 'Mona Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --s2g-font-mono: ui-monospace, 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
+  --s2g-font-size-sm: 0.75rem;
+  --s2g-font-size-body: 0.875rem;
+  --s2g-font-size-lg: 1.125rem;
+  --s2g-font-size-xl: 1.75rem;
+  --s2g-weight-normal: 400;
+  --s2g-weight-medium: 500;
+  --s2g-weight-semibold: 600;
+  --s2g-weight-bold: 700;
+  --s2g-line-height: 1.5;
+  --s2g-line-height-tight: 1.25;
+
+  --s2g-space-1: 0.25rem;
+  --s2g-space-2: 0.5rem;
+  --s2g-space-3: 0.75rem;
+  --s2g-space-4: 1rem;
+  --s2g-space-5: 1.25rem;
+  --s2g-space-6: 1.5rem;
+  --s2g-space-8: 2rem;
+  --s2g-space-10: 2.5rem;
+  --s2g-space-12: 3rem;
+
+  --s2g-radius-xs: 0.1875rem;
+  --s2g-radius-sm: 0.3125rem;
+  --s2g-radius-md: 0.5rem;
+  --s2g-radius-lg: 0.625rem;
+  --s2g-radius-xl: 0.75rem;
+  --s2g-radius-2xl: 1rem;
+  --s2g-radius-pill: 9999px;
+
+  --s2g-motion-duration-fast: 140ms;
+  --s2g-motion-easing: cubic-bezier(0.2, 0, 0, 1);
+
+  --s2g-border-width: 1px;
+  --s2g-focus-width: 2px;
+  --s2g-focus-offset: 2px;
+  --s2g-control-height: 2.25rem;
+  --s2g-icon-size: 1rem;
+
+  --s2g-on-accent: light-dark(#fff, #000);
+  --s2g-accent-hover: color-mix(in srgb, var(--s2g-accent) 80%, light-dark(#000, #aaa));
+  --s2g-accent-soft: color-mix(in srgb, var(--s2g-accent-text) 15%, var(--s2g-page));
+  --s2g-primary: var(--s2g-accent);
+  --s2g-primary-hover: var(--s2g-accent-hover);
+  --s2g-on-primary: var(--s2g-on-accent);
+  --s2g-gradient: linear-gradient(var(--s2g-accent), var(--s2g-accent));
+
+  @supports (color: contrast-color(white)) {
+    --s2g-on-accent: contrast-color(var(--s2g-accent));
+    /* Blend towards black or mid-grey in linear light to keep the same ink legible on hover. */
+    --s2g-accent-hover: color-mix(
+      in srgb-linear,
+      var(--s2g-accent) 72%,
+      color-mix(in srgb, contrast-color(var(--s2g-on-accent)) 65%, #000)
+    );
+  }
+
+  @media (pointer: coarse), (width < 40rem) {
+    --s2g-font-size-body: 1rem;
+    --s2g-control-height: 2.75rem;
+  }
+}

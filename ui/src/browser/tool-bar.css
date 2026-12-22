@@ -1,0 +1,144 @@
+.meow-tool-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s2g-space-2);
+  padding: var(--s2g-space-1) var(--s2g-space-2);
+}
+
+.meow-tools {
+  display: flex;
+  flex: none;
+}
+
+.meow-tool {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--s2g-control-height);
+  block-size: var(--s2g-control-height);
+  border-radius: var(--s2g-radius-md);
+  color: var(--s2g-text-secondary);
+
+  &:disabled {
+    opacity: 0.4;
+  }
+
+  &:enabled:hover {
+    background: var(--s2g-surface-raised);
+    color: var(--s2g-text);
+  }
+
+  &:enabled:active {
+    background: var(--s2g-surface-sunken);
+  }
+
+  & > img {
+    inline-size: var(--s2g-icon-size);
+    block-size: var(--s2g-icon-size);
+  }
+
+  & > .meow-badge {
+    position: absolute;
+    inset-block-end: var(--s2g-space-1);
+    inset-inline-end: 0;
+    max-inline-size: 100%;
+    padding-inline: var(--s2g-space-1);
+    overflow: hidden;
+    border-radius: var(--s2g-radius-xs);
+    background: var(--s2g-accent);
+    color: var(--s2g-on-accent);
+    font-size: calc(0.75 * var(--s2g-font-size-sm));
+    font-weight: var(--s2g-weight-semibold);
+    line-height: 1.4;
+  }
+}
+
+.meow-address {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  block-size: var(--s2g-control-height);
+  border: var(--s2g-border-width) solid transparent;
+  border-radius: var(--s2g-radius-md);
+  background: var(--s2g-surface);
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition-property: border-color, background-color;
+    transition-duration: var(--s2g-motion-duration-fast);
+    transition-timing-function: var(--s2g-motion-easing);
+  }
+
+  &:hover {
+    border-color: var(--s2g-border-strong);
+  }
+
+  &:focus-within {
+    border-color: var(--s2g-accent-text);
+    background: var(--s2g-surface-raised);
+    outline: var(--s2g-focus-width) solid var(--s2g-accent-soft);
+  }
+}
+
+.meow-address-warning {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--s2g-space-1);
+  padding-inline-start: var(--s2g-space-3);
+  color: var(--s2g-attention-text);
+  font-size: var(--s2g-font-size-sm);
+  font-weight: var(--s2g-weight-medium);
+}
+
+.meow-address-value {
+  position: relative;
+  flex: 1;
+  align-self: stretch;
+  min-inline-size: 0;
+
+  & > input {
+    display: block;
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: 100%;
+    padding: 0 var(--s2g-space-3);
+    color: var(--s2g-text);
+    font: inherit;
+    border: 0;
+    outline: 0;
+    background: transparent;
+
+    &::placeholder {
+      color: var(--s2g-text-muted);
+    }
+  }
+}
+
+/* The resting address emphasises the site. The input takes over while someone edits it. */
+.meow-address-display {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding-inline: var(--s2g-space-3);
+  overflow: hidden;
+  color: var(--s2g-text-muted);
+  white-space: pre;
+  pointer-events: none;
+
+  & > strong {
+    color: var(--s2g-text);
+    font-weight: var(--s2g-weight-medium);
+  }
+}
+
+.meow-address:is(:focus-within, [data-editing]) .meow-address-display {
+  display: none;
+}
+
+.meow-address:not(:focus-within, [data-editing]) input:not(:placeholder-shown) {
+  color: transparent;
+}

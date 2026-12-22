@@ -1,0 +1,20 @@
+[package]
+name = "meow-ui-protocol"
+description = "Messages between the core and the interface, the source of the TypeScript types"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+ts-rs.workspace = true
+
+[lints]
+workspace = true

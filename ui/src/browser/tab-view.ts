@@ -1,0 +1,74 @@
+import { createIcon, setAttribute, setLabel, setText } from '../dom.ts';
+import type { SendCommand } from '../host.ts';
+import type { Tab } from '../protocol.ts';
+import { closeTabLabel, tabTitle } from '../strings.ts';
+
+/** One tab in the tab bar with its close button. */
+export class TabView {
+  readonly element = document.createElement('div');
+  readonly button = document.createElement('button');
+  readonly #title = document.createElement('span');
+  readonly #icon = document.createElement('span');
+  readonly #close = document.createElement('button');
+  #iconSource = '';
+
+  constructor(tab: Tab, send: SendCommand) {
+    const { id } = tab;
+    this.element.className = 'meow-tab';
+    this.element.role = 'presentation';
+    this.#icon.className = 'meow-tab-icon';
+    this.#title.className = 'meow-tab-title';
+    this.button.type = 'button';
+    this.button.role = 'tab';
+    this.button.append(this.#icon, this.#title);
+    this.#close.type = 'button';
+    this.#close.className = 'meow-tab-close';
+    this.#close.tabIndex = -1;
+    this.#close.append(createIcon('close'));
+    this.element.append(this.button, this.#close);
+
+    this.button.addEventListener('pointerdown', (event) => {
+      if (event.button === 0) send({ type: 'activateTab', id });
+    });
+    this.button.addEventListener('click', (event) => {
+      if (event.detail === 0) send({ type: 'activateTab', id });
+    });
+    this.#close.addEventListener('click', () => {
+      send({ type: 'closeTab', id });
+    });
+    this.element.addEventListener('auxclick', (event) => {
+      if (event.button === 1) send({ type: 'closeTab', id });
+    });
+    this.button.addEventListener('keydown', (event) => {
+      if (event.key === 'Delete') send({ type: 'closeTab', id });
+    });
+  }
+
+  render(tab: Tab, active: boolean): void {
+    const title = tabTitle(tab);
+    setText(this.#title, title);
+    setAttribute(this.button, 'title', title);
+    setAttribute(this.button, 'aria-selected', String(active));
+    setAttribute(this.button, 'aria-busy', String(tab.loading));
+    setLabel(this.#close, closeTabLabel(title));
+    this.#renderIcon(tab.icon, tab.url.startsWith('meow:') ? 'settings' : 'globe');
+  }
+
+  /** Shows the site icon, or a symbol while there is none. */
+  #renderIcon(address: string | null, symbol: string): void {
+    const source = address ?? symbol;
+    if (source === this.#iconSource) return;
+    this.#iconSource = source;
+    if (address === null) {
+      this.#icon.replaceChildren(createIcon(symbol));
+      return;
+    }
+    const image = new Image();
+    image.alt = '';
+    image.src = address;
+    image.addEventListener('error', () => {
+      image.replaceWith(createIcon(symbol));
+    });
+    this.#icon.replaceChildren(image);
+  }
+}

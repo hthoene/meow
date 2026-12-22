@@ -1,0 +1,65 @@
+import type { Appearance, BrowserState, Colors, ExtensionAction, Tab } from '../src/protocol.ts';
+
+const SITES: [title: string, url: string, letter: string, hue: number][] = [
+  [
+    'Night trains across Europe',
+    'https://www.railguide.example/night-trains?from=berlin',
+    'R',
+    205,
+  ],
+  ['Sourdough for beginners', 'https://bakehouse.example/recipes/sourdough', 'B', 28],
+  ['Old harbour live camera', 'http://harbour.example/camera', 'H', 175],
+  ['Repairing a torn book spine', 'https://bindery.example/guides/spine', 'S', 345],
+  ['Constellations in December', 'https://sky.example/december', 'C', 262],
+  ['Bike tours along the river', 'https://tours.example/river', 'T', 130],
+];
+
+const THEME_COLORS: Colors = { accent: null, background: null, text: null };
+
+let nextId = 1;
+
+export function createTab(title: string, url: string, icon: string | null = null): Tab {
+  const id = nextId;
+  nextId += 1;
+  return { id, title, url, icon, loading: false, canGoBack: false, canGoForward: false };
+}
+
+export function openTab(state: BrowserState, tab: Tab): void {
+  state.tabs.push(tab);
+}
+
+/** Reads options such as `?tabs=30&mode=pitchBlack&platform=macOs`. */
+export function createState(options: URLSearchParams): BrowserState {
+  const count = Number(options.get('tabs') ?? '4');
+  const tabs = Array.from({ length: count }, (_, index) => {
+    const [title, url, letter, hue] = SITES[index % SITES.length] ?? ['', '', '', 0];
+    return createTab(title, url, letterIcon(letter, hue));
+  });
+  const first = tabs[0];
+  if (first) first.canGoBack = true;
+  return {
+    platform: (options.get('platform') ?? 'windows') as BrowserState['platform'],
+    window: { maximized: false, focused: true },
+    tabs,
+    activeTab: first?.id ?? null,
+    extensions: createExtensions(),
+    appearance: {
+      mode: (options.get('mode') ?? 'dark') as Appearance['mode'],
+      dark: THEME_COLORS,
+      pitchBlack: THEME_COLORS,
+      light: THEME_COLORS,
+    },
+  };
+}
+
+function createExtensions(): ExtensionAction[] {
+  return [
+    { id: 'vault', title: 'Vault', icon: letterIcon('V', 160), badge: '', enabled: true },
+    { id: 'notes', title: 'Notes', icon: letterIcon('N', 45), badge: '3', enabled: true },
+  ];
+}
+
+function letterIcon(letter: string, hue: number): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" rx="4" fill="hsl(${String(hue)} 55% 48%)"/><text x="8" y="11.8" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="700" fill="white">${letter}</text></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}

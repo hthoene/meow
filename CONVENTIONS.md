@@ -28,6 +28,7 @@ made faster, but not weaker.
 | `crates/engine-cef` | `meow-engine-cef`    | The only place that uses CEF, which keeps it replaceable      |
 | `crates/platform`   | `meow-platform`      | Windows, Linux and macOS specifics                            |
 | `crates/module-api` | `meow-module-api`    | Interface for all features                                    |
+| `crates/ui-protocol` | `meow-ui-protocol`  | Messages between core and interface, source of the TypeScript types |
 | `modules/<name>`    | `meow-module-<name>` | One feature each                                              |
 | `ui`                |                      | Interface in HTML, CSS and TypeScript, slop2gether theme      |
 | `xtask`             | `xtask`              | Checks and automation, never shipped                          |
@@ -39,6 +40,7 @@ flowchart LR
   app --> engine-cef & platform & core & modules
   engine-cef & platform --> core
   core & modules --> module-api
+  core & engine-cef & platform --> ui-protocol
 ```
 
 - `core` defines traits for what it needs from the engine and the system. `engine-cef` and `platform`
@@ -101,6 +103,9 @@ marked `#[deprecated]` and keeps working. Public enums and structs that may grow
 ## Interface
 
 - TypeScript is `strict` ✓ and uses no framework. ESLint, Stylelint and Prettier apply ✓.
+- `ui/src/protocol.ts` is generated from `crates/ui-protocol` ✓. After a change there, run
+  `MEOW_UPDATE_PROTOCOL=1 cargo test -p meow-ui-protocol`.
+- `npm --prefix ui run dev` shows the interface in a browser with a stand-in for the core.
 - Colours, spacing, font sizes and radii come from the variables of the theme ✓. Raw colours are
   allowed only in `ui/src/theme`, which defines the modes and the colours users can configure ✓.
 - Copies of third-party files are kept unmodified in `ui/vendor`, with their license.

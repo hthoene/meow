@@ -1,0 +1,82 @@
+use std::fmt;
+
+use serde::{Deserialize, Serialize};
+
+use crate::{Appearance, ExtensionId, TabId};
+
+/// What someone typed into the address bar. `Debug` hides it to keep it out of logs.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct AddressInput(pub String);
+
+impl fmt::Debug for AddressInput {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("AddressInput(..)")
+    }
+}
+
+/// A position inside the interface, in CSS pixels.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct Rect {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+/// What the interface asks the core to do. Commands have no direct answer. Their effect comes
+/// back as a [`UiEvent`](crate::UiEvent).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(
+    tag = "type",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum UiCommand {
+    /// The page is loaded and wants a snapshot.
+    Ready,
+    /// The bar has this height in CSS pixels. Web pages start below it. The first message comes
+    /// after the snapshot was applied, so the window can be shown without a flash of other colours.
+    Resized {
+        height: f64,
+    },
+    NewTab,
+    CloseTab {
+        id: TabId,
+    },
+    ActivateTab {
+        id: TabId,
+    },
+    /// Loads what was typed into the address bar. The core decides between address and search.
+    Navigate {
+        id: TabId,
+        input: AddressInput,
+    },
+    Back {
+        id: TabId,
+    },
+    Forward {
+        id: TabId,
+    },
+    Reload {
+        id: TabId,
+    },
+    Stop {
+        id: TabId,
+    },
+    OpenSettings,
+    /// Opens the popup of an extension below its icon.
+    ActivateExtension {
+        id: ExtensionId,
+        anchor: Rect,
+    },
+    MinimizeWindow,
+    ToggleMaximizeWindow,
+    CloseWindow,
+    /// Replaces the appearance. The core stores it and reports it to every interface page.
+    SetAppearance {
+        appearance: Appearance,
+    },
+}

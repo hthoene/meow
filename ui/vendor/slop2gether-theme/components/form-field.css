@@ -1,0 +1,37 @@
+:where([data-s2g-theme='keynote'], [data-s2g-theme='daylight'])
+  :is(.s2g-form-field, .s2g-form-group) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s2g-space-2);
+  align-content: start;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+
+  &:where(.s2g-form-field) > label,
+  &:where(.s2g-form-group) > legend {
+    line-height: var(--s2g-line-height-tight);
+    font-weight: var(--s2g-weight-semibold);
+  }
+
+  & > :is(.s2g-form-field-hint, .s2g-form-field-error) {
+    font-size: var(--s2g-font-size-sm);
+  }
+
+  & > .s2g-form-field-hint {
+    color: var(--s2g-text-muted);
+  }
+
+  & > .s2g-form-field-error {
+    color: var(--s2g-danger);
+    font-weight: var(--s2g-weight-medium);
+  }
+
+  & > ul.s2g-form-field-error {
+    margin: 0;
+    padding-inline-start: var(--s2g-space-4);
+
+    & > li + li {
+      margin-block-start: var(--s2g-space-1);
+    }
+  }
+}

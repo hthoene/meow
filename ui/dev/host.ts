@@ -1,0 +1,122 @@
+/** Plays the browser core for work on the interface. It is never part of a build. */
+import type { HostChannel } from '../src/host.ts';
+import type { BrowserState, Tab, UiCommand, UiEvent } from '../src/protocol.ts';
+import { createState, createTab, openTab } from './sample.ts';
+
+declare global {
+  interface Window {
+    connectMeow?: (page: Window) => HostChannel;
+  }
+}
+
+const options = new URLSearchParams(location.search);
+const loadTime = Number(options.get('load') ?? '1500');
+const bar = document.querySelector<HTMLIFrameElement>('#bar');
+const page = document.querySelector<HTMLIFrameElement>('#page');
+const channels = new Map<Window, HostChannel>();
+const state: BrowserState = createState(options);
+
+window.connectMeow = (frame) => {
+  const channel: HostChannel = {
+    onmessage: null,
+    send: (message) => {
+      const command = JSON.parse(message) as UiCommand;
+      setTimeout(() => {
+        if (command.type === 'ready') post(channel, { type: 'snapshot', state });
+        else run(command);
+      });
+    },
+  };
+  channels.set(frame, channel);
+  return channel;
+};
+if (bar) bar.src = 'index.html';
+showPage();
+
+function post(channel: HostChannel, event: UiEvent): void {
+  channel.onmessage?.(JSON.stringify(event));
+}
+
+function broadcast(event: UiEvent): void {
+  for (const channel of channels.values()) post(channel, event);
+}
+
+function run(command: UiCommand): void {
+  switch (command.type) {
+    case 'resized':
+      if (bar) bar.style.blockSize = `${String(command.height)}px`;
+      return;
+    case 'newTab':
+      open(createTab('', ''));
+      broadcast({ type: 'focusAddressBar' });
+      return;
+    case 'openSettings':
+      open(createTab('Settings', 'meow://settings/'));
+      return;
+    case 'closeTab':
+      close(command.id);
+      return;
+    case 'activateTab':
+      activate(command.id);
+      return;
+    case 'setAppearance':
+      state.appearance = command.appearance;
+      broadcast({ type: 'appearanceChanged', appearance: state.appearance });
+      return;
+    case 'toggleMaximizeWindow':
+      state.window.maximized = !state.window.maximized;
+      broadcast({ type: 'windowChanged', window: state.window });
+      return;
+    default:
+      if ('id' in command && typeof command.id === 'number') runOnTab(command.id, command);
+  }
+}
+
+function runOnTab(id: number, command: UiCommand): void {
+  const tab = state.tabs.find((open) => open.id === id);
+  if (!tab) return;
+  if (command.type === 'stop') update(tab, { loading: false });
+  if (command.type === 'reload') load(tab);
+  if (command.type === 'navigate') {
+    const url = URL.canParse(command.input) ? command.input : `https://${command.input}`;
+    load(Object.assign(tab, { url, title: '', icon: null, canGoBack: true }));
+  }
+}
+
+function load(tab: Tab): void {
+  update(tab, { loading: true });
+  setTimeout(() => {
+    update(tab, { loading: false });
+  }, loadTime);
+}
+
+function update(tab: Tab, change: Partial<Tab>): void {
+  Object.assign(tab, change);
+  broadcast({ type: 'tabUpdated', tab });
+}
+
+function open(tab: Tab): void {
+  openTab(state, tab);
+  broadcast({ type: 'tabOpened', tab, index: state.tabs.length - 1 });
+  activate(tab.id);
+}
+
+function close(id: number): void {
+  const index = state.tabs.findIndex((tab) => tab.id === id);
+  if (index < 0) return;
+  state.tabs.splice(index, 1);
+  broadcast({ type: 'tabClosed', id });
+  const next = state.tabs[index] ?? state.tabs.at(-1);
+  if (state.activeTab === id && next) activate(next.id);
+}
+
+function activate(id: number): void {
+  state.activeTab = id;
+  broadcast({ type: 'tabActivated', id });
+  showPage();
+}
+
+function showPage(): void {
+  const url = state.tabs.find((tab) => tab.id === state.activeTab)?.url;
+  if (page) page.src = url?.startsWith('meow:') ? 'settings.html' : 'page.html';
+}

@@ -1,0 +1,43 @@
+/* The colours of a mode or of the user replace theme tokens here and nowhere else. */
+
+@import url('@slop2gether/theme/base.css');
+
+/* The size of the whole interface. Every size of the theme is a multiple of it. */
+:root {
+  font-size: 87.5%;
+}
+
+:root[data-mode='pitchBlack'] {
+  --s2g-page: #000;
+  --s2g-surface: #0a0a0a;
+  --s2g-surface-raised: #121212;
+  --s2g-surface-sunken: #1a1a1a;
+  --s2g-border: #262626;
+  --s2g-border-strong: #404040;
+}
+
+:root[data-custom-background] {
+  --s2g-surface: color-mix(in oklab, var(--s2g-page) 96%, var(--s2g-text));
+  --s2g-surface-raised: color-mix(in oklab, var(--s2g-page) 92%, var(--s2g-text));
+  --s2g-surface-sunken: color-mix(in oklab, var(--s2g-page) 88%, var(--s2g-text));
+}
+
+:root:is([data-custom-background], [data-custom-text]) {
+  --s2g-border: color-mix(in oklab, var(--s2g-page) 80%, var(--s2g-text));
+  --s2g-border-strong: color-mix(in oklab, var(--s2g-page) 68%, var(--s2g-text));
+  --s2g-border-control: color-mix(in oklab, var(--s2g-page) 45%, var(--s2g-text));
+  --s2g-text-secondary: color-mix(in oklab, var(--s2g-text) 82%, var(--s2g-page));
+  --s2g-text-muted: color-mix(in oklab, var(--s2g-text) 72%, var(--s2g-page));
+}
+
+:root:is([data-custom-background], [data-custom-text])[data-mode='pitchBlack'] {
+  --s2g-border: color-mix(in oklab, var(--s2g-page) 85%, var(--s2g-text));
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+}

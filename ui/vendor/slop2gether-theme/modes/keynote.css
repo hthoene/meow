@@ -1,0 +1,23 @@
+:where([data-s2g-theme='keynote']) {
+  color-scheme: dark;
+  --s2g-page: #0e0e0e;
+  --s2g-surface: #151515;
+  --s2g-surface-raised: #1c1c1c;
+  --s2g-dialog-backdrop: rgb(0 0 0 / 65%);
+  --s2g-surface-sunken: #232323;
+  --s2g-border: #393939;
+  --s2g-border-strong: #545454;
+  --s2g-border-control: #858585;
+  --s2g-text: #f7f7f7;
+  --s2g-text-secondary: #c6c6c6;
+  --s2g-text-muted: #b4b4b4;
+  --s2g-accent: #fafafa;
+  --s2g-accent-text: oklch(from var(--s2g-accent) max(l, 0.8) c h);
+  --s2g-attention: #f5a55c;
+  --s2g-attention-text: #ffb672;
+  --s2g-success: #6ed5a5;
+  --s2g-danger: #ff9191;
+  --s2g-danger-hover: #ffa6a6;
+  --s2g-on-danger: #000;
+  --s2g-danger-soft: #4c2226;
+}

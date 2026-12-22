@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en" data-s2g-theme="keynote" data-mode="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:"
+    />
+    <title>Settings</title>
+    <link rel="stylesheet" href="settings.css" />
+    <script type="module" src="settings.js"></script>
+  </head>
+  <body>
+    <main id="settings" class="meow-page" hidden>
+      <h1 class="s2g-typography" data-variant="title">Settings</h1>
+
+      <section class="meow-group" aria-labelledby="appearance-title">
+        <h2 id="appearance-title" class="s2g-typography" data-variant="heading">Appearance</h2>
+        <div id="modes" class="s2g-segmented-control" role="radiogroup" aria-label="Mode">
+          <label><input type="radio" name="mode" value="dark" />Dark</label>
+          <label><input type="radio" name="mode" value="pitchBlack" />Pitch black</label>
+          <label><input type="radio" name="mode" value="light" />Light</label>
+        </div>
+      </section>
+
+      <section class="meow-group" aria-labelledby="colors-title">
+        <div class="meow-group-head">
+          <div>
+            <h2 id="colors-title" class="s2g-typography" data-variant="heading">Colours</h2>
+            <p class="s2g-typography" data-variant="caption">
+              Each mode keeps its own colours. Changes apply immediately.
+            </p>
+          </div>
+          <button id="reset" class="s2g-button" type="button">Reset colours</button>
+        </div>
+        <div id="colors" class="meow-colors"></div>
+        <p id="contrast" class="meow-contrast" role="status"></p>
+      </section>
+    </main>
+
+    <template id="color-field">
+      <div class="s2g-setting-row">
+        <div class="s2g-setting-row-text">
+          <label></label>
+          <div class="s2g-form-field-hint" data-part="description"></div>
+        </div>
+        <div class="s2g-setting-row-control">
+          <div class="s2g-form-field s2g-color-field" data-s2g-popover-anchor>
+            <div class="s2g-color-inputs">
+              <button type="button" class="s2g-button s2g-color-trigger">
+                <span class="s2g-color-swatch"></span>
+              </button>
+              <div class="s2g-popover" popover="auto" role="group">
+                <div class="s2g-color-palette"></div>
+                <label class="s2g-slider">
+                  <span>Red</span><span aria-hidden="true"></span>
+                  <input type="range" max="255" />
+                </label>
+                <label class="s2g-slider">
+                  <span>Green</span><span aria-hidden="true"></span>
+                  <input type="range" max="255" />
+                </label>
+                <label class="s2g-slider">
+                  <span>Blue</span><span aria-hidden="true"></span>
+                  <input type="range" max="255" />
+                </label>
+              </div>
+              <input class="s2g-text-field" type="text" dir="ltr" spellcheck="false" />
+            </div>
+            <div class="s2g-form-field-error" data-part="error" aria-live="polite"></div>
+          </div>
+        </div>
+      </div>
+    </template>
+  </body>
+</html>
