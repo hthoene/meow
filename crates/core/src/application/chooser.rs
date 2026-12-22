@@ -60,6 +60,8 @@ pub(super) struct ShownConversion {
 pub(super) enum Answer {
     Profile(ProfileId, Vec<String>),
     Password(ProfileId, Password),
+    /// The user has confirmed it.
+    Delete(ProfileId),
 }
 
 impl<E: Engine> Chooser<E> {
@@ -247,6 +249,9 @@ impl<E: Engine> Chooser<E> {
             Ok(UiCommand::UnlockProfile { id, password }) => {
                 return Some(Answer::Password(id, password));
             }
+            Ok(UiCommand::DeleteProfile { id }) if self.list.is_some() => {
+                return Some(Answer::Delete(id));
+            }
             Ok(UiCommand::LeaveQuestion) => self.leave_question(),
             Ok(UiCommand::CloseWindow) => self.dismiss(),
             Ok(_) => {}
@@ -255,13 +260,16 @@ impl<E: Engine> Chooser<E> {
         None
     }
 
+    /// The list replaces all questions, because the user may not know any of the passwords.
     fn leave_question(&mut self) {
-        if let Some(list) = &mut self.list
-            && !self.questions.is_empty()
-        {
-            list.append(&mut self.questions.remove(0).addresses);
-            self.show_choice();
+        if self.questions.is_empty() {
+            return;
         }
+        let list = self.list.get_or_insert_default();
+        for mut question in self.questions.drain(..) {
+            list.append(&mut question.addresses);
+        }
+        self.show_choice();
     }
 
     /// The user closes the window.
@@ -288,9 +296,9 @@ impl<E: Engine> Chooser<E> {
         self.list.is_some() || !self.questions.is_empty() || self.conversion.is_some()
     }
 
-    /// The user has chosen a profile that is open now.
-    pub(super) fn forget_list(&mut self) {
-        self.list = None;
+    /// Returns what opens in the profile that is used now. The list is not needed any more.
+    pub(super) fn take_list(&mut self) -> Vec<String> {
+        self.list.take().unwrap_or_default()
     }
 
     pub(super) fn close(&self) {
@@ -328,7 +336,6 @@ impl<E: Engine> Chooser<E> {
         match self.questions.first() {
             Some(question) => ProfileStep::Password {
                 profile: question.profile,
-                can_go_back: self.list.is_some(),
                 is_checking: question.is_checking,
                 problem: question.problem,
             },

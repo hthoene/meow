@@ -567,10 +567,6 @@ appearance: Appearance, step: ProfileStep, };
  */
 export type ProfileStep = { "type": "choose" } | { "type": "password", profile: ProfileId, 
 /**
- * The user came from the list, see [`UiCommand::LeaveQuestion`](crate::UiCommand::LeaveQuestion).
- */
-canGoBack: boolean, 
-/**
  * The answer takes about half a second.
  */
 isChecking: boolean, 

@@ -167,6 +167,7 @@ impl<E: Engine + 'static> Application<E> {
             match answer {
                 Some(Answer::Profile(id, addresses)) => self.choose(id, addresses),
                 Some(Answer::Password(id, password)) => self.unlock(id, password),
+                Some(Answer::Delete(id)) => self.delete_locked(id),
                 None => {}
             }
             return;

@@ -1,6 +1,7 @@
 @import url('../theme/appearance.css');
 @import url('@slop2gether/theme/components/typography.css');
 @import url('@slop2gether/theme/components/button.css');
+@import url('@slop2gether/theme/components/icon-button.css');
 @import url('@slop2gether/theme/components/form-field.css');
 @import url('@slop2gether/theme/components/password-field.css');
 @import url('@slop2gether/theme/components/progress.css');
@@ -56,6 +57,15 @@ html {
   inline-size: 100%;
 }
 
+.meow-choice-loss {
+  display: grid;
+  gap: var(--s2g-space-2);
+
+  & > p {
+    margin: 0;
+  }
+}
+
 /* Nothing to show takes no gap. */
 .meow-optional:empty {
   display: none;
@@ -69,7 +79,16 @@ html {
   padding: 0;
   list-style: none;
 
-  & .s2g-button {
+  & > li {
+    display: grid;
+    align-items: center;
+
+    & > * {
+      grid-area: 1 / 1;
+    }
+  }
+
+  & .s2g-button:not(.meow-choice-delete) {
     justify-content: flex-start;
     gap: var(--s2g-space-3);
     inline-size: 100%;
@@ -78,7 +97,19 @@ html {
   }
 
   & .meow-lock {
-    margin-inline-start: auto;
+    /* The button for deleting lies at the end. */
+    margin-inline: auto calc(var(--s2g-control-height) - var(--s2g-space-1));
+  }
+}
+
+.meow-choice-delete {
+  justify-self: end;
+  margin-inline-end: var(--s2g-space-1);
+
+  &:not(:hover, :active) {
+    border-color: transparent;
+    background: transparent;
+    color: var(--s2g-text-secondary);
   }
 }
 

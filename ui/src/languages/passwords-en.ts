@@ -30,6 +30,8 @@ export const passwords = {
     'Afterwards, everyone who uses this computer can open the profile and read its data.',
   passwordChanged: 'The password was changed.',
   noPasswords: 'Profiles can only have a password on Windows and Linux so far.',
+  allProfiles: 'All profiles',
+  deleteForGood: 'All its data is gone for good. Nobody can restore it, not even Meow.',
   enterPassword: 'Enter a password.',
   passwordsDiffer: 'The two passwords are not the same. Enter this one again.',
   wrongPassword: 'This password is wrong. Try again.',
@@ -40,8 +42,7 @@ export const passwords = {
     },
     damaged: {
       title: 'The profile is damaged',
-      advice:
-        'It cannot be opened any more. You can only delete it, in the settings of another profile.',
+      advice: 'It cannot be opened any more. You can only delete it.',
     },
     unsupported: {
       title: 'Not possible on this system',

@@ -34,7 +34,7 @@
         <div id="ask-password" class="meow-choice-part"></div>
         <div id="ask-problem" class="meow-optional meow-choice-part"></div>
         <div class="meow-choice-actions">
-          <button id="leave" class="s2g-button" type="button"></button>
+          <button id="leave" class="s2g-button" type="button" data-text="allProfiles"></button>
           <button
             id="open"
             class="s2g-button"
@@ -44,6 +44,31 @@
           ></button>
         </div>
       </form>
+      <section
+        id="delete"
+        class="meow-choice-step"
+        role="alertdialog"
+        aria-labelledby="delete-title"
+        aria-describedby="delete-loss"
+        hidden
+      >
+        <div id="delete-mark"></div>
+        <h1 id="delete-title" class="s2g-typography" data-variant="title"></h1>
+        <div id="delete-loss" class="meow-choice-loss">
+          <p class="s2g-typography" data-variant="body" data-text="deleteForGood"></p>
+          <p class="s2g-typography" data-variant="caption" data-text="deleteLoss"></p>
+        </div>
+        <div class="meow-choice-actions">
+          <button id="keep" class="s2g-button" type="button" data-text="cancel"></button>
+          <button
+            id="delete-forever"
+            class="s2g-button"
+            type="button"
+            data-variant="destructive"
+            data-text="deleteForever"
+          ></button>
+        </div>
+      </section>
       <section id="convert" class="meow-choice-step" aria-labelledby="convert-title" hidden>
         <div id="convert-mark"></div>
         <h1 id="convert-title" class="s2g-typography" data-variant="title"></h1>
