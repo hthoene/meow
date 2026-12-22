@@ -192,7 +192,13 @@ export const en = {
   profilesIntroduction:
     'Each profile has its own logins, website data, extensions and settings, for example for work.',
   profileNumber: (id: number) => `Profile ${String(id)}`,
-  temporaryProfile: 'Temporary profile',
+  guest: 'Guest',
+  guestHint:
+    'For someone else: without your logins, history and extensions. Everything is gone once the last guest window is closed. Downloaded files stay.',
+  openGuestWindow: 'Open guest window',
+  guestWindowHint:
+    'Guest window: Everything is gone once the last guest window is closed. Downloaded files stay.',
+  guestSettingsHint: 'Your changes apply until the last guest window is closed.',
   currentProfile: (name: string) => `Profile: ${name}`,
   newProfile: 'New profile',
   manageProfiles: 'Manage profiles',

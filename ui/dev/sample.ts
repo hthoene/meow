@@ -45,7 +45,7 @@ export function openTab(state: BrowserState, tab: Tab): void {
 
 /**
  * Reads options such as `?tabs=30&mode=pitchBlack&platform=macOs&side=left&address=centered&external=2&safeBrowsing&profiles=3&language=de`.
- * `update=ready&updates=notify` shows an update, and `update=noKey` an obstacle.
+ * `guest` shows a guest window, `update=ready&updates=notify` shows an update, and `update=noKey` an obstacle.
  */
 export function createState(options: URLSearchParams): BrowserState {
   const count = Number(options.get('tabs') ?? '4');
@@ -89,7 +89,7 @@ export function createState(options: URLSearchParams): BrowserState {
       checkSpelling: true,
       detectNetworkSignIn: false,
     },
-    profiles: createProfiles(Number(options.get('profiles') ?? '1')),
+    profiles: createProfiles(options),
     updates: createUpdates(options),
     hasSafeBrowsing: options.has('safeBrowsing'),
     appearance: {
@@ -139,12 +139,16 @@ function createUpdateStatus(type: string): UpdateStatus {
   }
 }
 
-function createProfiles(count: number): Profiles {
+function createProfiles(options: URLSearchParams): Profiles {
+  const count = Number(options.get('profiles') ?? '1');
   const all: ProfileEntry[] = [
     { id: 1, look: { name: '', symbol: null, color: null } },
     { id: 2, look: { name: 'Work', symbol: 'briefcase', color: '#86d3cb' } },
     { id: 3, look: { name: 'Night trains', symbol: null, color: null } },
   ];
+  if (options.has('guest')) {
+    return { current: null, all: [], options: { first: { type: 'last' }, button: 'automatic' } };
+  }
   return {
     current: 1,
     all: all.slice(0, count),

@@ -1,6 +1,7 @@
 //! Owns all open profiles and decides which one gets what.
 
 mod chooser;
+mod guest;
 mod profiles;
 mod updates;
 
@@ -12,10 +13,11 @@ use tracing::{debug, warn};
 
 use self::{
     chooser::Chooser,
+    guest::is_closed_to_guests,
     updates::{abandons_restart, command_abandons_restart},
 };
 use crate::{
-    ApplicationSettings, Folders, Launch, ProfileId, Store, UpdateService, WindowId,
+    ApplicationSettings, Folders, Launch, ProfileId, Settings, Store, UpdateService, WindowId,
     engine::{Engine, EngineEvent, EventHandler, ProfileEvent, WindowEvent},
     launch::RequestedProfile,
     profile::{Profile, ProfileData},
@@ -34,6 +36,13 @@ pub struct Environment {
     pub modules: &'static [ModuleEntry],
     /// Whether the engine has a key for Google Safe Browsing.
     pub has_safe_browsing: bool,
+}
+
+impl Environment {
+    /// The settings of the profile that was used last. Windows without a stored profile look the same.
+    fn last_settings(&self, settings: &ApplicationSettings) -> Settings {
+        Store::read(&self.folders.profile(settings.last_profile()).settings())
+    }
 }
 
 /// What can already happen while the engine starts.
@@ -59,7 +68,10 @@ impl Preparation {
         let first = settings.get().first_profile();
         let first = requested.or(first.map(RequestedProfile::Stored));
         let first = first.map(|first| match first {
-            RequestedProfile::Temporary => ProfileData::temporary(FIRST_TEMPORARY, &environment),
+            RequestedProfile::Temporary => {
+                let appearance = environment.last_settings(settings.get()).appearance;
+                ProfileData::temporary(FIRST_TEMPORARY, appearance, &environment)
+            }
             RequestedProfile::Stored(id) => ProfileData::stored(id, &environment),
         });
         Self {
@@ -104,12 +116,15 @@ impl<E> Shared<E> {
         self.settings.borrow().get().connections.clone()
     }
 
-    /// All profiles for a window that belongs to `current`.
-    pub(crate) fn profiles(&self, current: ProfileId) -> Profiles {
+    /// All profiles for a window that belongs to `current`, or none for a guest.
+    pub(crate) fn profiles(&self, current: Option<ProfileId>) -> Profiles {
+        if current.is_none() {
+            return Profiles::default();
+        }
         let settings = self.settings.borrow();
         let settings = settings.get();
         Profiles {
-            current: settings.has_profile(current).then_some(current),
+            current,
             all: settings.profiles.clone(),
             options: settings.profile_options.clone(),
         }
@@ -219,6 +234,10 @@ impl<E: Engine> Application<E> {
 
     /// Does what concerns more than the profile at `position`, and leaves the rest to it.
     fn command(&mut self, position: usize, window: WindowId, command: UiCommand) {
+        if self.is_guest(position) && is_closed_to_guests(&command) {
+            warn!("ignored what a guest must not do");
+            return;
+        }
         if command_abandons_restart(&command) {
             self.set_restart(false);
         }
@@ -228,6 +247,10 @@ impl<E: Engine> Application<E> {
                 // The menu must not take the focus back from the other window.
                 self.shared.engine.close_popup(window);
                 self.switch_profile(id);
+            }
+            UiCommand::OpenGuestWindow => {
+                self.shared.engine.close_popup(window);
+                self.open(RequestedProfile::Temporary, Vec::new());
             }
             UiCommand::CreateProfile { look } => self.create_profile(position, look),
             UiCommand::ChangeProfile { id, look } => self.change_profile(id, look),
@@ -264,7 +287,8 @@ impl<E: Engine> Application<E> {
     }
 
     fn set_privacy(&mut self, position: usize, privacy: Privacy) {
-        let has_other_connections = privacy.connections != self.shared.connections();
+        let has_other_connections =
+            !self.is_guest(position) && privacy.connections != self.shared.connections();
         if has_other_connections {
             self.shared
                 .engine

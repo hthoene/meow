@@ -15,7 +15,7 @@ use crate::{error::Error, files};
 const INTERFACE: &str = "meow://ui/index.html";
 const MENU: &str = "meow://ui/profile-menu.html";
 /// The first tab of a new profile.
-const EMPTY: &str = "about:blank";
+pub(super) const EMPTY: &str = "about:blank";
 const SECOND: &str = "profile-2";
 
 pub(super) fn check(start: &Start<'_>, address: &str) -> Result<(), Error> {
@@ -111,7 +111,7 @@ fn open_with_menu(start: &Start<'_>) -> Result<(), Error> {
 }
 
 /// Sends a message of the interface.
-fn send(start: &Start<'_>, command: &Value) -> Result<(), Error> {
+pub(super) fn send(start: &Start<'_>, command: &Value) -> Result<(), Error> {
     let message = Value::from(command.to_string());
     let script = format!("window.meow.send({message}); true");
     wait("the interface", || {
@@ -125,7 +125,7 @@ fn target(start: &Start<'_>, address: &str) -> Option<Value> {
     targets.find(|target| target["url"] == *address)
 }
 
-fn wait_for_windows(start: &Start<'_>, number: usize) -> Result<(), Error> {
+pub(super) fn wait_for_windows(start: &Start<'_>, number: usize) -> Result<(), Error> {
     wait(&format!("{number} window(s)"), || {
         (count(start, INTERFACE) == number).then_some(())
     })
@@ -147,18 +147,31 @@ fn check_deleted(data: &Path) -> Result<(), Error> {
 /// Deleting or locking a profile must leave no trace of the visited websites. An update of Chromium
 /// could bring a new file that all profiles share.
 fn check_shared_files(folder: &Path) -> Result<(), Error> {
+    let is_shared = |name: &str| !name.starts_with("profile-");
+    check_absent(folder, &[SET_COOKIE, SHOW_COOKIE], is_shared)
+}
+
+/// None of the texts may be in a file. `is_checked` gets the names of files and folders.
+pub(super) fn check_absent(
+    folder: &Path,
+    texts: &[&str],
+    is_checked: fn(&str) -> bool,
+) -> Result<(), Error> {
     for name in files::names(folder)? {
         let path = folder.join(&name);
-        if name.to_string_lossy().starts_with("profile-") {
+        if !is_checked(&name.to_string_lossy()) {
             continue;
         }
         if path.is_dir() {
-            check_shared_files(&path)?;
+            check_absent(&path, texts, is_checked)?;
         } else if path.is_file() {
             let content = files::read_bytes(&path)?;
-            let names = [SET_COOKIE, SHOW_COOKIE].map(str::as_bytes);
-            let has = |name: &[u8]| content.windows(name.len()).any(|part| part == name);
-            if names.into_iter().any(has) {
+            let has = |text: &&str| {
+                content
+                    .windows(text.len())
+                    .any(|part| part == text.as_bytes())
+            };
+            if texts.iter().any(has) {
                 let name = path.display();
                 return Err(Error::Smoke(format!("no visited address in {name}")));
             }
@@ -167,7 +180,7 @@ fn check_shared_files(folder: &Path) -> Result<(), Error> {
     Ok(())
 }
 
-fn expect(start: &Start<'_>, address: &str) -> Result<(), Error> {
+pub(super) fn expect(start: &Start<'_>, address: &str) -> Result<(), Error> {
     wait(address, || (count(start, address) == 1).then_some(()))
 }
 

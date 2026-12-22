@@ -1,6 +1,6 @@
 import { texts } from '../language.ts';
 import { createDrawing, createMark, profileName } from '../profiles/mark.ts';
-import { PLUS } from '../profiles/symbols.ts';
+import { PERSON, PLUS } from '../profiles/symbols.ts';
 import type { ProfileEntry, Profiles, UiCommand } from '../protocol.ts';
 import { Menu } from './menu.ts';
 
@@ -22,6 +22,7 @@ function show({ current, all }: Profiles): void {
   menu.show(
     profiles,
     divider,
+    createEntry(createDrawing(PERSON), texts().openGuestWindow, { type: 'openGuestWindow' }),
     createEntry(createDrawing(PLUS), texts().newProfile, {
       type: 'openSettings',
       place: 'newProfile',

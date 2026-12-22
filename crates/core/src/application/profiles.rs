@@ -44,7 +44,8 @@ impl<E: Engine> Application<E> {
         let data = match requested {
             RequestedProfile::Stored(id) => ProfileData::stored(id, &self.shared.environment),
             RequestedProfile::Temporary => {
-                ProfileData::temporary(self.next_temporary(), &self.shared.environment)
+                let appearance = self.last_appearance();
+                ProfileData::temporary(self.next_temporary(), appearance, &self.shared.environment)
             }
         };
         self.add(data, addresses);

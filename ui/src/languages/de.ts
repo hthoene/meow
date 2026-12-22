@@ -196,7 +196,13 @@ export const de: Texts = {
   profilesIntroduction:
     'Jedes Profil hat eigene Anmeldungen, Website-Daten, Erweiterungen und Einstellungen, zum Beispiel für die Arbeit.',
   profileNumber: (id: number) => `Profil ${String(id)}`,
-  temporaryProfile: 'Temporäres Profil',
+  guest: 'Gast',
+  guestHint:
+    'Für jemand anderen: ohne deine Anmeldungen, deinen Verlauf und deine Erweiterungen. Alles ist weg, sobald das letzte Gastfenster geschlossen ist. Heruntergeladene Dateien bleiben.',
+  openGuestWindow: 'Gastfenster öffnen',
+  guestWindowHint:
+    'Gastfenster: Alles ist weg, sobald das letzte Gastfenster geschlossen ist. Heruntergeladene Dateien bleiben.',
+  guestSettingsHint: 'Deine Änderungen gelten, bis das letzte Gastfenster geschlossen ist.',
   currentProfile: (name: string) => `Profil: ${name}`,
   newProfile: 'Neues Profil',
   manageProfiles: 'Profile verwalten',

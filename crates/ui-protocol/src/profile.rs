@@ -118,12 +118,12 @@ pub struct ProfileOptions {
     pub button: ProfileButton,
 }
 
-/// All profiles, as one window sees them.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+/// All profiles, as one window sees them. A guest window learns nothing about them.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct Profiles {
-    /// The profile of the window, or none if it is a temporary one.
+    /// The profile of the window, or none if it belongs to a guest.
     pub current: Option<ProfileId>,
     pub all: Vec<ProfileEntry>,
     pub options: ProfileOptions,

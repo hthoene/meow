@@ -1,9 +1,10 @@
 //! Starts the bundled Meow and checks from outside that it works: the interface, pages, an
 //! extension with a background worker and a content script, an extension from another program, hidden
-//! tabs, and a clean end. Then checks profiles, the colour of pages and the launcher.
+//! tabs, and a clean end. Then checks profiles, guests, the colour of pages and the launcher.
 
 mod canvas;
 mod external;
+mod guest;
 mod installed;
 mod page;
 mod profiles;
@@ -55,10 +56,11 @@ pub(crate) fn check(root: &Path, args: &[&str]) -> Result<(), Error> {
         ])
         .and_then(|meow| supervise(meow, |meow| drive(meow, devtools)))
         .and_then(|()| profiles::check(&start, &address))
+        .and_then(|()| guest::check(&start, &address))
         .and_then(|()| canvas::check(&start, &address))
         .and_then(|()| installed::check(root, &bundle, &start, &format!("{address}{NO_RELEASES}")));
-    files::remove_folder(&data)?;
-    result
+    let removed = files::remove_folder(&data);
+    result.and(removed)
 }
 
 /// How this test starts Meow.
@@ -221,12 +223,13 @@ fn answer(mut stream: TcpStream) -> std::io::Result<()> {
     } else {
         "200 OK"
     };
-    let header = if path == SET_COOKIE {
+    let sets_cookie = path.starts_with(SET_COOKIE);
+    let header = if sets_cookie {
         "Set-Cookie: meow=1; Max-Age=86400\r\n"
     } else {
         ""
     };
-    let body = if path == SET_COOKIE || path.starts_with(SHOW_COOKIE) {
+    let body = if sets_cookie || path.starts_with(SHOW_COOKIE) {
         "<!doctype html><script>location.hash = document.cookie || 'none'</script>"
     } else {
         "<!doctype html>"

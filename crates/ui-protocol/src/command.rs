@@ -197,6 +197,8 @@ pub enum UiCommand {
     SwitchProfile {
         id: ProfileId,
     },
+    /// Brings the last guest window to the front, or opens one.
+    OpenGuestWindow,
     /// Creates a profile and opens a window for it.
     CreateProfile {
         look: ProfileLook,

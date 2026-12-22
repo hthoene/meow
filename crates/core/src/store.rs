@@ -66,10 +66,10 @@ impl<T: Configuration> Store<T> {
         load(path).0
     }
 
-    /// Starts with the defaults and forgets everything in the end.
-    pub(crate) fn temporary() -> Self {
+    /// Forgets everything in the end.
+    pub(crate) fn temporary(current: T) -> Self {
         Self {
-            current: T::default(),
+            current,
             choices: Choices::new(),
             writer: None,
         }

@@ -77,6 +77,7 @@ export class ProfileSection {
     const { all, current, options } = profiles;
     this.#list.replaceChildren(
       ...all.map((profile) => this.#createProfile(profile, profile.id === current, all.length > 1)),
+      this.#createGuest(),
     );
     if (focused) this.#restoreFocus(focused);
     this.#fixed.replaceChildren(
@@ -142,14 +143,6 @@ export class ProfileSection {
 
   #createProfile(profile: ProfileEntry, isCurrent: boolean, isDeletable: boolean): HTMLElement {
     const name = profileName(profile);
-    const title = createBox('meow-row-label');
-    title.textContent = name;
-    const text = createBox('s2g-setting-row-text', title);
-    if (isCurrent) {
-      const hint = createBox('s2g-form-field-hint');
-      hint.textContent = texts().thisWindow;
-      text.append(hint);
-    }
     const actions = [
       this.#createAction('edit', profile, texts().edit, texts().editProfile(name), () => {
         this.#dialog.edit(profile, name, (look) => {
@@ -173,14 +166,20 @@ export class ProfileSection {
         }),
       );
     }
-    const row = createBox(
-      's2g-setting-row meow-profile-row',
+    return createProfileRow(
       createMark(profile),
-      text,
-      createBox('s2g-setting-row-control meow-profile-actions', ...actions),
+      name,
+      isCurrent ? texts().thisWindow : '',
+      actions,
     );
-    row.role = 'listitem';
-    return row;
+  }
+
+  #createGuest(): HTMLElement {
+    const { guest, guestHint, openGuestWindow } = texts();
+    const open = createButton('guest', openGuestWindow, () => {
+      this.#send({ type: 'openGuestWindow' });
+    });
+    return createProfileRow(createMark(null), guest, guestHint, [open]);
   }
 
   #createAction(
@@ -190,13 +189,8 @@ export class ProfileSection {
     name: string,
     action: () => void,
   ): HTMLButtonElement {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 's2g-button';
-    button.textContent = text;
+    const button = createButton(`${kind} ${String(id)}`, text, action);
     button.ariaLabel = name;
-    button.dataset['action'] = `${kind} ${String(id)}`;
-    button.addEventListener('click', action);
     return button;
   }
 
@@ -205,4 +199,35 @@ export class ProfileSection {
     const button = document.querySelector<HTMLElement>(`[data-action="${action}"]`);
     (button ?? this.#create).focus();
   }
+}
+
+function createProfileRow(
+  mark: HTMLElement,
+  name: string,
+  explanation: string,
+  actions: HTMLElement[],
+): HTMLElement {
+  const title = createBox('meow-row-label');
+  const hint = createBox('s2g-form-field-hint');
+  title.textContent = name;
+  hint.textContent = explanation;
+  const row = createBox(
+    's2g-setting-row meow-profile-row',
+    mark,
+    createBox('s2g-setting-row-text', title, hint),
+    createBox('s2g-setting-row-control meow-profile-actions', ...actions),
+  );
+  row.role = 'listitem';
+  return row;
+}
+
+/** `action` finds the button again after the list was built anew. */
+function createButton(action: string, text: string, run: () => void): HTMLButtonElement {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 's2g-button';
+  button.textContent = text;
+  button.dataset['action'] = action;
+  button.addEventListener('click', run);
+  return button;
 }

@@ -73,6 +73,18 @@
   }
 }
 
+.meow-guest {
+  display: flex;
+  align-items: center;
+  gap: var(--s2g-space-2);
+  padding-inline: var(--s2g-space-1);
+  color: var(--s2g-text-secondary);
+  font-size: var(--s2g-font-size-sm);
+  font-weight: var(--s2g-weight-medium);
+  user-select: none;
+  -webkit-app-region: no-drag;
+}
+
 .meow-update {
   color: var(--s2g-accent-text);
 }

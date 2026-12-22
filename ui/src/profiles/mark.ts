@@ -15,7 +15,7 @@ export function profileLetter({ id, look }: ProfileEntry): string {
   return first ? first.segment.toLocaleUpperCase() : String(id);
 }
 
-/** The Avatar of the theme with the symbol or letter of a profile, or a person without one. */
+/** The Avatar of the theme with the symbol or letter of a profile, or a person for a guest. */
 export function createMark(profile: ProfileEntry | null): HTMLElement {
   const mark = document.createElement('span');
   mark.className = 's2g-avatar meow-mark';
