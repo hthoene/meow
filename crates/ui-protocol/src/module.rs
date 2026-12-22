@@ -1,0 +1,75 @@
+use std::fmt;
+
+use serde::{Deserialize, Serialize};
+
+/// The settings of a module, with texts in the language of the interface.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct ModuleSettings {
+    pub id: String,
+    pub name: String,
+    pub description: String,
+    pub settings: Vec<ModuleSetting>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct ModuleSetting {
+    pub key: String,
+    pub title: String,
+    pub description: String,
+    /// Settings with the same section stand together under it. Empty for none.
+    pub section: String,
+    pub control: SettingControl,
+    pub value: SettingValue,
+    pub default: SettingValue,
+}
+
+/// What the user changes a setting with.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(tag = "type", rename_all = "camelCase")]
+pub enum SettingControl {
+    Toggle,
+    Integer {
+        #[cfg_attr(test, ts(type = "number"))]
+        min: i64,
+        #[cfg_attr(test, ts(type = "number"))]
+        max: i64,
+    },
+    Text,
+    Choice {
+        options: Vec<SettingOption>,
+    },
+    /// Several texts.
+    List,
+    /// A colour as `#rrggbb`.
+    Color,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct SettingOption {
+    pub value: String,
+    pub title: String,
+}
+
+/// The value of a setting. `Debug` hides it, because it can name websites of the user.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(untagged)]
+pub enum SettingValue {
+    Bool(bool),
+    Integer(#[cfg_attr(test, ts(type = "number"))] i64),
+    Text(String),
+    List(Vec<String>),
+}
+
+impl fmt::Debug for SettingValue {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("SettingValue(..)")
+    }
+}

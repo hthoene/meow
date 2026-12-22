@@ -1,11 +1,19 @@
-use std::{cell::RefCell, rc::Rc};
+use std::{cell::RefCell, rc::Rc, sync::Arc};
 
+use meow_module_api::{
+    ApiVersion, Manifest, Module, ModuleEntry,
+    contribute::{Contributions, Setting},
+    network::{FetchId, FetchRequest},
+    settings::SettingKind,
+};
 use meow_ui_protocol::{ExtensionId, Privacy, Rect};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-use super::{settings_page::SETTINGS_PAGE, *};
-use crate::{Key, KeyPress};
+use super::*;
+use crate::{Environment, Key, KeyPress, PageCommand, Settings, WebHooks};
+
+mod settings;
 
 /// Records what the browser asks for.
 #[derive(Default)]
@@ -81,6 +89,35 @@ impl Engine for FakeEngine {
     fn open_extension_popup(&self, extension: &ExtensionId, _anchor: Rect) {
         self.log(format!("popup {}", extension.0));
     }
+    fn waker(&self) -> Box<dyn Fn() + Send + Sync> {
+        Box::new(|| {})
+    }
+    fn set_web_hooks(&self, _hooks: Arc<WebHooks>) {}
+    fn update_isolated_scripts(&self) {}
+    fn run_in_page(&self, tab: TabId, module: &str, _command: PageCommand) {
+        self.log(format!("run in {} for {module}", tab.0));
+    }
+    fn fetch(&self, _id: FetchId, request: FetchRequest) {
+        self.log(format!("fetch {}", request.url));
+    }
+    fn cancel_fetch(&self, _id: FetchId) {}
+}
+
+/// A module with one setting.
+struct Silent;
+
+impl Module for Silent {}
+
+impl Silent {
+    const ENTRY: ModuleEntry = ModuleEntry::new(Self::manifest, || Box::new(Self));
+
+    fn manifest() -> Manifest {
+        let kind = SettingKind::Toggle { default: true };
+        let german = [("Loud".to_owned(), "Laut".to_owned())];
+        Manifest::new("silent", "Silent", "1.0.0", ApiVersion::CURRENT)
+            .contributes(Contributions::new().settings([Setting::new("loud", "Loud", kind)]))
+            .translations([meow_module_api::Translation::new("de").texts(german)])
+    }
 }
 
 struct Fixture {
@@ -108,7 +145,20 @@ impl Fixture {
         // Tests run at the same time and must not see each other's settings.
         let folder = tempfile::tempdir().unwrap();
         let settings = SettingsStore::open(folder.path().join("settings.json"));
-        let browser = Browser::start(engine.clone(), settings, Platform::Linux, addresses);
+        let environment = Environment {
+            folder: folder.path().join("modules"),
+            platform: Platform::Linux,
+            language: "en-US".to_owned(),
+            version: "0.0.0",
+        };
+        let modules = Modules::start(&[Silent::ENTRY], &environment, &Settings::default());
+        let browser = Browser::start(
+            engine.clone(),
+            settings,
+            modules,
+            Platform::Linux,
+            addresses,
+        );
         Self {
             browser,
             engine,
@@ -178,22 +228,6 @@ fn typing_an_address_loads_it_in_that_tab() {
     let mut fixture = Fixture::new();
     fixture.send(&json!({"type": "navigate", "id": 1, "input": "example.org"}));
     assert_eq!(fixture.calls(), ["navigate 1 http://example.org"]);
-}
-
-#[test]
-fn changed_privacy_reaches_the_engine_and_the_interface() {
-    let mut fixture = Fixture::new();
-    fixture.send(&json!({
-        "type": "setPrivacy",
-        "privacy": {"blockThirdPartyCookies": false, "https": "off"},
-    }));
-    let (calls, messages) = fixture.take();
-    assert_eq!(calls, ["cookies false"]);
-    assert_eq!(messages[0]["type"], "privacyChanged");
-    assert_eq!(messages[0]["privacy"]["hideLocalAddresses"], true);
-
-    fixture.send(&json!({"type": "navigate", "id": 1, "input": "example.org"}));
-    assert_eq!(fixture.calls(), ["navigate 1 https://example.org"]);
 }
 
 #[test]
@@ -291,19 +325,6 @@ fn only_real_changes_reach_the_interface() {
     let (_, messages) = fixture.take();
     assert_eq!(messages.len(), 1);
     assert_eq!(messages[0]["tab"]["url"], "https://example.org/");
-}
-
-#[test]
-fn settings_open_once() {
-    let mut fixture = Fixture::new();
-    fixture.send(&json!({"type": "openSettings"}));
-    assert_eq!(fixture.calls(), ["open meow://settings/", "show 2"]);
-    fixture.browser.handle(EngineEvent::TabChanged {
-        tab: TabId(2),
-        change: TabChange::Address(SETTINGS_PAGE.to_owned()),
-    });
-    fixture.send(&json!({"type": "openSettings"}));
-    assert_eq!(fixture.calls(), ["show 2"]);
 }
 
 #[test]

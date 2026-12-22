@@ -78,7 +78,7 @@
   block-size: var(--s2g-control-height);
   border: var(--s2g-border-width) solid transparent;
   border-radius: var(--s2g-radius-md);
-  background: var(--s2g-surface);
+  background: var(--s2g-surface-sunken);
   -webkit-app-region: no-drag;
 
   @media (prefers-reduced-motion: no-preference) {
@@ -93,7 +93,6 @@
 
   &:focus-within {
     border-color: var(--s2g-accent-text);
-    background: var(--s2g-surface-raised);
     outline: var(--s2g-focus-width) solid var(--s2g-accent-soft);
   }
 }

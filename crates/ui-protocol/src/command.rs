@@ -2,7 +2,7 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{Appearance, ExtensionId, Privacy, TabId};
+use crate::{Appearance, ExtensionId, Privacy, SettingValue, TabId};
 
 /// What someone typed into the address bar. `Debug` hides it to keep it out of logs.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -95,6 +95,16 @@ pub enum UiCommand {
     /// Replaces the appearance. The core stores it and reports it to every interface page.
     SetAppearance {
         appearance: Appearance,
+    },
+    /// Changes a setting of a module.
+    SetModuleSetting {
+        module: String,
+        key: String,
+        value: SettingValue,
+    },
+    /// Returns all settings of a module to their defaults.
+    ResetModuleSettings {
+        module: String,
     },
     /// Replaces the privacy settings, like [`UiCommand::SetAppearance`].
     SetPrivacy {

@@ -13,7 +13,7 @@ impl<E: Engine> Browser<E> {
             .tabs
             .all()
             .iter()
-            .find(|tab| tab.url == SETTINGS_PAGE)
+            .find(|tab| tab.url.starts_with(SETTINGS_PAGE))
             .map(|tab| tab.id);
         match open {
             Some(tab) => self.activate(tab),
@@ -22,12 +22,16 @@ impl<E: Engine> Browser<E> {
     }
 
     pub(super) fn set_appearance(&mut self, appearance: Appearance) {
+        let has_other_language = self.settings.get().appearance.language != appearance.language;
         self.emit(&UiEvent::AppearanceChanged {
             appearance: appearance.clone(),
         });
         self.settings
             .update(|settings| settings.appearance = appearance);
         self.engine.set_dark(self.settings.get().is_dark());
+        if has_other_language {
+            self.show_modules();
+        }
     }
 
     pub(super) fn set_privacy(&mut self, privacy: Privacy) {

@@ -1,25 +1,66 @@
 @import url('../theme/appearance.css');
 @import url('@slop2gether/theme/components/typography.css');
+@import url('@slop2gether/theme/components/sidebar-item.css');
 @import url('@slop2gether/theme/components/segmented-control.css');
 @import url('@slop2gether/theme/components/setting-row.css');
 @import url('@slop2gether/theme/components/slider.css');
 @import url('@slop2gether/theme/components/color-field.css');
 @import url('@slop2gether/theme/components/switch.css');
+@import url('@slop2gether/theme/components/number-field.css');
 @import url('@slop2gether/theme/components/textarea.css');
 @import url('@slop2gether/theme/components/form-field.css');
 
 .meow-page {
   display: grid;
-  gap: var(--s2g-space-10);
-  box-sizing: border-box;
-  max-inline-size: 42rem;
-  margin-inline: auto;
+  grid-template-columns: 12rem minmax(0, 42rem);
+  gap: var(--s2g-space-12);
+  align-items: first baseline;
+  justify-content: center;
   padding: var(--s2g-space-12) var(--s2g-space-6);
+
+  /* As wide as the scrollbar, so that long and short categories stand at the same place. */
+  @media (width >= 48rem) {
+    margin-inline-start: calc(100vw - 100%);
+  }
+
+  @media (width < 48rem) {
+    grid-template-columns: minmax(0, 42rem);
+    gap: var(--s2g-space-8);
+    padding: var(--s2g-space-8) var(--s2g-space-4);
+  }
+}
+
+.meow-page-head {
+  display: grid;
+  gap: var(--s2g-space-4);
+
+  @media (width >= 48rem) {
+    position: sticky;
+    inset-block-start: var(--s2g-space-12);
+  }
+}
+
+.meow-category-links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2g-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @media (width < 48rem) {
+    flex-flow: row wrap;
+  }
 }
 
 .meow-group {
   display: grid;
   gap: var(--s2g-space-4);
+}
+
+/* An opened category takes the focus, so that the next Tab leads into it. It needs no frame. */
+.meow-group:focus {
+  outline: none;
 }
 
 .s2g-segmented-control > label {
@@ -61,7 +102,7 @@
     flex-basis: 8rem;
   }
 
-  & :is(.s2g-color-field, .s2g-segmented-control) {
+  & :is(.s2g-color-field, .s2g-segmented-control, .s2g-number-field) {
     box-sizing: border-box;
     inline-size: var(--s2g-popover-width);
     max-inline-size: 100%;

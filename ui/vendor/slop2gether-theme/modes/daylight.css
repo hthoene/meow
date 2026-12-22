@@ -20,4 +20,11 @@
   --s2g-danger-hover: #891520;
   --s2g-on-danger: #fff;
   --s2g-danger-soft: #f9d1cf;
+  --s2g-syntax-keyword: #2c4c93;
+  --s2g-syntax-string: #3c611e;
+  --s2g-syntax-number: #874809;
+  --s2g-syntax-comment: #5b5752;
+  --s2g-syntax-property: #1c6265;
+  --s2g-syntax-type: #8a3357;
+  --s2g-syntax-punctuation: #595553;
 }

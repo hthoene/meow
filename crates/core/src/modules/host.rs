@@ -1,0 +1,274 @@
+//! The browser as one module sees it.
+//!
+//! Everything here can be called on any thread. What has to happen on the UI thread is posted there.
+
+use std::{
+    path::PathBuf,
+    sync::{
+        Arc,
+        atomic::{AtomicU64, Ordering},
+        mpsc::Sender,
+    },
+    thread,
+    time::{Duration, Instant},
+};
+
+use meow_module_api::{
+    Error, LogLevel, Result, UrlPattern,
+    host::{Host, HostInfo},
+    network::{FetchId, FetchRequest, Http, Network, RequestFilter, Rule},
+    pages::{DocumentHook, PageScript, Pages, ScriptRun, ScriptRunId, ScriptWorld, StyleId},
+    settings::{SettingValue, Settings},
+    storage::{Scan, Storage, StorageChange},
+    system::Timers,
+    tabs::{TabId, Tabs},
+};
+use tracing::{debug, error, info, warn};
+
+use super::{
+    mailbox::{Mailbox, Task},
+    options::ModuleOptions,
+    storage::ModuleStorage,
+    tab_list::TabList,
+    timers::ModuleTimers,
+    web_hooks::{Hooks, WebHooks, matches_any},
+    worker::Message,
+};
+use crate::PageCommand;
+
+/// What all modules share.
+#[derive(Clone, Default)]
+pub(crate) struct Shared {
+    pub(crate) hooks: Arc<WebHooks>,
+    pub(crate) mailbox: Arc<Mailbox>,
+    pub(crate) tabs: Arc<TabList>,
+    last_id: Arc<AtomicU64>,
+}
+
+pub(crate) struct ModuleHost {
+    pub(crate) info: HostInfo,
+    /// Position in the list of modules.
+    pub(crate) index: usize,
+    pub(crate) module: Arc<str>,
+    pub(crate) sites: Arc<[UrlPattern]>,
+    pub(crate) options: Arc<ModuleOptions>,
+    pub(crate) storage: ModuleStorage,
+    pub(crate) timers: ModuleTimers,
+    pub(crate) shared: Shared,
+    pub(crate) inbox: Sender<Message>,
+}
+
+impl ModuleHost {
+    fn next_id(&self) -> u64 {
+        self.shared.last_id.fetch_add(1, Ordering::Relaxed) + 1
+    }
+
+    pub(crate) fn change_hooks<T>(&self, change: impl FnOnce(&mut Hooks) -> T) -> Result<T> {
+        let changed = self.shared.hooks.update(&self.module, change);
+        changed.ok_or_else(|| Error::not_found("the module"))
+    }
+
+    fn run_in_page(&self, tab: TabId, command: PageCommand) -> Result<()> {
+        let tab = self.shared.tabs.resolve(tab)?;
+        self.shared.mailbox.post(Task::RunInPage {
+            module: self.index,
+            tab,
+            command,
+        });
+        Ok(())
+    }
+}
+
+impl Host for ModuleHost {
+    fn info(&self) -> &HostInfo {
+        &self.info
+    }
+
+    fn log(&self, level: LogLevel, message: &str) {
+        let module = &*self.module;
+        match level {
+            LogLevel::Error => error!(module, "{message}"),
+            LogLevel::Warn => warn!(module, "{message}"),
+            LogLevel::Info => info!(module, "{message}"),
+            _ => debug!(module, "{message}"),
+        }
+    }
+
+    fn spawn(&self, work: Box<dyn FnOnce() + Send>) -> Result<()> {
+        let name = format!("{} (background)", self.module);
+        thread::Builder::new().name(name).spawn(work)?;
+        Ok(())
+    }
+
+    fn tabs(&self) -> Result<&dyn Tabs> {
+        Ok(self)
+    }
+
+    fn network(&self) -> Result<&dyn Network> {
+        Ok(self)
+    }
+
+    fn http(&self) -> Result<&dyn Http> {
+        Ok(self)
+    }
+
+    fn pages(&self) -> Result<&dyn Pages> {
+        Ok(self)
+    }
+
+    fn settings(&self) -> Result<&dyn Settings> {
+        Ok(self)
+    }
+
+    fn storage(&self) -> Result<&dyn Storage> {
+        Ok(self)
+    }
+
+    fn timers(&self) -> Result<&dyn Timers> {
+        Ok(self)
+    }
+}
+
+impl Network for ModuleHost {
+    fn set_filter(&self, filter: Option<Arc<dyn RequestFilter>>) -> Result<()> {
+        self.change_hooks(|hooks| hooks.set_filter(filter))
+    }
+
+    fn set_rules(&self, _set: &str, _rules: Vec<Rule>) -> Result<()> {
+        Err(Error::unsupported("filtering with rules"))
+    }
+}
+
+impl Http for ModuleHost {
+    fn fetch(&self, request: FetchRequest) -> Result<FetchId> {
+        if !request.url.starts_with("http://") && !request.url.starts_with("https://") {
+            return Err(Error::invalid("only web addresses can be fetched"));
+        }
+        if !matches_any(&self.sites, &request.url) {
+            return Err(no_access());
+        }
+        let id = FetchId::from_raw(self.next_id());
+        self.shared.mailbox.post(Task::Fetch {
+            module: self.index,
+            id,
+            request,
+        });
+        Ok(id)
+    }
+
+    fn cancel(&self, request: FetchId) -> Result<()> {
+        self.shared.mailbox.post(Task::CancelFetch(request));
+        Ok(())
+    }
+}
+
+impl Pages for ModuleHost {
+    fn add_script(&self, script: PageScript) -> Result<()> {
+        let is_isolated = script.world == ScriptWorld::Isolated && !script.script.is_empty();
+        if is_isolated && script.all_frames {
+            return Err(Error::unsupported("an isolated script in frames"));
+        }
+        self.change_hooks(|hooks| hooks.add_script(script))?;
+        self.shared.mailbox.post(Task::UpdatePageScripts);
+        Ok(())
+    }
+
+    fn remove_script(&self, id: &str) -> Result<()> {
+        if !self.change_hooks(|hooks| hooks.remove_script(id))? {
+            return Err(Error::not_found("the script"));
+        }
+        self.shared.mailbox.post(Task::UpdatePageScripts);
+        Ok(())
+    }
+
+    fn set_document_hook(&self, hook: Option<Arc<dyn DocumentHook>>) -> Result<()> {
+        self.change_hooks(|hooks| hooks.set_document_hook(hook))
+    }
+
+    fn run_script(&self, tab: TabId, run: ScriptRun) -> Result<ScriptRunId> {
+        let id = ScriptRunId::from_raw(self.next_id());
+        self.run_in_page(tab, PageCommand::Run { id, run })?;
+        Ok(id)
+    }
+
+    fn insert_style(&self, tab: TabId, css: &str) -> Result<StyleId> {
+        let id = StyleId::from_raw(self.next_id());
+        let css = css.to_owned();
+        self.run_in_page(tab, PageCommand::InsertStyle { id, css })?;
+        Ok(id)
+    }
+
+    fn remove_style(&self, tab: TabId, style: StyleId) -> Result<()> {
+        self.run_in_page(tab, PageCommand::RemoveStyle(style))
+    }
+
+    fn post_message(&self, tab: TabId, json: &str) -> Result<()> {
+        if serde_json::from_str::<serde::de::IgnoredAny>(json).is_err() {
+            return Err(Error::invalid("the message is no valid JSON"));
+        }
+        self.run_in_page(tab, PageCommand::Message(json.to_owned()))
+    }
+}
+
+impl Settings for ModuleHost {
+    fn get(&self, key: &str) -> Result<SettingValue> {
+        self.options.get(key)
+    }
+
+    fn set(&self, key: &str, value: SettingValue) -> Result<()> {
+        if self.options.set(key, value)? {
+            self.shared
+                .mailbox
+                .post(Task::SaveSettings { module: self.index });
+        }
+        Ok(())
+    }
+
+    fn reset(&self, key: &str) -> Result<()> {
+        if self.options.reset(key)? {
+            self.shared
+                .mailbox
+                .post(Task::SaveSettings { module: self.index });
+        }
+        Ok(())
+    }
+}
+
+impl Storage for ModuleHost {
+    fn get(&self, key: &str) -> Result<Option<Vec<u8>>> {
+        self.storage.get(key)
+    }
+
+    fn scan(&self, scan: Scan) -> Result<Vec<(String, Vec<u8>)>> {
+        self.storage.scan(&scan)
+    }
+
+    fn apply(&self, changes: Vec<StorageChange>) -> Result<()> {
+        self.storage.apply(changes)
+    }
+
+    fn directory(&self) -> Result<PathBuf> {
+        self.storage.directory()
+    }
+}
+
+impl Timers for ModuleHost {
+    fn set(&self, name: &str, delay: Duration, repeat: bool) -> Result<()> {
+        self.timers.set(name, Instant::now(), delay, repeat);
+        // The module's thread may be waiting for a later one.
+        let _ = self.inbox.send(Message::TimersChanged);
+        Ok(())
+    }
+
+    fn clear(&self, name: &str) -> Result<()> {
+        self.timers.clear(name);
+        Ok(())
+    }
+}
+
+pub(crate) fn no_access() -> Error {
+    Error::new(
+        meow_module_api::ErrorKind::PermissionDenied,
+        "the module has no access to this website",
+    )
+}

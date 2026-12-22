@@ -1,0 +1,61 @@
+//! Adds the styles and scripts of modules to documents, in the process that shows the page.
+//!
+//! The document has to wait for them, because its own scripts must not run first. CEF has no message
+//! that waits for an answer, so the document asks with a synchronous request.
+
+use cef::{
+    Browser, CefString, Frame, ImplFrame, ImplLoadHandler, ImplV8Context, ImplV8Value, LoadHandler,
+    TransitionType, V8Context, V8Value, WrapLoadHandler, rc::Rc, wrap_load_handler,
+};
+
+use crate::page_code::LOAD_ADDITIONS;
+
+wrap_load_handler! {
+    pub(crate) struct Documents;
+
+    impl LoadHandler {
+        /// The document exists, but nothing of its content yet.
+        fn on_load_start(
+            &self,
+            _browser: Option<&mut Browser>,
+            frame: Option<&mut Frame>,
+            _transition: TransitionType,
+        ) {
+            let Some(frame) = frame else { return };
+            let address = CefString::from(&frame.url()).to_string();
+            if !address.starts_with("https://") && !address.starts_with("http://") {
+                return;
+            }
+            if let Some(context) = frame.v8_context().filter(|context| context.enter() != 0) {
+                add(&context);
+                context.exit();
+            }
+        }
+    }
+}
+
+fn add(context: &V8Context) {
+    let Some(scripts) = run(context, &CefString::from(LOAD_ADDITIONS)) else {
+        return;
+    };
+    for index in 0..scripts.array_length() {
+        if let Some(script) = scripts.value_byindex(index) {
+            // One broken script must not stop the others.
+            run(context, &CefString::from(&script.string_value()));
+        }
+    }
+}
+
+/// The content security policy of the page does not apply to this. Returns none if it failed.
+fn run(context: &V8Context, script: &CefString) -> Option<V8Value> {
+    let mut result = None;
+    let mut exception = None;
+    let succeeded = context.eval(
+        Some(script),
+        None,
+        0,
+        Some(&mut result),
+        Some(&mut exception),
+    );
+    result.filter(|_| succeeded != 0)
+}

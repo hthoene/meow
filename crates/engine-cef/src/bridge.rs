@@ -6,14 +6,14 @@
 
 use cef::{
     Browser, CefString, Frame, ImplFrame, ImplListValue, ImplProcessMessage,
-    ImplRenderProcessHandler, ImplV8Context, ImplV8Handler, ImplV8Value, ProcessId, ProcessMessage,
-    RenderProcessHandler, V8Context, V8Handler, V8Propertyattribute, V8Value,
+    ImplRenderProcessHandler, ImplV8Context, ImplV8Handler, ImplV8Value, LoadHandler, ProcessId,
+    ProcessMessage, RenderProcessHandler, V8Context, V8Handler, V8Propertyattribute, V8Value,
     WrapRenderProcessHandler, WrapV8Handler, process_message_create, rc::Rc,
     v8_context_get_current_context, v8_value_create_function, v8_value_create_object,
     wrap_render_process_handler, wrap_v8_handler,
 };
 
-use crate::interface;
+use crate::{documents::Documents, interface};
 
 const MESSAGE: &str = "meow";
 const SEND: &str = "send";
@@ -22,6 +22,10 @@ wrap_render_process_handler! {
     pub(crate) struct Bridge;
 
     impl RenderProcessHandler {
+        fn load_handler(&self) -> Option<LoadHandler> {
+            Some(Documents::new())
+        }
+
         fn on_context_created(
             &self,
             _browser: Option<&mut Browser>,

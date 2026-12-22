@@ -6,7 +6,7 @@ use serde::Deserialize;
 
 use crate::{
     contribute::Contributions, event::EventKind, pattern::UrlPattern, permission::Permission,
-    version::ApiVersion,
+    translation::Translation, version::ApiVersion,
 };
 
 names! {
@@ -81,6 +81,8 @@ manifest_record! {
         private_windows: bool,
         /// What it adds to the browser's surface.
         contributes: Contributions,
+        /// The texts of this manifest in further languages. The manifest itself is in English.
+        translations: Vec<Translation>,
     }
 }
 

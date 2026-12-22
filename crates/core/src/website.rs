@@ -1,0 +1,55 @@
+//! Which hosts belong to the same website.
+
+use std::net::IpAddr;
+
+/// The host in a web address, without user, password and port. Empty if there is none.
+pub fn host_of(address: &str) -> &str {
+    let rest = address.split_once("://").map_or("", |(_, rest)| rest);
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
+    let host = authority.rsplit('@').next().unwrap_or_default();
+    match host.rsplit_once(':') {
+        Some((name, port)) if port.bytes().all(|byte| byte.is_ascii_digit()) => name,
+        _ => host,
+    }
+}
+
+/// Whether two hosts belong to different websites, which are registrable domains.
+pub fn is_third_party(host: &str, page_host: &str) -> bool {
+    if host == page_host {
+        return false;
+    }
+    let is_address = |host: &str| host.starts_with('[') || host.parse::<IpAddr>().is_ok();
+    if is_address(host) || is_address(page_host) {
+        return true;
+    }
+    match (psl::domain_str(host), psl::domain_str(page_host)) {
+        (Some(domain), Some(page_domain)) => domain != page_domain,
+        _ => true,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_host_is_found_in_every_form_of_an_address() {
+        assert_eq!(
+            host_of("https://user:a@www.example.org:8080/a:1"),
+            "www.example.org"
+        );
+        assert_eq!(host_of("http://[::1]:80/"), "[::1]");
+        assert_eq!(host_of("http://[::1]/"), "[::1]");
+        assert_eq!(host_of("https://example.org?a://b"), "example.org");
+        assert_eq!(host_of("about:blank"), "");
+    }
+
+    #[test]
+    fn websites_are_compared_by_their_registrable_domain() {
+        assert!(!is_third_party("cdn.example.co.uk", "www.example.co.uk"));
+        assert!(is_third_party("other.co.uk", "example.co.uk"));
+        assert!(is_third_party("a.github.io", "b.github.io"));
+        assert!(!is_third_party("localhost", "localhost"));
+        assert!(is_third_party("10.0.0.1", "10.1.0.1"));
+    }
+}

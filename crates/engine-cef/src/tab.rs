@@ -22,6 +22,8 @@ pub(crate) struct Tab {
     pub(crate) view: BrowserView,
     pub(crate) window: Option<Window>,
     pub(crate) title: String,
+    /// The page, as long as it takes itself for visible although nobody saw it yet.
+    pub(crate) never_shown: Option<String>,
 }
 
 /// CEF rounds coordinates to whole units, which are independent of the scale of the screen.
@@ -54,9 +56,11 @@ pub(crate) fn create_view(
 
 /// Creates the hidden window of a new tab.
 pub(crate) fn open(id: TabId, address: &str) {
+    let before = state::with(|state| state.pages()).unwrap_or_default();
     let mut client = MeowClient::new(Role::Tab(id));
     if let Some(view) = create_view(&mut client, address, RuntimeStyle::CHROME) {
         open_window(id, view);
+        state::with(|state| state.expect_background(id, &before));
     }
 }
 
@@ -67,6 +71,7 @@ fn open_window(id: TabId, view: BrowserView) {
             view,
             window: None,
             title: String::new(),
+            never_shown: None,
         });
     });
     window_create_top_level(Some(&mut TabWindow::new(id)));

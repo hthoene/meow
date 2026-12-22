@@ -12,24 +12,33 @@
     reason = "comes from the macros of the cef crate that implement its interfaces"
 )]
 
+mod answer;
 mod app;
+mod background;
 mod bridge;
 mod click;
 mod client;
 mod commands;
+mod documents;
 mod engine;
 mod error;
 mod extensions;
+mod fetch;
 mod icon;
+mod inspector;
 mod interface;
 mod keys;
 mod navigation;
+mod page_code;
+mod page_scheme;
 mod popup;
 mod privacy;
 mod process;
 mod profile;
+mod response_filter;
 mod state;
 mod tab;
+mod web_requests;
 mod window;
 
 pub use engine::CefEngine;

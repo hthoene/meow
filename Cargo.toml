@@ -15,6 +15,7 @@ publish = false
 meow-addon-runtime = { path = "crates/addon-runtime" }
 meow-core = { path = "crates/core" }
 meow-engine-cef = { path = "crates/engine-cef" }
+meow-module-ad-blocking = { path = "modules/ad-blocking" }
 meow-module-api = { path = "crates/module-api" }
 meow-platform = { path = "crates/platform" }
 meow-ui-protocol = { path = "crates/ui-protocol" }
@@ -28,6 +29,12 @@ cef-dll-sys = { version = "=156.6.1", default-features = false }
 # Writes the icon and version details into programs for Windows, on every system.
 editpe = { version = "0.2.4", default-features = false, features = ["std"] }
 ico = "0.6.0"
+# Matches requests and page elements against filter lists. Maintained by Brave for its browser.
+adblock = { version = "0.14.0", default-features = false, features = ["embedded-domain-resolver", "full-regex-handling"] }
+# `adblock` exchanges replacement files in this encoding.
+base64 = "0.23.0"
+# Knows which domains belong together, to tell requests to other sites. `adblock` contains it as well.
+psl = "2.1.282"
 libc = { version = "0.2.192", default-features = false }
 minisign = "0.11.0"
 minisign-verify = "0.3.2"

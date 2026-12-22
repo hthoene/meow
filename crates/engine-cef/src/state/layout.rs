@@ -80,6 +80,7 @@ impl State {
             return;
         };
         let previous = self.active.replace(Some(id));
+        self.forget_background(id);
         self.layout();
         // The new page covers the old one before that disappears, so the background never flashes.
         window.show();

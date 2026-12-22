@@ -2,16 +2,18 @@
 
 use cef::{
     App, BrowserProcessHandler, CefString, Client, CommandLine, ImplApp, ImplBrowserProcessHandler,
-    ImplCommandLine, ImplSchemeRegistrar, RenderProcessHandler, SchemeRegistrar, WrapApp,
-    WrapBrowserProcessHandler, rc::Rc, wrap_app, wrap_browser_process_handler,
+    ImplCommandLine, ImplSchemeRegistrar, RenderProcessHandler, RequestContextHandler,
+    SchemeRegistrar, WrapApp, WrapBrowserProcessHandler, rc::Rc, wrap_app,
+    wrap_browser_process_handler,
 };
 use meow_core::EngineEvent;
 
 use crate::{
     bridge::Bridge,
     client::{MeowClient, Role},
-    interface, privacy,
+    interface, page_scheme, privacy,
     state::{self, State},
+    web_requests,
 };
 
 wrap_app! {
@@ -34,6 +36,10 @@ wrap_app! {
                 registrar.add_custom_scheme(
                     Some(&CefString::from(interface::SCHEME)),
                     interface::SCHEME_OPTIONS,
+                );
+                registrar.add_custom_scheme(
+                    Some(&CefString::from(page_scheme::SCHEME)),
+                    page_scheme::SCHEME_OPTIONS,
                 );
             }
         }
@@ -75,6 +81,10 @@ wrap_browser_process_handler! {
         /// Chrome uses this client for windows it opens on its own, for example for an extension.
         fn default_client(&self) -> Option<Client> {
             Some(MeowClient::new(Role::Chrome))
+        }
+
+        fn default_request_context_handler(&self) -> Option<RequestContextHandler> {
+            Some(web_requests::Background::new())
         }
 
         /// The user started Meow again. The new process hands its arguments over and ends.

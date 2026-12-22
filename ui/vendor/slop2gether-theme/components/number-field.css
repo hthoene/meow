@@ -1,0 +1,42 @@
+@import './affix-field.css';
+@import './button.css';
+
+:where([data-s2g-theme='keynote'], [data-s2g-theme='daylight']) .s2g-number-field {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2g-space-2);
+  min-inline-size: 0;
+
+  & > :is(.s2g-text-field, .s2g-affix-field) {
+    flex: 1 1 calc(5ch + 2 * var(--s2g-space-3));
+  }
+
+  & .s2g-text-field {
+    appearance: textfield;
+
+    &::-webkit-inner-spin-button,
+    &::-webkit-outer-spin-button {
+      appearance: none;
+      margin: 0;
+    }
+  }
+
+  & > .s2g-affix-field:has(> span) {
+    flex-basis: calc(8ch + 2 * (var(--s2g-space-3) + var(--s2g-space-2)));
+
+    & > .s2g-text-field {
+      text-align: end;
+    }
+  }
+
+  & > div:last-child {
+    display: flex;
+    gap: var(--s2g-space-2);
+    margin-inline-start: auto;
+  }
+
+  & .s2g-button {
+    inline-size: var(--s2g-control-height);
+    padding: 0;
+  }
+}

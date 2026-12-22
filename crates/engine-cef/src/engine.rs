@@ -1,12 +1,19 @@
-use std::rc::Rc;
+use std::{rc::Rc, sync::Arc};
 
 use cef::{
     Browser, CefString, ColorVariant, ImplBrowser, ImplFrame, ImplRequestContext, ImplWindow,
     request_context_get_global_context,
 };
-use meow_core::{Engine, ExtensionId, Insets, Privacy, Rect, TabId};
+use meow_core::{
+    Engine, EngineEvent, ExtensionId, Insets, PageCommand, Privacy, Rect, TabId, WebHooks,
+};
+use meow_module_api::network::{FetchId, FetchRequest};
 
-use crate::{popup, privacy, state::State, tab};
+use crate::{
+    popup, privacy,
+    state::{Job, State, post},
+    tab, web_requests,
+};
 
 /// Chromium, controlled through CEF.
 #[expect(
@@ -123,5 +130,29 @@ impl Engine for CefEngine {
 
     fn open_extension_popup(&self, extension: &ExtensionId, anchor: Rect) {
         popup::open(&self.state, extension, anchor);
+    }
+
+    fn waker(&self) -> Box<dyn Fn() + Send + Sync> {
+        Box::new(|| post(Job::Emit(Arc::new(|| EngineEvent::Woken))))
+    }
+
+    fn set_web_hooks(&self, hooks: Arc<WebHooks>) {
+        web_requests::set_hooks(hooks);
+    }
+
+    fn update_isolated_scripts(&self) {
+        self.state.update_isolated_scripts();
+    }
+
+    fn run_in_page(&self, tab: TabId, module: &str, command: PageCommand) {
+        self.state.run_in_page(tab, module, command);
+    }
+
+    fn fetch(&self, id: FetchId, request: FetchRequest) {
+        self.state.fetch(id, request);
+    }
+
+    fn cancel_fetch(&self, id: FetchId) {
+        self.state.cancel_fetch(id);
     }
 }

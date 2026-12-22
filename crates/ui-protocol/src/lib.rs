@@ -7,6 +7,7 @@
 mod appearance;
 mod command;
 mod event;
+mod module;
 mod privacy;
 mod state;
 #[cfg(test)]
@@ -17,5 +18,6 @@ pub use appearance::{
 };
 pub use command::{AddressInput, Rect, UiCommand};
 pub use event::UiEvent;
+pub use module::{ModuleSetting, ModuleSettings, SettingControl, SettingOption, SettingValue};
 pub use privacy::{DnsServer, HttpsMode, InvalidDnsServer, InvalidSite, Privacy, SecureDns, Site};
 pub use state::{BrowserState, ExtensionAction, ExtensionId, Platform, Tab, TabId, WindowState};
