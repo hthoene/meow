@@ -3,3 +3,4 @@
 #
 # To replace a key, add the new one and keep signing with the old one until every installation knows
 # both.
+RWSdSNv/hmlhVW28SGPjaL1KcpVtD9XRfLa7Fq4UiSBRP7w8Rab+Tu82
