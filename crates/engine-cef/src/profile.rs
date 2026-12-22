@@ -21,7 +21,9 @@ use meow_module_api::network::FetchId;
 use tracing::error;
 
 use crate::{
-    databases, extensions,
+    databases,
+    downloads::{Downloads, close_download_page},
+    extensions,
     hooks::Hooks,
     interface,
     state::{Job, State, close_browser, post},
@@ -60,6 +62,7 @@ pub(crate) struct Profile {
     pub(crate) extensions: Cell<Option<Registration>>,
     pub(crate) extensions_expected: Cell<bool>,
     pub(crate) extensions_changed: Cell<Option<Instant>>,
+    pub(crate) downloads: RefCell<Downloads>,
 }
 
 impl Profile {
@@ -107,6 +110,7 @@ impl State {
             extensions: Cell::default(),
             extensions_expected: Cell::default(),
             extensions_changed: Cell::default(),
+            downloads: RefCell::default(),
         }));
     }
 
@@ -137,6 +141,10 @@ impl State {
                 cef::ImplUrlrequest::cancel(fetch);
             }
             self.abandon_changes(&profile);
+            close_download_page(&profile);
+            for browser in self.kept_browsers(id) {
+                close_browser(&browser, true);
+            }
             for browser in profile.chrome_windows.take() {
                 close_browser(&browser, true);
             }

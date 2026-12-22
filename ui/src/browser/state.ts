@@ -1,4 +1,4 @@
-import type { BrowserState, Tab, UiEvent } from '../protocol.ts';
+import type { BrowserState, Tab, TabId, UiEvent } from '../protocol.ts';
 
 /** Returns the state after an event. */
 export function applyEvent(state: BrowserState, event: UiEvent): BrowserState {
@@ -21,12 +21,8 @@ export function applyEvent(state: BrowserState, event: UiEvent): BrowserState {
     }
     case 'tabActivated':
       return { ...state, activeTab: event.id };
-    case 'tabsGathered': {
-      const ids = new Set(event.ids);
-      const change = { gathered: event.name };
-      const tabs = state.tabs.map((tab) => (ids.has(tab.id) ? { ...tab, ...change } : tab));
-      return { ...state, tabs };
-    }
+    case 'tabsGathered':
+      return { ...state, tabs: gather(state.tabs, event.ids, event.name) };
     case 'tabSettingsChanged':
       return { ...state, tabSettings: event.settings };
     case 'windowChanged':
@@ -47,6 +43,10 @@ export function applyEvent(state: BrowserState, event: UiEvent): BrowserState {
       return { ...state, privacy: event.privacy };
     case 'profilesChanged':
       return { ...state, profiles: event.profiles };
+    case 'downloadsChanged':
+      return { ...state, downloads: event.downloads };
+    case 'downloadSettingsChanged':
+      return { ...state, downloadSettings: event.settings, downloadFolder: event.folder };
     case 'updatesChanged':
       return { ...state, updates: event.updates };
     // These change nothing, or are for other pages.
@@ -54,12 +54,18 @@ export function applyEvent(state: BrowserState, event: UiEvent): BrowserState {
     case 'tabMenu':
     case 'tabsTidied':
     case 'profileMenuRequested':
+    case 'downloadMenuRequested':
     case 'profileChoice':
     case 'warning':
     case 'warningIgnored':
     case 'focusAddressBar':
       return state;
   }
+}
+
+function gather(tabs: Tab[], ids: TabId[], gathered: Tab['gathered']): Tab[] {
+  const chosen = new Set(ids);
+  return tabs.map((tab) => (chosen.has(tab.id) ? { ...tab, gathered } : tab));
 }
 
 /** The tab whose page is visible. */

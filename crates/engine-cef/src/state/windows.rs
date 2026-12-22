@@ -48,7 +48,7 @@ impl State {
             | Role::Menu(window)
             | Role::Panel(window) => self.window(window),
             Role::Tab(tab) => self.window_of(tab),
-            Role::ExtensionChange(_) | Role::Chrome => None,
+            Role::ExtensionChange(_) | Role::DownloadPage(_) | Role::Chrome => None,
         }
     }
 
@@ -89,7 +89,10 @@ impl State {
         for tab in &tabs {
             self.close_tab(*tab, force);
         }
-        if let Some(window) = window.native().filter(|_| tabs.is_empty()) {
+        if tabs.is_empty()
+            && !self.keep_window(window)
+            && let Some(window) = window.native()
+        {
             window.close();
         }
     }

@@ -16,6 +16,7 @@ use std::{
 use meow_module_api::{
     Error, LogLevel, Result, UrlPattern,
     contribute::Contributions,
+    downloads::Downloads,
     host::{Host, HostInfo},
     navigation::NavigationGuard,
     network::{FetchId, FetchRequest, Http, Network, RequestFilter, Rule},
@@ -30,6 +31,7 @@ use meow_module_api::{
 use tracing::{debug, error, info, warn};
 
 use super::{
+    download_list::DownloadList,
     mailbox::{Mailbox, Task},
     options::ModuleOptions,
     rules::RuleSet,
@@ -52,6 +54,7 @@ pub(crate) struct Shared {
     pub(crate) theme: Arc<ActiveTheme>,
     clipboard: Arc<dyn Clipboard + Send + Sync>,
     pub(crate) surfaces: Arc<Surfaces>,
+    pub(crate) downloads: Arc<DownloadList>,
     last_id: Arc<AtomicU64>,
 }
 
@@ -61,6 +64,7 @@ impl Shared {
             hooks: Arc::default(),
             mailbox: Arc::default(),
             tabs: Arc::default(),
+            downloads: Arc::default(),
             theme: Arc::default(),
             surfaces: Arc::default(),
             clipboard,
@@ -151,6 +155,10 @@ impl Host for ModuleHost {
     }
 
     fn ui(&self) -> Result<&dyn Ui> {
+        Ok(self)
+    }
+
+    fn downloads(&self) -> Result<&dyn Downloads> {
         Ok(self)
     }
 

@@ -20,11 +20,11 @@ use serde_json::{Value, json};
 use tempfile::TempDir;
 
 use crate::{
-    Application, ConnectionPrivacy, Engine, EngineEvent, Environment, EventHandler, Folders,
-    Insets, Key, KeyPress, Launch, Menu, ModulePlace, NewProfile, PageCommand, Platform,
-    Preparation, ProfileEvent, ProfileId, TabEvent, TabId, UpdateService, UpdateSettings,
-    UpdateStatus, WebsitePrivacy, WindowContent, WindowEvent, WindowId, WindowState,
-    modules::NoClipboard,
+    Application, ConnectionPrivacy, DownloadId, DownloadRequest, DownloadSettings, Engine,
+    EngineEvent, Environment, EventHandler, Folders, Insets, Key, KeyPress, Launch, Menu,
+    ModulePlace, NewProfile, PageCommand, Platform, Preparation, ProfileEvent, ProfileId, TabEvent,
+    TabId, UpdateService, UpdateSettings, UpdateStatus, WebsitePrivacy, WindowContent, WindowEvent,
+    WindowId, WindowState, file_opener::NoFiles, modules::NoClipboard,
 };
 
 thread_local! {
@@ -84,6 +84,12 @@ impl Engine for FakeEngine {
         self.log(format!("fetch {} in {}", request.url, profile.0));
     }
     fn cancel_fetch(&self, _profile: ProfileId, _id: FetchId) {}
+    fn set_download_settings(&self, _profile: ProfileId, settings: &DownloadSettings) {
+        self.log(format!("downloads {:?}", settings.folder));
+    }
+    fn control_download(&self, profile: ProfileId, id: DownloadId, request: DownloadRequest) {
+        self.log(format!("{request:?} {} in {}", id.0, profile.0));
+    }
 
     fn open_window(&self, profile: ProfileId, content: WindowContent) -> WindowId {
         self.log(match content {
@@ -178,6 +184,9 @@ impl Engine for FakeEngine {
     }
     fn stop(&self, tab: TabId) {
         self.log(format!("stop {}", tab.0));
+    }
+    fn download(&self, tab: TabId, address: &str) {
+        self.log(format!("download {address} in {}", tab.0));
     }
     fn run_in_page(&self, tab: TabId, module: &str, _command: PageCommand) {
         self.log(format!("run in {} for {module}", tab.0));
@@ -277,6 +286,7 @@ impl Fixture {
             clipboard: Arc::new(NoClipboard),
             has_safe_browsing: false,
             clock: || Timestamp(NOW.get()),
+            file_opener: &NoFiles,
         };
         let arguments = arguments.iter().map(|argument| (*argument).to_owned());
         let preparation = Preparation::new(environment, Launch::from_arguments(arguments));

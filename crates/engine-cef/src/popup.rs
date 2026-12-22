@@ -127,7 +127,11 @@ pub(crate) fn open_extension(
 
 pub(crate) fn open_menu(window: &BrowserWindow, menu: Menu, anchor: Anchor) {
     let alignment = match menu {
-        Menu::Profiles | Menu::Update => Alignment::End,
+        Menu::Profiles
+        | Menu::Update
+        | Menu::Downloads
+        | Menu::CloseWithDownloads
+        | Menu::RestartWithDownloads => Alignment::End,
         Menu::Tabs => Alignment::Start,
     };
     let address = interface::menu_page(menu);

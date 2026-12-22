@@ -27,6 +27,7 @@ mod commands;
 mod context_menu;
 mod databases;
 mod documents;
+mod downloads;
 mod engine;
 mod error;
 mod extensions;

@@ -197,17 +197,20 @@ fn with_exceptions(current: Value, sites: &[Site]) -> Value {
     Value::Object(rules)
 }
 
-fn read(manager: &impl ImplPreferenceManager, name: &str) -> Value {
+pub(crate) fn read(manager: &impl ImplPreferenceManager, name: &str) -> Value {
     let mut value = manager.preference(Some(&CefString::from(name)));
     let text = write_json(value.as_mut(), JsonWriterOptions::default());
     serde_json::from_str(&CefString::from(&text).to_string()).unwrap_or_default()
 }
 
-/// Chromium saves its preferences. Values that are already there cost nothing.
-fn write(manager: &impl ImplPreferenceManager, preferences: Preferences) {
+/// Chromium saves its preferences. Values that are already there cost nothing. `Null` brings back the
+/// value Chromium has on its own.
+pub(crate) fn write(manager: &impl ImplPreferenceManager, preferences: Preferences) {
     for (name, value) in preferences {
+        let is_default = value.is_null();
         let text = CefString::from(value.to_string().as_str());
-        let mut value = parse_json(Some(&text), JsonParserOptions::default());
+        let mut value =
+            parse_json(Some(&text), JsonParserOptions::default()).filter(|_| !is_default);
         // CEF insists on a place for the cause. A default string has none.
         let mut cause = CefString::from("");
         let key = CefString::from(name);

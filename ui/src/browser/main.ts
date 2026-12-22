@@ -3,6 +3,7 @@ import { connectHost } from '../host.ts';
 import { applyLanguage } from '../language.ts';
 import type { BrowserState, UiEvent } from '../protocol.ts';
 import { AddressBar } from './address-bar.ts';
+import { DownloadButton } from './download-button.ts';
 import { ExtensionBar } from './extension-bar.ts';
 import { ExtensionQuestions } from './extension-questions.ts';
 import { BarLayout } from './layout.ts';
@@ -30,6 +31,7 @@ const parts = [
   new TidyNotice(send),
   new ModuleButtons(send),
   new ExtensionBar(send),
+  new DownloadButton(send),
   new UpdateButton(send),
   new ProfileButton(send),
   new ExtensionQuestions(send),

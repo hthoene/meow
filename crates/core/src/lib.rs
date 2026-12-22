@@ -6,8 +6,10 @@ mod address;
 mod application;
 mod clock;
 mod closed_tabs;
+mod downloads;
 mod engine;
 mod extension;
+mod file_opener;
 mod folders;
 mod launch;
 mod modules;
@@ -27,17 +29,20 @@ mod writer;
 pub use application::{Application, Environment, Preparation};
 pub use clock::{Clock, system_time};
 pub use engine::{
-    Arguments, ClickTarget, Engine, EngineEvent, EngineFolders, EventHandler, Insets, MediaKind,
-    MenuAction, MenuChoice, MenuEntry, ModulePlace, NavigationStep, NewProfile, NewTab,
-    PageCommand, ProfileEvent, TabChange, TabEvent, WindowContent, WindowEvent, WindowId,
+    Arguments, ClickTarget, DownloadReport, DownloadRequest, DownloadStatus, Engine, EngineEvent,
+    EngineFolders, EventHandler, Insets, MediaKind, MenuAction, MenuChoice, MenuEntry, ModulePlace,
+    NavigationStep, NewProfile, NewTab, PageCommand, ProfileEvent, TabChange, TabEvent,
+    WindowContent, WindowEvent, WindowId,
 };
 pub use extension::{Extension, ExtensionSource, ExtensionStatus, ManifestError};
+pub use file_opener::FileOpener;
 pub use folders::{Folders, ProfileFolder};
 pub use launch::Launch;
 pub use meow_ui_protocol::{
-    Anchor, ConnectionPrivacy, ExtensionId, HttpsMode, Menu, Platform, ProfileEntry, ProfileId,
-    Rect, SecureDns, Site, TabId, UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings,
-    UpdateStatus, WebsitePrivacy, WindowState,
+    Anchor, ConnectionPrivacy, Danger, DownloadFailure, DownloadId, DownloadSettings, ExtensionId,
+    HttpsMode, Menu, Platform, ProfileEntry, ProfileId, Rect, SecureDns, Site, TabId,
+    UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings, UpdateStatus, WebsitePrivacy,
+    WindowState,
 };
 pub use modules::{Additions, IsolatedScript, OwnPages, WebHooks};
 pub use settings::{ApplicationSettings, Settings};

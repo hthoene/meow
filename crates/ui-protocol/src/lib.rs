@@ -6,6 +6,7 @@
 
 mod appearance;
 mod command;
+mod download;
 mod event;
 mod extension;
 mod module;
@@ -22,6 +23,10 @@ pub use appearance::{
     AddressBarWidth, Appearance, ColorMode, Colors, HexColor, InvalidColor, Layout, TabPlacement,
 };
 pub use command::{AddressInput, Anchor, Menu, Rect, SettingsPlace, UiCommand};
+pub use download::{
+    Danger, Download, DownloadAction, DownloadButton, DownloadFailure, DownloadId,
+    DownloadSettings, DownloadState,
+};
 pub use event::UiEvent;
 pub use extension::{
     ExtensionAccess, ExtensionAction, ExtensionId, ExtensionPermission, ExtensionSettings,

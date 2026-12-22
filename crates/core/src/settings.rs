@@ -3,8 +3,9 @@
 use std::collections::BTreeMap;
 
 use meow_ui_protocol::{
-    Appearance, ColorMode, ConnectionPrivacy, ExtensionSettings, FirstProfile, ProfileEntry,
-    ProfileId, ProfileLook, ProfileOptions, TabSettings, UpdateSettings, WebsitePrivacy,
+    Appearance, ColorMode, ConnectionPrivacy, DownloadSettings, ExtensionSettings, FirstProfile,
+    ProfileEntry, ProfileId, ProfileLook, ProfileOptions, TabSettings, UpdateSettings,
+    WebsitePrivacy,
 };
 use serde::{Deserialize, Serialize};
 
@@ -30,6 +31,7 @@ pub struct Settings {
     pub(crate) module_buttons: ButtonChoices,
     pub privacy: WebsitePrivacy,
     pub extensions: ExtensionSettings,
+    pub downloads: DownloadSettings,
     /// Whether the user wants to use an extension from another program, by its identifier.
     pub(crate) extension_decisions: BTreeMap<String, bool>,
 }
@@ -46,6 +48,7 @@ impl Default for Settings {
             module_buttons: ButtonChoices::default(),
             privacy: WebsitePrivacy::default(),
             extensions: ExtensionSettings::default(),
+            downloads: DownloadSettings::default(),
             extension_decisions: BTreeMap::new(),
         }
     }

@@ -1,6 +1,7 @@
 //! One open profile: its windows, settings, modules and extensions.
 
 mod commands;
+mod downloads;
 mod events;
 mod external_extensions;
 mod module_buttons;
@@ -20,10 +21,11 @@ mod warnings;
 use std::rc::Rc;
 
 use meow_module_api::tabs::Timestamp;
-use meow_ui_protocol::{Appearance, BrowserState, Privacy, TabId, UiEvent, WebsitePrivacy};
+use meow_ui_protocol::{Appearance, Privacy, TabId, UiEvent, WebsitePrivacy};
 use tracing::error;
 
 use self::{
+    downloads::ProfileDownloads,
     external_extensions::ExtensionChanges,
     session::{Memory, Saved},
     tidying::Tidying,
@@ -106,6 +108,7 @@ pub(crate) struct Profile<E: Engine> {
     extensions: Vec<Extension>,
     extension_changes: ExtensionChanges,
     warnings: Warnings,
+    downloads: ProfileDownloads,
     /// The one that was used last comes first.
     windows: Vec<Window>,
     memory: Memory,
@@ -137,6 +140,7 @@ impl<E: Engine> Profile<E> {
             extensions: Vec::new(),
             extension_changes: ExtensionChanges::default(),
             warnings: Warnings::default(),
+            downloads: ProfileDownloads::default(),
             windows: Vec::new(),
             memory: Memory::default(),
             tidying: Tidying::default(),
@@ -169,6 +173,7 @@ impl<E: Engine> Profile<E> {
 
     /// Closes all windows. The data can be removed once they are gone.
     pub(crate) fn delete(&mut self) {
+        self.cancel_downloads();
         self.is_deleted = true;
         self.requested = None;
         for window in &self.windows {
@@ -220,6 +225,8 @@ impl<E: Engine> Profile<E> {
         self.engine().set_dark(self.id(), settings.is_dark());
         self.engine()
             .set_website_privacy(self.id(), &settings.privacy);
+        self.engine()
+            .set_download_settings(self.id(), &settings.downloads);
         self.connect_modules();
         let mut requested = self.requested.take().into_iter().flatten();
         if let Some(addresses) = requested.next() {
@@ -245,41 +252,6 @@ impl<E: Engine> Profile<E> {
         for (index, address) in addresses.iter().enumerate() {
             self.open_tab(window, address, Place::End, index == 0);
         }
-    }
-
-    fn show_everything(&self, window: WindowId) {
-        let Some(shown) = self.window(window) else {
-            return;
-        };
-        let settings = self.data.settings.get();
-        let state = BrowserState {
-            platform: self.shared.environment.platform,
-            window: shown.state,
-            tabs: shown
-                .tabs
-                .all()
-                .iter()
-                .map(|tab| tab.shown.clone())
-                .collect(),
-            active_tab: shown.tabs.active(),
-            tab_settings: settings.tabs.clone(),
-            extensions: self.extension_actions(),
-            external_extensions: self.external_extensions(),
-            extension_settings: settings.extensions.clone(),
-            appearance: settings.appearance.clone(),
-            module_buttons: shown.buttons.clone(),
-            modules: self.describe_modules(),
-            privacy: self.privacy(),
-            profiles: self.shared.profiles(self.stored_id()),
-            updates: self.shared.updates(),
-            has_safe_browsing: self.shared.environment.has_safe_browsing,
-        };
-        self.emit(
-            window,
-            &UiEvent::Snapshot {
-                state: Box::new(state),
-            },
-        );
     }
 
     fn privacy(&self) -> Privacy {

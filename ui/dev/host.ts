@@ -2,6 +2,7 @@
 import type { HostChannel } from '../src/host.ts';
 import type {
   BrowserState,
+  Download,
   ExternalExtension,
   ModuleSetting,
   Profiles,
@@ -119,6 +120,7 @@ function run(command: UiCommand): void {
 function runForAll(command: UiCommand): void {
   runOnProfiles(command);
   runOnUpdates(command);
+  runOnDownloads(command);
   runOnModules(command);
   if (command.type === 'pinTab') pin(command.id, command.pinned);
   if (command.type === 'setTabSettings') {
@@ -149,6 +151,32 @@ function runOnProfiles(command: UiCommand): void {
       changeProfiles({ options: command.options });
       return;
   }
+}
+
+function runOnDownloads(command: UiCommand): void {
+  switch (command.type) {
+    case 'clearDownloads':
+      changeDownloads([]);
+      return;
+    case 'controlDownload':
+      if (command.action === 'remove' || command.action === 'discard') {
+        changeDownloads(state.downloads.filter(({ id }) => id !== command.id));
+      }
+      return;
+    case 'setDownloadSettings':
+      state.downloadSettings = command.settings;
+      broadcast({
+        type: 'downloadSettingsChanged',
+        settings: state.downloadSettings,
+        folder: state.downloadFolder,
+      });
+      return;
+  }
+}
+
+function changeDownloads(downloads: Download[]): void {
+  state.downloads = downloads;
+  broadcast({ type: 'downloadsChanged', downloads });
 }
 
 function runOnUpdates(command: UiCommand): void {

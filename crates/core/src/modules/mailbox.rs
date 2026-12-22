@@ -10,7 +10,7 @@ use meow_module_api::{
     tabs::NewTab,
     ui::{CommandState, MenuItem, SurfaceId},
 };
-use meow_ui_protocol::{ColorMode, EntryName, TabId};
+use meow_ui_protocol::{ColorMode, DownloadAction, DownloadId, EntryName, TabId};
 
 use crate::{ModulePlace, PageCommand, WindowId};
 
@@ -85,6 +85,11 @@ pub(crate) enum Task {
         /// For the script that Meow adds to these pages.
         message: String,
     },
+    StartDownload {
+        address: String,
+        started: Sender<DownloadId>,
+    },
+    ControlDownload(DownloadId, DownloadAction),
 }
 
 pub(crate) enum TabAction {

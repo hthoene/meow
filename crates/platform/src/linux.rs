@@ -1,4 +1,10 @@
-use std::path::PathBuf;
+use std::{
+    ffi::OsStr,
+    fmt::Write,
+    os::unix::ffi::OsStrExt,
+    path::{Path, PathBuf},
+    process::{Command, Stdio},
+};
 
 use crate::folder;
 
@@ -43,4 +49,59 @@ pub(crate) fn enter_background() -> bool {
     const LOWEST: libc::c_int = 19;
     // SAFETY: The call takes no pointers. On Linux, 0 stands for the calling thread only.
     unsafe { libc::setpriority(libc::PRIO_PROCESS, 0, LOWEST) == 0 }
+}
+
+pub(crate) fn open_file(file: &Path) -> bool {
+    run("xdg-open", [file])
+}
+
+/// Only file managers with this interface can select a file. The others open the folder.
+pub(crate) fn reveal_file(file: &Path) -> bool {
+    let files = format!("array:string:{}", address(file));
+    let shown = run(
+        "dbus-send",
+        [
+            "--session",
+            "--print-reply",
+            "--dest=org.freedesktop.FileManager1",
+            "/org/freedesktop/FileManager1",
+            "org.freedesktop.FileManager1.ShowItems",
+            &files,
+            "string:",
+        ],
+    );
+    shown || file.parent().is_some_and(open_file)
+}
+
+/// Returns whether the program ran and succeeded.
+fn run(program: &str, arguments: impl IntoIterator<Item = impl AsRef<OsStr>>) -> bool {
+    let mut command = Command::new(program);
+    command.args(arguments).stdin(Stdio::null());
+    command.stdout(Stdio::null()).stderr(Stdio::null());
+    command.status().is_ok_and(|status| status.success())
+}
+
+/// Without commas, because they separate the files.
+fn address(file: &Path) -> String {
+    let mut address = "file://".to_owned();
+    for byte in file.as_os_str().as_bytes() {
+        if byte.is_ascii_alphanumeric() || b"/-._~".contains(byte) {
+            address.push(char::from(*byte));
+        } else {
+            // Writing into a text cannot fail.
+            let _ = write!(address, "%{byte:02X}");
+        }
+    }
+    address
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_name_cannot_add_other_files() {
+        let file = Path::new("/home/a b,c/\u{fc}.pdf");
+        assert_eq!(address(file), "file:///home/a%20b%2Cc/%C3%BC.pdf");
+    }
 }

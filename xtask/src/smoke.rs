@@ -1,8 +1,10 @@
 //! Starts the bundled Meow and checks from outside that it works: the interface, pages, an
 //! extension with a background worker and a content script, an extension from another program, hidden
-//! tabs, and a clean end. Then checks profiles, guests, the colour of pages and the launcher.
+//! tabs, and a clean end. Then checks profiles, guests, tabs, downloads, the colour of pages
+//! and the launcher.
 
 mod canvas;
+mod downloads;
 mod external;
 mod guest;
 mod installed;
@@ -59,6 +61,7 @@ pub(crate) fn check(root: &Path, args: &[&str]) -> Result<(), Error> {
         .and_then(|()| profiles::check(&start, &address))
         .and_then(|()| guest::check(&start, &address))
         .and_then(|()| tabs::check(&start, &address))
+        .and_then(|()| downloads::check(&start, &address))
         .and_then(|()| canvas::check(&start, &address))
         .and_then(|()| installed::check(root, &bundle, &start, &format!("{address}{NO_RELEASES}")));
     let removed = files::remove_folder(&data);
@@ -204,6 +207,9 @@ fn port(listener: &TcpListener) -> Result<u16, Error> {
 const SET_COOKIE: &str = "/set-cookie";
 const SHOW_COOKIE: &str = "/show-cookie";
 
+/// Files with this in front of their name are saved instead of shown.
+const DOWNLOAD: &str = "/download/";
+
 /// Nothing is there.
 const NO_RELEASES: &str = "/no-releases";
 
@@ -227,9 +233,11 @@ fn answer(mut stream: TcpStream) -> std::io::Result<()> {
     };
     let sets_cookie = path.starts_with(SET_COOKIE);
     let header = if sets_cookie {
-        "Set-Cookie: meow=1; Max-Age=86400\r\n"
+        "Content-Type: text/html\r\nSet-Cookie: meow=1; Max-Age=86400\r\n"
+    } else if path.starts_with(DOWNLOAD) {
+        "Content-Disposition: attachment\r\nContent-Type: application/octet-stream\r\n"
     } else {
-        ""
+        "Content-Type: text/html\r\n"
     };
     let body = if sets_cookie || path.starts_with(SHOW_COOKIE) {
         "<!doctype html><script>location.hash = document.cookie || 'none'</script>"
@@ -238,7 +246,7 @@ fn answer(mut stream: TcpStream) -> std::io::Result<()> {
     };
     write!(
         stream,
-        "HTTP/1.1 {status}\r\nContent-Type: text/html\r\n{header}Content-Length: {}\r\n\
+        "HTTP/1.1 {status}\r\n{header}Content-Length: {}\r\n\
          Connection: close\r\n\r\n{body}",
         body.len()
     )

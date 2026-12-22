@@ -29,6 +29,7 @@ import { Categories } from './categories.ts';
 import { contrastRatio } from './color.ts';
 import { Choice } from './choice.ts';
 import { ColorField } from './color-field.ts';
+import { DownloadSection } from './download-section.ts';
 import { ExtensionSection } from './extension-section.ts';
 import { ModuleSection } from './module-section.ts';
 import { accentPresets } from './palette.ts';
@@ -56,6 +57,7 @@ const send = connectHost(receive);
 const fields = new Map(COLOR_NAMES.map((name) => [name, createField(name)]));
 byId('colors', HTMLElement).append(...[...fields.values()].map((field) => field.element));
 const privacy = new PrivacySection(send);
+const downloads = new DownloadSection(send);
 const extensions = new ExtensionSection(send);
 const profiles = new ProfileSection(send);
 const tabSection = new TabSection(send);
@@ -110,6 +112,10 @@ function receive(event: UiEvent): void {
     if (!document.hasFocus()) tabSection.show(event.settings);
     return;
   }
+  if (event.type === 'downloadSettingsChanged') {
+    downloads.show(event.settings, event.folder);
+    return;
+  }
   if (event.type === 'updatesChanged') {
     updates.show(event.updates);
     return;
@@ -126,6 +132,7 @@ function receive(event: UiEvent): void {
     if (event.state.profiles.current === null) limitToGuest();
     privacy.showSafeBrowsing(event.state.hasSafeBrowsing);
     privacy.show(event.state.privacy);
+    downloads.show(event.state.downloadSettings, event.state.downloadFolder);
   }
   appearance = isSnapshot ? event.state.appearance : event.appearance;
   showAppearance(appearance);

@@ -1,11 +1,12 @@
 //! Does what the user wants in the interface.
 
-use meow_ui_protocol::{TabId, UiCommand};
+use meow_ui_protocol::{BrowserState, TabId, UiCommand, UiEvent};
 
 use super::Profile;
 use crate::{WindowId, address, engine::Engine};
 
 impl<E: Engine> Profile<E> {
+    #[expect(clippy::too_many_lines, reason = "a flat list of all commands")]
     pub(crate) fn command(&mut self, window: WindowId, command: UiCommand) {
         self.note_command(&command);
         let engine = self.engine();
@@ -46,7 +47,7 @@ impl<E: Engine> Profile<E> {
             | UiCommand::SetExtensionSettings { .. }) => self.extension_command(window, command),
             UiCommand::MinimizeWindow => engine.minimize_window(window),
             UiCommand::ToggleMaximizeWindow => engine.toggle_maximize_window(window),
-            UiCommand::CloseWindow => self.close_window(window),
+            UiCommand::CloseWindow => self.request_close(window),
             UiCommand::SetModuleSetting { .. }
             | UiCommand::ResetModuleSettings { .. }
             | UiCommand::PressModuleButton { .. }
@@ -54,6 +55,11 @@ impl<E: Engine> Profile<E> {
             command @ (UiCommand::DescribeWarning { .. }
             | UiCommand::LeaveWarning { .. }
             | UiCommand::IgnoreWarning { .. }) => self.warning_command(window, &command),
+            UiCommand::ControlDownload { .. }
+            | UiCommand::ClearDownloads
+            | UiCommand::SetDownloadSettings { .. }
+            | UiCommand::ChooseDownloadFolder
+            | UiCommand::CancelDownloadsAndClose => self.download_command(window, command),
             // The application handles these, because they concern other profiles as well.
             UiCommand::SetPrivacy { .. }
             | UiCommand::SwitchProfile { .. }
@@ -65,7 +71,8 @@ impl<E: Engine> Profile<E> {
             | UiCommand::SetUpdateSettings { .. }
             | UiCommand::CheckForUpdate
             | UiCommand::InstallUpdate
-            | UiCommand::RestartToUpdate => {}
+            | UiCommand::RestartToUpdate
+            | UiCommand::CancelDownloadsAndRestart => {}
         }
     }
 
@@ -125,5 +132,43 @@ impl<E: Engine> Profile<E> {
             UiCommand::SetTabSettings { settings } => self.set_tab_settings(settings),
             _ => {}
         }
+    }
+
+    fn show_everything(&self, window: WindowId) {
+        let Some(shown) = self.window(window) else {
+            return;
+        };
+        let settings = self.data.settings.get();
+        let state = BrowserState {
+            platform: self.shared.environment.platform,
+            window: shown.state,
+            tabs: shown
+                .tabs
+                .all()
+                .iter()
+                .map(|tab| tab.shown.clone())
+                .collect(),
+            active_tab: shown.tabs.active(),
+            tab_settings: settings.tabs.clone(),
+            extensions: self.extension_actions(),
+            downloads: self.downloads.list.describe(),
+            download_settings: settings.downloads.clone(),
+            download_folder: self.downloads.folder.clone(),
+            external_extensions: self.external_extensions(),
+            extension_settings: settings.extensions.clone(),
+            appearance: settings.appearance.clone(),
+            module_buttons: shown.buttons.clone(),
+            modules: self.describe_modules(),
+            privacy: self.privacy(),
+            profiles: self.shared.profiles(self.stored_id()),
+            updates: self.shared.updates(),
+            has_safe_browsing: self.shared.environment.has_safe_browsing,
+        };
+        self.emit(
+            window,
+            &UiEvent::Snapshot {
+                state: Box::new(state),
+            },
+        );
     }
 }

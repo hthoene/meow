@@ -103,6 +103,7 @@ mod tests {
                 clipboard: Arc::new(meow_platform::Clipboard::default()),
                 has_safe_browsing: false,
                 clock: meow_core::system_time,
+                file_opener: &crate::files::Files,
             };
             Instance::new(data.path(), environment, Launch::default())
         };

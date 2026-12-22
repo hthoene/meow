@@ -45,5 +45,6 @@ pub(super) fn is_closed_to_guests(command: &UiCommand) -> bool {
             | UiCommand::CheckForUpdate
             | UiCommand::InstallUpdate
             | UiCommand::RestartToUpdate
+            | UiCommand::CancelDownloadsAndRestart
     )
 }

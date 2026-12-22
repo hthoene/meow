@@ -6,15 +6,16 @@ use ts_rs::{Config, TS};
 
 use crate::{
     AddressBarWidth, AddressInput, Anchor, Appearance, BrowserState, ClosedTab, ClosedTabId,
-    ColorMode, Colors, DnsServer, EntryName, ExtensionAccess, ExtensionAction, ExtensionId,
-    ExtensionPermission, ExtensionSettings, ExternalExtension, FirstProfile, GatheredTab, HexColor,
-    HttpsMode, Layout, Menu, ModuleButton, ModuleButtonChoice, ModuleSetting, ModuleSettings,
-    PageAddress, Platform, Privacy, ProfileButton, ProfileChoice, ProfileEntry, ProfileId,
-    ProfileLook, ProfileName, ProfileOptions, ProfileSymbol, Profiles, Rect, SecureDns,
-    SettingControl, SettingOption, SettingValue, SettingsArea, SettingsPlace, Site, StartTabs, Tab,
-    TabId, TabMenu, TabMenuContent, TabMenuTopic, TabPlacement, TabSettings, Threat, UiCommand,
-    UiEvent, UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings, UpdateStatus, Updates,
-    Warning, WarningId, WindowState,
+    ColorMode, Colors, Danger, DnsServer, Download, DownloadAction, DownloadButton,
+    DownloadFailure, DownloadId, DownloadSettings, DownloadState, EntryName, ExtensionAccess,
+    ExtensionAction, ExtensionId, ExtensionPermission, ExtensionSettings, ExternalExtension,
+    FirstProfile, GatheredTab, HexColor, HttpsMode, Layout, Menu, ModuleButton, ModuleButtonChoice,
+    ModuleSetting, ModuleSettings, PageAddress, Platform, Privacy, ProfileButton, ProfileChoice,
+    ProfileEntry, ProfileId, ProfileLook, ProfileName, ProfileOptions, ProfileSymbol, Profiles,
+    Rect, SecureDns, SettingControl, SettingOption, SettingValue, SettingsArea, SettingsPlace,
+    Site, StartTabs, Tab, TabId, TabMenu, TabMenuContent, TabMenuTopic, TabPlacement, TabSettings,
+    Threat, UiCommand, UiEvent, UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings,
+    UpdateStatus, Updates, Warning, WarningId, WindowState,
 };
 
 const HEADER: &str = "// Generated from crates/ui-protocol. Do not edit.\n";
@@ -54,6 +55,20 @@ fn tab_declarations(config: &Config) -> String {
     .concat()
 }
 
+fn download_declarations(config: &Config) -> String {
+    [
+        declare::<DownloadId>(config),
+        declare::<Download>(config),
+        declare::<DownloadState>(config),
+        declare::<Danger>(config),
+        declare::<DownloadFailure>(config),
+        declare::<DownloadAction>(config),
+        declare::<DownloadSettings>(config),
+        declare::<DownloadButton>(config),
+    ]
+    .concat()
+}
+
 fn declarations() -> String {
     let config = Config::default();
     [
@@ -82,6 +97,7 @@ fn declarations() -> String {
         declare::<TabPlacement>(&config),
         declare::<AddressBarWidth>(&config),
         module_declarations(&config),
+        download_declarations(&config),
         declare::<ProfileId>(&config),
         declare::<ProfileName>(&config),
         declare::<ProfileSymbol>(&config),

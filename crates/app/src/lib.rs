@@ -1,5 +1,6 @@
 //! Connects the parts of Meow.
 
+mod files;
 mod instance;
 mod log;
 mod updates;
@@ -57,6 +58,7 @@ fn config() -> Config {
         clipboard: Arc::new(meow_platform::Clipboard::default()),
         has_safe_browsing: google_key.is_some(),
         clock: meow_core::system_time,
+        file_opener: &files::Files,
     };
     let arguments = env::args_os().skip(1);
     let arguments = arguments.map(|argument| argument.to_string_lossy().into_owned());

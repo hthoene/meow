@@ -300,7 +300,8 @@ impl<E: Engine> Profile<E> {
         self.settle_gathered(id);
         self.remember_tabs();
         if is_empty {
-            if is_closing || self.data.settings.get().close_window_with_last_tab {
+            let has_to_close = is_closing || self.data.settings.get().close_window_with_last_tab;
+            if has_to_close && (is_closing || !self.asks_before_closing(id)) {
                 self.close_window(id);
             } else {
                 self.open_empty_tab(id);
@@ -310,6 +311,14 @@ impl<E: Engine> Profile<E> {
             self.show_next_loaded(id);
         } else if was_active {
             self.show_active(id);
+        }
+    }
+
+    /// For a tab that has nothing to show.
+    pub(super) fn close_unless_last(&mut self, tab: TabId) {
+        let window = self.window_of(tab).and_then(|window| self.window(window));
+        if window.is_some_and(|window| window.tabs.all().len() > 1) {
+            self.close_tab(tab);
         }
     }
 

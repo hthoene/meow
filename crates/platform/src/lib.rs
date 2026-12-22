@@ -2,7 +2,7 @@
 
 mod clipboard;
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 pub use clipboard::Clipboard;
 
@@ -21,6 +21,18 @@ pub fn data_folder() -> Option<PathBuf> {
 /// The language the user reads, for example `de-DE`.
 pub fn language() -> Option<String> {
     sys_locale::get_locale()
+}
+
+/// Lets the user choose a folder, beginning with `current`. Returns none if they change their mind.
+///
+/// Blocks until then.
+pub fn choose_folder(current: &Path) -> Option<PathBuf> {
+    let mut dialog = rfd::FileDialog::new();
+    // It may be gone, and some dialogs do not open then.
+    if current.is_dir() {
+        dialog = dialog.set_directory(current);
+    }
+    dialog.pick_folder()
 }
 
 /// Tells the system that all windows of this process belong to the installed Meow. Has to happen before
@@ -46,6 +58,17 @@ pub fn give_up_foreground() -> bool {
 /// whether the system agreed.
 pub fn enter_background() -> bool {
     system::enter_background()
+}
+
+/// Opens a file with the program for its type. Returns whether the system found one. Waits for the
+/// system, so it needs a thread of its own.
+pub fn open_file(file: &Path) -> bool {
+    system::open_file(file)
+}
+
+/// Shows a file in its folder, like [`open_file`].
+pub fn reveal_file(file: &Path) -> bool {
+    system::reveal_file(file)
 }
 
 /// The path in an environment variable. Relative ones would depend on where Meow was started.

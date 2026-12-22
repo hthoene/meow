@@ -8,17 +8,18 @@ use cef::{
     WindowInfo, WindowOpenDisposition, WrapClient, WrapDragHandler, WrapLifeSpanHandler, rc::Rc,
     wrap_client, wrap_drag_handler, wrap_life_span_handler,
 };
-use meow_core::{TabId, WindowId};
+use meow_core::{ProfileId, TabId, WindowId};
 
 use crate::{
     bridge::{self, Received},
     canvas,
     commands::{Commands, Keyboard},
     context_menu::ContextMenu,
+    downloads::DownloadEvents,
     hooks::Hooks,
     navigation::{Display, Load, Requests, is_foreground},
     page_use,
-    quiet::{Dialogs, Downloads},
+    quiet::Dialogs,
     state::{self, Link},
 };
 
@@ -34,6 +35,8 @@ pub(crate) enum Role {
     Panel(WindowId),
     /// Changes an extension and never appears.
     ExtensionChange(u32),
+    /// Tells about downloads and never appears.
+    DownloadPage(ProfileId),
     /// Chrome opened it in a window of its own.
     Chrome,
 }
@@ -51,10 +54,6 @@ wrap_client! {
 
         fn display_handler(&self) -> Option<DisplayHandler> {
             Some(Display::new(self.role))
-        }
-
-        fn download_handler(&self) -> Option<DownloadHandler> {
-            Some(Downloads::new(self.role))
         }
 
         fn jsdialog_handler(&self) -> Option<JsdialogHandler> {
@@ -82,6 +81,10 @@ wrap_client! {
 
         fn command_handler(&self) -> Option<CommandHandler> {
             Some(Commands::new(self.role))
+        }
+
+        fn download_handler(&self) -> Option<DownloadHandler> {
+            Some(DownloadEvents::new(self.role))
         }
 
         fn drag_handler(&self) -> Option<DragHandler> {

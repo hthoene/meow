@@ -125,7 +125,7 @@ fn a_profile_ends_with_its_last_window_and_the_others_go_on() {
     // A closed profile can come back.
     fixture.relaunch(&["--profile=1"]);
     fixture.ready(ProfileId::FIRST);
-    assert_eq!(fixture.calls()[1], "open window in 1");
+    assert_eq!(fixture.calls()[2], "open window in 1");
 }
 
 #[test]

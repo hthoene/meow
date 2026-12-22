@@ -1,10 +1,10 @@
 //! What the user does about new versions of Meow.
 
-use meow_ui_protocol::{UiCommand, UpdateSettings, UpdateStatus, Updates};
+use meow_ui_protocol::{Menu, UiCommand, UpdateSettings, UpdateStatus, Updates};
 
 use super::{Application, Shared};
 use crate::{
-    ProfileId,
+    ProfileId, WindowId,
     engine::{Engine, WindowEvent},
     profile::Profile,
 };
@@ -47,7 +47,17 @@ impl<E: Engine> Application<E> {
         }
     }
 
-    pub(super) fn restart_to_update(&mut self) {
+    /// Asks before downloads are lost.
+    pub(super) fn restart_to_update(&mut self, position: usize, window: WindowId) {
+        let mut profiles = self.profiles.iter();
+        if !profiles.any(Profile::has_unfinished_downloads) {
+            self.close_to_update();
+        } else if let Some(profile) = self.profiles.get(position) {
+            profile.open_download_menu(window, Menu::RestartWithDownloads);
+        }
+    }
+
+    pub(super) fn close_to_update(&mut self) {
         let status = self.shared.update_service.borrow().status();
         if !matches!(status, UpdateStatus::Ready { .. }) {
             return;

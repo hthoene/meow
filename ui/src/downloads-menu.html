@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en" data-s2g-theme="keynote" data-mode="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:"
+    />
+    <title>Meow</title>
+    <link rel="stylesheet" href="downloads-menu.css" />
+    <script type="module" src="downloads-menu.js"></script>
+  </head>
+  <body>
+    <svg hidden>
+      <symbol id="icon-pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12" /></symbol>
+      <symbol id="icon-resume" viewBox="0 0 24 24"><path d="M8.5 5.5v13l10-6.5z" /></symbol>
+      <symbol id="icon-close" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17" /></symbol>
+      <symbol id="icon-retry" viewBox="0 0 24 24">
+        <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9m0-5v5h-5" />
+      </symbol>
+      <symbol id="icon-folder" viewBox="0 0 24 24">
+        <path d="M4 18.5v-12h5.5l2 2.5H20v9.5z" />
+      </symbol>
+    </svg>
+
+    <main id="downloads" class="meow-downloads" aria-labelledby="title" tabindex="-1" hidden>
+      <section id="question" class="meow-question" aria-labelledby="question-title" hidden>
+        <h2 id="question-title"></h2>
+        <p id="question-loss"></p>
+        <div class="meow-question-actions">
+          <button
+            id="keep-loading"
+            class="s2g-button"
+            type="button"
+            data-text="keepDownloading"
+          ></button>
+          <button id="lose" class="s2g-button" data-variant="primary" type="button"></button>
+        </div>
+      </section>
+      <header class="meow-downloads-head">
+        <h1 id="title" data-text="downloads"></h1>
+        <button id="clear" class="meow-clear" type="button" data-text="clearDownloads"></button>
+      </header>
+      <ul id="list" class="meow-download-list" role="list" aria-labelledby="title"></ul>
+      <p id="empty" class="meow-no-downloads" data-text="noDownloads"></p>
+    </main>
+  </body>
+</html>

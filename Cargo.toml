@@ -62,14 +62,18 @@ ts-rs = { version = "12.0.1", features = ["no-serde-warnings"] }
 wasmtime = { version = "52.0.0", default-features = false, features = ["component-model", "cranelift", "runtime", "std"] }
 wit-component = { version = "0.264.0", features = ["semver-check"] }
 wit-parser = "0.264.0"
+# Shows the dialog of each system in which the user chooses a folder.
+rfd = { version = "0.18.0", default-features = false, features = ["xdg-portal"] }
 tracing = { version = "0.1.41", default-features = false, features = ["std", "attributes"] }
 tracing-subscriber = { version = "0.3.20", default-features = false, features = ["fmt", "std"] }
 # Compares addresses the way browsers do. `adblock` contains it as well.
 url = "2.5.9"
 ureq = { version = "3.6.0", default-features = false, features = ["platform-verifier", "rustls-no-provider", "win-system-proxy"] }
 windows-sys = { version = "0.61.2", features = [
+  "Win32_System_Com",
   "Win32_System_Threading",
   "Win32_UI_Shell",
+  "Win32_UI_Shell_Common",
   "Win32_UI_WindowsAndMessaging",
 ] }
 zstd = { version = "0.14.5", default-features = false, features = ["zstdmt"] }

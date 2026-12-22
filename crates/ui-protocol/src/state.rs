@@ -1,8 +1,8 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Appearance, ExtensionAction, ExtensionSettings, ExternalExtension, ModuleButton,
-    ModuleSettings, Privacy, Profiles, Tab, TabId, TabSettings, Updates,
+    Appearance, Download, DownloadSettings, ExtensionAction, ExtensionSettings, ExternalExtension,
+    ModuleButton, ModuleSettings, Privacy, Profiles, Tab, TabId, TabSettings, Updates,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -44,6 +44,11 @@ pub struct BrowserState {
     pub privacy: Privacy,
     pub profiles: Profiles,
     pub updates: Updates,
+    /// The downloads of the profile since it opened, the newest first.
+    pub downloads: Vec<Download>,
+    pub download_settings: DownloadSettings,
+    /// Where files are saved.
+    pub download_folder: String,
     /// Whether this Meow was built with a key for Google Safe Browsing. Without one it stays off.
     pub has_safe_browsing: bool,
 }

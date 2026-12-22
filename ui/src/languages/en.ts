@@ -1,3 +1,5 @@
+import { downloads } from './downloads-en.ts';
+
 /** The texts every language has to provide. */
 export type Texts = typeof en;
 
@@ -209,6 +211,8 @@ export const en = {
   spellingHint: 'May load a dictionary from Google. Your text stays on this computer.',
   networkSignIn: 'Find sign-in pages of Wi-Fi networks',
   networkSignInHint: 'Asks Google when secure pages do not load.',
+
+  ...downloads,
 
   askExternal: 'Ask about extensions from other programs',
   askExternalHint: 'They stay off until you enable them, even if Meow does not ask.',
