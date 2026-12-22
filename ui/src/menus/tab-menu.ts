@@ -1,12 +1,6 @@
 import { splitAddress } from '../browser/address.ts';
 import { texts } from '../language.ts';
-import type {
-  ClosedTab,
-  GatheredTab,
-  TabMenuContent,
-  TabMenuTopic,
-  UiCommand,
-} from '../protocol.ts';
+import type { ClosedTab, TabMenuContent, TabMenuTopic, UiCommand } from '../protocol.ts';
 import { Menu } from './menu.ts';
 
 /** What the menu was opened for, to return to it from the closed tabs. */
@@ -31,8 +25,6 @@ function createEntries(content: TabMenuContent): HTMLElement[] {
       return [createEntry(texts().newTab, { type: 'newTab' }), ...createReopen(content.canReopen)];
     case 'recentlyClosed':
       return [createBack(), ...content.tabs.map(createClosed)];
-    case 'gathered':
-      return [createHeading(content.name), ...content.tabs.map(createGathered)];
   }
 }
 
@@ -77,24 +69,6 @@ function createClosed({ id, title, url }: ClosedTab): HTMLElement {
   website.textContent = host;
   entry.title = url;
   if (host) entry.append(website);
-  return entry;
-}
-
-function createHeading(name: string): HTMLElement {
-  const heading = document.createElement('p');
-  heading.className = 'meow-menu-heading';
-  heading.textContent = name;
-  return heading;
-}
-
-/** The website is known from the heading, so only the rest of the address tells pages apart. */
-function createGathered({ id, title, url }: GatheredTab): HTMLElement {
-  const { after } = splitAddress(url);
-  const entry = createEntry(title || url, { type: 'activateTab', id });
-  const page = document.createElement('small');
-  page.textContent = after;
-  entry.title = url;
-  if (title && after) entry.append(page);
   return entry;
 }
 

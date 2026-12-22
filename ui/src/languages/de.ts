@@ -9,7 +9,7 @@ export const de: Texts = {
   tabs: 'Tabs',
   newTab: 'Neuer Tab',
   closeTab: (title) => `${title} schließen`,
-  gatheredTabs: (name: string, count: number) => `${name}, ${String(count)} Tabs`,
+  tabGroup: (name: string, count: number) => `${name}, ${String(count)} Tabs`,
   tabsTidied: (count: number) =>
     count === 1 ? '1 unbenutzter Tab geschlossen' : `${String(count)} unbenutzte Tabs geschlossen`,
   undo: 'Rückgängig',
@@ -160,6 +160,9 @@ export const de: Texts = {
   startTabsHint:
     'Seiten laden erst, wenn du ihren Tab öffnest. So bremsen viele Tabs den Start nicht.',
   lastTabs: 'Tabs vom letzten Mal',
+  groupWebsites: 'Tabs nach Website gruppieren',
+  groupWebsitesHint:
+    'Mehrere Tabs derselben Website stehen zusammen. Nur die Website, die du gerade benutzt, ist offen. Die anderen zeigen ihr Symbol und die Zahl ihrer Tabs.',
   avoidDuplicates: 'Offene Tabs wieder zeigen',
   avoidDuplicatesHint:
     'Eine Adresse, die schon offen ist, führt zu ihrem Tab statt zu einem zweiten. Strg oder Cmd + Klick öffnet weiterhin einen neuen Tab.',

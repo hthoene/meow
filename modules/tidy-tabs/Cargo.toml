@@ -1,6 +1,6 @@
 [package]
 name = "meow-module-tidy-tabs"
-description = "Gathers tabs that nobody uses and closes them after a while"
+description = "Puts tabs that nobody uses to sleep and closes them after a while"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -12,7 +12,6 @@ publish.workspace = true
 meow-module-api.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-url.workspace = true
 
 [dev-dependencies]
 meow-module-api = { workspace = true, features = ["testing"] }

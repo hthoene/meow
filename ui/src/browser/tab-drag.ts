@@ -1,4 +1,4 @@
-import { makeRoom, placeDragged, scrollSpeed } from './tab-slots.ts';
+import { makeRoom, placeDragged, scrollSpeed, type Slot } from './tab-slots.ts';
 
 /** How far the pointer has to move before a press becomes a drag. */
 const THRESHOLD = 5;
@@ -7,6 +7,7 @@ const SCROLL_EDGE = 40;
 const SCROLL_PIXELS_PER_SECOND = 900;
 
 interface Drag {
+  /** A tab, or a group with all its tabs. */
   readonly tab: HTMLElement;
   /** Where the pointer was pressed. */
   readonly origin: number;
@@ -26,10 +27,25 @@ export interface DragEvents {
   ended: () => void;
 }
 
-/** Only tabs of the same zone change places: pinned ones, entries of several tabs, and all others. */
-export function zoneOf(tab: Element): string {
-  if (tab.hasAttribute('data-pinned')) return 'pinned';
-  return tab.hasAttribute('data-gathered') ? 'gathered' : '';
+/** What moves with a part of the bar: the tab itself, or the whole group if it is its head. */
+export function movableOf(tab: Element): HTMLElement | null {
+  return tab.matches('.meow-group-head')
+    ? tab.closest<HTMLElement>('.meow-group')
+    : tab.closest<HTMLElement>('.meow-tab');
+}
+
+/**
+ * All that can change places with a tab or group, including itself. Tabs stay in their group, and pinned
+ * ones among each other.
+ */
+export function neighboursOf(movable: Element): HTMLElement[] {
+  const isPinned = movable.hasAttribute('data-pinned');
+  return [...(movable.parentElement?.children ?? [])].filter(
+    (child): child is HTMLElement =>
+      child instanceof HTMLElement &&
+      !child.matches('.meow-group-head') &&
+      child.hasAttribute('data-pinned') === isPinned,
+  );
 }
 
 /**
@@ -87,17 +103,20 @@ export class TabDrag {
   /** Changes the list and lets every tab glide from where it was seen to its new place. */
   glide(change: () => void): void {
     const tabs = this.#tabs();
-    const before = new Map(tabs.map((tab) => [tab, this.#startOf(tab)]));
+    const before = new Map(tabs.map((tab) => [tab, this.#placeOf(tab)]));
     for (const tab of tabs) tab.style.transition = 'none';
     change();
     const shifts = this.#tabs().map((tab) => {
-      const start = before.get(tab);
-      return { tab, end: tab.style.translate, shift: start && start - this.#startOf(tab) };
+      const old = before.get(tab);
+      const place = this.#placeOf(tab);
+      // A tab that changed its group appears where it is now.
+      const shift = old?.parent === place.parent ? old.start - place.start : 0;
+      return { tab, end: tab.style.translate, shift };
     });
-    const moved = shifts.filter(({ shift }) => shift && Math.abs(shift) >= 1);
+    const moved = shifts.filter(({ shift }) => Math.abs(shift) >= 1);
     for (const { tab, end, shift } of moved) {
       const [x = '', y = ''] = end.split(' ');
-      const offset = (Number.parseFloat(this.#vertical ? y : x) || 0) + (shift ?? 0);
+      const offset = (Number.parseFloat(this.#vertical ? y : x) || 0) + shift;
       tab.style.translate = this.#translation(offset);
     }
     // The transition needs a drawn start.
@@ -136,14 +155,15 @@ export class TabDrag {
     if (event.button !== 0 || event.pointerType === 'touch') return;
     const { target } = event;
     if (!(target instanceof Element) || !target.closest('[role="tab"]')) return;
-    const tab = target.closest<HTMLElement>('.meow-tab');
-    // The core decides about the place of entries.
-    if (!tab || zoneOf(tab) === 'gathered') return;
+    const pressed = target.closest('.meow-tab');
+    const tab = pressed && movableOf(pressed);
+    if (!pressed || !tab) return;
     this.finish();
     const pointer = this.#vertical ? event.clientY : event.clientX;
     const grip = pointer - this.#startOf(tab);
     this.#drag = { tab, origin: pointer, grip, pointer, phase: 'pressed' };
-    this.#list.setPointerCapture(event.pointerId);
+    // A click opens a group, and a captured pointer would take it away from the head.
+    if (tab === pressed) this.#list.setPointerCapture(event.pointerId);
   }
 
   #move(event: PointerEvent): void {
@@ -173,7 +193,7 @@ export class TabDrag {
       if (drag?.phase === 'pressed') this.#drag = null;
       return;
     }
-    const tabs = this.#zoneOf(drag.tab);
+    const tabs = neighboursOf(drag.tab);
     const from = tabs.indexOf(drag.tab);
     const slot = this.#draw(drag);
     if (slot === from) {
@@ -194,15 +214,17 @@ export class TabDrag {
 
   /** Draws the tab at the pointer and the others around it. Returns the slot it would take. */
   #draw({ tab, pointer, grip }: Drag): number {
-    const tabs = this.#zoneOf(tab);
+    const tabs = neighboursOf(tab);
     const from = tabs.indexOf(tab);
-    const stride = this.#stride(tab);
-    const start = pointer - this.#listStart() + this.#scrollOffset() - grip - this.#zoneStart(tabs);
-    const place = placeDragged(start, { count: tabs.length, stride });
+    const slots = this.#slotsOf(tabs);
+    const { start: own, size } = slots[from] ?? { start: 0, size: 0 };
+    const parent = tab.parentElement ?? this.#list;
+    const scrolled = parent === this.#list ? this.#scrollOffset() : 0;
+    const start = pointer - grip - this.#startOf(parent) + scrolled;
+    const place = placeDragged(start, slots, from);
     tabs.forEach((other, index) => {
-      const shift = makeRoom(index, from, place.slot) * stride;
-      const offset = other === tab ? place.start - from * stride : shift;
-      other.style.translate = offset === 0 ? '' : this.#translation(offset);
+      const shift = other === tab ? place.start - own : makeRoom(index, from, place.slot) * size;
+      other.style.translate = shift === 0 ? '' : this.#translation(shift);
     });
     return place.slot;
   }
@@ -236,31 +258,35 @@ export class TabDrag {
     return scrollSpeed(this.#drag.pointer - this.#listStart(), length, SCROLL_EDGE);
   }
 
+  /** All that glides: what stands in the list, and the tabs of open groups within their group. */
   #tabs(): HTMLElement[] {
-    return [...this.#list.children].filter((child) => child instanceof HTMLElement);
+    return [...this.#list.querySelectorAll<HTMLElement>('.meow-group, .meow-tab')];
   }
 
-  /** The tabs that this one can change places with. */
-  #zoneOf(tab: HTMLElement): HTMLElement[] {
-    const zone = zoneOf(tab);
-    return this.#tabs().filter((other) => zoneOf(other) === zone);
+  #placeOf(tab: HTMLElement): { parent: Element | null; start: number } {
+    const parent = tab.parentElement;
+    const origin = parent && parent !== this.#list ? this.#startOf(parent) : 0;
+    return { parent, start: this.#startOf(tab) - origin };
   }
 
-  /** Distance from the start of the list to its first tab of a zone. */
-  #zoneStart([first]: HTMLElement[]): number {
-    if (!first || first === this.#list.firstElementChild) return 0;
-    return this.#vertical
-      ? first.offsetTop - this.#list.offsetTop
-      : first.offsetLeft - this.#list.offsetLeft;
+  /** The places in the document, whatever is drawn at the moment, from the start of the list or group. */
+  #slotsOf(tabs: HTMLElement[]): Slot[] {
+    const [first] = tabs;
+    if (!first) return [];
+    const { rowGap } = getComputedStyle(first.parentElement ?? first);
+    const gap = this.#vertical ? Number.parseFloat(rowGap) || 0 : 0;
+    return tabs.map((tab) => {
+      if (this.#vertical) return { start: tab.offsetTop, size: tab.offsetHeight + gap };
+      const margin = tab.matches('.meow-group') ? this.#marginOf(tab) : 0;
+      return { start: tab.offsetLeft, size: tab.offsetWidth + margin };
+    });
   }
 
-  #stride(tab: HTMLElement): number {
-    const { width, height } = tab.getBoundingClientRect();
-    const { rowGap } = getComputedStyle(this.#list);
-    return this.#vertical ? height + (Number.parseFloat(rowGap) || 0) : width;
+  #marginOf(group: HTMLElement): number {
+    return Number.parseFloat(getComputedStyle(group).marginInlineEnd) || 0;
   }
 
-  #startOf(tab: HTMLElement): number {
+  #startOf(tab: Element): number {
     const { left, top } = tab.getBoundingClientRect();
     return this.#vertical ? top : left;
   }

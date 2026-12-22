@@ -49,7 +49,7 @@ export function createTab(title: string, url: string, icon: string | null = null
     canGoForward: false,
     pinned: false,
     asleep: false,
-    gathered: null,
+    group: null,
   };
 }
 
@@ -99,15 +99,16 @@ function createDownloads(count: number): DownloadPart {
 }
 
 /**
- * Reads options such as `?tabs=30&mode=pitchBlack&platform=macOs&side=left&address=centered&external=2&safeBrowsing&profiles=3&downloads=4&language=de`.
+ * Reads options such as `?tabs=30&websites=3&mode=pitchBlack&platform=macOs&side=left&address=centered&external=2&safeBrowsing&profiles=3&downloads=4&language=de`.
  * `addOns=running,off,failed,unusable` shows add-ons, `offer=first`, `more`, `older` or `failed` is the chosen file.
  * `protected` gives the second profile a password, and `restart` makes Meow restart for the one of the first.
  * `guest` shows a guest window, `update=ready&updates=notify` shows an update, and `update=noKey` an obstacle.
  */
 export function createState(options: URLSearchParams): BrowserState {
   const count = Number(options.get('tabs') ?? '4');
+  const websites = Number(options.get('websites') ?? String(SITES.length));
   const tabs = Array.from({ length: count }, (_, index) => {
-    const [title, url, letter, hue] = SITES[index % SITES.length] ?? ['', '', '', 0];
+    const [title, url, letter, hue] = SITES[index % websites] ?? ['', '', '', 0];
     return createTab(title, url, letterIcon(letter, hue));
   });
   const first = tabs[0];
@@ -119,6 +120,7 @@ export function createState(options: URLSearchParams): BrowserState {
     activeTab: first?.id ?? null,
     tabSettings: {
       start: 'continue',
+      groupWebsites: true,
       avoidDuplicates: true,
       reloadLocal: true,
       keepClosed: true,

@@ -8,10 +8,11 @@ import { createRow, createSegments, createSwitch } from './row.ts';
 
 const MAX_DAYS = 90;
 
-/** How tabs start, when a second one opens and what stays of closed ones. */
+/** How tabs start, whether they form groups, when a second one opens and what stays of closed ones. */
 export class TabSection {
   readonly #send: SendCommand;
   readonly #start: Choice<StartTabs>;
+  readonly #group = createSwitch();
   readonly #avoid = createSwitch();
   readonly #reload = createSwitch();
   readonly #reloadRow = createRow('reloadLocal', this.#reload);
@@ -35,6 +36,7 @@ export class TabSection {
         'startTabs',
         createSegments('start-tabs', { continue: 'lastTabs', newTab: 'newTab' }),
       ),
+      createRow('groupWebsites', this.#group),
       createRow('avoidDuplicates', this.#avoid),
       this.#reloadRow,
       createRow('keepClosed', this.#keep),
@@ -42,6 +44,9 @@ export class TabSection {
     );
     this.#start = new Choice<StartTabs>('start-tabs', (start) => {
       this.#change({ start });
+    });
+    this.#group.addEventListener('change', () => {
+      this.#change({ groupWebsites: this.#group.checked });
     });
     this.#avoid.addEventListener('change', () => {
       this.#change({ avoidDuplicates: this.#avoid.checked });
@@ -57,6 +62,7 @@ export class TabSection {
   show(settings: TabSettings): void {
     this.#settings = settings;
     this.#start.show(settings.start);
+    this.#group.checked = settings.groupWebsites;
     this.#avoid.checked = settings.avoidDuplicates;
     this.#reload.checked = settings.reloadLocal;
     this.#reloadRow.hidden = !settings.avoidDuplicates;

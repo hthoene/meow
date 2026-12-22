@@ -44,13 +44,10 @@ impl TabList {
         }
     }
 
-    pub(crate) fn gather(&self, ids: &[protocol::TabId], name: Option<&protocol::EntryName>) {
-        for window in self.write().iter_mut() {
-            for tab in &mut window.tabs {
-                if ids.contains(&tab.id()) {
-                    tab.shown.gathered = name.cloned();
-                }
-            }
+    /// The tabs of a window have another order or other groups.
+    pub(crate) fn arrange(&self, id: WindowId, tabs: &[OpenTab]) {
+        if let Some(window) = self.write().iter_mut().find(|window| window.id == id) {
+            window.tabs = tabs.to_vec();
         }
     }
 
@@ -168,7 +165,7 @@ impl Window {
             .asleep(shown.asleep)
             .last_active(tab.last_used)
             .key(tab.key)
-            .gathered(shown.gathered.as_ref().map(|name| name.0.clone()))
+            .group(shown.group.as_ref().map(|name| name.0.clone()))
     }
 }
 

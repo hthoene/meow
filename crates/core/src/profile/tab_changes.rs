@@ -56,6 +56,10 @@ impl<E: Engine> Profile<E> {
         self.tell_modules_navigation(id, step);
     }
 
+    fn is_empty(&self, id: TabId) -> bool {
+        self.tab(id).is_none_or(|tab| tab.shown.url.is_empty())
+    }
+
     pub(super) fn change_tab(&mut self, id: TabId, change: TabChange) {
         if let TabChange::Address(address) = &change
             && let Some(tab) = self.tab_mut(id)
@@ -63,6 +67,8 @@ impl<E: Engine> Profile<E> {
         {
             tab.route.leave();
         }
+        let was_empty = self.is_empty(id);
+        let is_address = matches!(change, TabChange::Address(_));
         // The interface expects no title and address for an empty tab.
         self.update_tab(id, |tab| match change {
             TabChange::Title(_) if tab.url.is_empty() => tab.title.clear(),
@@ -88,5 +94,9 @@ impl<E: Engine> Profile<E> {
                 tab.can_go_forward = can_go_forward;
             }
         });
+        // Until it has a page, a tab stays beside the one that opened it.
+        if is_address && !(was_empty && self.is_empty(id)) {
+            self.follow_website(id);
+        }
     }
 }

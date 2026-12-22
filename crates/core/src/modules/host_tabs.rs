@@ -9,7 +9,6 @@ use meow_module_api::{
     Error, ErrorKind, Result,
     tabs::{NewTab, TabId, TabInfo, TabState, Tabs, WindowId},
 };
-use meow_ui_protocol::EntryName;
 
 use super::{
     host::ModuleHost,
@@ -149,15 +148,6 @@ impl Tabs for ModuleHost {
 
     fn capture_state(&self, _tab: TabId) -> Result<TabState> {
         Err(Error::unsupported("saving the state of tabs"))
-    }
-
-    fn gather(&self, tabs: &[TabId], name: &str) -> Result<()> {
-        let name = Some(name).filter(|name| !name.is_empty());
-        self.shared.mailbox.post(Task::GatherTabs {
-            tabs: self.resolve_open(tabs),
-            name: name.map(|name| EntryName(name.to_owned())),
-        });
-        Ok(())
     }
 
     fn close_unused(&self, tabs: &[TabId], notice_minutes: u32) -> Result<()> {

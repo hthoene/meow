@@ -31,7 +31,7 @@ fn a_link_from_another_program_shows_the_open_tab() {
     assert_eq!(fixture.calls(), ["focus window 1", "show 2"]);
     assert_eq!(fixture.bar(1), ["a*", "b", "c"]);
     fixture.relaunch(&["https://a.example/#part"]);
-    assert_eq!(fixture.bar(1), ["a", "b", "c", "a#part*"]);
+    assert_eq!(fixture.bar(1), ["a>a", "a#part>a*", "b", "c"]);
 }
 
 #[test]
@@ -89,7 +89,7 @@ fn tabs_the_user_opened_on_purpose_stay_and_the_last_used_one_appears() {
     let mut fixture = Fixture::with_tabs();
     fixture.send(&json!({"type": "duplicateTab", "id": 2}));
     fixture.open(1, "https://a.example/");
-    assert_eq!(fixture.bar(1), ["a", "a", "a*", "b", "c"]);
+    assert_eq!(fixture.bar(1), ["a>a", "a>a", "a>a*", "b", "c"]);
     wait(1000);
     fixture.send(&json!({"type": "activateTab", "id": 5}));
     fixture.send(&json!({"type": "activateTab", "id": 4}));

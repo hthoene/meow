@@ -10,7 +10,7 @@ use meow_module_api::{
     tabs::NewTab,
     ui::{CommandState, MenuItem, SurfaceId},
 };
-use meow_ui_protocol::{ColorMode, DownloadAction, DownloadId, EntryName, TabId};
+use meow_ui_protocol::{ColorMode, DownloadAction, DownloadId, TabId};
 
 use crate::{ModulePlace, PageCommand, WindowId};
 
@@ -21,11 +21,6 @@ pub(crate) enum Task {
         opened: Sender<TabId>,
     },
     ChangeTab(TabId, TabAction),
-    /// Moves tabs into the entry with this name, or back into the bar.
-    GatherTabs {
-        tabs: Vec<TabId>,
-        name: Option<EntryName>,
-    },
     CloseUnused {
         tabs: Vec<TabId>,
         notice_minutes: u32,

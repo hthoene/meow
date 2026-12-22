@@ -95,12 +95,21 @@ impl<E: Engine> Profile<E> {
     }
 
     pub(super) fn add(&mut self, id: WindowId, tab: OpenTab, place: Place, foreground: bool) {
+        let opened = tab.id();
+        self.put(id, tab, place);
+        self.arrange(id);
+        if foreground {
+            self.activate(opened);
+        }
+    }
+
+    /// Adds a tab without moving it to the others of its website.
+    pub(super) fn put(&mut self, id: WindowId, tab: OpenTab, place: Place) {
         let Some(window) = self.window_mut(id) else {
             return;
         };
         let index = window.tabs.insert(tab.clone(), place);
         self.tell_modules_opened(id, index, &tab);
-        let opened = tab.id();
         self.emit(
             id,
             &UiEvent::TabOpened {
@@ -109,9 +118,6 @@ impl<E: Engine> Profile<E> {
             },
         );
         self.remember_tabs();
-        if foreground {
-            self.activate(opened);
-        }
     }
 
     pub(super) fn activate(&mut self, tab: TabId) {
@@ -166,6 +172,7 @@ impl<E: Engine> Profile<E> {
                 sleeping.route = Route::new(address);
             }
             self.update_tab(tab, |tab| address.clone_into(&mut tab.url));
+            self.follow_website(tab);
         }
     }
 
@@ -208,8 +215,8 @@ impl<E: Engine> Profile<E> {
         let window = self.window_mut(id);
         if let Some(index) = window.and_then(|window| window.tabs.pin(tab, pinned)) {
             self.report_update(id, &before);
-            self.settle_gathered(id);
             self.report_move(id, tab, index);
+            self.arrange(id);
             if pinned {
                 self.leave_alone(tab);
             }
@@ -243,7 +250,6 @@ impl<E: Engine> Profile<E> {
         let Some(tab) = self.window(id).and_then(|window| window.tabs.active()) else {
             return;
         };
-        self.settle_gathered(id);
         self.tell_modules_activated(id, tab);
         if self.is_in_engine(tab) {
             // The engine loads the page of a tab that it shows.
@@ -279,8 +285,6 @@ impl<E: Engine> Profile<E> {
         };
         let closable = tabs.all().iter().skip(skipped);
         let closable = closable.filter(|tab| tab.id() != kept && !tab.shown.pinned);
-        // Nobody sees what else is behind them.
-        let closable = closable.filter(|tab| skipped == 0 || tab.is_in_bar());
         let closable: Vec<_> = closable.map(OpenTab::id).collect();
         // Otherwise the neighbours would load one after the other, only to close as well.
         if tabs.active().is_some_and(|tab| closable.contains(&tab)) {
@@ -318,13 +322,19 @@ impl<E: Engine> Profile<E> {
         let removed = window.tabs.remove(tab);
         let is_gone = |tab: &OpenTab| is_closing && !tab.is_in_engine;
         let is_empty = window.tabs.all().iter().all(is_gone);
+        let group = removed
+            .as_ref()
+            .and_then(|(_, tab)| tab.shown.group.as_ref());
+        let is_single = group.is_some_and(|group| window.tabs.has_single(group));
         let removed = removed.filter(|_| !is_closing);
         let closed = removed.and_then(|(index, tab)| self.remember_closed(id, index, &tab));
         self.warnings.forget(tab);
         self.tell_modules_closed(id, tab, is_closing);
         self.emit(id, &UiEvent::TabClosed { id: tab });
         self.count_closed(tab, closed);
-        self.settle_gathered(id);
+        if is_single {
+            self.arrange(id);
+        }
         self.remember_tabs();
         if is_empty {
             let has_to_close = is_closing || self.data.settings.get().close_window_with_last_tab;

@@ -55,7 +55,7 @@ impl Fixture {
     }
 
     /// The addresses in the bar, with a star for the visible one and brackets around sleeping ones.
-    /// Behind an arrow, the entry that holds the tab.
+    /// Behind an arrow, the group of the tab.
     pub(super) fn bar(&mut self, window: u32) -> Vec<String> {
         let state = self.state(window);
         let tabs = state["tabs"].as_array().unwrap().iter();
@@ -66,8 +66,8 @@ impl Fixture {
                 Some(true) => format!("({name})"),
                 _ => name,
             };
-            let name = match tab["gathered"].as_str() {
-                Some(entry) => format!("{name}>{entry}"),
+            let name = match tab["group"].as_str() {
+                Some(group) => format!("{name}>{}", group.trim_end_matches(".example")),
                 None => name,
             };
             let is_active = tab["id"] == state["activeTab"];
@@ -161,7 +161,7 @@ fn a_page_that_stays_keeps_its_window_and_the_lost_tabs_can_return() {
     // The question of the page was answered with staying.
     fixture.send(&json!({"type": "duplicateTab", "id": 3}));
     fixture.send(&json!({"type": "reopenTab"}));
-    assert_eq!(fixture.bar(1), ["b", "b", "c*"]);
+    assert_eq!(fixture.bar(1), ["b>b", "b>b", "c*"]);
 }
 
 #[test]

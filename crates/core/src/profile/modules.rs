@@ -1,6 +1,6 @@
 //! What the browser does for modules, and what it tells them.
 
-use std::sync::mpsc::Sender;
+use std::{collections::HashMap, iter, sync::mpsc::Sender};
 
 use meow_module_api::{
     Event, EventKind,
@@ -40,7 +40,6 @@ impl<E: Engine> Profile<E> {
             match task {
                 Task::OpenTab { tab, opened } => self.open_tab_for_module(&tab, &opened),
                 Task::ChangeTab(tab, action) => self.change_tab_for_module(tab, action),
-                Task::GatherTabs { tabs, name } => self.gather(tabs, name),
                 Task::CloseUnused {
                     tabs,
                     notice_minutes,
@@ -276,9 +275,34 @@ impl<E: Engine> Profile<E> {
 
     pub(super) fn tell_modules_moved(&self, tab: TabId, index: usize) {
         self.data.modules.tabs().move_to(tab, index);
+        self.tell_position(tab);
+    }
+
+    fn tell_position(&self, tab: TabId) {
         self.publish_tab(EventKind::TabUpdated, tab, |info| {
             Event::TabUpdated(TabUpdate::new(info, vec![TabChange::Position]))
         });
+    }
+
+    /// Tells about those that have another neighbour on their left than `before`.
+    pub(super) fn tell_modules_arranged(
+        &self,
+        window: WindowId,
+        before: &[TabId],
+        tabs: &[OpenTab],
+    ) {
+        self.data.modules.tabs().arrange(window, tabs);
+        let neighbours = |ids: &[TabId]| -> HashMap<TabId, Option<TabId>> {
+            let left = iter::once(None).chain(ids.iter().copied().map(Some));
+            ids.iter().copied().zip(left).collect()
+        };
+        let before = neighbours(before);
+        let after: Vec<_> = tabs.iter().map(OpenTab::id).collect();
+        for (tab, left) in neighbours(&after) {
+            if before.get(&tab) != Some(&left) {
+                self.tell_position(tab);
+            }
+        }
     }
 
     pub(super) fn tell_modules_activated(&self, window: WindowId, tab: TabId) {

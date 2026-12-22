@@ -1,6 +1,5 @@
 #![warn(missing_docs)]
-//! Gathers tabs that nobody used for a while in one entry per website and puts them to sleep. After a longer
-//! time, it closes them.
+//! Puts tabs to sleep that nobody used for a while. After a longer time, it closes them.
 //!
 //! The age of a tab is the time since it was visible last, but longer breaks without Meow only count in part.
 //! Two tabs that the user switches between share their age. The browser makes sure that a tab in use stays.

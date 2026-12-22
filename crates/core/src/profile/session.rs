@@ -130,8 +130,9 @@ impl<E: Engine> Profile<E> {
             if active == Some(key) {
                 shown = Some(tab.id());
             }
-            self.add(id, tab, Place::End, false);
+            self.put(id, tab, Place::End);
         }
+        self.arrange(id);
         if addresses.is_empty() {
             let first = self.window(id).and_then(|window| window.tabs.ids().next());
             match shown.or(first) {
@@ -139,7 +140,6 @@ impl<E: Engine> Profile<E> {
                 None => self.open_new_tab_page(id),
             }
         }
-        self.settle_gathered(id);
         for (index, address) in addresses.iter().enumerate() {
             let wanted = self.wanted(address);
             match wanted.and_then(|wanted| self.find_open(&wanted, None)) {
@@ -272,6 +272,7 @@ impl<E: Engine> Profile<E> {
             }
         }
         self.save_closed_tabs();
+        self.arrange(id);
     }
 
     pub(super) fn forget_window(&mut self, id: WindowId) {
@@ -345,46 +346,6 @@ impl<E: Engine> Profile<E> {
         }
     }
 
-    /// Brings back this tab, or the one that was closed last, to its place.
-    pub(super) fn reopen_tab(&mut self, window: WindowId, id: Option<ClosedTabId>) {
-        let Some((tab, place)) = self.memory.closed.take(id) else {
-            return;
-        };
-        self.save_closed_tabs();
-        let target = self.bring_back(window, tab, place, true);
-        if target != window {
-            self.engine().focus_window(target);
-        }
-    }
-
-    /// Opens a closed tab at its place, or in `window` if that is gone. Returns the window.
-    pub(super) fn bring_back(
-        &mut self,
-        window: WindowId,
-        tab: SavedTab,
-        place: Option<FormerPlace>,
-        foreground: bool,
-    ) -> WindowId {
-        let mut tab = tab.open(self.engine().next_tab_id());
-        if tab.key == 0 {
-            tab.key = self.next_key();
-        }
-        let place = place.filter(|place| self.has_window(place.window));
-        let target = place.map_or(window, |place| place.window);
-        self.add(target, tab, self.place_of(place), foreground);
-        target
-    }
-
-    fn place_of(&self, former: Option<FormerPlace>) -> Place {
-        let Some(former) = former else {
-            return Place::End;
-        };
-        let window = self.window(former.window);
-        let mut tabs = window.iter().flat_map(|window| window.tabs.all());
-        let left = tabs.find(|tab| Some(tab.key) == former.left);
-        left.map_or(Place::At(former.index), |left| Place::After(left.id()))
-    }
-
     pub(super) fn set_tab_settings(&mut self, tabs: TabSettings) {
         self.data
             .settings
@@ -392,5 +353,6 @@ impl<E: Engine> Profile<E> {
         self.forget_old_tabs();
         self.save_closed_tabs();
         self.emit_to_all(&UiEvent::TabSettingsChanged { settings: tabs });
+        self.arrange_all();
     }
 }

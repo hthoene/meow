@@ -1,4 +1,4 @@
-import type { BrowserState, Tab, TabId, UiEvent } from '../protocol.ts';
+import type { BrowserState, Tab, TabId, TabPlace, UiEvent } from '../protocol.ts';
 
 /** Returns the state after an event. */
 export function applyEvent(state: BrowserState, event: UiEvent): BrowserState {
@@ -18,8 +18,8 @@ export function applyEvent(state: BrowserState, event: UiEvent): BrowserState {
       return { ...state, tabs: move(state.tabs, event.id, event.index) };
     case 'tabActivated':
       return { ...state, activeTab: event.id };
-    case 'tabsGathered':
-      return { ...state, tabs: gather(state.tabs, event.ids, event.name) };
+    case 'tabsArranged':
+      return { ...state, tabs: rearrange(state.tabs, event.tabs) };
     case 'tabSettingsChanged':
       return { ...state, tabSettings: event.settings };
     case 'windowChanged':
@@ -69,9 +69,13 @@ function move(tabs: Tab[], id: TabId, index: number): Tab[] {
   return others.toSpliced(index, 0, ...moved);
 }
 
-function gather(tabs: Tab[], ids: TabId[], gathered: Tab['gathered']): Tab[] {
-  const chosen = new Set(ids);
-  return tabs.map((tab) => (chosen.has(tab.id) ? { ...tab, gathered } : tab));
+function rearrange(tabs: Tab[], places: TabPlace[]): Tab[] {
+  const known = new Map(tabs.map((tab) => [tab.id, tab]));
+  return places.flatMap(({ id, group }) => {
+    const tab = known.get(id);
+    if (!tab) return [];
+    return [tab.group === group ? tab : { ...tab, group }];
+  });
 }
 
 /** The tab whose page is visible. */

@@ -3,6 +3,7 @@ mod buttons;
 mod downloads;
 mod external_extensions;
 mod fixture;
+mod groups;
 mod guest;
 mod managing;
 mod module_commands;

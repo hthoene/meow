@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use meow_module_api::{
     Context, Event, Module, Result, StartReason, StopReason,
     event::TabActivation,
-    tabs::{TabId, TabInfo, Timestamp},
+    tabs::{TabId, Timestamp},
 };
 use serde::{Deserialize, Serialize};
 
@@ -55,7 +55,11 @@ impl Module for TidyTabs {
         match event {
             Event::UserActive(now) => self.note_use(context, *now),
             Event::TabActivated(activation) => self.see(context, activation),
-            Event::SettingChanged(_) => self.apply_settings(context),
+            Event::SettingChanged(_) => {
+                // Someone who changes several settings is not done after the first one.
+                self.next_check = None;
+                Ok(())
+            }
             _ => Ok(()),
         }
     }
@@ -120,9 +124,6 @@ impl TidyTabs {
                 tabs.retain(|tab| !old.contains(&tab.id));
             }
         }
-        for entry in situation.to_gather(&tabs) {
-            context.tabs()?.gather(&entry.tabs, &entry.name)?;
-        }
         let old = situation.to_sleep(&tabs);
         self.put_to_sleep(context, &old, now)
     }
@@ -137,22 +138,6 @@ impl TidyTabs {
             }
         }
         Ok(())
-    }
-
-    /// Tabs return to the bar at once if they should not be gathered.
-    fn apply_settings(&mut self, context: &Context) -> Result<()> {
-        // Someone who changes several settings is not done after the first one.
-        self.next_check = None;
-        if Options::read(context).gather_after.is_some() {
-            return Ok(());
-        }
-        let tabs = context.tabs()?.list(None)?;
-        let gathered = tabs.iter().filter(|tab| tab.gathered.is_some());
-        let gathered: Vec<TabId> = gathered.map(|tab: &TabInfo| tab.id).collect();
-        if gathered.is_empty() {
-            return Ok(());
-        }
-        context.tabs()?.gather(&gathered, "")
     }
 
     fn save(&self, context: &Context) -> Result<()> {

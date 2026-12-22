@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use meow_module_api::{
     Event, Grants, StartReason, StopReason,
-    event::{SettingChange, TabActivation},
+    event::TabActivation,
     host::ModuleRunner,
     tabs::{TabId, Timestamp, WindowId},
     testing::TestHost,
@@ -87,36 +87,20 @@ impl Browser {
 }
 
 #[test]
-fn unused_tabs_move_together_after_two_hours() {
+fn unused_tabs_fall_asleep_after_two_hours() {
     let mut browser = Browser::with_tabs(FRIDAY);
     browser.begin_at(FRIDAY);
     for step in 1..12 {
         assert!(browser.use_at(FRIDAY + step * 10 * MINUTE).is_empty());
     }
     let calls = browser.use_at(FRIDAY + 2 * HOUR + MINUTE);
-    let expected = [
-        "tabs.gather 1,2 a.example",
-        "tabs.sleep 1",
-        "tabs.sleep 2",
-        "tabs.sleep 3",
-    ];
-    assert_eq!(calls, expected);
+    assert_eq!(calls, ["tabs.sleep 1", "tabs.sleep 2", "tabs.sleep 3"]);
     assert!(browser.use_at(FRIDAY + 3 * HOUR).is_empty());
-
-    browser.host.set_setting("gather", false);
-    let change = SettingChange::new("gather", false);
-    let before = browser.host.calls().len();
-    browser
-        .module
-        .deliver(&Event::SettingChanged(change))
-        .unwrap();
-    assert_eq!(browser.host.calls()[before..], ["tabs.gather 1,2 "]);
 }
 
 #[test]
 fn a_tab_that_stays_awake_is_asked_about_again_after_an_hour() {
     let mut browser = Browser::with_tabs(FRIDAY);
-    browser.host.set_setting("gather", false);
     browser.begin_at(FRIDAY);
     let mut calls = Vec::new();
     for step in 1..=18 {

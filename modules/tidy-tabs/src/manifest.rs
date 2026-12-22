@@ -8,8 +8,6 @@ use meow_module_api::{
 
 use crate::german::german;
 
-pub(crate) const GATHER: &str = "gather";
-pub(crate) const GATHER_HOURS: &str = "gather-hours";
 pub(crate) const SLEEP: &str = "sleep";
 pub(crate) const SLEEP_HOURS: &str = "sleep-hours";
 pub(crate) const SLEEP_PINNED: &str = "sleep-pinned";
@@ -19,8 +17,6 @@ pub(crate) const CLOSE_DAYS: &str = "close-days";
 pub(crate) const BREAK_HOURS: &str = "break-hours";
 pub(crate) const NOTICE_MINUTES: &str = "notice-minutes";
 
-const SHORT_BREAKS: &str = "Of a break without Meow, only half an hour counts.";
-
 pub(crate) fn manifest() -> Manifest {
     Manifest::new(
         "tidy-tabs",
@@ -28,7 +24,7 @@ pub(crate) fn manifest() -> Manifest {
         env!("CARGO_PKG_VERSION"),
         ApiVersion::new(1, 0),
     )
-    .description("Tabs that you no longer use move together, fall asleep and close after a while.")
+    .description("Tabs that you no longer use fall asleep and close after a while.")
     .permissions([Permission::Tabs])
     .events([EventKind::TabActivated, EventKind::UserActive])
     .contributes(
@@ -41,18 +37,12 @@ pub(crate) fn manifest() -> Manifest {
 
 fn settings() -> Vec<Setting> {
     vec![
-        toggle(GATHER, "Gather unused tabs").description(
-            "Tabs of the same website share one entry in the tab bar. A click on it lists them.",
-        ),
-        number(GATHER_HOURS, "Gather after hours without use", 2, 1, 72)
-            .needs(GATHER.to_owned())
-            .description(SHORT_BREAKS),
         toggle(SLEEP, "Put unused tabs to sleep").description(
             "A sleeping tab keeps its place and frees its memory. The page loads again when you look at it. Tabs with sound, a recording, a download or input stay awake.",
         ),
         number(SLEEP_HOURS, "Sleep after hours without use", 2, 1, 72)
             .needs(SLEEP.to_owned())
-            .description(SHORT_BREAKS),
+            .description("Of a break without Meow, only half an hour counts."),
         Setting::new(
             SLEEP_PINNED,
             "Let pinned tabs sleep too",

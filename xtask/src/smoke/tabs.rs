@@ -11,8 +11,10 @@ use super::{
 };
 use crate::{error::Error, files};
 
-const TABS: &str = "document.querySelectorAll('[role=tab]').length";
-const SHOW_SECOND: &str = "document.querySelectorAll('[role=tab]')[1].click(); true";
+/// Both tabs belong to one website, so they form a group, whose head is no tab.
+pub(super) const TABS: &str = "document.querySelectorAll('.meow-tab-close').length";
+pub(super) const SHOW_SECOND: &str =
+    "document.querySelectorAll('.meow-tab-close')[1].previousElementSibling.click(); true";
 
 pub(super) fn check(start: &Start<'_>, address: &str) -> Result<(), Error> {
     let data = start.data.join("tabs");

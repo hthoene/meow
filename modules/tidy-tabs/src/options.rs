@@ -5,15 +5,13 @@ use meow_module_api::{Context, settings::SettingValue};
 use crate::{
     activity::{DAY, HOUR},
     manifest::{
-        BREAK_HOURS, CLOSE, CLOSE_DAYS, GATHER, GATHER_HOURS, KEEP_TOGETHER, NOTICE_MINUTES, SLEEP,
-        SLEEP_HOURS, SLEEP_PINNED,
+        BREAK_HOURS, CLOSE, CLOSE_DAYS, KEEP_TOGETHER, NOTICE_MINUTES, SLEEP, SLEEP_HOURS,
+        SLEEP_PINNED,
     },
 };
 
 /// Times are in milliseconds.
 pub(crate) struct Options {
-    /// None if tabs stay where they are.
-    pub(crate) gather_after: Option<u64>,
     /// None if tabs stay awake.
     pub(crate) sleep_after: Option<u64>,
     pub(crate) pinned_sleep: bool,
@@ -29,7 +27,6 @@ pub(crate) struct Options {
 impl Default for Options {
     fn default() -> Self {
         Self {
-            gather_after: Some(2 * HOUR),
             sleep_after: Some(2 * HOUR),
             pinned_sleep: false,
             keeps_together: true,
@@ -58,7 +55,6 @@ impl Options {
         };
         let notice = number(NOTICE_MINUTES).and_then(|minutes| minutes.try_into().ok());
         Self {
-            gather_after: time(GATHER, GATHER_HOURS, HOUR),
             sleep_after: time(SLEEP, SLEEP_HOURS, HOUR),
             pinned_sleep: is_on(SLEEP_PINNED),
             keeps_together: is_on(KEEP_TOGETHER),

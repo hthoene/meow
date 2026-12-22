@@ -12,12 +12,12 @@ impl<E: Engine> Profile<E> {
         };
         let tabs = &window.tabs;
         let active = tabs.active();
-        let tab_at = |index: usize| tabs.in_bar().nth(index);
+        let tab_at = |index: usize| tabs.ids().nth(index);
         let target = match shortcut {
             Shortcut::NextTab => tabs.relative_to_active(1),
             Shortcut::PreviousTab => tabs.relative_to_active(-1),
             Shortcut::TabAt(index) => tab_at(index),
-            Shortcut::LastTab => tabs.in_bar().next_back(),
+            Shortcut::LastTab => tabs.ids().next_back(),
             Shortcut::MoveTabForward => return self.move_active(id, 1),
             Shortcut::MoveTabBack => return self.move_active(id, -1),
             Shortcut::NewTab => return self.open_empty_tab(id),
