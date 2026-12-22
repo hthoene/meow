@@ -1,6 +1,6 @@
 import { byId } from '../dom.ts';
 import type { SendCommand } from '../host.ts';
-import { setTextName, texts } from '../language.ts';
+import { texts } from '../language.ts';
 import type { ProfileEntry, ProfileStep } from '../protocol.ts';
 import { createMark, profileName } from './mark.ts';
 import { PasswordField } from './password-field.ts';
@@ -15,7 +15,6 @@ export class PasswordStep {
   readonly #mark = byId('ask-mark', HTMLElement);
   readonly #name = byId('ask-name', HTMLElement);
   readonly #problem = byId('ask-problem', HTMLElement);
-  readonly #leave = byId('leave', HTMLButtonElement);
   readonly #open = byId('open', HTMLButtonElement);
   readonly #field = new PasswordField({
     id: 'password',
@@ -27,7 +26,7 @@ export class PasswordStep {
   constructor(send: SendCommand) {
     this.#send = send;
     byId('ask-password', HTMLElement).append(this.#field.element);
-    this.#leave.addEventListener('click', () => {
+    byId('leave', HTMLButtonElement).addEventListener('click', () => {
       this.#goBack();
     });
     this.#form.addEventListener('submit', (event) => {
@@ -57,7 +56,6 @@ export class PasswordStep {
       this.#mark.replaceChildren(createMark(profile));
       this.#name.textContent = profileName(profile);
     }
-    setTextName(this.#leave, step.canGoBack ? 'back' : 'cancel');
     this.#open.ariaBusy = step.isChecking ? 'true' : null;
     this.#open.ariaDisabled = this.#open.ariaBusy;
     if (known?.isChecking !== step.isChecking || known.problem !== step.problem) {
@@ -80,6 +78,6 @@ export class PasswordStep {
   }
 
   #goBack(): void {
-    this.#send({ type: this.#step?.canGoBack ? 'leaveQuestion' : 'closeWindow' });
+    this.#send({ type: 'leaveQuestion' });
   }
 }

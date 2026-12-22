@@ -224,13 +224,11 @@ pub struct ProfileChoice {
     rename_all_fields = "camelCase"
 )]
 pub enum ProfileStep {
-    /// Chooses the first profile.
+    /// Chooses the first profile, or deletes one whose password is forgotten.
     Choose,
     /// Enters the password that opens a profile.
     Password {
         profile: ProfileId,
-        /// The user came from the list, see [`UiCommand::LeaveQuestion`](crate::UiCommand::LeaveQuestion).
-        can_go_back: bool,
         /// The answer takes about half a second.
         is_checking: bool,
         /// What was wrong with the last password.

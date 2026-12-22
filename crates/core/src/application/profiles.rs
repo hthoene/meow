@@ -112,7 +112,7 @@ impl<E: Engine + 'static> Application<E> {
             if let Some(chooser) = &mut self.chooser
                 && !chooser.waiting().any(|waiting| waiting == id)
             {
-                chooser.forget_list();
+                chooser.take_list();
             }
             self.close_unused_chooser();
         }
@@ -140,16 +140,20 @@ impl<E: Engine + 'static> Application<E> {
             self.create_protected(window, look, password, appearance);
             return;
         }
+        let mut data = self.create_stored(look);
+        data.set_appearance(appearance);
+        self.add(data, Vec::new());
+        self.show_profiles();
+    }
+
+    fn create_stored(&self, look: ProfileLook) -> ProfileData {
         let environment = &self.shared.environment;
         let id = self.shared.settings.borrow_mut().update(|settings| {
             let id = settings.next_profile(|id| !environment.folders.has_data(id));
             settings.profiles.push(ProfileEntry { id, look });
             id
         });
-        let mut data = ProfileData::stored(id, environment);
-        data.set_appearance(appearance);
-        self.add(data, Vec::new());
-        self.show_profiles();
+        ProfileData::stored(id, environment)
     }
 
     pub(super) fn change_profile(&mut self, id: ProfileId, look: ProfileLook) {
@@ -168,6 +172,23 @@ impl<E: Engine + 'static> Application<E> {
             .borrow_mut()
             .update(|settings| settings.profile_options = options);
         self.show_profiles();
+    }
+
+    /// Deletes a profile from the list in the small window, where only those with a password can be
+    /// deleted. A new one replaces the last one, because there is always one.
+    pub(super) fn delete_locked(&mut self, id: ProfileId) {
+        let is_protected = self.shared.environment.folders.protected(id).exists();
+        if self.check_idle(id, is_protected).is_err() {
+            return;
+        }
+        let is_last = self.shared.settings.borrow().get().profiles.len() == 1;
+        if is_last {
+            let chooser = self.chooser.as_mut();
+            let addresses = chooser.map_or_default(Chooser::take_list);
+            let data = self.create_stored(ProfileLook::default());
+            self.add(data, addresses);
+        }
+        self.delete_profile(id);
     }
 
     pub(super) fn delete_profile(&mut self, id: ProfileId) {

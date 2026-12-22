@@ -25,6 +25,8 @@ export const EYE =
   'M2.5 12c2.2-4.2 5.5-6.3 9.5-6.3s7.3 2.1 9.5 6.3c-2.2 4.2-5.5 6.3-9.5 6.3s-7.3-2.1-9.5-6.3zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z';
 export const EYE_CROSSED = `${EYE}M4.5 4.5l15 15`;
 
+export const TRASH = 'M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10.2 10.5v5.5M13.8 10.5v5.5';
+
 export const PLUS = 'M12 5v14M5 12h14';
 
 export const SYMBOL_NAMES = Object.keys(SYMBOLS) as ProfileSymbol[];

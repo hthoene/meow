@@ -31,6 +31,9 @@ export const passwords: typeof english = {
     'Danach kann jeder, der diesen Computer benutzt, das Profil öffnen und seine Daten lesen.',
   passwordChanged: 'Das Passwort wurde geändert.',
   noPasswords: 'Profile können bisher nur unter Windows und Linux ein Passwort haben.',
+  allProfiles: 'Alle Profile',
+  deleteForGood:
+    'Alle Daten sind dann endgültig weg. Niemand kann sie wiederherstellen, auch Meow nicht.',
   enterPassword: 'Gib ein Passwort ein.',
   passwordsDiffer: 'Die beiden Passwörter sind nicht gleich. Gib dieses noch einmal ein.',
   wrongPassword: 'Dieses Passwort ist falsch. Versuche es noch einmal.',
@@ -42,8 +45,7 @@ export const passwords: typeof english = {
     },
     damaged: {
       title: 'Das Profil ist beschädigt',
-      advice:
-        'Es lässt sich nicht mehr öffnen. Du kannst es nur noch löschen, in den Einstellungen eines anderen Profils.',
+      advice: 'Es lässt sich nicht mehr öffnen. Du kannst es nur noch löschen.',
     },
     unsupported: {
       title: 'Auf diesem System nicht möglich',

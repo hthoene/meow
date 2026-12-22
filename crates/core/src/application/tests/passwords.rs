@@ -89,7 +89,7 @@ fn a_locked_profile_opens_only_with_its_password() {
     assert_eq!(choice["profiles"][1]["look"]["name"], "Work");
     assert_eq!(choice["appearance"]["mode"], "dark");
     let step = |is_checking: bool, problem: Value| {
-        json!({"type": "password", "profile": 2, "canGoBack": false, "isChecking": is_checking,
+        json!({"type": "password", "profile": 2, "isChecking": is_checking,
             "problem": problem})
     };
     assert_eq!(choice["step"], step(false, Value::Null));
@@ -120,7 +120,7 @@ fn a_locked_profile_opens_only_with_its_password() {
 }
 
 #[test]
-fn a_question_for_a_password_leads_back_to_the_list_it_came_from() {
+fn a_question_for_a_password_leads_back_to_the_list() {
     let mut fixture = Fixture::with_protected_profile();
     let options = json!({"first": {"type": "ask"}, "button": "always"});
     fixture.send(&json!({"type": "setProfileOptions", "options": options}));
@@ -128,11 +128,7 @@ fn a_question_for_a_password_leads_back_to_the_list_it_came_from() {
     fixture.ready(TEMPORARY);
     fixture.send(&json!({"type": "ready"}));
     fixture.send(&json!({"type": "switchProfile", "id": 2}));
-    let step = fixture.step();
-    assert_eq!(
-        (&step["type"], &step["canGoBack"]),
-        (&"password".into(), &true.into())
-    );
+    assert_eq!(fixture.step()["type"], "password");
     fixture.send(&json!({"type": "leaveQuestion"}));
     assert_eq!(fixture.step()["type"], "choose");
     fixture.send(&json!({"type": "switchProfile", "id": 1}));
@@ -295,4 +291,61 @@ fn a_password_can_change_and_is_not_needed_for_deleting() {
     let folder = fixture.folder.path().join("protected");
     let _fixture = fixture.restart(&[]);
     assert_eq!(fs::read_dir(folder).unwrap().count(), 0);
+}
+
+#[test]
+fn a_forgotten_password_does_not_lock_the_user_out() {
+    let mut fixture = Fixture::with_protected_profile();
+    let options = json!({"first": {"type": "fixed", "id": 2}, "button": "always"});
+    fixture.send(&json!({"type": "setProfileOptions", "options": options}));
+    let mut fixture = fixture.restart(&["https://a.example/"]);
+    fixture.ready(TEMPORARY);
+    let delete = |id: u32| json!({"type": "deleteProfile", "id": id});
+    // Only the list offers it, and only for profiles with a password.
+    fixture.send(&delete(2));
+    fixture.send(&json!({"type": "leaveQuestion"}));
+    fixture.send(&delete(1));
+    let choice = fixture.last("profileChoice")["choice"].clone();
+    assert_eq!(choice["step"]["type"], "choose");
+    assert_eq!(choice["profiles"].as_array().unwrap().len(), 2);
+
+    fixture.send(&delete(2));
+    let choice = fixture.last("profileChoice")["choice"].clone();
+    assert_eq!(choice["step"]["type"], "choose");
+    assert_eq!(choice["suggested"], 1);
+    assert_eq!(choice["profiles"].as_array().unwrap().len(), 1);
+    fixture.send(&json!({"type": "switchProfile", "id": 1}));
+    fixture.ready(ProfileId::FIRST);
+    let calls = fixture.calls();
+    assert!(calls.contains(&"close window 1".to_owned()));
+    assert!(calls.contains(&"open https://a.example/ in 2".to_owned()));
+
+    let mut fixture = fixture.restart(&[]);
+    fixture.ready(ProfileId::FIRST);
+    assert!(fixture.calls().contains(&"open window in 1".to_owned()));
+    assert!(!fixture.folders().has_data(SECOND));
+}
+
+#[test]
+fn a_new_profile_replaces_the_only_one() {
+    let mut fixture = Fixture::with_protected_profile();
+    fixture.send_from(2, &json!({"type": "deleteProfile", "id": 1}));
+    let protected = fixture.folder.path().join("protected");
+    let mut fixture = fixture.restart(&["https://a.example/"]);
+    fs::create_dir(protected.join("profile-2.old")).unwrap();
+    fixture.ready(TEMPORARY);
+    fixture.send(&json!({"type": "leaveQuestion"}));
+    fixture.take();
+    fixture.send(&json!({"type": "deleteProfile", "id": 2}));
+    assert!(fixture.calls().contains(&"close window 1".to_owned()));
+    fixture.window(1, WindowEvent::Closed);
+    fixture.ready(ProfileId(3));
+    let calls = fixture.calls();
+    assert!(calls.contains(&"open https://a.example/ in 2".to_owned()));
+
+    let mut fixture = fixture.restart(&[]);
+    fixture.ready(ProfileId(3));
+    assert!(fixture.calls().contains(&"open window in 3".to_owned()));
+    assert!(!fixture.folders().has_data(SECOND));
+    assert_eq!(fs::read_dir(protected).unwrap().count(), 0);
 }
