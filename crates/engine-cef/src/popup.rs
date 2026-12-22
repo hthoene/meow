@@ -36,6 +36,10 @@ pub(crate) const MAX_SIZE: Size = Size {
     height: 600,
 };
 
+/// How long before the click a popup may close because of it. Windows moves the focus first and tells the
+/// interface about the mouse afterwards. Nobody clicks twice in that time.
+const FOCUS_MILLISECONDS: f64 = 150.0;
+
 const FIRST_PAGE: &str = "/manifest.json";
 /// Where the script ends if the extension has no popup at the moment.
 const MISSING: &str = "/manifest.json#no-popup";
@@ -92,7 +96,9 @@ impl Popup {
         let lost_focus_at = self.lost_focus_at.get();
         let is_same = *self.address.borrow() == address;
         pressed_at.is_some_and(|pressed_at| {
-            is_same && (self.is_open() || lost_focus_at.is_some_and(|at| at >= pressed_at))
+            let is_closed_by_click =
+                lost_focus_at.is_some_and(|at| at + FOCUS_MILLISECONDS >= pressed_at);
+            is_same && (self.is_open() || is_closed_by_click)
         })
     }
 
@@ -341,6 +347,8 @@ mod tests {
 
         popup.lost_focus_at.set(Some(1000.4));
         assert!(popup.is_dismissed_by("meow://ui/menu.html", Some(1000.0)));
+        // On Windows, the focus is gone before the click arrives.
+        assert!(popup.is_dismissed_by("meow://ui/menu.html", Some(1020.0)));
         // A click beside the menu closed it before, or another button was pressed.
         assert!(!popup.is_dismissed_by("meow://ui/menu.html", Some(1200.0)));
         assert!(!popup.is_dismissed_by("meow://ui/other.html", Some(1000.0)));
