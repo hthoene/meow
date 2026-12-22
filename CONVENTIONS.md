@@ -33,20 +33,23 @@ made faster, but not weaker.
 | `crates/core`          | `meow-core`          | Tabs, windows, sessions, settings, commands. Knows no CEF           |
 | `crates/engine-cef`    | `meow-engine-cef`    | The only place that uses CEF, which keeps it replaceable            |
 | `crates/platform`      | `meow-platform`      | Windows, Linux and macOS specifics                                  |
+| `crates/updater`       | `meow-updater`       | Installed versions, updates and the launcher. Knows no other crate  |
 | `crates/module-api`    | `meow-module-api`    | Interface for all features                                          |
 | `crates/ui-protocol`   | `meow-ui-protocol`   | Messages between core and interface, source of the TypeScript types |
 | `crates/addon-runtime` | `meow-addon-runtime` | Runs external WebAssembly add-ons as modules                        |
 | `modules/<name>`       | `meow-module-<name>` | One feature each                                                    |
 | `ui`                   |                      | Interface in HTML, CSS and TypeScript, slop2gether theme            |
+| `packaging`            |                      | Installers                                                          |
 | `xtask`                | `xtask`              | Checks and automation, never shipped                                |
 
 Dependencies point in one direction ✓:
 
 ```mermaid
 flowchart LR
-  app --> engine-cef & platform & core & modules & addon-runtime
+  app --> engine-cef & platform & core & modules & addon-runtime & updater
   engine-cef & platform --> core
   core & modules & addon-runtime --> module-api
+  xtask --> updater
   core & engine-cef & platform --> ui-protocol
 ```
 
@@ -54,7 +57,8 @@ flowchart LR
   implement them, `app` passes them in. Both may also use the types of `module-api`.
 - Modules know `module-api` only: not CEF, not `core`, not each other. ✓
 - Code for one operating system lives in `crates/platform`, in a file per system (`windows.rs`,
-  `linux.rs`, `macos.rs`). Elsewhere `cfg(target_os)` is used only where CEF itself differs.
+  `linux.rs`, `macos.rs`). Elsewhere `cfg(target_os)` is used only where CEF itself differs, and in
+  `updater` for the permissions of files.
 
 ### Where new code goes
 
@@ -62,6 +66,12 @@ flowchart LR
   `module-api` instead of going around it.
 - What every module or tab relies on belongs in `core`.
 - A new crate in `crates/` needs a responsibility of its own that fits none of the existing ones.
+
+### Updates
+
+`crates/updater/src/lib.rs` describes how an installation is laid out. Launchers, installed versions and
+published releases of different age work together: fields of `state.json` and of release descriptions are
+only added, with a default, and the launcher keeps its arguments.
 
 ### Module API
 

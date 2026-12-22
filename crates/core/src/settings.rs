@@ -25,6 +25,43 @@ pub struct Settings {
     pub new_tab_address: String,
     /// Otherwise an empty tab takes the place of the last one.
     pub close_window_with_last_tab: bool,
+    pub updates: UpdateSettings,
+}
+
+/// How Meow gets new versions.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct UpdateSettings {
+    pub mode: UpdateMode,
+    /// Which releases to follow, for example `stable` or `beta`.
+    pub channel: String,
+    pub check_interval_hours: u32,
+    /// Leaves the rest of the connection to the pages. 0 means no limit.
+    pub max_kilobytes_per_second: u32,
+    /// Where to load releases from instead of the official place.
+    pub address: Option<String>,
+}
+
+/// What Meow does about a new version. It is used after the next restart in any case.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum UpdateMode {
+    #[default]
+    Automatic,
+    Notify,
+    Off,
+}
+
+impl Default for UpdateSettings {
+    fn default() -> Self {
+        Self {
+            mode: UpdateMode::default(),
+            channel: "stable".to_owned(),
+            check_interval_hours: 4,
+            max_kilobytes_per_second: 1000,
+            address: None,
+        }
+    }
 }
 
 impl Default for Settings {
@@ -34,6 +71,7 @@ impl Default for Settings {
             search_address: "https://www.google.com/search?q=".to_owned(),
             new_tab_address: "about:blank".to_owned(),
             close_window_with_last_tab: true,
+            updates: UpdateSettings::default(),
         }
     }
 }

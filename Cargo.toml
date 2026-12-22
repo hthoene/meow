@@ -18,16 +18,27 @@ meow-engine-cef = { path = "crates/engine-cef" }
 meow-module-api = { path = "crates/module-api" }
 meow-platform = { path = "crates/platform" }
 meow-ui-protocol = { path = "crates/ui-protocol" }
+meow-updater = { path = "crates/updater" }
 
+bidiff = "1.0.0"
+bipatch = "1.0.0"
 # The crate decides about the API, cef.toml about the build of CEF. Both crates have to stay equal.
 cef = { version = "=156.6.1", default-features = false }
 cef-dll-sys = { version = "=156.6.1", default-features = false }
+libc = { version = "0.2.192", default-features = false }
+minisign = "0.11.0"
+minisign-verify = "0.3.2"
+rustls = { version = "0.23.49", default-features = false, features = ["ring", "std", "tls12"] }
+ruzstd = "0.9.1"
+semver = { version = "1.0.28", features = ["serde"] }
 # Reads the public items of the module interface for `cargo xtask api-check`.
 public-api = { version = "0.53.1", default-features = false }
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.145"
 sha1_smol = "1.0.1"
+sha2 = "0.11.3"
 sys-locale = "0.3.2"
+tempfile = "3.27.0"
 thiserror = "2.0.17"
 ts-rs = { version = "12.0.1", features = ["no-serde-warnings"] }
 # Runs external add-ons: compiled to machine code and isolated from the browser.
@@ -36,6 +47,9 @@ wit-component = { version = "0.264.0", features = ["semver-check"] }
 wit-parser = "0.264.0"
 tracing = { version = "0.1.41", default-features = false, features = ["std", "attributes"] }
 tracing-subscriber = { version = "0.3.20", default-features = false, features = ["fmt", "std"] }
+ureq = { version = "3.6.0", default-features = false, features = ["platform-verifier", "rustls-no-provider", "win-system-proxy"] }
+windows-sys = { version = "0.61.2", features = ["Win32_System_Threading"] }
+zstd = { version = "0.14.5", default-features = false, features = ["zstdmt"] }
 
 [workspace.lints.cargo]
 unused_workspace_dependencies = "allow"
@@ -76,6 +90,14 @@ unwrap_used = "warn"
 
 [profile.dev]
 debug = "line-tables-only"
+
+# `cargo xtask release` compares and compresses hundreds of megabytes.
+[profile.dev.package]
+bidiff.opt-level = 3
+divsufsort.opt-level = 3
+sacapart.opt-level = 3
+sha2.opt-level = 3
+zstd-sys.opt-level = 3
 
 [profile.release]
 codegen-units = 1

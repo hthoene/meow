@@ -12,8 +12,11 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+bidiff.workspace = true
+meow-updater.workspace = true
 public-api.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha1_smol.workspace = true
 thiserror.workspace = true
+zstd.workspace = true
