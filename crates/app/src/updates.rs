@@ -150,7 +150,8 @@ impl UpdateService for Updates {
 }
 
 impl Restart {
-    /// Called when all files are closed. The launcher waits until this process has ended.
+    /// Called when all files are closed. The launcher waits until this process has ended. The options
+    /// of this start apply again, but its addresses have been opened already.
     pub(crate) fn run(&self) {
         if !self.is_wanted.load(Ordering::Relaxed) {
             return;
@@ -158,7 +159,10 @@ impl Restart {
         let Some(installation) = &self.installation else {
             return;
         };
-        if let Err(cause) = installation.restart().spawn() {
+        let options = env::args_os()
+            .skip(1)
+            .filter(|argument| argument.as_encoded_bytes().starts_with(b"-"));
+        if let Err(cause) = installation.restart().args(options).spawn() {
             error!(kind = ?cause.kind(), "cannot start Meow again");
         }
     }
