@@ -30,18 +30,20 @@ impl Setup {
             root: tempfile::tempdir().unwrap(),
         };
         setup.start(OLD);
-        fs::create_dir_all(setup.profile().join("Default/Network")).unwrap();
-        setup.write("Default/Web Data", &database("160"));
-        setup.write("Default/Network/Cookies", &database("160"));
+        fs::create_dir_all(setup.profile().join("Network")).unwrap();
+        setup.write("Web Data", &database("160"));
+        setup.write("Network/Cookies", &database("160"));
         setup
     }
 
     fn profile(&self) -> PathBuf {
-        self.root.path().join("profile")
+        self.root.path().join("profile-1")
     }
 
     fn start(&self, chromium: i32) {
-        assert!(Profile::open(&self.profile(), chromium).is_some());
+        let data = self.profile();
+        let own = data.join("Meow");
+        try_protect(&EngineFolders { data, own }, chromium).unwrap();
     }
 
     fn write(&self, file: &str, content: &[u8]) {
@@ -56,7 +58,7 @@ impl Setup {
 #[test]
 fn reads_the_version_of_a_database() {
     let setup = Setup::new();
-    let schema = Schema::read(&setup.profile().join("Default/Web Data"));
+    let schema = Schema::read(&setup.profile().join("Web Data"));
     let expected = Schema {
         version: 161,
         readable_from: 160,
@@ -69,31 +71,21 @@ fn an_older_version_gets_back_only_what_it_cannot_read() {
     let setup = Setup::new();
     setup.start(NEW);
     let (too_new, readable) = (database("162"), database("159"));
-    setup.write("Default/Web Data", &too_new);
-    setup.write("Default/Web Data-journal", b"of the new version");
-    setup.write("Default/Network/Cookies", &readable);
+    setup.write("Web Data", &too_new);
+    setup.write("Web Data-journal", b"of the new version");
+    setup.write("Network/Cookies", &readable);
     setup.start(OLD);
-    assert!(setup.holds("Default/Web Data", &database("160")));
-    assert!(!setup.profile().join("Default/Web Data-journal").exists());
-    assert!(setup.holds("Default/Network/Cookies", &readable));
+    assert!(setup.holds("Web Data", &database("160")));
+    assert!(!setup.profile().join("Web Data-journal").exists());
+    assert!(setup.holds("Network/Cookies", &readable));
 }
 
 #[test]
 fn further_starts_of_the_new_version_keep_the_copy() {
     let setup = Setup::new();
     setup.start(NEW);
-    setup.write("Default/Web Data", &database("162"));
+    setup.write("Web Data", &database("162"));
     setup.start(NEW);
     setup.start(OLD);
-    assert!(setup.holds("Default/Web Data", &database("160")));
-}
-
-#[test]
-fn a_profile_in_use_is_left_alone() {
-    let setup = Setup::new();
-    let used = Profile::open(&setup.profile(), NEW);
-    assert!(used.is_some());
-    setup.write("Default/Web Data", &database("162"));
-    assert!(Profile::open(&setup.profile(), OLD).is_none());
-    assert!(setup.holds("Default/Web Data", &database("162")));
+    assert!(setup.holds("Web Data", &database("160")));
 }

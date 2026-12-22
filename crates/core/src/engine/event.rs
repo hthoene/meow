@@ -1,0 +1,193 @@
+//! What the engine reports to the core.
+
+use std::fmt;
+
+use meow_module_api::{
+    network::FetchResult, pages::ScriptResult, tabs::Transition, ui::PageMessage,
+};
+
+use super::{ProfileId, WindowId};
+use crate::{Extension, ExtensionId, KeyPress, TabId, WindowState};
+
+/// Receives the events of an [`Engine`](crate::Engine) on the UI thread.
+pub trait EventHandler {
+    fn handle(&mut self, event: EngineEvent);
+}
+
+/// Something that happened in the engine.
+#[derive(Debug, PartialEq)]
+pub enum EngineEvent {
+    Profile {
+        profile: ProfileId,
+        event: ProfileEvent,
+    },
+    Window {
+        window: WindowId,
+        event: WindowEvent,
+    },
+    Tab {
+        tab: TabId,
+        event: TabEvent,
+    },
+    /// The user started Meow again.
+    Relaunched(Arguments),
+}
+
+/// The arguments of a start, without the program itself.
+#[derive(PartialEq, Eq)]
+pub struct Arguments(pub Vec<String>);
+
+/// Something that concerns a whole profile.
+#[derive(PartialEq)]
+pub enum ProfileEvent {
+    /// Windows and tabs can be opened now.
+    Ready,
+    /// Something without a window of Meow, such as an extension, wants an address in a new tab, or
+    /// the new tab page if it names none.
+    TabRequested {
+        address: String,
+        foreground: bool,
+    },
+    /// All installed extensions, whenever something about them changed.
+    ExtensionsChanged(Vec<Extension>),
+    ExtensionChangeFailed(ExtensionId),
+    /// Another thread called [`Engine::waker`](crate::Engine::waker).
+    Woken,
+    FetchFinished(FetchResult),
+    ScriptFinished(ScriptResult),
+}
+
+/// Something that concerns one window.
+#[derive(PartialEq)]
+pub enum WindowEvent {
+    /// A page of the interface sent this message.
+    InterfaceMessage(String),
+    /// A page wants an address in a new tab that it has no connection to.
+    TabRequested {
+        address: String,
+        foreground: bool,
+    },
+    /// A key combination that is a shortcut of the browser.
+    Shortcut(KeyPress),
+    Changed(WindowState),
+    /// The user wants to close the window by other means than the interface.
+    CloseRequested,
+    /// The window and all of its tabs are gone.
+    Closed,
+}
+
+/// Something that concerns one tab.
+#[derive(PartialEq)]
+pub enum TabEvent {
+    /// The page opened a tab that already exists in the engine.
+    Opened(NewTab),
+    Closed,
+    Changed(TabChange),
+    /// The page begins to load, changes or ends loading.
+    Navigation(NavigationStep),
+    /// An isolated script sent something to its module.
+    PageMessage {
+        module: String,
+        message: PageMessage,
+    },
+}
+
+/// Progress of a navigation in the main frame of a tab.
+#[derive(PartialEq, Eq)]
+#[expect(
+    missing_debug_implementations,
+    reason = "addresses must not be printed"
+)]
+pub enum NavigationStep {
+    Started {
+        address: String,
+        /// It continues the running navigation with another address.
+        is_redirect: bool,
+    },
+    /// The new page replaces the old one.
+    Committed {
+        address: String,
+        transition: Transition,
+    },
+    Finished {
+        /// None if the page did not come from a server.
+        status: Option<u16>,
+    },
+    Failed {
+        address: String,
+        /// Chromium's name, such as `ERR_NAME_NOT_RESOLVED`.
+        error: String,
+    },
+}
+
+/// What changed about the page of a tab.
+#[derive(PartialEq, Eq)]
+#[expect(
+    missing_debug_implementations,
+    reason = "addresses and titles must not be printed"
+)]
+pub enum TabChange {
+    Title(String),
+    Address(String),
+    /// The site icon as a `data:` address, or none if the page has no usable one.
+    Icon(Option<String>),
+    Loading {
+        loading: bool,
+        can_go_back: bool,
+        can_go_forward: bool,
+    },
+}
+
+/// A tab the engine created on its own, in the window of the tab whose page opened it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NewTab {
+    pub id: TabId,
+    pub foreground: bool,
+}
+
+// `Debug` leaves out addresses, titles and messages, which must never reach a log.
+
+impl fmt::Debug for Arguments {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("Arguments")
+    }
+}
+
+impl fmt::Debug for ProfileEvent {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(match self {
+            Self::Ready => "Ready",
+            Self::TabRequested { .. } => "TabRequested",
+            Self::ExtensionsChanged(_) => "ExtensionsChanged",
+            Self::ExtensionChangeFailed(_) => "ExtensionChangeFailed",
+            Self::Woken => "Woken",
+            Self::FetchFinished(_) => "FetchFinished",
+            Self::ScriptFinished(_) => "ScriptFinished",
+        })
+    }
+}
+
+impl fmt::Debug for WindowEvent {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(match self {
+            Self::InterfaceMessage(_) => "InterfaceMessage",
+            Self::TabRequested { .. } => "TabRequested",
+            Self::Shortcut(_) => "Shortcut",
+            Self::Changed(_) => "Changed",
+            Self::CloseRequested => "CloseRequested",
+            Self::Closed => "Closed",
+        })
+    }
+}
+
+impl fmt::Debug for TabEvent {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(match self {
+            Self::Opened(_) => "Opened",
+            Self::Closed => "Closed",
+            Self::Changed(_) => "Changed",
+            Self::Navigation(_) => "Navigation",
+            Self::PageMessage { .. } => "PageMessage",
+        })
+    }
+}

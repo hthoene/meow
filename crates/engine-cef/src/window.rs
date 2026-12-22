@@ -1,15 +1,22 @@
-//! The main window, which shows the interface.
+//! A window of Meow. Its main part shows the interface.
+
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+};
 
 use cef::{
-    ImplImage, ImplPanel, ImplPanelDelegate, ImplViewDelegate, ImplWindow, ImplWindowDelegate,
-    Rect, RuntimeStyle, Size, View, Window, WindowDelegate, WrapWindowDelegate, image_create,
-    rc::Rc, window_create_top_level, wrap_window_delegate,
+    Browser, ImplImage, ImplPanel, ImplPanelDelegate, ImplView, ImplViewDelegate, ImplWindow,
+    ImplWindowDelegate, Point, Rect, RuntimeStyle, Size, View, Window, WindowDelegate,
+    WrapWindowDelegate, image_create, rc::Rc as _, window_create_top_level, wrap_window_delegate,
 };
-use meow_core::EngineEvent;
+use meow_core::{Insets, TabId, WindowEvent, WindowId};
 
 use crate::{
     interface,
-    state::{self, Job, post},
+    popup::Popup,
+    profile::Profile,
+    state::{self, Job, State, post},
 };
 
 const FIRST_SIZE: Size = Size {
@@ -21,9 +28,83 @@ const MIN_SIZE: Size = Size {
     height: 320,
 };
 
-/// Creates the hidden window together with the interface.
-pub(crate) fn create() {
-    window_create_top_level(Some(&mut MainWindow::new(FIRST_SIZE)));
+/// How far a new window is away from the previous one, so that both can be seen.
+const CASCADE: i32 = 32;
+
+pub(crate) struct BrowserWindow {
+    pub(crate) id: WindowId,
+    pub(crate) profile: Rc<Profile>,
+    /// None until the system created it.
+    window: RefCell<Option<Window>>,
+    interface: RefCell<Option<View>>,
+    /// Browsers that show a page of the interface.
+    pub(crate) interface_pages: RefCell<Vec<Browser>>,
+    pub(crate) active: Cell<Option<TabId>>,
+    pub(crate) insets: Cell<Insets>,
+    pub(crate) popup: Popup,
+}
+
+impl BrowserWindow {
+    pub(crate) fn new(id: WindowId, profile: Rc<Profile>) -> Self {
+        Self {
+            id,
+            profile,
+            window: RefCell::default(),
+            interface: RefCell::default(),
+            interface_pages: RefCell::default(),
+            active: Cell::default(),
+            insets: Cell::default(),
+            popup: Popup::default(),
+        }
+    }
+
+    /// The main window of the system.
+    pub(crate) fn native(&self) -> Option<Window> {
+        self.window.borrow().clone()
+    }
+
+    pub(crate) fn interface(&self) -> Option<View> {
+        self.interface.borrow().clone()
+    }
+
+    pub(crate) fn focus_interface(&self) {
+        if let (Some(window), Some(interface)) = (self.native(), self.interface()) {
+            window.activate();
+            interface.request_focus();
+        }
+    }
+
+    pub(crate) fn bring_to_front(&self) {
+        if let Some(window) = self.native() {
+            if window.is_minimized() != 0 {
+                window.restore();
+            }
+            window.activate();
+        }
+    }
+
+    fn fill(&self, state: &State, window: &Window) {
+        window.center_window(Some(&FIRST_SIZE));
+        let previous = state.previous_window(self.id);
+        if let Some(previous) = previous.filter(|previous| previous.is_maximized() == 0) {
+            let Rect { x, y, .. } = previous.bounds();
+            window.set_position(Some(&Point {
+                x: x + CASCADE,
+                y: y + CASCADE,
+            }));
+        }
+        window.set_to_fill_layout();
+        set_icon(window);
+        self.window.replace(Some(window.clone()));
+        let mut view = interface::create_view(self).map(|view| View::from(&view));
+        window.add_child_view(view.as_mut());
+        self.interface.replace(view);
+    }
+}
+
+/// Creates the hidden native window. The interface follows with it.
+pub(crate) fn create(id: WindowId) {
+    window_create_top_level(Some(&mut MainWindow::new(id)));
 }
 
 /// Gives a window the icon of Meow. Windows and macOS take it from the program instead.
@@ -43,7 +124,7 @@ pub(crate) fn set_icon(window: &Window) {
 
 wrap_window_delegate! {
     struct MainWindow {
-        first_size: Size,
+        id: WindowId,
     }
 
     impl ViewDelegate {
@@ -84,38 +165,40 @@ wrap_window_delegate! {
             Rect {
                 x: 0,
                 y: 0,
-                width: self.first_size.width,
-                height: self.first_size.height,
+                width: FIRST_SIZE.width,
+                height: FIRST_SIZE.height,
             }
         }
 
         fn on_window_created(&self, window: Option<&mut Window>) {
             let Some(window) = window else { return };
-            window.center_window(Some(&self.first_size));
-            window.set_to_fill_layout();
-            set_icon(window);
-            state::with(|state| state.set_window(window));
-            let mut view = interface::create_view().map(|view| View::from(&view));
-            window.add_child_view(view.as_mut());
-            state::with(|state| state.set_interface(view));
+            state::with(|state| {
+                if let Some(known) = state.window(self.id) {
+                    known.fill(&state, window);
+                }
+            });
         }
 
         fn on_window_bounds_changed(&self, _window: Option<&mut Window>, _bounds: Option<&Rect>) {
-            state::with(|state| state.layout());
-            post(Job::ClosePopup);
-            post(Job::ReportWindow);
+            state::with(|state| {
+                if let Some(window) = state.window(self.id) {
+                    state.layout(&window);
+                }
+            });
+            post(Job::ClosePopup(self.id));
+            post(Job::ReportWindow(self.id));
         }
 
         fn on_window_activation_changed(&self, _window: Option<&mut Window>, _active: i32) {
-            post(Job::ReportWindow);
+            post(Job::ReportWindow(self.id));
         }
 
         /// The tabs go first, because their pages may ask the user to stay.
         fn can_close(&self, _window: Option<&mut Window>) -> i32 {
             let can_close = state::with(|state| {
-                let can_close = state.tabs.borrow().is_empty();
+                let can_close = state.tabs_of(self.id).is_empty();
                 if !can_close {
-                    state.emit(EngineEvent::WindowCloseRequested);
+                    state.emit_for_window(self.id, WindowEvent::CloseRequested);
                 }
                 can_close
             });
@@ -123,7 +206,7 @@ wrap_window_delegate! {
         }
 
         fn on_window_destroyed(&self, _window: Option<&mut Window>) {
-            state::with(|state| state.clear_window());
+            state::with(|state| state.forget_window(self.id));
         }
     }
 }

@@ -9,7 +9,7 @@ use cef::{
     Browser, DevToolsMessageObserver, ImplBrowser, ImplBrowserHost, ImplDevToolsMessageObserver,
     Registration, WrapDevToolsMessageObserver, rc::Rc, wrap_dev_tools_message_observer,
 };
-use meow_core::{EngineEvent, IsolatedScript, PageCommand, TabId};
+use meow_core::{IsolatedScript, PageCommand, ProfileEvent, TabId};
 use meow_module_api::{
     Error, ErrorKind,
     pages::{ScriptResult, ScriptRunId, ScriptWorld},
@@ -293,7 +293,13 @@ impl State {
         for run in interrupted.into_iter().flatten() {
             let cause = Error::new(ErrorKind::Interrupted, "the page is gone");
             let result = ScriptResult::new(run, Err(cause));
-            self.emit(EngineEvent::ScriptFinished(result));
+            self.report_script(tab, result);
+        }
+    }
+
+    fn report_script(&self, tab: TabId, result: ScriptResult) {
+        if let Some(window) = self.window_of(tab) {
+            self.emit_for_profile(window.profile.id, ProfileEvent::ScriptFinished(result));
         }
     }
 
@@ -334,7 +340,7 @@ wrap_dev_tools_message_observer! {
                     inspector.receive(id, succeeded != 0, &answer)
                 });
                 if let Some(result) = result.flatten() {
-                    state.emit(EngineEvent::ScriptFinished(result));
+                    state.report_script(self.tab, result);
                 }
             });
         }

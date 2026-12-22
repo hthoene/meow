@@ -1,4 +1,4 @@
-use std::{env, fs, process, sync::Mutex};
+use std::sync::Mutex;
 
 use meow_module_api::{
     Context, Module, Permission, Result, StartReason,
@@ -8,6 +8,7 @@ use meow_module_api::{
 };
 
 use super::*;
+use crate::{Folders, WindowId};
 
 /// What the module below received, by the name of the test that runs it.
 static RECEIVED: Mutex<Vec<String>> = Mutex::new(Vec::new());
@@ -58,17 +59,19 @@ fn manifest() -> Manifest {
         .contributes(Contributions::new().settings(settings))
 }
 
+const ENTRY: ModuleEntry = ModuleEntry::new(manifest, || Box::new(Probe));
+
 #[test]
 fn a_module_runs_until_it_panics_and_then_leaves_nothing_behind() {
-    let folder = env::temp_dir().join(format!("meow-modules-{}", process::id()));
+    let folder = tempfile::tempdir().unwrap();
     let environment = Environment {
-        folder: folder.clone(),
+        folders: Folders::new(folder.path().to_owned()),
         platform: Platform::Linux,
         language: "en-US".to_owned(),
         version: "0.0.0",
+        modules: &[ENTRY],
     };
-    let entry = ModuleEntry::new(manifest, || Box::new(Probe));
-    let modules = Modules::start(&[entry], &environment, &Settings::default());
+    let modules = Modules::start(&environment, folder.path(), &Settings::default());
     modules.wait_for_start();
     assert!(modules.hooks().filters_requests());
     let (id, values) = modules.stored_values(0).unwrap();
@@ -84,7 +87,7 @@ fn a_module_runs_until_it_panics_and_then_leaves_nothing_behind() {
 
     let change = meow_module_api::event::SettingChange::new("size", 4);
     modules.send(0, Event::SettingChanged(change));
-    let closing = meow_module_api::event::Closing::new(WINDOW);
+    let closing = meow_module_api::event::Closing::new(window_to_module(WindowId(1)));
     modules.publish(&Event::TabClosed(closing));
     // The thread ends because of the panic.
     let running = &modules.running[0].alive;
@@ -94,7 +97,4 @@ fn a_module_runs_until_it_panics_and_then_leaves_nothing_behind() {
         ["timer soon, ui false", "setting size"]
     );
     assert!(!modules.hooks().filters_requests());
-
-    drop(modules);
-    fs::remove_dir_all(folder).unwrap();
 }

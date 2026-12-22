@@ -9,7 +9,7 @@ use cef::{
     KeyEvent, KeyboardHandler, WindowOpenDisposition, WrapCommandHandler, WrapKeyboardHandler,
     rc::Rc, wrap_command_handler, wrap_keyboard_handler,
 };
-use meow_core::{EngineEvent, Key, KeyPress};
+use meow_core::{Key, KeyPress, WindowEvent};
 
 use crate::{
     client::Role,
@@ -38,6 +38,14 @@ pub(crate) fn has_tab_bar(host: &BrowserHost) -> bool {
     host.can_execute_chrome_command(SELECT_NEXT_TAB) != 0
 }
 
+fn press(role: Role, key: KeyPress) {
+    state::with(|state| {
+        if let Some(window) = state.window_of_role(role) {
+            state.emit_for_window(window.id, WindowEvent::Shortcut(key));
+        }
+    });
+}
+
 wrap_keyboard_handler! {
     pub(crate) struct Keyboard {
         role: Role,
@@ -54,7 +62,7 @@ wrap_keyboard_handler! {
             let Some(key) = event.and_then(keys::pressed).filter(|key| key.is_shortcut()) else {
                 return 0;
             };
-            state::with(|state| state.emit(EngineEvent::Shortcut(key)));
+            press(self.role, key);
             1
         }
 
@@ -65,36 +73,45 @@ wrap_keyboard_handler! {
             event: Option<&KeyEvent>,
             _system_event: SystemEvent<'_>,
         ) -> i32 {
-            let closes = self.role == Role::ExtensionPopup && event.is_some_and(keys::is_escape);
-            if closes {
-                post(Job::ClosePopup);
+            let closes = event.is_some_and(keys::is_escape);
+            if let (Role::ExtensionPopup(window), true) = (self.role, closes) {
+                post(Job::ClosePopup(window));
+                return 1;
             }
-            closes.into()
+            0
         }
     }
 }
 
 wrap_command_handler! {
-    pub(crate) struct Commands;
+    pub(crate) struct Commands {
+        role: Role,
+    }
 
     impl CommandHandler {
         /// Keeps Chrome from opening windows of its own.
         fn on_chrome_command(
             &self,
-            _browser: Option<&mut Browser>,
+            browser: Option<&mut Browser>,
             command: i32,
             _disposition: WindowOpenDisposition,
         ) -> i32 {
-            if !matches!(command, NEW_WINDOW | NEW_INCOGNITO_WINDOW | NEW_TAB) {
-                return 0;
-            }
-            let new_tab = KeyPress {
-                key: Key::Character('T'),
-                command: true,
-                shift: false,
-                alt: false,
+            let key = match command {
+                NEW_WINDOW => 'N',
+                NEW_TAB | NEW_INCOGNITO_WINDOW => 'T',
+                _ => return 0,
             };
-            state::with(|state| state.emit(EngineEvent::Shortcut(new_tab)));
+            if self.role != Role::Chrome {
+                press(self.role, KeyPress {
+                    key: Key::Character(key),
+                    command: true,
+                    shift: false,
+                    alt: false,
+                });
+            } else if let Some(browser) = browser {
+                // The profile knows which window of Meow gets the tab.
+                state::with(|state| state.request_tab(self.role, browser, String::new(), true));
+            }
             1
         }
     }

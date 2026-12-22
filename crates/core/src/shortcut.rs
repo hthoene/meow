@@ -28,6 +28,7 @@ pub struct KeyPress {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Shortcut {
     NewTab,
+    NewWindow,
     CloseTab,
     NextTab,
     PreviousTab,
@@ -77,6 +78,7 @@ impl KeyPress {
     fn command_shortcut(self) -> Option<Shortcut> {
         Some(match self.key {
             Key::Character('T') => Shortcut::NewTab,
+            Key::Character('N') => Shortcut::NewWindow,
             Key::Character('W') | Key::F4 => Shortcut::CloseTab,
             Key::Character('L') => Shortcut::FocusAddressBar,
             Key::Character('R') => Shortcut::Reload,

@@ -1,71 +1,116 @@
 //! What the core needs from a browser engine.
 
-use std::{fmt, sync::Arc};
+mod event;
+
+use std::{path::PathBuf, sync::Arc};
 
 use meow_module_api::{
-    network::{FetchId, FetchRequest, FetchResult},
-    pages::{ScriptResult, ScriptRun, ScriptRunId, StyleId},
-    tabs::Transition,
-    ui::PageMessage,
+    network::{FetchId, FetchRequest},
+    pages::{ScriptRun, ScriptRunId, StyleId},
 };
+use serde::{Deserialize, Serialize};
 
-use crate::{Extension, ExtensionId, KeyPress, Privacy, Rect, TabId, WebHooks, WindowState};
+pub use self::event::{
+    Arguments, EngineEvent, EventHandler, NavigationStep, NewTab, ProfileEvent, TabChange,
+    TabEvent, WindowEvent,
+};
+use crate::{ConnectionPrivacy, ExtensionId, Rect, TabId, WebHooks, WebsitePrivacy};
 
 /// Shows web pages and the interface. All methods are called on the UI thread and return at once.
 /// Results arrive as an [`EngineEvent`], never from inside the call.
+///
+/// A profile has windows, and a window has tabs. Profiles share nothing but the process.
 pub trait Engine {
+    /// Prepares a profile. It can be used once [`ProfileEvent::Ready`] arrives.
+    fn open_profile(&self, profile: NewProfile);
+    /// Gives up a profile whose windows are gone and closes its files. The engine ends with the last
+    /// one.
+    fn close_profile(&self, profile: ProfileId);
+    /// Whether pages and the windows of the engine use dark colours.
+    fn set_dark(&self, profile: ProfileId, dark: bool);
+    /// Protects pages that load from now on. Called before the first tab opens.
+    fn set_website_privacy(&self, profile: ProfileId, privacy: &WebsitePrivacy);
+    /// Applies to all profiles.
+    fn set_connection_privacy(&self, privacy: &ConnectionPrivacy);
+    /// Returns a function for other threads. Each call leads to a [`ProfileEvent::Woken`].
+    fn waker(&self, profile: ProfileId) -> Box<dyn Fn() + Send + Sync>;
+    /// The result of [`WebHooks::isolated_scripts`] is another one. Pages change with their next load.
+    fn update_isolated_scripts(&self, profile: ProfileId);
+    /// Only for what the user decided. It ends with a [`ProfileEvent::ExtensionsChanged`] or a
+    /// [`ProfileEvent::ExtensionChangeFailed`].
+    fn set_extension_enabled(&self, profile: ProfileId, extension: &ExtensionId, enabled: bool);
+    /// Sends a request without cookies. It ends with a [`ProfileEvent::FetchFinished`].
+    fn fetch(&self, profile: ProfileId, id: FetchId, request: FetchRequest);
+    fn cancel_fetch(&self, profile: ProfileId, id: FetchId);
+
+    /// Creates a hidden window together with the interface.
+    fn open_window(&self, profile: ProfileId) -> WindowId;
+    /// Shows the window for the first time.
+    fn show_window(&self, window: WindowId);
+    /// Brings a visible window to the front.
+    fn focus_window(&self, window: WindowId);
+    fn minimize_window(&self, window: WindowId);
+    fn toggle_maximize_window(&self, window: WindowId);
+    /// Closes every tab and then the window. It is gone once [`WindowEvent::Closed`] arrives.
+    fn close_window(&self, window: WindowId);
+    /// Reserves space at the edges of the window for the interface. Pages use the rest.
+    fn set_page_insets(&self, window: WindowId, insets: Insets);
+    /// Gives the interface the keyboard focus.
+    fn focus_interface(&self, window: WindowId);
+    /// Sends a message to every page of the interface in this window.
+    fn send_to_interface(&self, window: WindowId, message: &str);
+    /// Opens the popup of an extension below `anchor`, a place in the interface.
+    fn open_extension_popup(&self, window: WindowId, extension: &ExtensionId, anchor: Rect);
+    /// Like [`Engine::set_extension_enabled`], but the engine first asks the user in this window to
+    /// confirm it. Nothing happens if the user does not.
+    fn remove_extension(&self, window: WindowId, extension: &ExtensionId);
+
     /// Creates a hidden tab. It stays hidden until [`Engine::show_tab`].
-    fn open_tab(&self, address: &str) -> TabId;
-    /// Asks the page to close. The tab is gone once [`EngineEvent::TabClosed`] arrives, which never
+    fn open_tab(&self, window: WindowId, address: &str) -> TabId;
+    /// Asks the page to close. The tab is gone once [`TabEvent::Closed`] arrives, which never
     /// happens if the user decides to stay on the page.
     fn close_tab(&self, tab: TabId);
-    /// Shows this tab instead of the current one and gives it the keyboard focus.
+    /// Shows this tab instead of the current one of its window and gives it the keyboard focus.
     fn show_tab(&self, tab: TabId);
-
     fn navigate(&self, tab: TabId, address: &str);
     fn go_back(&self, tab: TabId);
     fn go_forward(&self, tab: TabId);
     fn reload(&self, tab: TabId);
     fn stop(&self, tab: TabId);
-
-    /// Shows the window for the first time.
-    fn show_window(&self);
-    fn minimize_window(&self);
-    fn toggle_maximize_window(&self);
-    /// Closes every tab and then the window.
-    fn close_window(&self);
-    /// Reserves space at the edges of the window for the interface. Pages use the rest.
-    fn set_page_insets(&self, insets: Insets);
-
-    /// Whether pages and the windows of the engine use dark colours.
-    fn set_dark(&self, dark: bool);
-    /// Protects pages that load from now on. Called before the first tab opens.
-    fn set_privacy(&self, privacy: &Privacy);
-    /// Gives the interface the keyboard focus.
-    fn focus_interface(&self);
-    /// Sends a message to every page of the interface.
-    fn send_to_interface(&self, message: &str);
-
-    /// Opens the popup of an extension below `anchor`, a place in the interface.
-    fn open_extension_popup(&self, extension: &ExtensionId, anchor: Rect);
-    /// Only for what the user decided. It ends with an [`EngineEvent::ExtensionsChanged`] or an
-    /// [`EngineEvent::ExtensionChangeFailed`].
-    fn set_extension_enabled(&self, extension: &ExtensionId, enabled: bool);
-    /// Like [`Engine::set_extension_enabled`], but the engine asks the user to confirm it first.
-    /// Nothing happens if the user does not.
-    fn remove_extension(&self, extension: &ExtensionId);
-
-    /// Returns a function for other threads. Each call leads to an [`EngineEvent::Woken`].
-    fn waker(&self) -> Box<dyn Fn() + Send + Sync>;
-    /// Applies these hooks to every page from now on. Called once, before the first tab.
-    fn set_web_hooks(&self, hooks: Arc<WebHooks>);
-    /// The result of [`WebHooks::isolated_scripts`] is another one. Pages change with their next load.
-    fn update_isolated_scripts(&self);
     /// Does something for a module in the page of a tab.
     fn run_in_page(&self, tab: TabId, module: &str, command: PageCommand);
-    /// Sends a request without cookies. It ends with an [`EngineEvent::FetchFinished`].
-    fn fetch(&self, id: FetchId, request: FetchRequest);
-    fn cancel_fetch(&self, id: FetchId);
+}
+
+/// Identifies a profile. The number of a stored one never changes and is never used again.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct ProfileId(pub u32);
+
+impl ProfileId {
+    /// The profile everyone starts with.
+    pub const FIRST: Self = Self(1);
+}
+
+/// Identifies a window for as long as the browser runs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct WindowId(pub u32);
+
+/// What the engine needs to know about a profile.
+#[expect(missing_debug_implementations, reason = "the hooks belong to modules")]
+pub struct NewProfile {
+    pub id: ProfileId,
+    /// None for a temporary profile, which leaves nothing on the disk.
+    pub folders: Option<EngineFolders>,
+    /// Apply to every page from the beginning.
+    pub hooks: Arc<WebHooks>,
+}
+
+/// The folders of a stored profile.
+#[derive(Debug, Clone)]
+pub struct EngineFolders {
+    /// For cookies, extensions and everything else pages and Chrome store.
+    pub data: PathBuf,
+    /// For files of Meow, which Chrome does not know. Inside of `data`.
+    pub own: PathBuf,
 }
 
 /// What a module does in the page of a tab.
@@ -74,7 +119,7 @@ pub trait Engine {
     reason = "scripts and messages must not be printed"
 )]
 pub enum PageCommand {
-    /// Ends with an [`EngineEvent::ScriptFinished`].
+    /// Ends with an [`ProfileEvent::ScriptFinished`].
     Run {
         id: ScriptRunId,
         run: ScriptRun,
@@ -95,129 +140,4 @@ pub struct Insets {
     pub right: f64,
     pub bottom: f64,
     pub left: f64,
-}
-
-/// Receives the events of an [`Engine`] on the UI thread.
-pub trait EventHandler {
-    fn handle(&mut self, event: EngineEvent);
-}
-
-/// Something that happened in the engine.
-#[derive(PartialEq)]
-pub enum EngineEvent {
-    /// A page of the interface sent this message.
-    InterfaceMessage(String),
-    /// A page opened a tab that already exists in the engine.
-    TabOpened(NewTab),
-    /// Something without a tab of its own, such as an extension, wants an address in a new tab,
-    /// or the new tab page if it names none.
-    TabRequested {
-        address: String,
-        foreground: bool,
-    },
-    TabClosed(TabId),
-    TabChanged {
-        tab: TabId,
-        change: TabChange,
-    },
-    WindowChanged(WindowState),
-    /// The user wants to close the window by other means than the interface.
-    WindowCloseRequested,
-    /// All installed extensions, whenever something about them changed.
-    ExtensionsChanged(Vec<Extension>),
-    ExtensionChangeFailed(ExtensionId),
-    /// A key combination that is a shortcut of the browser.
-    Shortcut(KeyPress),
-    /// The page of a tab begins to load, changes or ends loading.
-    Navigation {
-        tab: TabId,
-        step: NavigationStep,
-    },
-    /// Another thread called [`Engine::waker`].
-    Woken,
-    FetchFinished(FetchResult),
-    ScriptFinished(ScriptResult),
-    /// An isolated script sent something to its module.
-    PageMessage {
-        module: String,
-        message: PageMessage,
-    },
-}
-
-/// Progress of a navigation in the main frame of a tab.
-#[derive(PartialEq, Eq)]
-#[expect(
-    missing_debug_implementations,
-    reason = "addresses must not be printed"
-)]
-pub enum NavigationStep {
-    Started {
-        address: String,
-        /// It continues the running navigation with another address.
-        is_redirect: bool,
-    },
-    /// The new page replaces the old one.
-    Committed {
-        address: String,
-        transition: Transition,
-    },
-    Finished {
-        /// None if the page did not come from a server.
-        status: Option<u16>,
-    },
-    Failed {
-        address: String,
-        /// Chromium's name, such as `ERR_NAME_NOT_RESOLVED`.
-        error: String,
-    },
-}
-
-/// What changed about the page of a tab.
-#[derive(PartialEq, Eq)]
-#[expect(
-    missing_debug_implementations,
-    reason = "addresses and titles must not be printed"
-)]
-pub enum TabChange {
-    Title(String),
-    Address(String),
-    /// The site icon as a `data:` address, or none if the page has no usable one.
-    Icon(Option<String>),
-    Loading {
-        loading: bool,
-        can_go_back: bool,
-        can_go_forward: bool,
-    },
-}
-
-/// A tab the engine created on its own.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct NewTab {
-    pub id: TabId,
-    /// The tab whose page opened it.
-    pub opener: TabId,
-    pub foreground: bool,
-}
-
-/// Leaves out addresses, titles and messages, which must never reach a log.
-impl fmt::Debug for EngineEvent {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str(match self {
-            Self::InterfaceMessage(_) => "InterfaceMessage",
-            Self::TabOpened(_) => "TabOpened",
-            Self::TabRequested { .. } => "TabRequested",
-            Self::TabClosed(_) => "TabClosed",
-            Self::TabChanged { .. } => "TabChanged",
-            Self::WindowCloseRequested => "WindowCloseRequested",
-            Self::WindowChanged(_) => "WindowChanged",
-            Self::ExtensionsChanged(_) => "ExtensionsChanged",
-            Self::ExtensionChangeFailed(_) => "ExtensionChangeFailed",
-            Self::Shortcut(_) => "Shortcut",
-            Self::Navigation { .. } => "Navigation",
-            Self::Woken => "Woken",
-            Self::FetchFinished(_) => "FetchFinished",
-            Self::ScriptFinished(_) => "ScriptFinished",
-            Self::PageMessage { .. } => "PageMessage",
-        })
-    }
 }

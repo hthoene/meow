@@ -9,14 +9,16 @@ use cef::{
     TerminationStatus, TransitionType, WindowOpenDisposition, WrapDisplayHandler, WrapLoadHandler,
     WrapRequestHandler, rc::Rc, wrap_display_handler, wrap_load_handler, wrap_request_handler,
 };
-use meow_core::{EngineEvent, NavigationStep, TabChange, TabId};
+use meow_core::{NavigationStep, TabChange, TabEvent, TabId};
 use meow_module_api::tabs::Transition;
 use tracing::warn;
 
 use crate::{
     click,
     client::Role,
-    commands, icon, popup,
+    commands,
+    hooks::Hooks,
+    icon, popup,
     state::{self, Job, post_delayed},
     web_requests,
 };
@@ -31,11 +33,11 @@ pub(crate) fn is_foreground(disposition: WindowOpenDisposition) -> bool {
 }
 
 fn report(tab: TabId, change: TabChange) {
-    state::with(|state| state.emit(EngineEvent::TabChanged { tab, change }));
+    state::with(|state| state.emit_for_tab(tab, TabEvent::Changed(change)));
 }
 
 fn report_step(tab: TabId, step: NavigationStep) {
-    state::with(|state| state.emit(EngineEvent::Navigation { tab, step }));
+    state::with(|state| state.emit_for_tab(tab, TabEvent::Navigation(step)));
 }
 
 wrap_display_handler! {
@@ -59,13 +61,15 @@ wrap_display_handler! {
             let address = address.to_string();
             match self.role {
                 Role::Tab(tab) => report(tab, TabChange::Address(address)),
-                Role::ExtensionPopup if popup::is_missing(&address) => click::dispatch(browser),
-                Role::ExtensionPopup if !popup::is_first_page(&address) => {
+                Role::ExtensionPopup(window) if popup::is_missing(&address) => {
+                    click::dispatch(window, browser);
+                }
+                Role::ExtensionPopup(_) if !popup::is_first_page(&address) => {
                     popup::follow_page_size(browser);
                 }
-                Role::ExtensionPopup
+                Role::ExtensionPopup(_)
                 | Role::ExtensionChange(_)
-                | Role::Interface
+                | Role::Interface(_)
                 | Role::Chrome => {}
             }
         }
@@ -91,8 +95,11 @@ wrap_display_handler! {
         }
 
         fn on_auto_resize(&self, _browser: Option<&mut Browser>, size: Option<&Size>) -> i32 {
-            if let (Role::ExtensionPopup, Some(size)) = (self.role, size) {
-                state::with(|state| popup::resize(&state, size));
+            if let (Role::ExtensionPopup(window), Some(size)) = (self.role, size) {
+                let window = state::with(|state| state.window(window)).flatten();
+                if let Some(window) = window {
+                    popup::resize(&window, size);
+                }
                 return 1;
             }
             0
@@ -145,7 +152,9 @@ wrap_load_handler! {
             status: i32,
         ) {
             match (self.role, frame) {
-                (Role::ExtensionPopup, Some(frame)) => popup::continue_loading(frame),
+                (Role::ExtensionPopup(window), Some(frame)) => {
+                    popup::continue_loading(window, frame);
+                }
                 (Role::ExtensionChange(number), Some(frame)) => {
                     if let Some(browser) = browser {
                         state::with(|state| state.make_change(number, browser, frame));
@@ -180,6 +189,7 @@ wrap_load_handler! {
 wrap_request_handler! {
     pub(crate) struct Requests {
         role: Role,
+        hooks: Hooks,
     }
 
     impl RequestHandler {
@@ -205,7 +215,7 @@ wrap_request_handler! {
                     report_step(tab, NavigationStep::Started { address, is_redirect });
                     false
                 }
-                Role::Interface | Role::ExtensionPopup | Role::ExtensionChange(_) => false,
+                Role::Interface(_) | Role::ExtensionPopup(_) | Role::ExtensionChange(_) => false,
             };
             cancel.into()
         }
@@ -221,13 +231,13 @@ wrap_request_handler! {
             _disable_default_handling: Option<&mut i32>,
         ) -> Option<ResourceRequestHandler> {
             let (browser, frame) = (browser.as_deref(), frame.as_deref());
-            web_requests::handler(self.role, browser, frame, request?, initiator)
+            web_requests::handler(&self.hooks, self.role, browser, frame, request?, initiator)
         }
 
         /// Links opened with the middle mouse button, with Ctrl or from the context menu.
         fn on_open_urlfrom_tab(
             &self,
-            _browser: Option<&mut Browser>,
+            browser: Option<&mut Browser>,
             _frame: Option<&mut Frame>,
             target: Option<&CefString>,
             disposition: WindowOpenDisposition,
@@ -238,7 +248,9 @@ wrap_request_handler! {
             }
             let address = target.map_or_default(CefString::to_string);
             let foreground = is_foreground(disposition);
-            state::with(|state| state.emit(EngineEvent::TabRequested { address, foreground }));
+            if let Some(browser) = browser {
+                state::with(|state| state.request_tab(self.role, browser, address, foreground));
+            }
             1
         }
 
@@ -286,12 +298,8 @@ fn take_over(browser: &Browser, address: String) -> bool {
         post_delayed(Job::TakeOverNewTab(browser.clone()), NOTICE_MILLISECONDS);
         return true;
     }
+    // Without the browser, nobody knows its profile any more.
+    state::with(|state| state.request_tab(Role::Chrome, browser, address, true));
     host.close_browser(1);
-    state::with(|state| {
-        state.emit(EngineEvent::TabRequested {
-            address,
-            foreground: true,
-        });
-    });
     true
 }

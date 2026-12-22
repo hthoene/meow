@@ -10,7 +10,7 @@ use meow_module_api::{
 use super::{
     host::ModuleHost,
     mailbox::{TabAction, Task},
-    tab_list::{WINDOW, to_module},
+    tab_list::{to_module, window_from_module},
 };
 
 /// A new tab takes a moment on the UI thread. At the start and at the end nobody answers there.
@@ -26,8 +26,7 @@ impl ModuleHost {
 
 impl Tabs for ModuleHost {
     fn list(&self, window: Option<WindowId>) -> Result<Vec<TabInfo>> {
-        check_window(window)?;
-        Ok(self.shared.tabs.all())
+        self.shared.tabs.all(window.map(window_from_module))
     }
 
     fn get(&self, tab: TabId) -> Result<TabInfo> {
@@ -35,7 +34,9 @@ impl Tabs for ModuleHost {
     }
 
     fn create(&self, tab: NewTab) -> Result<TabId> {
-        check_window(tab.window)?;
+        if let Some(window) = tab.window {
+            self.shared.tabs.all(Some(window_from_module(window)))?;
+        }
         if tab.pinned || tab.asleep || tab.index.is_some() || tab.state.is_some() {
             return Err(Error::unsupported(
                 "opening a tab pinned, asleep, at a position or with a state",
@@ -57,7 +58,11 @@ impl Tabs for ModuleHost {
     }
 
     fn move_to(&self, tab: TabId, window: WindowId, index: u32) -> Result<()> {
-        check_window(Some(window))?;
+        let window = window_from_module(window);
+        self.shared.tabs.all(Some(window))?;
+        if self.shared.tabs.window_of(tab)? != window {
+            return Err(Error::unsupported("moving a tab to another window"));
+        }
         self.change_tab(tab, TabAction::Move(index))
     }
 
@@ -110,13 +115,5 @@ impl Tabs for ModuleHost {
 
     fn capture_state(&self, _tab: TabId) -> Result<TabState> {
         Err(Error::unsupported("saving the state of tabs"))
-    }
-}
-
-fn check_window(window: Option<WindowId>) -> Result<()> {
-    if window.is_none_or(|window| window == WINDOW) {
-        Ok(())
-    } else {
-        Err(Error::not_found("the window"))
     }
 }

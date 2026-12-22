@@ -2,18 +2,20 @@ use std::{rc::Rc, sync::Arc};
 
 use cef::{
     Browser, CefString, ColorVariant, ImplBrowser, ImplFrame, ImplRequestContext, ImplWindow,
-    request_context_get_global_context,
 };
 use meow_core::{
-    Engine, EngineEvent, ExtensionId, Insets, PageCommand, Privacy, Rect, TabId, WebHooks,
+    ConnectionPrivacy, Engine, EngineEvent, ExtensionId, Insets, NewProfile, PageCommand,
+    ProfileEvent, ProfileId, Rect, TabId, WebsitePrivacy, WindowId,
 };
 use meow_module_api::network::{FetchId, FetchRequest};
 
 use crate::{
     manage::Change,
     popup, privacy,
+    profile::Profile,
     state::{Job, State, post},
-    tab, web_requests,
+    tab,
+    window::BrowserWindow,
 };
 
 /// Chromium, controlled through CEF.
@@ -30,6 +32,18 @@ impl CefEngine {
         Self { state }
     }
 
+    fn with_profile(&self, profile: ProfileId, action: impl FnOnce(&Profile)) {
+        if let Some(profile) = self.state.profile(profile) {
+            action(&profile);
+        }
+    }
+
+    fn with_window(&self, window: WindowId, action: impl FnOnce(&BrowserWindow)) {
+        if let Some(window) = self.state.window(window) {
+            action(&window);
+        }
+    }
+
     fn with_browser(&self, tab: TabId, action: impl FnOnce(&Browser)) {
         if let Some(browser) = self.state.tab_browser(tab) {
             action(&browser);
@@ -38,9 +52,136 @@ impl CefEngine {
 }
 
 impl Engine for CefEngine {
-    fn open_tab(&self, address: &str) -> TabId {
+    fn open_profile(&self, profile: NewProfile) {
+        self.state.open_profile(profile);
+    }
+
+    fn close_profile(&self, profile: ProfileId) {
+        self.state.close_profile(profile);
+    }
+
+    fn set_dark(&self, profile: ProfileId, dark: bool) {
+        let mode = if dark {
+            ColorVariant::DARK
+        } else {
+            ColorVariant::LIGHT
+        };
+        self.with_profile(profile, |profile| {
+            profile.context().set_chrome_color_scheme(mode, 0);
+        });
+    }
+
+    fn set_website_privacy(&self, profile: ProfileId, privacy: &WebsitePrivacy) {
+        self.with_profile(profile, |profile| {
+            privacy::protect_profile(&profile.context(), privacy);
+        });
+    }
+
+    fn set_connection_privacy(&self, privacy: &ConnectionPrivacy) {
+        privacy::protect_connections(privacy);
+    }
+
+    fn waker(&self, profile: ProfileId) -> Box<dyn Fn() + Send + Sync> {
+        Box::new(move || {
+            post(Job::Emit(Arc::new(move || EngineEvent::Profile {
+                profile,
+                event: ProfileEvent::Woken,
+            })));
+        })
+    }
+
+    fn update_isolated_scripts(&self, profile: ProfileId) {
+        self.state.update_isolated_scripts(profile);
+    }
+
+    fn set_extension_enabled(&self, profile: ProfileId, extension: &ExtensionId, enabled: bool) {
+        let change = if enabled {
+            Change::Enable
+        } else {
+            Change::Disable
+        };
+        self.state.change_extension(profile, extension, change);
+    }
+
+    fn fetch(&self, profile: ProfileId, id: FetchId, request: FetchRequest) {
+        self.state.fetch(profile, id, request);
+    }
+
+    fn cancel_fetch(&self, profile: ProfileId, id: FetchId) {
+        self.state.cancel_fetch(profile, id);
+    }
+
+    fn open_window(&self, profile: ProfileId) -> WindowId {
+        self.state.open_window(profile)
+    }
+
+    fn show_window(&self, window: WindowId) {
+        self.with_window(window, |window| {
+            if let Some(window) = window.native() {
+                window.show();
+            }
+        });
+    }
+
+    fn focus_window(&self, window: WindowId) {
+        self.with_window(window, BrowserWindow::bring_to_front);
+    }
+
+    fn minimize_window(&self, window: WindowId) {
+        self.with_window(window, |window| {
+            if let Some(window) = window.native() {
+                window.minimize();
+            }
+        });
+    }
+
+    fn toggle_maximize_window(&self, window: WindowId) {
+        self.with_window(window, |window| {
+            if let Some(window) = window.native() {
+                if window.is_maximized() == 0 {
+                    window.maximize();
+                } else {
+                    window.restore();
+                }
+            }
+        });
+    }
+
+    fn close_window(&self, window: WindowId) {
+        self.with_window(window, |window| self.state.close_window(window));
+    }
+
+    fn set_page_insets(&self, window: WindowId, insets: Insets) {
+        self.with_window(window, |window| self.state.set_insets(window, insets));
+    }
+
+    fn focus_interface(&self, window: WindowId) {
+        self.with_window(window, BrowserWindow::focus_interface);
+    }
+
+    fn send_to_interface(&self, window: WindowId, message: &str) {
+        self.with_window(window, |window| window.send_to_interface(message));
+    }
+
+    fn open_extension_popup(&self, window: WindowId, extension: &ExtensionId, anchor: Rect) {
+        self.with_window(window, |window| {
+            popup::open(&self.state, window, extension, anchor);
+        });
+    }
+
+    fn remove_extension(&self, window: WindowId, extension: &ExtensionId) {
+        self.with_window(window, |known| {
+            let change = Change::Remove { asks_in: window };
+            self.state
+                .change_extension(known.profile.id, extension, change);
+        });
+    }
+
+    fn open_tab(&self, window: WindowId, address: &str) -> TabId {
         let id = self.state.next_tab_id();
-        tab::open(id, address);
+        if let Some(window) = self.state.window(window) {
+            tab::open(&self.state, id, &window, address);
+        }
         id
     }
 
@@ -76,97 +217,7 @@ impl Engine for CefEngine {
         self.with_browser(tab, ImplBrowser::stop_load);
     }
 
-    fn show_window(&self) {
-        if let Some(window) = self.state.window() {
-            window.show();
-        }
-    }
-
-    fn minimize_window(&self) {
-        if let Some(window) = self.state.window() {
-            window.minimize();
-        }
-    }
-
-    fn toggle_maximize_window(&self) {
-        if let Some(window) = self.state.window() {
-            if window.is_maximized() == 0 {
-                window.maximize();
-            } else {
-                window.restore();
-            }
-        }
-    }
-
-    fn close_window(&self) {
-        self.state.close_window();
-    }
-
-    fn set_page_insets(&self, insets: Insets) {
-        self.state.set_insets(insets);
-    }
-
-    fn set_dark(&self, dark: bool) {
-        let mode = if dark {
-            ColorVariant::DARK
-        } else {
-            ColorVariant::LIGHT
-        };
-        if let Some(context) = request_context_get_global_context() {
-            context.set_chrome_color_scheme(mode, 0);
-        }
-    }
-
-    fn set_privacy(&self, privacy: &Privacy) {
-        privacy::apply(privacy);
-    }
-
-    fn focus_interface(&self) {
-        self.state.focus_interface();
-    }
-
-    fn send_to_interface(&self, message: &str) {
-        self.state.send_to_interface(message);
-    }
-
-    fn open_extension_popup(&self, extension: &ExtensionId, anchor: Rect) {
-        popup::open(&self.state, extension, anchor);
-    }
-
-    fn set_extension_enabled(&self, extension: &ExtensionId, enabled: bool) {
-        let change = if enabled {
-            Change::Enable
-        } else {
-            Change::Disable
-        };
-        self.state.change_extension(extension, change);
-    }
-
-    fn remove_extension(&self, extension: &ExtensionId) {
-        self.state.change_extension(extension, Change::Remove);
-    }
-
-    fn waker(&self) -> Box<dyn Fn() + Send + Sync> {
-        Box::new(|| post(Job::Emit(Arc::new(|| EngineEvent::Woken))))
-    }
-
-    fn set_web_hooks(&self, hooks: Arc<WebHooks>) {
-        web_requests::set_hooks(hooks);
-    }
-
-    fn update_isolated_scripts(&self) {
-        self.state.update_isolated_scripts();
-    }
-
     fn run_in_page(&self, tab: TabId, module: &str, command: PageCommand) {
         self.state.run_in_page(tab, module, command);
-    }
-
-    fn fetch(&self, id: FetchId, request: FetchRequest) {
-        self.state.fetch(id, request);
-    }
-
-    fn cancel_fetch(&self, id: FetchId) {
-        self.state.cancel_fetch(id);
     }
 }

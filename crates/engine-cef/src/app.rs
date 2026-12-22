@@ -2,18 +2,17 @@
 
 use cef::{
     App, BrowserProcessHandler, CefString, Client, CommandLine, ImplApp, ImplBrowserProcessHandler,
-    ImplCommandLine, ImplSchemeRegistrar, RenderProcessHandler, RequestContextHandler,
-    SchemeRegistrar, WrapApp, WrapBrowserProcessHandler, rc::Rc, wrap_app,
-    wrap_browser_process_handler,
+    ImplCommandLine, ImplSchemeRegistrar, RenderProcessHandler, SchemeRegistrar, WrapApp,
+    WrapBrowserProcessHandler, rc::Rc, wrap_app, wrap_browser_process_handler,
 };
-use meow_core::EngineEvent;
+use meow_core::{Arguments, EngineEvent};
 
 use crate::{
     bridge::Bridge,
     client::{MeowClient, Role},
+    hooks::Hooks,
     interface, page_scheme, privacy,
     state::{self, State},
-    web_requests,
 };
 
 wrap_app! {
@@ -80,11 +79,7 @@ wrap_browser_process_handler! {
 
         /// Chrome uses this client for windows it opens on its own, for example for an extension.
         fn default_client(&self) -> Option<Client> {
-            Some(MeowClient::new(Role::Chrome))
-        }
-
-        fn default_request_context_handler(&self) -> Option<RequestContextHandler> {
-            Some(web_requests::Background::new())
+            Some(MeowClient::new(Role::Chrome, Hooks::default()))
         }
 
         /// The user started Meow again. The new process hands its arguments over and ends.
@@ -95,17 +90,11 @@ wrap_browser_process_handler! {
         ) -> i32 {
             let mut arguments = cef::CefStringList::new();
             if let Some(command_line) = command_line {
-                command_line.arguments(Some(&mut arguments));
+                command_line.argv(Some(&mut arguments));
             }
-            state::with(|state| {
-                state.bring_to_front();
-                for address in arguments {
-                    state.emit(EngineEvent::TabRequested {
-                        address,
-                        foreground: true,
-                    });
-                }
-            });
+            // The first one is the program.
+            let arguments = Arguments(arguments.into_iter().skip(1).collect());
+            state::with(|state| state.emit(EngineEvent::Relaunched(arguments)));
             1
         }
     }

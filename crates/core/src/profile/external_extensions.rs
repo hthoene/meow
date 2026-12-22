@@ -4,8 +4,8 @@ use meow_ui_protocol::{
     ExtensionAction, ExtensionId, ExtensionSettings, ExternalExtension, UiEvent,
 };
 
-use super::Browser;
-use crate::{Extension, ExtensionSource, engine::Engine};
+use super::Profile;
+use crate::{Extension, ExtensionSource, WindowId, engine::Engine};
 
 /// What the engine was asked to do about extensions.
 #[derive(Default)]
@@ -15,7 +15,7 @@ pub(super) struct ExtensionChanges {
     failed: Vec<ExtensionId>,
 }
 
-impl<E: Engine> Browser<E> {
+impl<E: Engine> Profile<E> {
     pub(super) fn change_extensions(&mut self, extensions: Vec<Extension>) {
         self.extensions = extensions;
         for (id, is_enabled) in self.extensions.iter().map(status) {
@@ -23,7 +23,7 @@ impl<E: Engine> Browser<E> {
             running.retain(|change| *change != (id.clone(), is_enabled));
         }
         self.switch_off_unwanted();
-        self.emit(&UiEvent::ExtensionsChanged {
+        self.emit_to_all(&UiEvent::ExtensionsChanged {
             extensions: self.extension_actions(),
         });
         self.report_external_extensions();
@@ -42,7 +42,7 @@ impl<E: Engine> Browser<E> {
         for id in unwanted {
             // Something else than Meow switched it on, so an earlier answer is no longer valid.
             if self.decision(&id).is_some() {
-                self.settings.update(|settings| {
+                self.data.settings.update(|settings| {
                     settings.extension_decisions.remove(&id.0);
                 });
             }
@@ -69,18 +69,18 @@ impl<E: Engine> Browser<E> {
         self.report_external_extensions();
     }
 
-    pub(super) fn remove_extension(&mut self, id: &ExtensionId) {
+    pub(super) fn remove_extension(&mut self, window: WindowId, id: &ExtensionId) {
         if self.decide(id, false).is_some() {
-            self.engine.remove_extension(id);
+            self.engine().remove_extension(window, id);
             self.report_external_extensions();
         }
     }
 
     pub(super) fn set_extension_settings(&mut self, settings: ExtensionSettings) {
-        self.emit(&UiEvent::ExtensionSettingsChanged {
+        self.emit_to_all(&UiEvent::ExtensionSettingsChanged {
             settings: settings.clone(),
         });
-        self.settings.update(|all| all.extensions = settings);
+        self.data.settings.update(|all| all.extensions = settings);
         self.report_external_extensions();
     }
 
@@ -93,8 +93,8 @@ impl<E: Engine> Browser<E> {
             .collect()
     }
 
-    pub(super) fn external_extensions(&self) -> Vec<ExternalExtension> {
-        let asks = self.settings.get().extensions.ask_about_external;
+    pub(crate) fn external_extensions(&self) -> Vec<ExternalExtension> {
+        let asks = self.data.settings.get().extensions.ask_about_external;
         let describe = |extension: &Extension| {
             let ExtensionSource::Program { is_confirmed } = extension.status.source else {
                 return None;
@@ -113,7 +113,7 @@ impl<E: Engine> Browser<E> {
     }
 
     fn switch(&mut self, id: ExtensionId, enabled: bool) {
-        self.engine.set_extension_enabled(&id, enabled);
+        self.engine().set_extension_enabled(self.id(), &id, enabled);
         let running = &mut self.extension_changes.running;
         running.retain(|(running, _)| *running != id);
         running.push((id, enabled));
@@ -130,14 +130,14 @@ impl<E: Engine> Browser<E> {
         let is_enabled = running.map_or(extension.status.is_enabled, |(_, enabled)| *enabled);
         self.extension_changes.failed.retain(|failed| failed != id);
         let id = id.0.clone();
-        self.settings.update(|settings| {
+        self.data.settings.update(|settings| {
             settings.extension_decisions.insert(id, enabled);
         });
         Some(is_enabled)
     }
 
     fn decision(&self, id: &ExtensionId) -> Option<bool> {
-        let decisions = &self.settings.get().extension_decisions;
+        let decisions = &self.data.settings.get().extension_decisions;
         decisions.get(&id.0).copied()
     }
 
@@ -152,7 +152,7 @@ impl<E: Engine> Browser<E> {
     }
 
     fn report_external_extensions(&self) {
-        self.emit(&UiEvent::ExternalExtensionsChanged {
+        self.emit_to_all(&UiEvent::ExternalExtensionsChanged {
             extensions: self.external_extensions(),
         });
     }

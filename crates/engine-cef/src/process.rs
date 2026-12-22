@@ -9,7 +9,7 @@ use cef::{
 use meow_core::EventHandler;
 use tracing::info;
 
-use crate::{CefEngine, EngineError, app::MeowApp, profile::Profile, state};
+use crate::{CefEngine, EngineError, app::MeowApp, profile, state};
 
 /// The icon of windows on Linux, as PNG files with 16 and 128 pixels.
 pub type Icon = [&'static [u8]; 2];
@@ -22,8 +22,8 @@ pub type StartBrowser = Box<dyn FnOnce(CefEngine) -> Box<dyn EventHandler>>;
 
 /// What the main process needs. Helper processes never ask for it.
 pub struct Config {
-    /// The folder for cookies, extensions and everything else pages and Chrome store.
-    pub profile: PathBuf,
+    /// The folder that contains those of all stored profiles. Chromium also keeps here what they share.
+    pub profiles: PathBuf,
     /// The language of Chromium's own texts, and the one that pages should prefer.
     pub language: String,
     /// Tells websites not to share or sell data. Chromium reads it only while it starts.
@@ -150,7 +150,8 @@ fn run(args: &Args, sandbox: *mut u8, config: fn() -> Config) -> Result<i32, Eng
     if helper >= 0 {
         return Ok(helper);
     }
-    run_browser(args, sandbox, config(), &mut app)
+    let config = config();
+    run_browser(args, sandbox, config, &mut app)
 }
 
 /// The languages for pages, the preferred one first. Like Chrome, `de-DE` also accepts `de`, and
@@ -172,15 +173,14 @@ fn run_browser(
     config: Config,
     app: &mut App,
 ) -> Result<i32, EngineError> {
-    let _in_use = Profile::open(&config.profile, sys::CHROME_VERSION_MAJOR);
-    let profile = config.profile.to_string_lossy();
+    let profiles = config.profiles.to_string_lossy();
     let wants_sandbox = args
         .as_cmd_line()
         .is_none_or(|line| line.has_switch(Some(&CefString::from("no-sandbox"))) == 0);
     let settings = Settings {
         no_sandbox: i32::from(!wants_sandbox),
-        root_cache_path: CefString::from(&*profile),
-        cache_path: CefString::from(&*profile),
+        // The context that CEF creates on its own belongs to no profile and stores nothing.
+        root_cache_path: CefString::from(&*profiles),
         locale: CefString::from(&*config.language),
         accept_language_list: CefString::from(&*accepted_languages(&config.language)),
         chrome_app_icon_id: PROGRAM_ICON,
@@ -192,6 +192,7 @@ fn run_browser(
         },
         ..Settings::default()
     };
+    profile::prepare_unused(&config.profiles).map_err(EngineError::Folder)?;
     state::prepare(config);
     if initialize(
         Some(args.as_main_args()),

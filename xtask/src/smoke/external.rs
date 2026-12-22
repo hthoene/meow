@@ -33,7 +33,7 @@ impl Entry {
                 runner::run(root, "reg", &["add", &key, "/v", name, "/d", value, "/f"])?;
             }
         } else {
-            let folder = data.join("profile/External Extensions");
+            let folder = data.join("profiles/External Extensions");
             files::create_folder(&folder)?;
             let content = json!({ "external_crx": package, "external_version": VERSION });
             files::write(&folder.join(format!("{ID}.json")), content.to_string())?;
@@ -66,23 +66,58 @@ pub(super) fn check(devtools: u16) -> Result<(), Error> {
     wait("the extension after the user agreed", || {
         (is_running(devtools) && run(devtools, &is_shown)? == true).then_some(())
     })?;
-    let command = json!({ "type": "setExtensionEnabled", "id": ID, "enabled": false }).to_string();
-    let command = format!("meow.send({})", Value::from(command));
-    wait("the command to switch the extension off", || {
-        run(devtools, &command)
-    })?;
+    switch(devtools, false)?;
     wait("the extension to stop", || {
         let is_shown = run(devtools, &is_shown)? == true;
         (!is_shown && !is_running(devtools)).then_some(())
+    })?;
+    switch(devtools, true)?;
+    wait("the extension to start again", || {
+        (is_running(devtools) && run(devtools, &is_shown)? == true).then_some(())
+    })
+}
+
+fn switch(devtools: u16, enabled: bool) -> Result<(), Error> {
+    let command = json!({ "type": "setExtensionEnabled", "id": ID, "enabled": enabled });
+    let command = format!("meow.send({})", Value::from(command.to_string()));
+    wait("the command to switch the extension", || {
+        run(devtools, &command)
+    })
+    .map(drop)
+}
+
+/// A page of the extension, which can use its storage.
+pub(super) fn page() -> String {
+    format!("chrome-extension://{ID}/manifest.json")
+}
+
+pub(super) fn store(devtools: u16) -> Result<(), Error> {
+    wait("the storage of the extension", || {
+        let store = "chrome.storage.local.set({ kept: 1 }, () => { globalThis.isStored = true }), \
+                     globalThis.isStored === true";
+        (run_in(devtools, &page(), store)? == true).then_some(())
+    })
+}
+
+/// The extension is still switched on and has its data.
+pub(super) fn check_kept(devtools: u16) -> Result<(), Error> {
+    wait("the extension and its data after a restart", || {
+        let load = "chrome.storage.local.get(all => { globalThis.kept = all.kept }), \
+                    globalThis.kept === 1";
+        let is_shown = format!("document.querySelector('[data-extension={ID}]') !== null");
+        let is_kept = run_in(devtools, &page(), load)? == true;
+        (is_kept && run(devtools, &is_shown)? == true).then_some(())
     })
 }
 
 fn run(devtools: u16, expression: &str) -> Option<Value> {
+    run_in(devtools, "meow://ui/index.html", expression)
+}
+
+fn run_in(devtools: u16, address: &str, expression: &str) -> Option<Value> {
     let targets = targets(devtools);
-    let interface = targets
-        .iter()
-        .find(|target| target["url"] == "meow://ui/index.html")?;
-    page::evaluate(devtools, interface, expression)
+    let target = targets.iter().find(|target| target["url"] == address)?;
+    page::evaluate(devtools, target, expression)
 }
 
 fn is_running(devtools: u16) -> bool {

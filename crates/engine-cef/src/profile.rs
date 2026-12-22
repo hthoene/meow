@@ -1,203 +1,177 @@
-//! Keeps the databases of the profile when Meow returns to an older Chromium.
-//!
-//! Chromium upgrades its databases, but it cannot go back. An older one silently empties a database it
-//! no longer understands, for example the one with addresses, payment cards and search engines. So a
-//! new major version starts with a copy of all databases, and an older one takes from it what it could
-//! not read otherwise. Everything else stays as it is, because it is newer than the copy.
-
-mod database;
+//! An open profile. Each one is a request context of CEF, a profile of Chrome with files of its own.
 
 use std::{
-    ffi::OsString,
-    fs::{self, File, TryLockError},
-    io::{self, Read, Seek, Write},
+    cell::{Cell, RefCell},
+    collections::HashMap,
+    fs, io,
     path::{Path, PathBuf},
-    time::Duration,
+    rc::Rc,
+    time::Instant,
 };
 
-use tracing::{info, warn};
+use cef::{
+    Browser, CefString, Frame, ImplBrowser, ImplBrowserHost, ImplRequestContext,
+    ImplRequestContextHandler, Registration, Request, RequestContext, RequestContextHandler,
+    RequestContextSettings, ResourceRequestHandler, Urlrequest, WrapRequestContextHandler,
+    rc::Rc as _, request_context_create_context, wrap_request_context_handler,
+};
+use meow_core::{NewProfile, ProfileEvent, ProfileId};
+use meow_module_api::network::FetchId;
+use tracing::error;
 
-use database::Schema;
+use crate::{
+    databases, extensions,
+    hooks::Hooks,
+    interface,
+    state::{Job, State, close_browser, post},
+    web_requests,
+};
 
-/// Names the major version of Chromium that used the profile last, and is locked while one does.
-const USED_BY: &str = "meow-chromium";
-/// Databases lie in the profile, in the folder of a user or one level below. Further down are the
-/// caches and the data of pages.
-const MAX_DEPTH: usize = 3;
-/// Unfinished changes, which belong to the database next to them.
-const LOGS: [&str; 2] = ["-journal", "-wal"];
-/// Afterwards nobody returns, and what the user has deleted since must not live on in the copy.
-const MAX_COPY_AGE: Duration = Duration::from_hours(7 * 24);
+/// Chromium's own profile, which it always opens and Meow does not use.
+const UNUSED: &str = "Default";
+/// Extensions of other programs would run in there without anyone being asked.
+const UNUSED_PREFERENCES: &str = r#"{"extensions":{"block_external_extensions":true}}"#;
 
-/// Marks the profile as used for as long as it exists.
-#[derive(Debug)]
+/// Has to happen before Chromium starts, because it looks for extensions right away.
+pub(crate) fn prepare_unused(profiles: &Path) -> io::Result<()> {
+    let folder = profiles.join(UNUSED);
+    let preferences = folder.join("Preferences");
+    if preferences.exists() {
+        return Ok(());
+    }
+    fs::create_dir_all(folder)?;
+    fs::write(preferences, UNUSED_PREFERENCES)
+}
+
 pub(crate) struct Profile {
-    _lock: File,
+    pub(crate) id: ProfileId,
+    pub(crate) hooks: Hooks,
+    /// None if nothing is stored.
+    pub(crate) folder: Option<PathBuf>,
+    /// Chromium closes the files of the profile soon after the last browser and this are gone.
+    context: RequestContext,
+    /// Running requests of modules.
+    pub(crate) fetches: RefCell<HashMap<FetchId, Urlrequest>>,
+    /// Windows that Chrome opened on its own.
+    pub(crate) chrome_windows: RefCell<Vec<Browser>>,
+    /// CEF reports to the observer as long as this exists.
+    pub(crate) extensions: Cell<Option<Registration>>,
+    pub(crate) extensions_expected: Cell<bool>,
+    pub(crate) extensions_changed: Cell<Option<Instant>>,
 }
 
 impl Profile {
-    /// Prepares the profile for this major version of Chromium. Returns nothing if a browser is using
-    /// it already, or if that cannot be found out.
-    pub(crate) fn open(folder: &Path, chromium: i32) -> Option<Self> {
-        match open(folder, chromium) {
-            Ok(lock) => lock.map(|lock| Self { _lock: lock }),
-            Err(error) => {
-                warn!(%error, "the profile is not protected against older versions");
-                None
+    /// Functions of CEF want to change their arguments, so everyone gets a reference of their own.
+    pub(crate) fn context(&self) -> RequestContext {
+        self.context.clone()
+    }
+}
+
+impl State {
+    pub(crate) fn open_profile(&self, new: NewProfile) {
+        let NewProfile { id, folders, hooks } = new;
+        if let Some(folders) = &folders {
+            databases::protect(folders, cef::sys::CHROME_VERSION_MAJOR);
+        }
+        let folder = folders.map(|folders| folders.data);
+        let path = folder
+            .as_ref()
+            .map_or_default(|folder| folder.to_string_lossy());
+        let settings = RequestContextSettings {
+            cache_path: CefString::from(&*path),
+            ..RequestContextSettings::default()
+        };
+        let hooks = Hooks::new(hooks);
+        let mut handler = ContextEvents::new(id, hooks.clone());
+        let Some(context) = request_context_create_context(Some(&settings), Some(&mut handler))
+        else {
+            error!("CEF did not open the profile");
+            self.quit_if_unused();
+            return;
+        };
+        self.profiles.borrow_mut().push(Rc::new(Profile {
+            id,
+            hooks,
+            folder,
+            context,
+            fetches: RefCell::default(),
+            chrome_windows: RefCell::default(),
+            extensions: Cell::default(),
+            extensions_expected: Cell::default(),
+            extensions_changed: Cell::default(),
+        }));
+    }
+
+    pub(crate) fn begin_profile(&self, id: ProfileId) {
+        let Some(profile) = self.profile(id) else {
+            return;
+        };
+        interface::serve(&profile.context, self.interface_files);
+        if profile.folder.is_some() {
+            profile.extensions.set(extensions::watch(&profile));
+        }
+        self.emit_for_profile(id, ProfileEvent::Ready);
+    }
+
+    pub(crate) fn close_profile(&self, id: ProfileId) {
+        let profile = {
+            let mut profiles = self.profiles.borrow_mut();
+            let position = profiles.iter().position(|profile| profile.id == id);
+            position.map(|position| profiles.remove(position))
+        };
+        if let Some(profile) = profile {
+            let fetches = profile.fetches.take();
+            for fetch in fetches.values() {
+                cef::ImplUrlrequest::cancel(fetch);
+            }
+            self.abandon_changes(&profile);
+            for browser in profile.chrome_windows.take() {
+                close_browser(&browser, true);
             }
         }
+        self.quit_if_unused();
+    }
+
+    pub(crate) fn profile(&self, id: ProfileId) -> Option<Rc<Profile>> {
+        let profiles = self.profiles.borrow();
+        profiles.iter().find(|profile| profile.id == id).cloned()
+    }
+
+    pub(crate) fn profile_of_browser(&self, browser: &Browser) -> Option<Rc<Profile>> {
+        let context = browser.host()?.request_context()?;
+        let profiles = self.profiles.borrow().clone();
+        profiles
+            .into_iter()
+            .find(|profile| context.is_same(Some(&mut profile.context())) != 0)
     }
 }
 
-fn open(folder: &Path, chromium: i32) -> io::Result<Option<File>> {
-    fs::create_dir_all(folder)?;
-    let mut used_by = File::options()
-        .create(true)
-        .truncate(false)
-        .read(true)
-        .write(true)
-        .open(folder.join(USED_BY))?;
-    match used_by.try_lock() {
-        Ok(()) => {}
-        Err(TryLockError::WouldBlock) => return Ok(None),
-        Err(TryLockError::Error(error)) => return Err(error),
+wrap_request_context_handler! {
+    struct ContextEvents {
+        profile: ProfileId,
+        hooks: Hooks,
     }
-    let mut last = String::new();
-    used_by.read_to_string(&mut last)?;
-    let last = last.trim().parse::<i32>().ok();
-    let copy = folder.with_extension("before-update");
-    match last {
-        Some(last) if last < chromium => {
-            info!(last, chromium, "copying the databases before the update");
-            copy_databases(folder, &copy)?;
-        }
-        Some(last) if last > chromium => {
-            let restored = restore_databases(folder, &copy)?;
-            info!(last, chromium, restored, "returned to an older version");
-        }
-        Some(_) => remove_outdated(&copy)?,
-        None => {}
-    }
-    if last != Some(chromium) {
-        used_by.rewind()?;
-        used_by.set_len(0)?;
-        write!(used_by, "{chromium}")?;
-        used_by.sync_all()?;
-    }
-    Ok(Some(used_by))
-}
 
-fn copy_databases(profile: &Path, copy: &Path) -> io::Result<()> {
-    let unfinished = copy.with_extension("unfinished");
-    remove_folder(&unfinished)?;
-    for database in databases(profile)? {
-        let target = unfinished.join(&database);
-        if let Some(parent) = target.parent() {
-            fs::create_dir_all(parent)?;
+    impl RequestContextHandler {
+        /// Happens before the context is returned if Chromium still knows the profile.
+        fn on_request_context_initialized(&self, _context: Option<&mut RequestContext>) {
+            post(Job::BeginProfile(self.profile));
         }
-        let source = profile.join(&database);
-        fs::copy(&source, &target)?;
-        for log in LOGS {
-            let source = with_suffix(&source, log);
-            if source.exists() {
-                fs::copy(source, with_suffix(&target, log))?;
-            }
+
+        /// Requests that belong to no tab: service workers, and what Meow itself loads.
+        fn resource_request_handler(
+            &self,
+            browser: Option<&mut Browser>,
+            frame: Option<&mut Frame>,
+            request: Option<&mut Request>,
+            _is_navigation: i32,
+            _is_download: i32,
+            initiator: Option<&CefString>,
+            _disable_default_handling: Option<&mut i32>,
+        ) -> Option<ResourceRequestHandler> {
+            // Requests with a browser are already handled by its client.
+            let request = request.filter(|_| browser.is_none())?;
+            web_requests::worker_handler(&self.hooks, frame.as_deref(), request, initiator)
         }
     }
-    remove_folder(copy)?;
-    if unfinished.exists() {
-        fs::rename(unfinished, copy)?;
-    }
-    Ok(())
 }
-
-/// Puts back what this version could not read and returns how many databases that were.
-fn restore_databases(profile: &Path, copy: &Path) -> io::Result<usize> {
-    if !copy.exists() {
-        return Ok(0);
-    }
-    let mut restored = 0;
-    for database in databases(copy)? {
-        let (saved, current) = (copy.join(&database), profile.join(&database));
-        if !current.exists() || is_readable(&current, &saved) {
-            continue;
-        }
-        for log in LOGS {
-            remove_file(&with_suffix(&current, log))?;
-        }
-        fs::rename(&saved, &current)?;
-        for log in LOGS {
-            let saved = with_suffix(&saved, log);
-            if saved.exists() {
-                fs::rename(saved, with_suffix(&current, log))?;
-            }
-        }
-        restored += 1;
-    }
-    remove_folder(copy)?;
-    Ok(restored)
-}
-
-/// Whether the version of Chromium that wrote `saved` can still read `current`.
-fn is_readable(current: &Path, saved: &Path) -> bool {
-    let Some(saved) = Schema::read(saved) else {
-        // Not versioned, so there is nothing that could be too new.
-        return true;
-    };
-    // The version may still be in the log.
-    let has_log = fs::metadata(with_suffix(current, "-wal")).is_ok_and(|log| log.len() > 0);
-    !has_log && Schema::read(current).is_some_and(|current| current.readable_from <= saved.version)
-}
-
-fn remove_outdated(copy: &Path) -> io::Result<()> {
-    let Ok(age) = fs::metadata(copy).and_then(|copy| copy.modified()) else {
-        return Ok(());
-    };
-    if age.elapsed().is_ok_and(|age| age > MAX_COPY_AGE) {
-        remove_folder(copy)?;
-    }
-    Ok(())
-}
-
-/// All databases below `folder`, relative to it.
-fn databases(folder: &Path) -> io::Result<Vec<PathBuf>> {
-    let mut found = Vec::new();
-    let mut open = vec![PathBuf::new()];
-    while let Some(parent) = open.pop() {
-        for entry in fs::read_dir(folder.join(&parent))? {
-            let entry = entry?;
-            let kind = entry.file_type()?;
-            let path = parent.join(entry.file_name());
-            if kind.is_dir() && path.components().count() < MAX_DEPTH {
-                open.push(path);
-            } else if kind.is_file() && database::is_database(&entry.path()) {
-                found.push(path);
-            }
-        }
-    }
-    Ok(found)
-}
-
-fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
-    let mut name = OsString::from(path);
-    name.push(suffix);
-    name.into()
-}
-
-fn remove_folder(folder: &Path) -> io::Result<()> {
-    ignore_missing(fs::remove_dir_all(folder))
-}
-
-fn remove_file(file: &Path) -> io::Result<()> {
-    ignore_missing(fs::remove_file(file))
-}
-
-fn ignore_missing(result: io::Result<()>) -> io::Result<()> {
-    match result {
-        Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error),
-        _ => Ok(()),
-    }
-}
-
-#[cfg(test)]
-mod tests;

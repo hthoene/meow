@@ -12,7 +12,7 @@ use cef::{
     CefString, Frame, ImplFrame, ImplPostData, ImplPostDataElement, ImplRequest, Request,
     sys::cef_scheme_options_t,
 };
-use meow_core::{EngineEvent, host_of};
+use meow_core::{EngineEvent, TabEvent, host_of};
 use meow_module_api::{
     pages::{Document, Resource},
     tabs::TabId,
@@ -22,9 +22,9 @@ use serde_json::json;
 
 use crate::{
     client::Role,
+    hooks::Hooks,
     page_code,
     state::{Job, post},
-    web_requests,
 };
 
 pub(crate) const SCHEME: &str = "meow-page";
@@ -43,6 +43,7 @@ pub(crate) fn is_own_address(address: &str) -> bool {
 
 /// Handles a request and returns the answer. `origin` is where it comes from according to Chromium.
 pub(crate) fn answer(
+    hooks: &Hooks,
     role: Role,
     frame: Option<&Frame>,
     request: &Request,
@@ -52,11 +53,11 @@ pub(crate) fn answer(
     let (Role::Tab(tab), Some(frame)) = (role, frame) else {
         return None;
     };
-    let tab = TabId::from_raw(tab.0.into());
+    let page = TabId::from_raw(tab.0.into());
     let is_from = |document: &str| host_of(document) == host_of(origin);
     let body = if let Some(document) = address.strip_prefix(DOCUMENT) {
         if is_from(document) || origin == "null" {
-            additions(tab, frame, document)
+            additions(hooks, page, frame, document)
         } else {
             Vec::new()
         }
@@ -65,11 +66,14 @@ pub(crate) fn answer(
         let body = body(request);
         let (document, json) = body.split_once('\n')?;
         if is_from(document) {
-            let message = PageMessage::new(tab, document, json).main_frame(frame.is_main() != 0);
+            let message = PageMessage::new(page, document, json).main_frame(frame.is_main() != 0);
             // The UI thread knows by now that this page has replaced the previous one.
-            post(Job::Emit(Arc::new(move || EngineEvent::PageMessage {
-                module: module.clone(),
-                message: message.clone(),
+            post(Job::Emit(Arc::new(move || EngineEvent::Tab {
+                tab,
+                event: TabEvent::PageMessage {
+                    module: module.clone(),
+                    message: message.clone(),
+                },
             })));
         }
         Vec::new()
@@ -78,8 +82,8 @@ pub(crate) fn answer(
 }
 
 /// Styles and scripts for a document, or nothing at all.
-fn additions(tab: TabId, frame: &Frame, address: &str) -> Vec<u8> {
-    let hooks = web_requests::hooks().filter(|hooks| hooks.changes_documents());
+fn additions(hooks: &Hooks, tab: TabId, frame: &Frame, address: &str) -> Vec<u8> {
+    let hooks = hooks.get().filter(|hooks| hooks.changes_documents());
     let Some(hooks) = hooks else {
         return Vec::new();
     };

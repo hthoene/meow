@@ -12,7 +12,7 @@ where every warning is an error. The others are part of every review.
 | `cargo xtask check host` | Clippy and tests only, for the systems that CI checks besides Linux |
 |                          | `clippy` or `tests` behind it runs just that one                    |
 | `cargo xtask rules`      | Only the rules of this file that no existing tool knows             |
-| `cargo xtask smoke`      | Starts Meow with an extension and as installed, in CI on Windows    |
+| `cargo xtask smoke`      | Extensions, profiles and an installed Meow, in CI on Windows        |
 
 The checks need [rustup](https://rustup.rs), Node.js 22.18 or later,
 [gitleaks](https://github.com/gitleaks/gitleaks) and
@@ -36,7 +36,7 @@ made faster, but not weaker.
 | Folder                 | Crate                | Responsibility                                                      |
 | ---------------------- | -------------------- | ------------------------------------------------------------------- |
 | `crates/app`           | `meow`               | Starts Meow and connects all parts                                  |
-| `crates/core`          | `meow-core`          | Tabs, windows, sessions, settings, commands. Knows no CEF           |
+| `crates/core`          | `meow-core`          | Profiles, windows, tabs, settings, commands. Knows no CEF           |
 | `crates/engine-cef`    | `meow-engine-cef`    | The only place that uses CEF, which keeps it replaceable            |
 | `crates/platform`      | `meow-platform`      | Windows, Linux and macOS specifics                                  |
 | `crates/updater`       | `meow-updater`       | Installed versions, updates and the launcher. Knows no other crate  |
@@ -72,6 +72,13 @@ flowchart LR
   `module-api` instead of going around it.
 - What every module or tab relies on belongs in `core`.
 - A new crate in `crates/` needs a responsibility of its own that fits none of the existing ones.
+
+### Profiles
+
+The application has profiles, a profile has windows, and a window has tabs. Each part keeps only what
+belongs to itself. `crates/core/src/folders.rs` describes the folders. Everything about a profile is in
+its own one, above all what tells which websites someone visits, so that it can be deleted or locked as
+a whole. Only what applies to every profile, such as updates, goes into `application.json`.
 
 ### Updates
 

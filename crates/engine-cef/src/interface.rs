@@ -3,17 +3,15 @@
 use std::path::Path;
 
 use cef::{
-    Browser, BrowserView, CefString, Frame, ImplRequest, ImplSchemeHandlerFactory, Request,
-    ResourceHandler, RuntimeStyle, SchemeHandlerFactory, WrapSchemeHandlerFactory, rc::Rc,
-    register_scheme_handler_factory, stream_reader_create_for_data, sys::cef_scheme_options_t,
-    wrap_scheme_handler_factory, wrapper::stream_resource_handler::StreamResourceHandler,
+    Browser, BrowserView, CefString, Frame, ImplRequest, ImplRequestContext,
+    ImplSchemeHandlerFactory, Request, RequestContext, ResourceHandler, RuntimeStyle,
+    SchemeHandlerFactory, WrapSchemeHandlerFactory, rc::Rc, stream_reader_create_for_data,
+    sys::cef_scheme_options_t, wrap_scheme_handler_factory,
+    wrapper::stream_resource_handler::StreamResourceHandler,
 };
 use tracing::error;
 
-use crate::{
-    client::{MeowClient, Role},
-    tab,
-};
+use crate::{client::Role, tab, window::BrowserWindow};
 
 pub(crate) const SCHEME: &str = "meow";
 const MAIN_PAGE: &str = "meow://ui/index.html";
@@ -34,24 +32,21 @@ pub(crate) fn is_own_address(address: &str) -> bool {
         .is_some_and(|rest| rest.starts_with("://"))
 }
 
-pub(crate) fn serve(files: Files) {
+pub(crate) fn serve(context: &RequestContext, files: Files) {
     if files.is_empty() {
         error!("this build contains no interface");
     }
     let mut factory = InterfaceFiles::new(files);
     let scheme = CefString::from(SCHEME);
-    if register_scheme_handler_factory(Some(&scheme), None, Some(&mut factory)) == 0 {
+    if context.register_scheme_handler_factory(Some(&scheme), None, Some(&mut factory)) == 0 {
         error!("cannot serve the interface");
     }
 }
 
-/// The view with the tab bar and the address bar. It fills the main window.
-pub(crate) fn create_view() -> Option<BrowserView> {
-    tab::create_view(
-        &mut MeowClient::new(Role::Interface),
-        MAIN_PAGE,
-        RuntimeStyle::ALLOY,
-    )
+/// The view with the tab bar and the address bar. It fills the main part of a window.
+pub(crate) fn create_view(window: &BrowserWindow) -> Option<BrowserView> {
+    let role = Role::Interface(window.id);
+    tab::create_view(&window.profile, role, MAIN_PAGE, RuntimeStyle::ALLOY)
 }
 
 wrap_scheme_handler_factory! {

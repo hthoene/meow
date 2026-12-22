@@ -5,19 +5,18 @@
 use std::{
     borrow::Cow,
     sync::{
-        Arc, Mutex, OnceLock, PoisonError,
+        Arc, Mutex, PoisonError,
         atomic::{AtomicBool, Ordering},
     },
 };
 
 use cef::{
     Browser, Callback, CefString, CefStringMultimap, Frame, ImplBrowser, ImplFrame, ImplRequest,
-    ImplRequestContextHandler, ImplResourceRequestHandler, ImplResponse, Request,
-    RequestContextHandler, ResourceHandler, ResourceRequestHandler, ResourceType, Response,
-    ResponseFilter, ReturnValue, WrapRequestContextHandler, WrapResourceRequestHandler, rc::Rc,
-    wrap_request_context_handler, wrap_resource_request_handler,
+    ImplResourceRequestHandler, ImplResponse, Request, ResourceHandler, ResourceRequestHandler,
+    ResourceType, Response, ResponseFilter, ReturnValue, WrapResourceRequestHandler, rc::Rc,
+    wrap_resource_request_handler,
 };
-use meow_core::{WebHooks, host_of, is_third_party};
+use meow_core::{host_of, is_third_party};
 use meow_module_api::{
     network::{self as api, HeaderChange, Headers, RequestAction, ResourceKind, ResponseAction},
     pages::Resource,
@@ -25,40 +24,48 @@ use meow_module_api::{
 };
 use tracing::error;
 
-use crate::{answer::Answer, client::Role, page_scheme, response_filter};
-
-static HOOKS: OnceLock<Arc<WebHooks>> = OnceLock::new();
-
-pub(crate) fn set_hooks(hooks: Arc<WebHooks>) {
-    // There is one browser per process.
-    drop(HOOKS.set(hooks));
-}
-
-pub(crate) fn hooks() -> Option<&'static WebHooks> {
-    HOOKS.get().map(Arc::as_ref)
-}
+use crate::{answer::Answer, client::Role, hooks::Hooks, page_scheme, response_filter};
 
 /// Returns none if no module cares about the request, which is then not slowed down at all.
 pub(crate) fn handler(
+    hooks: &Hooks,
     role: Role,
     browser: Option<&Browser>,
     frame: Option<&Frame>,
     request: &Request,
     initiator: Option<&CefString>,
 ) -> Option<ResourceRequestHandler> {
-    let hooks = hooks()?;
     let initiator = initiator.map_or_default(CefString::to_string);
     let address = CefString::from(&request.url()).to_string();
     if page_scheme::is_own_address(&address) {
-        let answer = page_scheme::answer(role, frame, request, &address, &initiator)?;
-        return Some(Filter::new(None, Arc::new(Mutex::new(Some(answer)))));
+        let answer = page_scheme::answer(hooks, role, frame, request, &address, &initiator)?;
+        return Some(Filter::new(
+            hooks.clone(),
+            None,
+            Arc::new(Mutex::new(Some(answer))),
+        ));
     }
     let shows_websites = matches!(role, Role::Tab(_) | Role::Chrome);
-    if !shows_websites || !hooks.filters_requests() {
+    if !shows_websites || !hooks.get()?.filters_requests() {
         return None;
     }
     let source = Source::new(role, browser, frame, request, &initiator);
-    Some(Filter::new(Some(Arc::new(source)), Arc::default()))
+    Some(Filter::new(
+        hooks.clone(),
+        Some(Arc::new(source)),
+        Arc::default(),
+    ))
+}
+
+/// Handles a request without a browser. Only those of workers have an origin, own ones have none.
+pub(crate) fn worker_handler(
+    hooks: &Hooks,
+    frame: Option<&Frame>,
+    request: &Request,
+    initiator: Option<&CefString>,
+) -> Option<ResourceRequestHandler> {
+    let initiator = initiator.filter(|origin| !host_of(&origin.to_string()).is_empty())?;
+    handler(hooks, Role::Chrome, None, frame, request, Some(initiator))
 }
 
 /// Where a request comes from. That stays the same when it is redirected.
@@ -217,6 +224,7 @@ fn change_headers(request: &Request, changes: Vec<HeaderChange>) {
 
 wrap_resource_request_handler! {
     struct Filter {
+        hooks: Hooks,
         // None for requests that Meow answers itself.
         source: Option<Arc<Source>>,
         answer: Arc<Mutex<Option<Arc<Resource>>>>,
@@ -231,7 +239,7 @@ wrap_resource_request_handler! {
             request: Option<&mut Request>,
             _callback: Option<&mut Callback>,
         ) -> ReturnValue {
-            let (Some(source), Some(hooks), Some(request)) = (&self.source, hooks(), request) else {
+            let (Some(source), Some(hooks), Some(request)) = (&self.source, self.hooks.get(), request) else {
                 return ReturnValue::CONTINUE;
             };
             match source.describe(request, |request| hooks.on_request(request)) {
@@ -267,7 +275,7 @@ wrap_resource_request_handler! {
             request: Option<&mut Request>,
             response: Option<&mut Response>,
         ) -> Option<ResponseFilter> {
-            let hooks = hooks().filter(|hooks| hooks.filters_responses())?;
+            let hooks = self.hooks.get().filter(|hooks| hooks.filters_responses())?;
             let (source, request, response) = (self.source.as_ref()?, request?, response?);
             let status = u16::try_from(response.status()).unwrap_or_default();
             let action = source.describe(request, |request| {
@@ -303,27 +311,4 @@ fn policies(changes: Vec<HeaderChange>) -> Vec<String> {
         }
     };
     changes.into_iter().filter_map(policy).collect()
-}
-
-// Requests that belong to no tab: service workers, and what Meow itself loads.
-wrap_request_context_handler! {
-    pub(crate) struct Background;
-
-    impl RequestContextHandler {
-        fn resource_request_handler(
-            &self,
-            browser: Option<&mut Browser>,
-            frame: Option<&mut Frame>,
-            request: Option<&mut Request>,
-            _is_navigation: i32,
-            _is_download: i32,
-            initiator: Option<&CefString>,
-            _disable_default_handling: Option<&mut i32>,
-        ) -> Option<ResourceRequestHandler> {
-            // Requests with a browser are already handled by its client. Own requests have no origin.
-            let is_worker = initiator.is_some_and(|origin| !host_of(&origin.to_string()).is_empty());
-            let request = request.filter(|_| browser.is_none() && is_worker)?;
-            handler(Role::Chrome, None, frame.as_deref(), request, initiator)
-        }
-    }
 }

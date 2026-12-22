@@ -1,22 +1,30 @@
 //! Finds the installed extensions. CEF has no interface for them, but Chrome keeps the list in its
 //! preferences and reports changes.
 
-use std::{fs, path::Path, thread};
+use std::{
+    fs,
+    path::Path,
+    thread,
+    time::{Duration, Instant},
+};
 
 use cef::{
     CefString, ImplPreferenceManager, ImplPreferenceObserver, JsonWriterOptions,
-    PreferenceObserver, Registration, WrapPreferenceObserver, rc::Rc,
-    request_context_get_global_context, wrap_preference_observer, write_json,
+    PreferenceObserver, Registration, WrapPreferenceObserver, rc::Rc, wrap_preference_observer,
+    write_json,
 };
-use meow_core::{Extension, ExtensionId, ExtensionSource, ExtensionStatus};
+use meow_core::{Extension, ExtensionId, ExtensionSource, ExtensionStatus, ProfileId};
 use serde_json::{Map, Value};
 use tracing::warn;
 
 use crate::{
-    icon, state,
-    state::{Job, post, post_delayed},
+    icon,
+    profile::Profile,
+    state::{self, Job, post, post_delayed},
 };
 
+/// Chrome opens its windows for an installed extension within this time.
+const INSTALLATION: Duration = Duration::from_secs(5);
 const PREFERENCE: &str = "extensions.settings";
 /// Chrome changes the preference several times in a row, for example during an installation.
 const SETTLE_MILLISECONDS: i64 = 200;
@@ -29,36 +37,49 @@ const EXTERNAL_LOCATIONS: [u64; 3] = [2, 3, 6];
 const WAITS_FOR_USER: u64 = 1 << 13;
 
 /// Reports the extensions now and after every change, for as long as the result exists.
-pub(crate) fn watch() -> Option<Registration> {
-    post(Job::FindExtensions);
+pub(crate) fn watch(profile: &Profile) -> Option<Registration> {
+    post(Job::FindExtensions(profile.id));
     let name = CefString::from(PREFERENCE);
-    request_context_get_global_context()?
-        .add_preference_observer(Some(&name), Some(&mut Changed::new()))
+    let mut observer = Changed::new(profile.id);
+    let context = profile.context();
+    context.add_preference_observer(Some(&name), Some(&mut observer))
+}
+
+/// Whether the last change is so recent that windows of Chrome probably belong to it.
+pub(crate) fn has_just_changed(profile: &Profile) -> bool {
+    let changed = profile.extensions_changed.get();
+    changed.is_some_and(|changed| changed.elapsed() <= INSTALLATION)
 }
 
 wrap_preference_observer! {
-    struct Changed;
+    struct Changed {
+        profile: ProfileId,
+    }
 
     impl PreferenceObserver {
         fn on_preference_changed(&self, _name: Option<&CefString>) {
-            let first = state::with(|state| state.expect_extensions());
-            if first == Some(true) {
-                post_delayed(Job::FindExtensions, SETTLE_MILLISECONDS);
+            let profile = state::with(|state| state.profile(self.profile)).flatten();
+            let Some(profile) = profile else { return };
+            profile.extensions_changed.set(Some(Instant::now()));
+            if !profile.extensions_expected.replace(true) {
+                post_delayed(Job::FindExtensions(self.profile), SETTLE_MILLISECONDS);
             }
         }
     }
 }
 
 /// Reads the list and then the files of the extensions on another thread.
-pub(crate) fn find(profile: &Path) {
-    let Some(mut list) = request_context_get_global_context()
-        .and_then(|context| context.preference(Some(&CefString::from(PREFERENCE))))
-    else {
+pub(crate) fn find(profile: &Profile) {
+    profile.extensions_expected.set(false);
+    let list = profile
+        .context()
+        .preference(Some(&CefString::from(PREFERENCE)));
+    let (Some(mut list), Some(folder)) = (list, &profile.folder) else {
         return;
     };
     let list = write_json(Some(&mut list), JsonWriterOptions::default());
     let list = CefString::from(&list).to_string();
-    let folder = profile.join("Default").join("Extensions");
+    let (id, folder) = (profile.id, folder.join("Extensions"));
     thread::spawn(move || {
         let entries: Map<String, Value> = serde_json::from_str(&list).unwrap_or_default();
         let extensions = entries
@@ -68,7 +89,7 @@ pub(crate) fn find(profile: &Path) {
                 load(id, status(entry)?, &folder)
             })
             .collect();
-        post(Job::ReportExtensions(extensions));
+        post(Job::ReportExtensions(id, extensions));
     });
 }
 

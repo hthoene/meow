@@ -7,11 +7,12 @@ use cef::{
     ProcessMessage, RequestHandler, WindowInfo, WindowOpenDisposition, WrapClient, WrapDragHandler,
     WrapLifeSpanHandler, rc::Rc, wrap_client, wrap_drag_handler, wrap_life_span_handler,
 };
-use meow_core::{EngineEvent, TabId};
+use meow_core::{TabId, WindowId};
 
 use crate::{
     bridge,
     commands::{Commands, Keyboard},
+    hooks::Hooks,
     navigation::{Display, Load, Requests, is_foreground},
     state,
 };
@@ -19,9 +20,9 @@ use crate::{
 /// What a browser is used for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Role {
-    Interface,
+    Interface(WindowId),
     Tab(TabId),
-    ExtensionPopup,
+    ExtensionPopup(WindowId),
     /// Changes an extension and never appears.
     ExtensionChange(u32),
     /// Chrome opened it in a window of its own.
@@ -31,11 +32,12 @@ pub(crate) enum Role {
 wrap_client! {
     pub(crate) struct MeowClient {
         role: Role,
+        hooks: Hooks,
     }
 
     impl Client {
         fn life_span_handler(&self) -> Option<LifeSpanHandler> {
-            Some(LifeSpan::new(self.role))
+            Some(LifeSpan::new(self.role, self.hooks.clone()))
         }
 
         fn display_handler(&self) -> Option<DisplayHandler> {
@@ -47,7 +49,7 @@ wrap_client! {
         }
 
         fn request_handler(&self) -> Option<RequestHandler> {
-            Some(Requests::new(self.role))
+            Some(Requests::new(self.role, self.hooks.clone()))
         }
 
         fn keyboard_handler(&self) -> Option<KeyboardHandler> {
@@ -55,11 +57,14 @@ wrap_client! {
         }
 
         fn command_handler(&self) -> Option<CommandHandler> {
-            Some(Commands::new())
+            Some(Commands::new(self.role))
         }
 
         fn drag_handler(&self) -> Option<DragHandler> {
-            (self.role == Role::Interface).then(Drag::new)
+            match self.role {
+                Role::Interface(window) => Some(Drag::new(window)),
+                _ => None,
+            }
         }
 
         fn on_process_message_received(
@@ -72,10 +77,7 @@ wrap_client! {
             let text = bridge::received(frame.as_deref(), message.as_deref());
             let handled = text.is_some();
             if let (Some(text), Some(browser)) = (text, browser) {
-                state::with(|state| {
-                    state.add_interface_page(browser);
-                    state.emit(EngineEvent::InterfaceMessage(text));
-                });
+                state::with(|state| state.receive_from_interface(self.role, browser, text));
             }
             handled.into()
         }
@@ -85,12 +87,13 @@ wrap_client! {
 wrap_life_span_handler! {
     struct LifeSpan {
         role: Role,
+        hooks: Hooks,
     }
 
     impl LifeSpanHandler {
         fn on_before_popup(
             &self,
-            _browser: Option<&mut Browser>,
+            browser: Option<&mut Browser>,
             _frame: Option<&mut Frame>,
             popup_id: i32,
             target: Option<&CefString>,
@@ -110,15 +113,18 @@ wrap_life_span_handler! {
                     return 0;
                 }
                 let address = target.map_or_default(CefString::to_string);
-                state::with(|state| {
-                    state.emit(EngineEvent::TabRequested { address, foreground });
-                });
+                if let Some(browser) = browser {
+                    state::with(|state| {
+                        state.request_tab(self.role, browser, address, foreground);
+                    });
+                }
                 return 1;
             };
             // The page keeps the connection to the window it opens, which many logins need.
             if let Some(client) = client {
                 let id = state::with(|state| state.expect_tab(popup_id, opener, foreground));
-                *client = id.map(|id| MeowClient::new(Role::Tab(id)));
+                let id = id.flatten();
+                *client = id.map(|id| MeowClient::new(Role::Tab(id), self.hooks.clone()));
             }
             0
         }
@@ -129,7 +135,7 @@ wrap_life_span_handler! {
 
         fn on_after_created(&self, browser: Option<&mut Browser>) {
             let Some(browser) = browser else { return };
-            state::with(|state| state.browser_created(self.role, browser));
+            state::with(|state| state.browser_created(self.role, &self.hooks, browser));
         }
 
         fn on_before_close(&self, browser: Option<&mut Browser>) {
@@ -141,7 +147,9 @@ wrap_life_span_handler! {
 }
 
 wrap_drag_handler! {
-    struct Drag;
+    struct Drag {
+        window: WindowId,
+    }
 
     impl DragHandler {
         fn on_draggable_regions_changed(
@@ -150,7 +158,8 @@ wrap_drag_handler! {
             _frame: Option<&mut Frame>,
             regions: Option<&[DraggableRegion]>,
         ) {
-            if let Some(window) = state::with(|state| state.window()).flatten() {
+            let window = state::with(|state| state.window(self.window)?.native()).flatten();
+            if let Some(window) = window {
                 window.set_draggable_regions(regions);
             }
         }
