@@ -1,12 +1,8 @@
-use std::{
-    cell::RefCell,
-    env, process,
-    rc::Rc,
-    sync::atomic::{AtomicU32, Ordering},
-};
+use std::{cell::RefCell, rc::Rc};
 
 use meow_ui_protocol::{ExtensionId, Privacy, Rect};
 use serde_json::{Value, json};
+use tempfile::TempDir;
 
 use super::{settings_page::SETTINGS_PAGE, *};
 use crate::{Key, KeyPress};
@@ -90,6 +86,8 @@ impl Engine for FakeEngine {
 struct Fixture {
     browser: Browser<FakeEngine>,
     engine: FakeEngine,
+    /// Comes last, because the browser saves its settings when it is dropped.
+    _folder: TempDir,
 }
 
 impl Fixture {
@@ -106,16 +104,16 @@ impl Fixture {
     }
 
     fn hidden_with(addresses: &[String]) -> Self {
-        // Tests run at the same time and must not see the settings of each other.
-        static NUMBER: AtomicU32 = AtomicU32::new(0);
-        let number = NUMBER.fetch_add(1, Ordering::Relaxed);
         let engine = FakeEngine::default();
-        let settings = SettingsStore::open(env::temp_dir().join(format!(
-            "meow-browser-{}-{number}/settings.json",
-            process::id()
-        )));
+        // Tests run at the same time and must not see each other's settings.
+        let folder = tempfile::tempdir().unwrap();
+        let settings = SettingsStore::open(folder.path().join("settings.json"));
         let browser = Browser::start(engine.clone(), settings, Platform::Linux, addresses);
-        Self { browser, engine }
+        Self {
+            browser,
+            engine,
+            _folder: folder,
+        }
     }
 
     fn send(&mut self, command: &Value) {

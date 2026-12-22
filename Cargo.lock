@@ -1517,6 +1517,7 @@ dependencies = [
  "meow-ui-protocol",
  "serde",
  "serde_json",
+ "tempfile",
  "thiserror",
  "tracing",
 ]
