@@ -13,6 +13,7 @@ use tracing::error;
 use crate::{
     client::{MeowClient, Role},
     state::{self, Job, post},
+    window::set_icon,
 };
 
 /// A tab in the engine. The window is missing while it is created.
@@ -20,7 +21,7 @@ pub(crate) struct Tab {
     pub(crate) id: TabId,
     pub(crate) view: BrowserView,
     pub(crate) window: Option<Window>,
-    pub(crate) title: Option<CefString>,
+    pub(crate) title: String,
     /// The page, as long as it takes itself for visible although nobody saw it yet.
     pub(crate) never_shown: Option<String>,
 }
@@ -69,7 +70,7 @@ fn open_window(id: TabId, view: BrowserView) {
             id,
             view,
             window: None,
-            title: None,
+            title: String::new(),
             never_shown: None,
         });
     });
@@ -155,6 +156,7 @@ wrap_window_delegate! {
             let Some(window) = window else { return };
             let view = state::with(|state| state.set_tab_window(self.id, window)).flatten();
             window.set_to_fill_layout();
+            set_icon(window);
             window.add_child_view(view.map(|view| View::from(&view)).as_mut());
         }
 

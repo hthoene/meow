@@ -1,16 +1,22 @@
 //! Connects the parts of Meow.
 
+mod log;
 mod updates;
 
 use std::env;
 
 use meow_core::{Browser, Environment, Modules, Platform, SettingsStore};
-use meow_engine_cef::{Config, entry_point};
+use meow_engine_cef::{Config, Icon, entry_point};
 use meow_module_api::ModuleEntry;
-use tracing::{Level, warn};
+use tracing::warn;
 
 /// The files of `ui/dist` by name.
 const INTERFACE: &[(&str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/interface.rs"));
+
+const ICON: Icon = [
+    include_bytes!("../../../packaging/icon/meow-16.png"),
+    include_bytes!("../../../packaging/icon/meow-128.png"),
+];
 
 /// The modules that are part of Meow. The settings show them in this order.
 const MODULES: &[ModuleEntry] = &[meow_module_ad_blocking::MODULE];
@@ -18,18 +24,16 @@ const MODULES: &[ModuleEntry] = &[meow_module_ad_blocking::MODULE];
 entry_point!(config);
 
 fn config() -> Config {
-    tracing_subscriber::fmt()
-        .with_writer(std::io::stderr)
-        .with_max_level(if cfg!(debug_assertions) {
-            Level::DEBUG
-        } else {
-            Level::WARN
-        })
-        .init();
-    let data = meow_platform::data_folder().unwrap_or_else(|| {
+    let named = meow_platform::data_folder();
+    let is_named = named.is_some();
+    let data = named.unwrap_or_else(|| env::temp_dir().join("meow"));
+    log::start(&data);
+    if !is_named {
         warn!("the system names no folder for data, using a temporary one");
-        env::temp_dir().join("meow")
-    });
+    }
+    if !meow_platform::identify() {
+        warn!("an icon in the taskbar will not follow updates");
+    }
     let language = meow_platform::language().unwrap_or_else(|| "en-US".to_owned());
     let settings = SettingsStore::open(data.join("settings.json"));
     let environment = Environment {
@@ -46,6 +50,7 @@ fn config() -> Config {
         language,
         send_opt_out: settings.get().privacy.send_opt_out,
         interface: INTERFACE,
+        icon: ICON,
         start: Box::new(move |engine| {
             let addresses = addresses();
             let updates = settings.get().updates.clone();

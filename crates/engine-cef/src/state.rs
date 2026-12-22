@@ -20,8 +20,14 @@ use meow_core::{EngineEvent, EventHandler, Extension, Insets, Rect as Anchor, Ta
 use meow_module_api::network::FetchId;
 
 use crate::{
-    CefEngine, Config, bridge, client::Role, extensions, inspector::Inspector, interface, popup,
-    process::StartBrowser, tab::Tab, web_requests, window,
+    CefEngine, Config, bridge,
+    client::Role,
+    extensions,
+    inspector::Inspector,
+    interface, popup,
+    process::{Icon, StartBrowser},
+    tab::Tab,
+    web_requests, window,
 };
 
 mod layout;
@@ -49,6 +55,7 @@ pub(crate) struct State {
     pub(crate) send_opt_out: bool,
     profile: PathBuf,
     interface_files: interface::Files,
+    pub(crate) icon: Icon,
     start: Cell<Option<StartBrowser>>,
     window: RefCell<Option<Window>>,
     interface: RefCell<Option<View>>,
@@ -81,6 +88,7 @@ pub(crate) fn prepare(config: Config) {
         send_opt_out: config.send_opt_out,
         profile: config.profile,
         interface_files: config.interface,
+        icon: config.icon,
         start: Cell::new(Some(config.start)),
         window: RefCell::default(),
         interface: RefCell::default(),

@@ -48,6 +48,10 @@ pub(crate) enum Error {
     Network(io::Error),
     #[error("Meow did not reach this: {0}")]
     Smoke(String),
+    #[error("cannot render {}", .0.display())]
+    Drawing(PathBuf),
+    #[error("cannot change the icon and version details of {}: {cause}", path.display())]
+    Branding { path: PathBuf, cause: String },
     #[error("the version in Cargo.toml is invalid")]
     Version,
     #[error(transparent)]

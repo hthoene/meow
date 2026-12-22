@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::{cef, cef::Target, error::Error, files, runner};
+use crate::{branding, cef, cef::Target, error::Error, files, runner};
 
 /// Files of CEF that only matter for building.
 const BUILD_FILES: [&str; 10] = [
@@ -49,6 +49,9 @@ pub(crate) fn create(root: &Path, target: &Target, profile: Profile) -> Result<P
         // CEF's executable sets up the sandbox and then loads the library with its own name.
         files::copy(&cef.join("bootstrap.exe"), &folder.join("meow.exe"))?;
         files::copy(&built.join("meow_app.dll"), &folder.join("meow.dll"))?;
+        for name in ["meow.exe", "meow.dll"] {
+            branding::apply(root, &folder.join(name), name, "Meow")?;
+        }
     } else {
         files::copy(&built.join("meow"), &folder.join("meow"))?;
         if profile == Profile::Release {

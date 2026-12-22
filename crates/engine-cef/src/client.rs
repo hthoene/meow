@@ -2,11 +2,10 @@
 
 use cef::{
     Browser, BrowserSettings, CefString, Client, CommandHandler, DictionaryValue, DisplayHandler,
-    DragHandler, DraggableRegion, Frame, ImplBrowser, ImplBrowserHost, ImplClient, ImplDragHandler,
-    ImplLifeSpanHandler, ImplWindow, KeyboardHandler, LifeSpanHandler, LoadHandler, PopupFeatures,
-    ProcessId, ProcessMessage, RequestHandler, WindowInfo, WindowOpenDisposition, WrapClient,
-    WrapDragHandler, WrapLifeSpanHandler, rc::Rc, wrap_client, wrap_drag_handler,
-    wrap_life_span_handler,
+    DragHandler, DraggableRegion, Frame, ImplClient, ImplDragHandler, ImplLifeSpanHandler,
+    ImplWindow, KeyboardHandler, LifeSpanHandler, LoadHandler, PopupFeatures, ProcessId,
+    ProcessMessage, RequestHandler, WindowInfo, WindowOpenDisposition, WrapClient, WrapDragHandler,
+    WrapLifeSpanHandler, rc::Rc, wrap_client, wrap_drag_handler, wrap_life_span_handler,
 };
 use meow_core::{EngineEvent, TabId};
 
@@ -14,7 +13,7 @@ use crate::{
     bridge,
     commands::{Commands, Keyboard},
     navigation::{Display, Load, Requests, is_foreground},
-    popup, state,
+    state,
 };
 
 /// What a browser is used for.
@@ -50,7 +49,7 @@ wrap_client! {
         }
 
         fn keyboard_handler(&self) -> Option<KeyboardHandler> {
-            (self.role != Role::Chrome).then(Keyboard::new)
+            (self.role != Role::Chrome).then(|| Keyboard::new(self.role))
         }
 
         fn command_handler(&self) -> Option<CommandHandler> {
@@ -129,9 +128,6 @@ wrap_life_span_handler! {
         fn on_after_created(&self, browser: Option<&mut Browser>) {
             let Some(browser) = browser else { return };
             state::with(|state| state.browser_created(self.role, browser));
-            if let (Role::ExtensionPopup, Some(host)) = (self.role, browser.host()) {
-                host.set_auto_resize_enabled(1, Some(&popup::MIN_SIZE), Some(&popup::MAX_SIZE));
-            }
         }
 
         fn on_before_close(&self, browser: Option<&mut Browser>) {

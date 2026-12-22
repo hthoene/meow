@@ -7,8 +7,15 @@ use cef::{
     get_exit_code, initialize, run_message_loop, shutdown, sys,
 };
 use meow_core::EventHandler;
+use tracing::info;
 
-use crate::{CefEngine, EngineError, app::MeowApp, state};
+use crate::{CefEngine, EngineError, app::MeowApp, profile::Profile, state};
+
+/// The icon of windows on Linux, as PNG files with 16 and 128 pixels.
+pub type Icon = [&'static [u8]; 2];
+
+/// The number of the icon in Meow's program for Windows, which the packaging puts there.
+const PROGRAM_ICON: i32 = 1;
 
 /// Creates the browser once the engine is ready.
 pub type StartBrowser = Box<dyn FnOnce(CefEngine) -> Box<dyn EventHandler>>;
@@ -23,6 +30,7 @@ pub struct Config {
     pub send_opt_out: bool,
     /// The files of the interface by path, for example `index.html`.
     pub interface: &'static [(&'static str, &'static [u8])],
+    pub icon: Icon,
     pub start: StartBrowser,
 }
 
@@ -164,6 +172,7 @@ fn run_browser(
     config: Config,
     app: &mut App,
 ) -> Result<i32, EngineError> {
+    let _in_use = Profile::open(&config.profile, sys::CHROME_VERSION_MAJOR);
     let profile = config.profile.to_string_lossy();
     let wants_sandbox = args
         .as_cmd_line()
@@ -174,6 +183,7 @@ fn run_browser(
         cache_path: CefString::from(&*profile),
         locale: CefString::from(&*config.language),
         accept_language_list: CefString::from(&*accepted_languages(&config.language)),
+        chrome_app_icon_id: PROGRAM_ICON,
         // The log of Chromium contains addresses.
         log_severity: if cfg!(debug_assertions) {
             cef::LogSeverity::WARNING
@@ -194,6 +204,7 @@ fn run_browser(
         // A running Meow took over, which is a success.
         let handed_over = sys::cef_resultcode_t::CEF_RESULT_CODE_NORMAL_EXIT_PROCESS_NOTIFIED;
         return if code == handed_over as i32 {
+            info!("a running Meow took over");
             Ok(0)
         } else {
             Err(EngineError::Start(code))
@@ -202,6 +213,8 @@ fn run_browser(
     run_message_loop();
     state::clear();
     shutdown();
+    // Missing in the log after a crash.
+    info!("ended");
     Ok(0)
 }
 

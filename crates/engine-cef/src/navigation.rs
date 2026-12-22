@@ -6,11 +6,12 @@ use cef::{
     Browser, CefString, CefStringList, DisplayHandler, Errorcode, Frame, ImplBrowser,
     ImplBrowserHost, ImplDisplayHandler, ImplFrame, ImplLoadHandler, ImplRequest,
     ImplRequestHandler, LoadHandler, Request, RequestHandler, ResourceRequestHandler, Size,
-    TransitionType, WindowOpenDisposition, WrapDisplayHandler, WrapLoadHandler, WrapRequestHandler,
-    rc::Rc, wrap_display_handler, wrap_load_handler, wrap_request_handler,
+    TerminationStatus, TransitionType, WindowOpenDisposition, WrapDisplayHandler, WrapLoadHandler,
+    WrapRequestHandler, rc::Rc, wrap_display_handler, wrap_load_handler, wrap_request_handler,
 };
 use meow_core::{EngineEvent, NavigationStep, TabChange, TabId};
 use meow_module_api::tabs::Transition;
+use tracing::warn;
 
 use crate::{
     click,
@@ -59,6 +60,9 @@ wrap_display_handler! {
             match self.role {
                 Role::Tab(tab) => report(tab, TabChange::Address(address)),
                 Role::ExtensionPopup if popup::is_missing(&address) => click::dispatch(browser),
+                Role::ExtensionPopup if !popup::is_first_page(&address) => {
+                    popup::follow_page_size(browser);
+                }
                 Role::ExtensionPopup | Role::Interface | Role::Chrome => {}
             }
         }
@@ -228,6 +232,16 @@ wrap_request_handler! {
             let foreground = is_foreground(disposition);
             state::with(|state| state.emit(EngineEvent::TabRequested { address, foreground }));
             1
+        }
+
+        fn on_render_process_terminated(
+            &self,
+            _browser: Option<&mut Browser>,
+            status: TerminationStatus,
+            code: i32,
+            _description: Option<&CefString>,
+        ) {
+            warn!(role = ?self.role, status = ?status.as_ref(), code, "a page crashed");
         }
     }
 }

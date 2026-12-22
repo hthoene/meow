@@ -95,23 +95,26 @@ impl State {
         }
         let title = self.title(id);
         if let Some(window) = self.window() {
-            window.set_title(title.as_ref());
+            window.set_title(Some(&CefString::from(title.as_str())));
         }
     }
 
     /// The system shows the title of the active page, for example in the task bar.
     pub(crate) fn show_title(&self, id: TabId, title: &CefString) {
         if let Some(tab) = self.tabs.borrow_mut().iter_mut().find(|tab| tab.id == id) {
-            tab.title = Some(title.clone());
+            // A clone would point to the text of CEF, which is gone after the call.
+            tab.title = title.to_string();
         }
         if let Some(window) = self.window().filter(|_| self.active.get() == Some(id)) {
             window.set_title(Some(title));
         }
     }
 
-    fn title(&self, id: TabId) -> Option<CefString> {
+    fn title(&self, id: TabId) -> String {
         let tabs = self.tabs.borrow();
-        tabs.iter().find(|tab| tab.id == id)?.title.clone()
+        tabs.iter()
+            .find(|tab| tab.id == id)
+            .map_or_default(|tab| tab.title.clone())
     }
 
     /// Stores the window and returns the view that belongs into it.

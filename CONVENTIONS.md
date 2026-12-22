@@ -11,7 +11,7 @@ where every warning is an error. The others are part of every review.
 | `cargo xtask check full` | Adds doc tests, documentation and known vulnerabilities, runs in CI |
 | `cargo xtask check host` | Clippy and tests only, for the systems that CI checks besides Linux |
 | `cargo xtask rules`      | Only the rules of this file that no existing tool knows             |
-| `cargo xtask smoke`      | Starts Meow with a page and an extension, runs in CI on Windows     |
+| `cargo xtask smoke`      | Starts Meow with an extension and as installed, in CI on Windows    |
 
 The checks need [rustup](https://rustup.rs), Node.js 22.18 or later,
 [gitleaks](https://github.com/gitleaks/gitleaks) and
@@ -44,7 +44,7 @@ made faster, but not weaker.
 | `crates/addon-runtime` | `meow-addon-runtime` | Runs external WebAssembly add-ons as modules                        |
 | `modules/<name>`       | `meow-module-<name>` | One feature each                                                    |
 | `ui`                   |                      | Interface in HTML, CSS and TypeScript, slop2gether theme            |
-| `packaging`            |                      | Installers                                                          |
+| `packaging`            |                      | Installers and the icon                                             |
 | `xtask`                | `xtask`              | Checks and automation, never shipped                                |
 
 Dependencies point in one direction ✓:
@@ -135,6 +135,8 @@ marked `#[deprecated]` and keeps working. Public enums and structs that may grow
 - Copies of third-party files are kept unmodified in `ui/vendor`, with their license. Its
   [README](ui/vendor/README.md) explains how to update the theme.
 - Everything works with the keyboard and has an accessible name.
+- The icon of Meow is drawn in `packaging/icon/*.svg`, with an own drawing for each small size. Run
+  `cargo xtask icon` after a change ✓.
 
 ## Tests
 

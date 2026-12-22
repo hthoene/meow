@@ -1,9 +1,9 @@
 //! The main window, which shows the interface.
 
 use cef::{
-    ImplPanel, ImplPanelDelegate, ImplViewDelegate, ImplWindow, ImplWindowDelegate, Rect,
-    RuntimeStyle, Size, View, Window, WindowDelegate, WrapWindowDelegate, rc::Rc,
-    window_create_top_level, wrap_window_delegate,
+    ImplImage, ImplPanel, ImplPanelDelegate, ImplViewDelegate, ImplWindow, ImplWindowDelegate,
+    Rect, RuntimeStyle, Size, View, Window, WindowDelegate, WrapWindowDelegate, image_create,
+    rc::Rc, window_create_top_level, wrap_window_delegate,
 };
 use meow_core::EngineEvent;
 
@@ -24,6 +24,21 @@ const MIN_SIZE: Size = Size {
 /// Creates the hidden window together with the interface.
 pub(crate) fn create() {
     window_create_top_level(Some(&mut MainWindow::new(FIRST_SIZE)));
+}
+
+/// Gives a window the icon of Meow. Windows and macOS take it from the program instead.
+pub(crate) fn set_icon(window: &Window) {
+    if !cfg!(target_os = "linux") {
+        return;
+    }
+    let load = |content| {
+        let image = image_create()?;
+        (image.add_png(1.0, Some(content)) != 0).then_some(image)
+    };
+    if let Some([small, large]) = state::with(|state| state.icon) {
+        window.set_window_icon(load(small).as_mut());
+        window.set_window_app_icon(load(large).as_mut());
+    }
 }
 
 wrap_window_delegate! {
@@ -78,6 +93,7 @@ wrap_window_delegate! {
             let Some(window) = window else { return };
             window.center_window(Some(&self.first_size));
             window.set_to_fill_layout();
+            set_icon(window);
             state::with(|state| state.set_window(window));
             let mut view = interface::create_view().map(|view| View::from(&view));
             window.add_child_view(view.as_mut());

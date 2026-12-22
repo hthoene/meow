@@ -26,6 +26,9 @@ bipatch = "1.0.0"
 # The crate decides about the API, cef.toml about the build of CEF. Both crates have to stay equal.
 cef = { version = "=156.6.1", default-features = false }
 cef-dll-sys = { version = "=156.6.1", default-features = false }
+# Writes the icon and version details into programs for Windows, on every system.
+editpe = { version = "0.2.4", default-features = false, features = ["std"] }
+ico = "0.6.0"
 # Matches requests and page elements against filter lists. Maintained by Brave for its browser.
 adblock = { version = "0.14.0", default-features = false, features = ["embedded-domain-resolver", "full-regex-handling"] }
 # `adblock` exchanges replacement files in this encoding.
@@ -35,6 +38,8 @@ psl = "2.1.282"
 libc = { version = "0.2.192", default-features = false }
 minisign = "0.11.0"
 minisign-verify = "0.3.2"
+# Renders the drawings of the icon.
+resvg = { version = "0.51.0", default-features = false }
 rustls = { version = "0.23.49", default-features = false, features = ["ring", "std", "tls12"] }
 ruzstd = "0.9.1"
 semver = { version = "1.0.28", features = ["serde"] }
@@ -55,7 +60,7 @@ wit-parser = "0.264.0"
 tracing = { version = "0.1.41", default-features = false, features = ["std", "attributes"] }
 tracing-subscriber = { version = "0.3.20", default-features = false, features = ["fmt", "std"] }
 ureq = { version = "3.6.0", default-features = false, features = ["platform-verifier", "rustls-no-provider", "win-system-proxy"] }
-windows-sys = { version = "0.61.2", features = ["Win32_System_Threading"] }
+windows-sys = { version = "0.61.2", features = ["Win32_System_Threading", "Win32_UI_Shell"] }
 zstd = { version = "0.14.5", default-features = false, features = ["zstdmt"] }
 
 [workspace.lints.cargo]

@@ -24,6 +24,10 @@ pub(crate) fn pressed(event: &KeyEvent) -> Option<KeyPress> {
     })
 }
 
+pub(crate) fn is_escape(event: &KeyEvent) -> bool {
+    event.type_ == KeyEventType::RAWKEYDOWN && event.windows_key_code == 0x1B
+}
+
 /// The bindings use a signed type on Windows and an unsigned one elsewhere.
 #[cfg_attr(
     not(target_os = "windows"),

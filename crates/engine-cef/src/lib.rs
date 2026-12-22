@@ -34,6 +34,7 @@ mod page_scheme;
 mod popup;
 mod privacy;
 mod process;
+mod profile;
 mod response_filter;
 mod state;
 mod tab;
@@ -44,4 +45,4 @@ pub use engine::CefEngine;
 pub use error::EngineError;
 #[doc(hidden)]
 pub use process::entry;
-pub use process::{Config, StartBrowser};
+pub use process::{Config, Icon, StartBrowser};

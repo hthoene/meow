@@ -1,7 +1,11 @@
 use std::path::PathBuf;
 
-use windows_sys::Win32::System::Threading::{
-    GetCurrentThread, SetThreadPriority, THREAD_MODE_BACKGROUND_BEGIN,
+use windows_sys::{
+    Win32::{
+        System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_MODE_BACKGROUND_BEGIN},
+        UI::Shell::SetCurrentProcessExplicitAppUserModelID,
+    },
+    w,
 };
 
 use crate::folder;
@@ -9,6 +13,14 @@ use crate::folder;
 pub(crate) fn data_folder() -> Option<PathBuf> {
     // The local folder, because caches must not follow the user to other computers.
     Some(folder("LOCALAPPDATA")?.join("Meow"))
+}
+
+/// The shortcuts of the installer have the same identity. An icon in the taskbar therefore starts the
+/// launcher and not the version that was running when the user pinned it.
+#[expect(unsafe_code, reason = "the standard library knows no identities")]
+pub(crate) fn identify() -> bool {
+    // SAFETY: The text ends with a zero and lives as long as the program.
+    unsafe { SetCurrentProcessExplicitAppUserModelID(w!("Meow.Meow")) >= 0 }
 }
 
 #[expect(unsafe_code, reason = "the standard library cannot change priorities")]

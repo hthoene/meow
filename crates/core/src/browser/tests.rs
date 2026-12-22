@@ -6,12 +6,14 @@ use meow_module_api::{
     network::{FetchId, FetchRequest},
     settings::SettingKind,
 };
-use meow_ui_protocol::{ExtensionId, Rect};
+use meow_ui_protocol::{ExtensionId, Privacy, Rect};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
 use super::*;
 use crate::{Environment, Key, KeyPress, PageCommand, Settings, WebHooks};
+
+mod settings;
 
 /// Records what the browser asks for.
 #[derive(Default)]
@@ -135,6 +137,10 @@ impl Fixture {
     }
 
     fn hidden() -> Self {
+        Self::hidden_with(&[])
+    }
+
+    fn hidden_with(addresses: &[String]) -> Self {
         let engine = FakeEngine::default();
         // Tests run at the same time and must not see each other's settings.
         let folder = tempfile::tempdir().unwrap();
@@ -146,7 +152,13 @@ impl Fixture {
             version: "0.0.0",
         };
         let modules = Modules::start(&[Silent::ENTRY], &environment, &Settings::default());
-        let browser = Browser::start(engine.clone(), settings, modules, Platform::Linux, &[]);
+        let browser = Browser::start(
+            engine.clone(),
+            settings,
+            modules,
+            Platform::Linux,
+            addresses,
+        );
         Self {
             browser,
             engine,
@@ -171,10 +183,7 @@ impl Fixture {
     /// Everything the browser did since the last call.
     fn take(&self) -> (Vec<String>, Vec<Value>) {
         let mut log = self.engine.0.borrow_mut();
-        (
-            std::mem::take(&mut log.calls),
-            std::mem::take(&mut log.messages),
-        )
+        (take(&mut log.calls), take(&mut log.messages))
     }
 
     fn calls(&self) -> Vec<String> {
@@ -202,26 +211,23 @@ fn the_window_appears_when_the_interface_is_drawn() {
 }
 
 #[test]
+fn only_the_first_tab_exists_before_the_window_is_shown() {
+    let addresses = ["https://a.example/", "https://b.example/"].map(str::to_owned);
+    let mut fixture = Fixture::hidden_with(&addresses);
+    assert_eq!(fixture.calls(), ["cookies true", "open https://a.example/"]);
+    fixture.send(&json!({"type": "resized", "height": 80}));
+    let calls = fixture.calls();
+    let position = |call: &str| calls.iter().position(|known| known == call);
+    let shown = position("show window").unwrap();
+    assert!(position("open https://b.example/").is_some_and(|opened| opened > shown));
+    assert_eq!(position("show 2"), None);
+}
+
+#[test]
 fn typing_an_address_loads_it_in_that_tab() {
     let mut fixture = Fixture::new();
     fixture.send(&json!({"type": "navigate", "id": 1, "input": "example.org"}));
     assert_eq!(fixture.calls(), ["navigate 1 http://example.org"]);
-}
-
-#[test]
-fn changed_privacy_reaches_the_engine_and_the_interface() {
-    let mut fixture = Fixture::new();
-    fixture.send(&json!({
-        "type": "setPrivacy",
-        "privacy": {"blockThirdPartyCookies": false, "https": "off"},
-    }));
-    let (calls, messages) = fixture.take();
-    assert_eq!(calls, ["cookies false"]);
-    assert_eq!(messages[0]["type"], "privacyChanged");
-    assert_eq!(messages[0]["privacy"]["hideLocalAddresses"], true);
-
-    fixture.send(&json!({"type": "navigate", "id": 1, "input": "example.org"}));
-    assert_eq!(fixture.calls(), ["navigate 1 https://example.org"]);
 }
 
 #[test]
@@ -322,19 +328,6 @@ fn only_real_changes_reach_the_interface() {
 }
 
 #[test]
-fn settings_open_once() {
-    let mut fixture = Fixture::new();
-    fixture.send(&json!({"type": "openSettings"}));
-    assert_eq!(fixture.calls(), ["open meow://settings/", "show 2"]);
-    fixture.browser.handle(EngineEvent::TabChanged {
-        tab: TabId(2),
-        change: TabChange::Address(format!("{SETTINGS_PAGE}#privacy")),
-    });
-    fixture.send(&json!({"type": "openSettings"}));
-    assert_eq!(fixture.calls(), ["show 2"]);
-}
-
-#[test]
 fn the_icon_stays_within_a_site_only() {
     let mut fixture = Fixture::new();
     let mut icon_after = |change| {
@@ -365,35 +358,4 @@ fn events_do_not_reveal_addresses_in_logs() {
         foreground: true,
     };
     assert_eq!(format!("{event:?}"), "TabRequested");
-}
-
-#[test]
-fn module_settings_are_shown_translated_and_changed() {
-    let mut fixture = Fixture::new();
-    fixture.send(&json!({
-        "type": "setModuleSetting", "module": "silent", "key": "loud", "value": false,
-    }));
-    let shown = |fixture: &Fixture| {
-        let messages = fixture.take().1;
-        let last = messages.last().unwrap();
-        assert_eq!(last["type"], "modulesChanged");
-        last["modules"][0]["settings"][0].clone()
-    };
-    let setting = shown(&fixture);
-    assert_eq!(setting["title"], "Loud");
-    assert_eq!(
-        (&setting["value"], &setting["default"]),
-        (&json!(false), &json!(true))
-    );
-    let stored = &fixture.browser.settings.get().modules["silent"];
-    assert_eq!(stored["loud"], false.into());
-
-    let mut appearance = serde_json::to_value(Appearance::default()).unwrap();
-    appearance["language"] = "de".into();
-    fixture.send(&json!({"type": "setAppearance", "appearance": appearance}));
-    assert_eq!(shown(&fixture)["title"], "Laut");
-
-    fixture.send(&json!({"type": "resetModuleSettings", "module": "silent"}));
-    assert_eq!(shown(&fixture)["value"], true);
-    assert!(fixture.browser.settings.get().modules.is_empty());
 }
