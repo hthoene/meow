@@ -4,7 +4,7 @@ use meow_module_api::{Error, EventKind, Manifest};
 use tracing::warn;
 
 /// The events that the browser sends to modules which ask for them.
-const SENT_EVENTS: [EventKind; 8] = [
+const SENT_EVENTS: [EventKind; 9] = [
     EventKind::TabCreated,
     EventKind::TabUpdated,
     EventKind::TabActivated,
@@ -13,6 +13,7 @@ const SENT_EVENTS: [EventKind; 8] = [
     EventKind::NavigationCommitted,
     EventKind::NavigationFinished,
     EventKind::NavigationFailed,
+    EventKind::ThemeChanged,
 ];
 
 /// Tells the author of a module what this Meow does not do with it. Calls fail with an error, but

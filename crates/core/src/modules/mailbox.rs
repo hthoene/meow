@@ -10,7 +10,7 @@ use meow_module_api::{
     tabs::NewTab,
     ui::CommandState,
 };
-use meow_ui_protocol::TabId;
+use meow_ui_protocol::{ColorMode, TabId};
 
 use crate::PageCommand;
 
@@ -49,6 +49,7 @@ pub(crate) enum Task {
         request: FetchRequest,
     },
     CancelFetch(FetchId),
+    SetColorMode(ColorMode),
 }
 
 pub(crate) enum TabAction {

@@ -38,9 +38,9 @@ impl<E: Engine> Profile<E> {
         self.emit_to_all(&UiEvent::AppearanceChanged { appearance });
         let is_dark = self.data.settings.get().is_dark();
         self.engine().set_dark(self.id(), is_dark);
+        let appearance = &self.data.settings.get().appearance;
+        self.data.modules.set_appearance(appearance);
         if has_other_language {
-            let language = self.data.settings.get().appearance.language.as_deref();
-            self.data.modules.set_language(language);
             self.update_all_module_buttons();
             self.show_modules();
         }

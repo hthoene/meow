@@ -1,6 +1,10 @@
 //! Windows, Linux and macOS specifics of Meow.
 
+mod clipboard;
+
 use std::path::PathBuf;
+
+pub use clipboard::Clipboard;
 
 #[cfg_attr(target_os = "windows", path = "windows.rs")]
 #[cfg_attr(target_os = "linux", path = "linux.rs")]

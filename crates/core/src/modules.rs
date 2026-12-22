@@ -12,8 +12,10 @@ mod host_ui;
 mod mailbox;
 mod navigations;
 mod options;
+mod rules;
 mod storage;
 mod tab_list;
+mod themes;
 mod timers;
 mod web_hooks;
 mod worker;
@@ -35,9 +37,11 @@ use meow_module_api::{
     network::{FetchId, FetchResult},
     pages::{ScriptResult, ScriptRunId},
 };
-use meow_ui_protocol::{ModuleSettings, Platform};
+use meow_ui_protocol::{Appearance, ModuleSettings, Platform};
 use tracing::{error, warn};
 
+#[cfg(test)]
+pub(crate) use self::tests::NoClipboard;
 pub use self::web_hooks::{Additions, IsolatedScript, WebHooks};
 pub(crate) use self::{
     buttons::ButtonChoices,
@@ -116,6 +120,7 @@ impl Modules {
             [
                 feature::NAVIGATION_GUARD,
                 feature::REQUEST_FILTER,
+                feature::NETWORK_RULES,
                 feature::DOCUMENT_HOOK,
                 feature::STORAGE_DIRECTORY,
             ]
@@ -123,7 +128,7 @@ impl Modules {
         );
         let mut modules = Self {
             running: Vec::new(),
-            shared: Shared::default(),
+            shared: Shared::new(environment.clipboard.clone()),
             language: environment.language.clone(),
             fetches: HashMap::new(),
             script_runs: HashMap::new(),
@@ -138,7 +143,7 @@ impl Modules {
             let folder = folder.join(&manifest.id);
             modules.add(*entry, manifest, &info, folder, values.unwrap_or_default());
         }
-        modules.set_language(language.as_deref());
+        modules.set_appearance(&settings.appearance);
         for module in &modules.running {
             if module.manifest.start == StartMode::BeforePages {
                 module.send(Message::Start);
@@ -284,12 +289,17 @@ impl Modules {
         Some((module.manifest.id.clone(), module.options.changed_values()))
     }
 
-    /// The language of the interface, or none for the one of the system.
-    pub(crate) fn set_language(&mut self, language: Option<&str>) {
+    /// How the interface looks from now on, and in which language it is.
+    pub(crate) fn set_appearance(&mut self, appearance: &Appearance) {
+        let language = appearance.language.as_deref();
         let language = language.unwrap_or(&self.language);
+        let theme = self.shared.theme.replace(appearance, language);
         for module in &mut self.running {
             module.shown = module.manifest.localized(language);
             module.commands.set_language(language);
+        }
+        if let Some(theme) = theme {
+            self.publish(&Event::ThemeChanged(theme));
         }
     }
 
