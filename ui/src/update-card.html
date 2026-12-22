@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en" data-s2g-theme="keynote" data-mode="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:"
+    />
+    <title>Meow</title>
+    <link rel="stylesheet" href="update-card.css" />
+    <script type="module" src="update-card.js"></script>
+  </head>
+  <body>
+    <section
+      id="card"
+      class="meow-card"
+      role="dialog"
+      aria-labelledby="title"
+      aria-describedby="hint"
+      hidden
+    >
+      <img src="meow.svg" alt="" />
+      <div>
+        <h1 id="title"></h1>
+        <p id="hint"></p>
+      </div>
+      <button id="step" class="s2g-button" type="button" data-variant="primary"></button>
+    </section>
+  </body>
+</html>

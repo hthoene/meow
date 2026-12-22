@@ -4,7 +4,7 @@ import type { BrowserState } from '../protocol.ts';
 import { waitingVersion } from '../update-status.ts';
 import { onMenuClick } from './anchor.ts';
 
-/** A quiet button in the toolbar while a new version waits for the user. It opens a small menu. */
+/** A quiet button in the toolbar while a new version waits for the user. It opens a small card. */
 export class UpdateButton {
   readonly #button = byId('update', HTMLButtonElement);
 

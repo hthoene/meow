@@ -12,6 +12,14 @@ impl<E: Engine> Application<E> {
         profile.is_some_and(Profile::is_temporary)
     }
 
+    /// Remembers whether a guest window is open, because a restart would end it.
+    pub(super) fn notice_guest(&self) {
+        let has_guest = self.profiles.iter().any(Profile::is_temporary);
+        if self.shared.has_guest.replace(has_guest) != has_guest {
+            self.show_updates();
+        }
+    }
+
     /// The appearance of the profile that was used last, from which the user opens a guest window.
     pub(super) fn last_appearance(&self) -> Appearance {
         let is_stored = |open: &&Profile<E>| !open.is_temporary() && !open.is_deleted();

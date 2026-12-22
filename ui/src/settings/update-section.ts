@@ -84,9 +84,10 @@ export class UpdateSection {
     if (this.#updates) this.#render(this.#updates);
   }
 
-  #render({ version, settings, status }: Updates): void {
+  #render(updates: Updates): void {
+    const { version, settings, status } = updates;
     setText(this.#version, `Meow ${version}`);
-    setText(this.#status, describeUpdate(status));
+    setText(this.#status, describeUpdate(updates));
     this.#action.show(status);
     this.#options.hidden = status.type === 'impossible';
     this.#mode.show(settings.mode);

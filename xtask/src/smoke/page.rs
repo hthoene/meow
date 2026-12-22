@@ -12,7 +12,8 @@ use serde_json::{Value, json};
 const KEY: &str = "AAAAAAAAAAAAAAAAAAAAAA==";
 const REQUEST_ID: u32 = 1;
 
-/// Returns the value of the expression, or none if the page did not answer.
+/// Returns the value of the expression, or none if the page did not answer or the expression failed.
+/// A page that is still loading has nothing from Meow yet, so asking it again helps.
 pub(super) fn evaluate(devtools: u16, target: &Value, expression: &str) -> Option<Value> {
     let mut stream = TcpStream::connect((Ipv4Addr::LOCALHOST, devtools)).ok()?;
     stream.set_read_timeout(Some(Duration::from_secs(5))).ok()?;
@@ -42,6 +43,9 @@ pub(super) fn evaluate(devtools: u16, target: &Value, expression: &str) -> Optio
     loop {
         let answer: Value = serde_json::from_slice(&receive(&mut stream)?).ok()?;
         if answer.get("id") == Some(&REQUEST_ID.into()) {
+            if answer.pointer("/result/exceptionDetails").is_some() {
+                return None;
+            }
             // Expressions without a value have none in the answer either.
             let value = answer.pointer("/result/result/value");
             return Some(value.cloned().unwrap_or_default());

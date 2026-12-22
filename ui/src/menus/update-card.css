@@ -1,0 +1,44 @@
+@import url('../theme/appearance.css');
+@import url('@slop2gether/theme/components/button.css');
+
+/* The page is the card, and the window around it follows its size. */
+body {
+  inline-size: 18rem;
+  user-select: none;
+}
+
+.meow-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s2g-space-4) var(--s2g-space-3);
+  padding: var(--s2g-space-4);
+  border: var(--s2g-border-width) solid var(--s2g-border-strong);
+  background: var(--s2g-surface-raised);
+
+  & > img {
+    inline-size: var(--s2g-space-10);
+    block-size: var(--s2g-space-10);
+  }
+
+  & h1,
+  & p {
+    margin: 0;
+    font-size: var(--s2g-font-size-body);
+  }
+
+  & h1 {
+    font-size: var(--s2g-font-size-lg);
+    font-weight: var(--s2g-weight-semibold);
+    line-height: var(--s2g-line-height-tight);
+  }
+
+  & p {
+    margin-block-start: var(--s2g-space-1);
+    color: var(--s2g-text-secondary);
+  }
+
+  & > .s2g-button {
+    grid-column: 1 / -1;
+  }
+}

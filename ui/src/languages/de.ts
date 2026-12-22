@@ -284,6 +284,13 @@ export const de: Texts = {
   systemLanguage: 'System',
 
   updates: 'Updates',
+  update: 'Update',
+  updateNow: 'Jetzt aktualisieren',
+  updateIsAvailable: (version) => `Meow ${version} ist verfügbar`,
+  updateIsReady: (version) => `Meow ${version} ist bereit`,
+  updateInBackground: 'Du kannst währenddessen weitersurfen',
+  restartKeepsTabs: 'Fenster und Tabs kommen nach dem Neustart wieder',
+  restartClosesGuest: 'Tabs kommen nach dem Neustart wieder, das Gastfenster nicht',
   updateNotice: 'Neue Version von Meow',
   updateSteps: {
     checkForUpdate: 'Jetzt suchen',
@@ -296,7 +303,7 @@ export const de: Texts = {
   updateAvailable: (version) => `Meow ${version} ist verfügbar.`,
   updateDownloading: (version) => `Meow ${version} wird heruntergeladen. Du kannst weitersurfen.`,
   updateReady: (version) =>
-    `Meow ${version} ist bereit und startet, wenn du Meow das nächste Mal öffnest. Wenn du jetzt neu startest, kommen deine Fenster und Tabs wieder.`,
+    `Meow ${version} ist bereit und startet, wenn du Meow das nächste Mal öffnest.`,
   checkFailed:
     'Meow konnte nicht nach einer neuen Version suchen. Prüfe deine Verbindung und versuche es noch einmal.',
   updateFailed: (version) =>

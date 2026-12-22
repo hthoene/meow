@@ -33,9 +33,6 @@
         <circle cx="14.5" cy="7.5" r="2.5" />
         <circle cx="9.5" cy="16.5" r="2.5" />
       </symbol>
-      <symbol id="icon-update" viewBox="0 0 24 24">
-        <path d="M12 4v11m-5-5 5 5 5-5M5 19.5h14" />
-      </symbol>
       <symbol id="icon-shield" viewBox="0 0 24 24">
         <path
           d="M12 3.5c2.2 1.6 4.6 2.4 7.5 2.5v5.5c0 4.3-2.6 7.3-7.5 9-4.9-1.7-7.5-4.7-7.5-9V6c2.9-.1 5.3-.9 7.5-2.5z"
@@ -150,14 +147,15 @@
           <div id="extensions" class="meow-tools" role="group" data-label="extensions" hidden></div>
           <button
             id="update"
-            class="meow-tool meow-update"
+            class="meow-update"
             type="button"
-            data-label="updateNotice"
+            data-label="update"
             data-tooltip="updateNotice"
-            aria-haspopup="menu"
+            aria-haspopup="dialog"
             hidden
           >
-            <svg aria-hidden="true"><use href="#icon-update" /></svg>
+            <img src="meow-16.svg" alt="" />
+            <span data-text="update"></span>
           </button>
           <div id="guest" class="meow-guest" data-tooltip="guestWindowHint" hidden>
             <span data-text="guest"></span>

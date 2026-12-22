@@ -151,6 +151,7 @@ impl<E: Engine> Application<E> {
                 self.remove_data(id);
             }
         }
+        self.notice_guest();
     }
 
     fn remove_data(&mut self, id: ProfileId) {

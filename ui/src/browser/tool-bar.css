@@ -92,8 +92,49 @@
   -webkit-app-region: no-drag;
 }
 
+/* The button is as high as the others, so that its card opens at the same distance. */
 .meow-update {
+  display: grid;
+  flex: none;
+  place-items: center;
+  block-size: var(--s2g-control-height);
+  padding-inline: var(--s2g-space-1);
+  border-radius: var(--s2g-radius-md);
   color: var(--s2g-accent-text);
+
+  & > span {
+    padding: var(--s2g-space-1) var(--s2g-space-3);
+    border-radius: var(--s2g-radius-pill);
+    background: var(--s2g-accent-soft);
+    font-size: var(--s2g-font-size-sm);
+    font-weight: var(--s2g-weight-semibold);
+  }
+
+  &:hover > span {
+    background: var(--s2g-accent);
+    color: var(--s2g-on-accent);
+  }
+
+  & > img {
+    display: none;
+    inline-size: var(--s2g-icon-size);
+    block-size: var(--s2g-icon-size);
+  }
+
+  /* The address needs the space in a narrow window. */
+  @media (width < 40rem) {
+    inline-size: var(--s2g-control-height);
+    padding: 0;
+    background: var(--s2g-accent-soft);
+
+    & > span {
+      display: none;
+    }
+
+    & > img {
+      display: block;
+    }
+  }
 }
 
 .meow-address {

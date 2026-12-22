@@ -12,7 +12,7 @@ use crate::{error::Error, files, package, runner};
 /// Newer than every real version.
 const DAMAGED: [Version; 2] = [Version::new(9999, 0, 0), Version::new(9999, 0, 1)];
 const INTERFACE: &str = "meow://ui/index.html";
-const MENU: &str = "meow://ui/update-menu.html";
+const CARD: &str = "meow://ui/update-card.html";
 const EMPTY: &str = "about:blank";
 
 /// Nothing is released at `address`, so only what is installed already can be new.
@@ -74,7 +74,7 @@ fn expect_return(
     })
 }
 
-/// Lets Meow find the new version, and restarts with the menu about it.
+/// Lets Meow find the new version, and restarts with the card about it.
 fn restart(devtools: u16) -> Result<(), Error> {
     let run = |page: &str, script: &str| {
         let targets = targets(devtools);
@@ -90,12 +90,13 @@ fn restart(devtools: u16) -> Result<(), Error> {
     wait("the button for the new version", || {
         (run(INTERFACE, open)? == true).then_some(())
     })?;
-    // The menu disappears with the click, so it has to answer before.
-    let click = "{ const entry = document.querySelector('[role=menuitem]'); \
-                 if (entry) setTimeout(() => entry.click()); \
-                 Boolean(entry) }";
-    wait("the menu for the new version", || {
-        (run(MENU, click)? == true).then_some(())
+    // The card disappears with the click, so it has to answer before.
+    let click = "{ const step = document.getElementById('step'); \
+                 const isShown = !document.getElementById('card').hidden; \
+                 if (isShown) setTimeout(() => step.click()); \
+                 isShown }";
+    wait("the card for the new version", || {
+        (run(CARD, click)? == true).then_some(())
     })
 }
 
