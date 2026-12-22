@@ -36,4 +36,4 @@ pub use engine::CefEngine;
 pub use error::EngineError;
 #[doc(hidden)]
 pub use process::entry;
-pub use process::{Config, StartBrowser};
+pub use process::{Config, Icon, StartBrowser};

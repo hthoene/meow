@@ -44,7 +44,7 @@ made faster, but not weaker.
 | `crates/addon-runtime` | `meow-addon-runtime` | Runs external WebAssembly add-ons as modules                        |
 | `modules/<name>`       | `meow-module-<name>` | One feature each                                                    |
 | `ui`                   |                      | Interface in HTML, CSS and TypeScript, slop2gether theme            |
-| `packaging`            |                      | Installers                                                          |
+| `packaging`            |                      | Installers and the icon                                             |
 | `xtask`                | `xtask`              | Checks and automation, never shipped                                |
 
 Dependencies point in one direction ✓:
@@ -135,6 +135,8 @@ marked `#[deprecated]` and keeps working. Public enums and structs that may grow
 - Copies of third-party files are kept unmodified in `ui/vendor`, with their license. Its
   [README](ui/vendor/README.md) explains how to update the theme.
 - Everything works with the keyboard and has an accessible name.
+- The icon of Meow is drawn in `packaging/icon/*.svg`, with an own drawing for each small size. Run
+  `cargo xtask icon` after a change ✓.
 
 ## Tests
 

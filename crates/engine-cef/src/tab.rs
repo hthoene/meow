@@ -13,6 +13,7 @@ use tracing::error;
 use crate::{
     client::{MeowClient, Role},
     state::{self, Job, post},
+    window::set_icon,
 };
 
 /// A tab in the engine. The window is missing while it is created.
@@ -150,6 +151,7 @@ wrap_window_delegate! {
             let Some(window) = window else { return };
             let view = state::with(|state| state.set_tab_window(self.id, window)).flatten();
             window.set_to_fill_layout();
+            set_icon(window);
             window.add_child_view(view.map(|view| View::from(&view)).as_mut());
         }
 

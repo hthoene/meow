@@ -16,6 +16,7 @@ use crate::{
     client::{MeowClient, Role},
     state::{self, Job, State, post},
     tab,
+    window::set_icon,
 };
 
 /// The limits Chrome has for popups.
@@ -173,6 +174,7 @@ wrap_window_delegate! {
                 state.popup.replace(Some(window.clone()));
             });
             window.set_to_fill_layout();
+            set_icon(window);
             window.add_child_view(Some(&mut self.view.clone()));
         }
 
