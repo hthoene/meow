@@ -12,10 +12,13 @@ use libc::{mode_t, size_t, ssize_t, timespec, timeval};
 
 use super::{
     Replacement,
-    descriptors::{adopt, flags_for_system, text},
+    descriptors::{adopt, flags_for_system, text, unsupported},
     fail_with, replacements,
 };
-use crate::redirect::place::{self, Target};
+use crate::redirect::{
+    place::{self, Target},
+    shared,
+};
 
 pub(super) const REPLACEMENTS: &[Replacement] = replacements![
     c"open64": open64,
@@ -181,6 +184,12 @@ unsafe extern "C" fn openat64(
         Ok(system) => system,
         Err(cause) => return super::fail(&cause),
     };
+    if system.target.is_none()
+        && flags & libc::O_CREAT != 0
+        && is_below_protected(folder, as_path(&system.text))
+    {
+        return unsupported();
+    }
     let system_flags = match &system.target {
         Some(_) => flags_for_system(flags),
         None => flags,
@@ -191,6 +200,16 @@ unsafe extern "C" fn openat64(
         Some(target) if descriptor >= 0 => adopt(descriptor, flags, target),
         _ => descriptor,
     }
+}
+
+/// Whether a path starts at an open folder with encrypted files. Chromium does not use such paths, and
+/// the new file would be readable.
+fn is_below_protected(folder: c_int, path: &Path) -> bool {
+    if folder == libc::AT_FDCWD || path.is_absolute() || shared::active().is_none() {
+        return false;
+    }
+    let folder = std::fs::read_link(format!("/proc/self/fd/{folder}"));
+    folder.is_ok_and(|folder| place::is_protected(&folder))
 }
 
 type PairCall = unsafe extern "C" fn(*const c_char, *const c_char) -> c_int;

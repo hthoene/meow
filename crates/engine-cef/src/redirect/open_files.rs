@@ -16,8 +16,8 @@ use super::{
     shared::{self, Name},
 };
 
-/// Tells whether two handles lead to the same file.
-pub(super) type Identity = (u64, u64);
+/// Tells whether two handles lead to the same file, by its disk and its number there.
+pub(super) type Identity = (u64, u128);
 
 /// What a handle leads to.
 pub(super) struct OpenFile {
@@ -33,16 +33,22 @@ pub(super) struct OpenFile {
 }
 
 impl OpenFile {
-    /// Called right after the system opened a file of a protected profile.
+    /// Called right after the system opened a file of a protected profile. `is_emptied` says that it
+    /// loses its content.
     pub(super) fn new(
         place: &Place,
         identity: Identity,
         file: &impl RawFile,
         appends: bool,
         can_write: bool,
+        is_emptied: bool,
     ) -> io::Result<Self> {
         let content = content(identity);
-        content.prepare(&place.key, file, can_write)?;
+        if is_emptied && can_write {
+            content.prepare_emptied(&place.key, file)?;
+        } else {
+            content.prepare(&place.key, file, can_write)?;
+        }
         Ok(Self {
             content: Some(content),
             profile: Some(place.name),

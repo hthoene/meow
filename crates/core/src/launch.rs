@@ -98,8 +98,14 @@ impl Launch {
     pub fn receive_password(&mut self, receive: impl FnOnce() -> io::Result<String>) {
         if self.protected.is_some() {
             match receive() {
-                Ok(password) if !password.is_empty() => self.password = Some(password.into()),
-                Ok(_) => warn!("a profile stays without a password, because none arrived"),
+                Ok(password) => {
+                    let password = Password::from(password);
+                    if password.is_allowed() {
+                        self.password = Some(password);
+                    } else {
+                        warn!("a profile stays without a password, because no usable one arrived");
+                    }
+                }
                 Err(cause) => warn!(kind = ?cause.kind(), "a profile stays without a password"),
             }
         }
@@ -116,6 +122,18 @@ impl Launch {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_handed_over_password_is_never_cut() {
+        let received = |password: String| {
+            let mut launch = Launch::from_arguments(["--protect-profile=1".to_owned()]);
+            launch.receive_password(|| Ok(password));
+            launch.take_protection().is_some()
+        };
+        assert!(received("x".repeat(Password::MAX_BYTES)));
+        assert!(!received("x".repeat(Password::MAX_BYTES + 1)));
+        assert!(!received(String::new()));
+    }
 
     #[test]
     fn arguments_name_a_profile_and_addresses() {

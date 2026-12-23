@@ -80,6 +80,12 @@ pub(super) fn show(path: &Path) -> Option<PathBuf> {
     Some(folders.visible.join(&place.folder).join(visible))
 }
 
+/// Whether a path on the disk belongs to any protected profile.
+#[cfg(target_os = "linux")]
+pub(super) fn is_protected(path: &Path) -> bool {
+    folders().is_some_and(|folders| inside(path, &folders.protected).is_some())
+}
+
 /// The name of an entry in a folder of this path on the disk.
 pub(super) fn show_name(place: &Place, name: &str) -> Option<String> {
     place.hidden.show_name(&place.key, name)

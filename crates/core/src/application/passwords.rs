@@ -127,11 +127,11 @@ impl<E: Engine + 'static> Application<E> {
         });
     }
 
-    /// The interface does not send empty passwords.
+    /// The interface sends neither empty passwords nor ones that nobody would type.
     pub(super) fn check_new(&self, password: &Password) -> Result<(), PasswordProblem> {
         if !self.shared.engine.can_protect_profiles() {
             Err(PasswordProblem::Unsupported)
-        } else if password.as_str().is_empty() {
+        } else if !password.is_allowed() {
             Err(PasswordProblem::Failed)
         } else {
             Ok(())

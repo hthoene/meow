@@ -17,7 +17,57 @@ pub(super) const REPLACEMENTS: &[Replacement] = replacements![
     c"closedir": closedir,
 ];
 
-type Open = HashMap<usize, Arc<Place>>;
+/// A folder of a protected profile that is being listed.
+struct Listing {
+    place: Place,
+    /// What Chromium sees until the next call. The C library has only room for the hidden name, which
+    /// can be shorter.
+    entry: Mutex<Box<dirent64>>,
+}
+
+impl Listing {
+    #[expect(unsafe_code, reason = "the crate for the C library has no empty entry")]
+    fn new(place: Place) -> Self {
+        // SAFETY: An entry consists of numbers.
+        let entry = unsafe { std::mem::zeroed() };
+        Self {
+            place,
+            entry: Mutex::new(Box::new(entry)),
+        }
+    }
+
+    /// Returns none if the entry does not belong to the profile.
+    fn show(&self, hidden: &Hidden<'_>) -> Option<*mut dirent64> {
+        let is_folder_itself = matches!(hidden.name.to_bytes(), b"." | b"..");
+        let name = hidden.name.to_str().ok()?;
+        let name = if is_folder_itself {
+            name.to_owned()
+        } else {
+            place::show_name(&self.place, name)?
+        };
+        let mut entry = self.entry.lock().unwrap_or_else(PoisonError::into_inner);
+        if name.len() >= entry.d_name.len() {
+            return None;
+        }
+        (entry.d_ino, entry.d_off, entry.d_type) = (hidden.number, hidden.offset, hidden.kind);
+        entry.d_reclen = u16::try_from(size_of::<dirent64>()).ok()?;
+        let letters = name.bytes().chain([0]);
+        for (target, letter) in entry.d_name.iter_mut().zip(letters) {
+            *target = letter.cast_signed();
+        }
+        Some(&raw mut **entry)
+    }
+}
+
+/// An entry of the C library.
+struct Hidden<'a> {
+    name: &'a CStr,
+    number: u64,
+    offset: i64,
+    kind: u8,
+}
+
+type Open = HashMap<usize, Arc<Listing>>;
 
 /// Folders of protected profiles that are being listed.
 fn open() -> MutexGuard<'static, Option<Open>> {
@@ -42,7 +92,7 @@ unsafe extern "C" fn opendir(path: *const c_char) -> *mut DIR {
     if !folder.is_null() {
         let mut open = open();
         open.get_or_insert_default()
-            .insert(key_of(folder), Arc::new(target.place));
+            .insert(key_of(folder), Arc::new(Listing::new(target.place)));
     }
     folder
 }
@@ -50,32 +100,28 @@ unsafe extern "C" fn opendir(path: *const c_char) -> *mut DIR {
 /// Leaves out what does not belong to the profile.
 #[expect(unsafe_code, reason = "replaces a function of the C library")]
 unsafe extern "C" fn readdir64(folder: *mut DIR) -> *mut dirent64 {
-    let place = open()
+    let listing = open()
         .as_ref()
         .and_then(|open| open.get(&key_of(folder)).cloned());
     loop {
         // SAFETY: Chromium passes an open folder.
         let entry = unsafe { libc::readdir64(folder) };
-        let Some(place) = place.as_ref().filter(|_| !entry.is_null()) else {
+        let Some(listing) = listing.as_ref().filter(|_| !entry.is_null()) else {
             return entry;
         };
-        // SAFETY: The entry is valid until the next call for this folder.
-        let entry_name = unsafe { &mut (*entry).d_name };
-        // SAFETY: Names end with a zero.
-        let hidden = unsafe { CStr::from_ptr(entry_name.as_ptr()) };
-        if matches!(hidden.to_bytes(), b"." | b"..") {
+        // SAFETY: The entry is valid until the next call for this folder, and its name ends with a
+        // zero. It can be shorter than its type says, so there is no reference to all of it.
+        let hidden = unsafe {
+            Hidden {
+                name: CStr::from_ptr((&raw const (*entry).d_name).cast()),
+                number: (*entry).d_ino,
+                offset: (*entry).d_off,
+                kind: (*entry).d_type,
+            }
+        };
+        if let Some(entry) = listing.show(&hidden) {
             return entry;
         }
-        let name = hidden.to_str().ok();
-        let name = name.and_then(|name| place::show_name(place, name));
-        let Some(name) = name.filter(|name| name.len() < entry_name.len()) else {
-            continue;
-        };
-        let letters = name.bytes().chain([0]);
-        for (target, letter) in entry_name.iter_mut().zip(letters) {
-            *target = letter.cast_signed();
-        }
-        return entry;
     }
 }
 

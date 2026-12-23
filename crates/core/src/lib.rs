@@ -44,7 +44,7 @@ pub use folders::{Folders, ProfileFolder};
 pub use launch::{Launch, Protection};
 pub use meow_ui_protocol::{
     Anchor, ConnectionPrivacy, Danger, DownloadFailure, DownloadId, DownloadSettings, ExtensionId,
-    HttpsMode, Menu, Platform, ProfileEntry, ProfileId, Rect, SecureDns, Site, TabId,
+    HttpsMode, Menu, Password, Platform, ProfileEntry, ProfileId, Rect, SecureDns, Site, TabId,
     UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings, UpdateStatus, WebsitePrivacy,
     WindowState,
 };

@@ -128,7 +128,7 @@ fn a_new_password_replaces_the_old_one() {
 type Step = (fn(&ProtectedFolder), bool);
 
 /// After every step of each change.
-const CRASHES: [Step; 6] = [
+const CRASHES: [Step; 8] = [
     // The readable profile was moved away.
     (|_| {}, false),
     // The encrypted one is incomplete.
@@ -174,6 +174,24 @@ const CRASHES: [Step; 6] = [
         },
         false,
     ),
+    // The readable one is in its place, and a part of the encrypted one is still there.
+    (
+        |profile| {
+            fs::rename(profile.waiting_folder(), &profile.readable).unwrap();
+            fill(&begin(&profile.old_folder(), PASSWORD).unwrap());
+            fs::remove_file(profile.old_folder().join(KEY)).unwrap();
+        },
+        false,
+    ),
+    // The same, and it already got a password again when the next crash came.
+    (
+        |profile| {
+            fs::rename(profile.waiting_folder(), &profile.readable).unwrap();
+            fill(&begin(&profile.old_folder(), PASSWORD).unwrap());
+            profile.protect(PASSWORD, &Progress::default()).unwrap();
+        },
+        true,
+    ),
 ];
 
 #[test]
@@ -197,4 +215,29 @@ fn a_crash_at_any_point_loses_nothing() {
         let folders = fs::read_dir(profile.folder.path().join("protected")).unwrap();
         assert_eq!(folders.count(), usize::from(is_protected), "{index}");
     }
+}
+
+/// Files that nobody forces to the disk can be damaged after a power loss.
+#[test]
+fn damaged_files_do_not_keep_a_profile_encrypted() {
+    let profile = Profile::new();
+    let files = profile.protected.create(PASSWORD).unwrap();
+    fill(&files);
+    let damage = |name: &str, position: usize| {
+        let path = files.path(name).unwrap();
+        let mut content = fs::read(&path).unwrap();
+        content[position] ^= 1;
+        fs::write(path, content).unwrap();
+    };
+    // In the first block, and in the header.
+    damage("History", 100);
+    damage("Network/Cookies", 0);
+
+    let progress = Progress::default();
+    profile.protected.unprotect(PASSWORD, &progress).unwrap();
+    let mut expected = b"visited".repeat(3000);
+    expected[..4096].fill(0);
+    assert_eq!(profile.readable().read("History").unwrap(), expected);
+    assert!(!profile.readable().exists("Network/Cookies"));
+    assert!(profile.readable().exists("nothing"));
 }

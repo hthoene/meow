@@ -15,8 +15,9 @@ use windows_sys::{
         },
         Storage::FileSystem::{
             BY_HANDLE_FILE_INFORMATION, FILE_ATTRIBUTE_DIRECTORY, FILE_END_OF_FILE_INFO,
-            FILE_TYPE_DISK, FileEndOfFileInfo, GetFileInformationByHandle, GetFileSizeEx,
-            GetFileType, ReadFile, SetFileInformationByHandle, WriteFile,
+            FILE_ID_INFO, FILE_TYPE_DISK, FileEndOfFileInfo, FileIdInfo,
+            GetFileInformationByHandle, GetFileInformationByHandleEx, GetFileSizeEx, GetFileType,
+            ReadFile, SetFileInformationByHandle, WriteFile,
         },
         System::{
             IO::{GetOverlappedResult, OVERLAPPED},
@@ -103,9 +104,24 @@ impl FileHandle {
             check(GetFileInformationByHandle(self.0, &raw mut found))?;
             found
         };
-        let is_file = found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY == 0;
-        let file = joined(found.nFileIndexHigh, found.nFileIndexLow);
-        Ok(is_file.then_some((found.dwVolumeSerialNumber.into(), file)))
+        if found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY != 0 {
+            return Ok(None);
+        }
+        // SAFETY: The value consists of numbers and is there for the whole call.
+        let long = unsafe {
+            let mut long: FILE_ID_INFO = zeroed();
+            let (place, bytes) = ((&raw mut long).cast(), length(size_of_val(&long)));
+            let is_known = GetFileInformationByHandleEx(self.0, FileIdInfo, place, bytes);
+            (is_known != FAILED).then_some(long)
+        };
+        // The short number is not unique on every kind of disk, and some know only that one.
+        Ok(Some(if let Some(long) = long {
+            let file = u128::from_ne_bytes(long.FileId.Identifier);
+            (long.VolumeSerialNumber, file)
+        } else {
+            let file = joined(found.nFileIndexHigh, found.nFileIndexLow);
+            (found.dwVolumeSerialNumber.into(), file.into())
+        }))
     }
 
     /// What Chromium may do with it.
