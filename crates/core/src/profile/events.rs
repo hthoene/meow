@@ -105,6 +105,8 @@ impl<E: Engine> Profile<E> {
                 page,
                 is_clicked,
             } => self.ask_for_program(tab, address, &page, is_clicked),
+            TabEvent::PermissionRequested(request) => self.ask_for_permission(tab, request),
+            TabEvent::PermissionWithdrawn(request) => self.withdraw_permission(tab, request),
             TabEvent::PageMessage { module, message } => self.receive_message(&module, message),
             TabEvent::MenuChosen { choice, target } => self.choose_from_menu(tab, choice, target),
             TabEvent::FindRequested(step) => self.request_find(tab, step),

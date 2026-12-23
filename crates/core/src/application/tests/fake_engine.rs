@@ -11,9 +11,10 @@ use serde_json::Value;
 
 use crate::{
     BrowsingData, ConnectionPrivacy, DownloadId, DownloadRequest, DownloadSettings, Engine,
-    EngineTool, FindStep, Insets, Kept, Menu, ModulePlace, NewProfile, PageCommand, ProfileId,
-    Reminder, RestartReason, Sites, TabId, TimeSpan, UpdateService, UpdateSettings, UpdateStatus,
-    WebsitePrivacy, WindowContent, WindowId, ZoomStep,
+    EngineTool, FindStep, Insets, Kept, Menu, ModulePlace, NewProfile, PageCommand, Permission,
+    PermissionRequestId, PermissionSite, ProfileId, Rect, Reminder, RestartReason, Sites, TabId,
+    TimeSpan, UpdateService, UpdateSettings, UpdateStatus, WebsitePrivacy, WindowContent, WindowId,
+    ZoomStep,
 };
 
 /// Records what the browser asks for.
@@ -149,6 +150,9 @@ impl Engine for FakeEngine {
     fn open_menu(&self, window: WindowId, menu: Menu, _anchor: Anchor) {
         self.log(format!("menu {menu:?} in {}", window.0));
     }
+    fn show_card(&self, window: WindowId, card: Menu, _place: Rect, focus: bool) {
+        self.log(format!("card {card:?} in {} {focus}", window.0));
+    }
     fn open_panel(&self, window: WindowId, address: &str, _anchor: Anchor) {
         self.log(format!("panel {address} in {}", window.0));
     }
@@ -208,6 +212,17 @@ impl Engine for FakeEngine {
     }
     fn stop(&self, tab: TabId) {
         self.log(format!("stop {}", tab.0));
+    }
+    fn answer_permission(&self, tab: TabId, request: PermissionRequestId, allow: bool) {
+        self.log(format!("permission {} in {}: {allow}", request.0, tab.0));
+    }
+    fn forget_permissions(
+        &self,
+        _profile: ProfileId,
+        site: &PermissionSite,
+        permissions: &[Permission],
+    ) {
+        self.log(format!("forget {permissions:?} of {}", site.origin));
     }
     fn open_find_bar(&self, tab: TabId) {
         self.log(format!("open find bar of {}", tab.0));

@@ -19,6 +19,7 @@ import type {
   Zoom,
   ZoomStep,
 } from '../src/protocol.ts';
+import { createQuestion } from './questions.ts';
 
 const SITES: [title: string, url: string, letter: string, hue: number][] = [
   [
@@ -52,7 +53,7 @@ export function createTab(title: string, url: string, icon: string | null = null
     pinned: false,
     asleep: false,
     group: null,
-    program: null,
+    question: null,
     zoom: zoomOf(100),
   };
 }
@@ -138,7 +139,7 @@ export function createState(options: URLSearchParams): BrowserState {
   if (first)
     Object.assign(first, {
       canGoBack: true,
-      program: createProgramQuestion(options),
+      question: createQuestion(options),
       zoom: zoomOf(Number(options.get('zoom') ?? '100')),
     });
   return {
@@ -198,13 +199,6 @@ function createAppearance(options: URLSearchParams): Appearance {
       bookmarkBar: false,
     },
   };
-}
-
-function createProgramQuestion(options: URLSearchParams): Tab['program'] {
-  const program = options.get('program');
-  if (program === null) return null;
-  const address = 'mailto:tickets@railguide.example?subject=Question';
-  return { website: 'railguide.example', program: program || null, address };
 }
 
 function createPrivacy(options: URLSearchParams): BrowserState['privacy'] {

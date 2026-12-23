@@ -2,7 +2,7 @@
 
 use std::net::IpAddr;
 
-use meow_ui_protocol::GroupName;
+use meow_ui_protocol::{GroupName, WebsiteName};
 use url::Url;
 
 /// The host in a web address, without user, password and port. Empty if there is none.
@@ -27,6 +27,39 @@ pub(crate) fn website(address: &str) -> Option<GroupName> {
         Some(port) => format!("{host}:{port}"),
         None => host.to_owned(),
     }))
+}
+
+/// The name of the website at this address, or none if no website can be there.
+pub(crate) fn website_name(address: &str) -> Option<WebsiteName> {
+    let url = Url::parse(address).ok()?;
+    let host = url.host_str().filter(|host| !host.is_empty())?;
+    let port = url.port().map(|port| format!(":{port}"));
+    let port = port.unwrap_or_default();
+    if !matches!(url.scheme(), "http" | "https") {
+        return Some(WebsiteName {
+            before: format!("{}://", url.scheme()),
+            domain: format!("{host}{port}"),
+        });
+    }
+    let is_address = host.starts_with('[') || host.parse::<IpAddr>().is_ok();
+    let domain = psl::domain_str(host).filter(|_| !is_address);
+    let domain = domain.unwrap_or(host);
+    let before = host.strip_suffix(domain).unwrap_or_default();
+    Some(WebsiteName {
+        before: before.to_owned(),
+        domain: format!("{domain}{port}"),
+    })
+}
+
+/// Whether both addresses belong to the same website in the strictest sense. That is never true for pages
+/// without a host.
+pub(crate) fn is_same_origin(one: &str, other: &str) -> bool {
+    let origin = |address| {
+        let url = Url::parse(address).ok()?;
+        let host = url.host_str()?.to_owned();
+        Some((url.scheme().to_owned(), host, url.port_or_known_default()))
+    };
+    origin(one).is_some_and(|one| origin(other) == Some(one))
 }
 
 /// Whether two hosts belong to different websites, which are registrable domains.
@@ -74,6 +107,41 @@ mod tests {
         for other in ["about:blank", "file:///home", "chrome://version", ""] {
             assert_eq!(name(other), None);
         }
+    }
+
+    #[test]
+    fn the_domain_stands_out_in_every_name() {
+        let name = |address| website_name(address).map(|name| (name.before, name.domain));
+        let parts = |before: &str, domain: &str| Some((before.to_owned(), domain.to_owned()));
+        assert_eq!(
+            name("https://www.bank.example.org.sale.co.uk:8443/a"),
+            parts("www.bank.example.org.", "sale.co.uk:8443")
+        );
+        assert_eq!(name("http://localhost:80/"), parts("", "localhost"));
+        assert_eq!(name("http://10.0.0.1/"), parts("", "10.0.0.1"));
+        assert_eq!(
+            name("chrome-extension://abc/page.html"),
+            parts("chrome-extension://", "abc")
+        );
+        assert_eq!(name("file:///home/a"), None);
+        assert_eq!(name("about:blank"), None);
+    }
+
+    #[test]
+    fn only_the_same_scheme_host_and_port_is_the_same_origin() {
+        assert!(is_same_origin(
+            "https://a.example/1",
+            "https://a.example:443"
+        ));
+        for other in [
+            "http://a.example/",
+            "https://b.a.example/",
+            "https://a.example:1/",
+            "",
+        ] {
+            assert!(!is_same_origin("https://a.example/", other), "{other}");
+        }
+        assert!(!is_same_origin("file:///a", "file:///a"));
     }
 
     #[test]

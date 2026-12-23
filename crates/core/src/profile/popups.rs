@@ -28,7 +28,7 @@ impl<E: Engine> Profile<E> {
     }
 
     /// Something else takes the place of a menu or of the panel of a module.
-    fn replace_popup(&mut self, id: WindowId, topic: Option<MenuTopic>) {
+    pub(super) fn replace_popup(&mut self, id: WindowId, topic: Option<MenuTopic>) {
         self.data.modules.forget_surface(ModulePlace::Panel(id));
         if let Some(window) = self.window_mut(id) {
             window.menu = topic;
@@ -44,12 +44,21 @@ impl<E: Engine> Profile<E> {
 
     /// Tells the interface which of its buttons has its menu open.
     pub(super) fn change_popup(&mut self, id: WindowId, is_open: bool) {
+        let now = self.now();
         let Some(window) = self.window_mut(id) else {
             return;
         };
+        if let Some(MenuTopic::Question(card)) = &mut window.menu {
+            if is_open {
+                card.shown_at.get_or_insert(now);
+            } else if card.shown_at.is_some() {
+                window.menu = None;
+            }
+        }
         let menu = match &window.menu {
             Some(MenuTopic::Main) if is_open => Some(ShownMenu::Main),
             Some(MenuTopic::Zoom) if is_open => Some(ShownMenu::Zoom),
+            Some(MenuTopic::Question(_)) if is_open => Some(ShownMenu::Question),
             Some(MenuTopic::Bookmarks(topic)) if is_open => {
                 Some(ShownMenu::Bookmarks { topic: *topic })
             }

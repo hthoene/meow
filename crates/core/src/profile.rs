@@ -18,6 +18,7 @@ mod open_tabs;
 mod pinned_tabs;
 mod popups;
 mod programs;
+mod questions;
 mod reopening;
 mod session;
 mod settings_page;
@@ -36,7 +37,6 @@ use meow_module_api::tabs::Timestamp;
 use meow_ui_protocol::{Appearance, FindText, Privacy, TabId, UiEvent, WebsitePrivacy};
 use tracing::error;
 
-pub(crate) use self::events::addresses;
 use self::{
     add_ons::ProfileAddOns,
     bookmarks::SavedBookmarks,
@@ -45,10 +45,12 @@ use self::{
     history::ProfileHistory,
     pinned_tabs::PinnedTabs,
     programs::FoundPrograms,
+    questions::Questions,
     session::{Memory, Saved},
     tidying::Tidying,
     warnings::Warnings,
 };
+pub(crate) use self::{events::addresses, questions::OpenQuestion};
 use crate::{
     Environment, Extension, ProfileFolder, ProfileId, Settings, Store, WindowId,
     application::Shared,
@@ -148,6 +150,7 @@ pub(crate) struct Profile<E: Engine> {
     history: ProfileHistory,
     add_ons: ProfileAddOns,
     found_programs: FoundPrograms,
+    questions: Questions,
     /// The one that was used last comes first.
     windows: Vec<Window>,
     memory: Memory,
@@ -185,6 +188,7 @@ impl<E: Engine> Profile<E> {
             bookmarks: Bookmarks::default(),
             history: ProfileHistory::default(),
             found_programs: FoundPrograms::default(),
+            questions: Questions::default(),
             windows: Vec::new(),
             memory: Memory::default(),
             pinned_tabs: PinnedTabs::default(),
@@ -356,6 +360,7 @@ impl<E: Engine> Profile<E> {
 impl<E: Engine> Drop for Profile<E> {
     fn drop(&mut self) {
         self.save_tabs();
+        self.questions.visits.finish();
         self.shared.engine.close_profile(self.data.id);
     }
 }

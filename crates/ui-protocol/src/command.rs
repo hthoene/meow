@@ -6,7 +6,8 @@ use crate::{
     Anchor, Appearance, BookmarkCommand, BrowsingDataCommand, ClosedTabId, DownloadAction,
     DownloadId, DownloadSettings, ExtensionId, ExtensionSettings, FindCommand, GroupName,
     HistoryCommand, MainMenuEntry, Menu, Password, Privacy, ProfileId, ProfileLook, ProfileOptions,
-    SettingValue, TabId, TabMenuTopic, TabSettings, UpdateSettings, WarningId, ZoomStep,
+    QuestionId, Rect, SettingValue, TabId, TabMenuTopic, TabSettings, UpdateSettings, WarningId,
+    ZoomStep,
 };
 
 /// What someone typed into the address bar. `Debug` hides it to keep it out of logs.
@@ -153,10 +154,21 @@ pub enum UiCommand {
     ChooseMainMenuEntry {
         entry: MainMenuEntry,
     },
-    /// Answers [`Tab::program`](crate::Tab::program).
-    AnswerProgramQuestion {
-        id: TabId,
-        open: bool,
+    /// Opens the card with [`Tab::question`](crate::Tab::question) of the visible tab, or moves it along
+    /// with its place.
+    ShowQuestion {
+        id: QuestionId,
+        /// The part of the interface below which the card appears.
+        place: Rect,
+        /// Whether the card gets the keyboard, because the user asked for it.
+        focus: bool,
+    },
+    /// Answers the question in the card.
+    AnswerQuestion {
+        id: QuestionId,
+        allow: bool,
+        /// Whether a permission stays decided after this visit.
+        remember: bool,
     },
     OpenSettings {
         #[serde(default)]

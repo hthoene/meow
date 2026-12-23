@@ -4,6 +4,7 @@ import { downloads } from './downloads-en.ts';
 import { history } from './history-en.ts';
 import { mainMenu } from './main-menu-en.ts';
 import { passwords } from './passwords-en.ts';
+import { questions } from './questions-en.ts';
 
 /** The texts every language has to provide. */
 export type Texts = typeof en;
@@ -52,10 +53,6 @@ export const en = {
   nextMatch: 'Next match',
   extensions: 'Extensions',
   moduleButtons: 'Features',
-  otherPrograms: 'Other programs',
-  thisPage: 'This page',
-  opensWith: (program: string) => `wants to open a link with ${program}.`,
-  opensWithNothing: 'wants to open a link, but no program on this computer can do that.',
   addedByProgram: 'was added by another program on this computer.',
   enable: 'Enable',
   keepOff: 'Keep off',
@@ -233,6 +230,7 @@ export const en = {
 
   ...bookmarks,
   ...mainMenu,
+  ...questions,
   ...downloads,
   ...history,
   ...addOns,

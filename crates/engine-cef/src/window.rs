@@ -14,7 +14,7 @@ use meow_core::{Insets, TabId, WindowContent, WindowEvent, WindowId};
 
 use crate::{
     interface,
-    popup::Popup,
+    popup::{self, Popup},
     profile::Profile,
     state::{self, Job, State, post},
 };
@@ -209,9 +209,9 @@ wrap_window_delegate! {
             state::with(|state| {
                 if let Some(window) = state.window(self.id) {
                     state.layout(&window);
+                    popup::follow_window(&window);
                 }
             });
-            post(Job::ClosePopup(self.id));
             post(Job::ReportWindow(self.id));
         }
 

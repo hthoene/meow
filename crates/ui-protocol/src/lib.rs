@@ -17,8 +17,10 @@ mod history;
 mod main_menu;
 mod menu;
 mod module;
+mod place;
 mod privacy;
 mod profile;
+mod question;
 mod state;
 mod tab;
 #[cfg(test)]
@@ -52,11 +54,12 @@ pub use extension::{
 pub use find_bar::{FindBar, FindCommand, FindResult, FindText};
 pub use history::{ClosedPage, HistoryCommand, HistoryList, HistorySearch, PageVisit, SearchText};
 pub use main_menu::{MainMenuEntry, ShownMenu};
-pub use menu::{Anchor, Menu, Rect};
+pub use menu::Menu;
 pub use module::{
     ModuleButton, ModuleButtonChoice, ModuleSetting, ModuleSettings, SettingControl, SettingOption,
     SettingValue, SettingsArea,
 };
+pub use place::{Anchor, Rect};
 pub use privacy::{
     ConnectionPrivacy, DnsServer, HttpsMode, InvalidDnsServer, InvalidSite, Privacy, SecureDns,
     Site, WebsitePrivacy,
@@ -66,10 +69,11 @@ pub use profile::{
     ProfileEntry, ProfileId, ProfileLook, ProfileName, ProfileOptions, ProfileStep, ProfileSymbol,
     Profiles,
 };
+pub use question::{PageQuestion, Permission, QuestionId, QuestionTopic, WebsiteName};
 pub use state::{BrowserState, Platform, WindowState};
 pub use tab::{
-    ClosedTab, ClosedTabId, GroupName, ProgramQuestion, StartTabs, Tab, TabId, TabMenu,
-    TabMenuContent, TabMenuTopic, TabPlace, TabSettings,
+    ClosedTab, ClosedTabId, GroupName, StartTabs, Tab, TabId, TabMenu, TabMenuContent,
+    TabMenuTopic, TabPlace, TabSettings,
 };
 pub use update::{
     UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings, UpdateStatus, Updates,

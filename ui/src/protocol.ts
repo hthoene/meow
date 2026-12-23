@@ -4,7 +4,19 @@
  * What the interface asks the core to do. Commands have no direct answer. Their effect comes
  * back as a [`UiEvent`](crate::UiEvent).
  */
-export type UiCommand = { "type": "ready" } | { "type": "resized", height: number, left: number, right: number, } | { "type": "newTab" } | { "type": "closeTab", id: TabId, } | { "type": "activateTab", id: TabId, } | { "type": "activateGroup", name: GroupName, } | { "type": "moveTab", id: TabId, before: TabId | null, } | { "type": "moveGroup", name: GroupName, before: TabId | null, } | { "type": "pinTab", id: TabId, pinned: boolean, } | { "type": "duplicateTab", id: TabId, } | { "type": "closeOtherTabs", id: TabId, } | { "type": "closeTabsAfter", id: TabId, } | { "type": "reopenTab", id: ClosedTabId | null, } | { "type": "setTabBarBusy", busy: boolean, } | { "type": "returnTidiedTabs" } | { "type": "openTabMenu", topic: TabMenuTopic, anchor: Anchor, } | { "type": "describeTabMenu", topic: TabMenuTopic | null, } | { "type": "setTabSettings", settings: TabSettings, } | { "type": "focusInterface" } | { "type": "navigate", id: TabId, input: AddressInput, } | { "type": "back", id: TabId, } | { "type": "forward", id: TabId, } | { "type": "reload", id: TabId, } | { "type": "stop", id: TabId, } | { "type": "zoom", id: TabId, step: ZoomStep, } | { "type": "chooseMainMenuEntry", entry: MainMenuEntry, } | { "type": "answerProgramQuestion", id: TabId, open: boolean, } | { "type": "openSettings", place: SettingsPlace, } | { "type": "activateExtension", id: ExtensionId, anchor: Anchor, } | { "type": "setExtensionEnabled", id: ExtensionId, enabled: boolean, } | { "type": "removeExtension", id: ExtensionId, } | { "type": "setExtensionSettings", settings: ExtensionSettings, } | { "type": "minimizeWindow" } | { "type": "toggleMaximizeWindow" } | { "type": "closeWindow" } | { "type": "setAppearance", appearance: Appearance, } | { "type": "setModuleSetting", module: string, key: string, value: SettingValue, } | { "type": "pressModuleButton", module: string, command: string, anchor: Anchor, } | { "type": "showModuleButton", module: string, command: string, shown: boolean, } | { "type": "resetModuleSettings", module: string, } | { "type": "chooseAddOn" } | { "type": "acceptAddOn", number: number, } | { "type": "declineAddOn", number: number, } | { "type": "setAddOnEnabled", id: string, enabled: boolean, } | { "type": "restartAddOn", id: string, } | { "type": "removeAddOn", id: string, } | { "type": "describeWarning", id: WarningId, } | { "type": "leaveWarning", id: WarningId, } | { "type": "ignoreWarning", id: WarningId, } | { "type": "setPrivacy", privacy: Privacy, } | { "type": "openMenu", menu: Menu, anchor: Anchor, } | { "type": "controlDownload", id: DownloadId, action: DownloadAction, } | { "type": "clearDownloads" } | { "type": "setDownloadSettings", settings: DownloadSettings, } | { "type": "chooseDownloadFolder" } | { "type": "cancelDownloadsAndClose" } | { "type": "cancelDownloadsAndRestart" } | { "type": "bookmarks", command: BookmarkCommand, } | { "type": "history", command: HistoryCommand, } | { "type": "browsingData", command: BrowsingDataCommand, } | { "type": "find", id: TabId, command: FindCommand, } | { "type": "switchProfile", id: ProfileId, } | { "type": "unlockProfile", id: ProfileId, password: Password, } | { "type": "recoverProfile", id: ProfileId, } | { "type": "leaveQuestion" } | { "type": "openGuestWindow" } | { "type": "createProfile", look: ProfileLook, password: Password | null, } | { "type": "changeProfile", id: ProfileId, look: ProfileLook, } | { "type": "protectProfile", id: ProfileId, password: Password, } | { "type": "changePassword", id: ProfileId, current: Password, new: Password, } | { "type": "unprotectProfile", id: ProfileId, current: Password, } | { "type": "deleteProfile", id: ProfileId, } | { "type": "setProfileOptions", options: ProfileOptions, } | { "type": "setUpdateSettings", settings: UpdateSettings, } | { "type": "checkForUpdate" } | { "type": "installUpdate" } | { "type": "restartToUpdate" };
+export type UiCommand = { "type": "ready" } | { "type": "resized", height: number, left: number, right: number, } | { "type": "newTab" } | { "type": "closeTab", id: TabId, } | { "type": "activateTab", id: TabId, } | { "type": "activateGroup", name: GroupName, } | { "type": "moveTab", id: TabId, before: TabId | null, } | { "type": "moveGroup", name: GroupName, before: TabId | null, } | { "type": "pinTab", id: TabId, pinned: boolean, } | { "type": "duplicateTab", id: TabId, } | { "type": "closeOtherTabs", id: TabId, } | { "type": "closeTabsAfter", id: TabId, } | { "type": "reopenTab", id: ClosedTabId | null, } | { "type": "setTabBarBusy", busy: boolean, } | { "type": "returnTidiedTabs" } | { "type": "openTabMenu", topic: TabMenuTopic, anchor: Anchor, } | { "type": "describeTabMenu", topic: TabMenuTopic | null, } | { "type": "setTabSettings", settings: TabSettings, } | { "type": "focusInterface" } | { "type": "navigate", id: TabId, input: AddressInput, } | { "type": "back", id: TabId, } | { "type": "forward", id: TabId, } | { "type": "reload", id: TabId, } | { "type": "stop", id: TabId, } | { "type": "zoom", id: TabId, step: ZoomStep, } | { "type": "chooseMainMenuEntry", entry: MainMenuEntry, } | { "type": "showQuestion", id: QuestionId, 
+/**
+ * The part of the interface below which the card appears.
+ */
+place: Rect, 
+/**
+ * Whether the card gets the keyboard, because the user asked for it.
+ */
+focus: boolean, } | { "type": "answerQuestion", id: QuestionId, allow: boolean, 
+/**
+ * Whether a permission stays decided after this visit.
+ */
+remember: boolean, } | { "type": "openSettings", place: SettingsPlace, } | { "type": "activateExtension", id: ExtensionId, anchor: Anchor, } | { "type": "setExtensionEnabled", id: ExtensionId, enabled: boolean, } | { "type": "removeExtension", id: ExtensionId, } | { "type": "setExtensionSettings", settings: ExtensionSettings, } | { "type": "minimizeWindow" } | { "type": "toggleMaximizeWindow" } | { "type": "closeWindow" } | { "type": "setAppearance", appearance: Appearance, } | { "type": "setModuleSetting", module: string, key: string, value: SettingValue, } | { "type": "pressModuleButton", module: string, command: string, anchor: Anchor, } | { "type": "showModuleButton", module: string, command: string, shown: boolean, } | { "type": "resetModuleSettings", module: string, } | { "type": "chooseAddOn" } | { "type": "acceptAddOn", number: number, } | { "type": "declineAddOn", number: number, } | { "type": "setAddOnEnabled", id: string, enabled: boolean, } | { "type": "restartAddOn", id: string, } | { "type": "removeAddOn", id: string, } | { "type": "describeWarning", id: WarningId, } | { "type": "leaveWarning", id: WarningId, } | { "type": "ignoreWarning", id: WarningId, } | { "type": "setPrivacy", privacy: Privacy, } | { "type": "openMenu", menu: Menu, anchor: Anchor, } | { "type": "controlDownload", id: DownloadId, action: DownloadAction, } | { "type": "clearDownloads" } | { "type": "setDownloadSettings", settings: DownloadSettings, } | { "type": "chooseDownloadFolder" } | { "type": "cancelDownloadsAndClose" } | { "type": "cancelDownloadsAndRestart" } | { "type": "bookmarks", command: BookmarkCommand, } | { "type": "history", command: HistoryCommand, } | { "type": "browsingData", command: BrowsingDataCommand, } | { "type": "find", id: TabId, command: FindCommand, } | { "type": "switchProfile", id: ProfileId, } | { "type": "unlockProfile", id: ProfileId, password: Password, } | { "type": "recoverProfile", id: ProfileId, } | { "type": "leaveQuestion" } | { "type": "openGuestWindow" } | { "type": "createProfile", look: ProfileLook, password: Password | null, } | { "type": "changeProfile", id: ProfileId, look: ProfileLook, } | { "type": "protectProfile", id: ProfileId, password: Password, } | { "type": "changePassword", id: ProfileId, current: Password, new: Password, } | { "type": "unprotectProfile", id: ProfileId, current: Password, } | { "type": "deleteProfile", id: ProfileId, } | { "type": "setProfileOptions", options: ProfileOptions, } | { "type": "setUpdateSettings", settings: UpdateSettings, } | { "type": "checkForUpdate" } | { "type": "installUpdate" } | { "type": "restartToUpdate" };
 
 /**
  * What the core reports to the interface.
@@ -94,9 +106,9 @@ asleep: boolean,
  */
 group: GroupName | null, 
 /**
- * The page wants to hand an address over to another program.
+ * What the page wants to know from the user first.
  */
-program: ProgramQuestion | null, zoom: Zoom, };
+question: PageQuestion | null, zoom: Zoom, };
 
 /**
  * How large the page of a tab is shown. All pages of a website share it.
@@ -120,21 +132,58 @@ export type MainMenuEntry = "newWindow" | "privateWindow" | "bookmarks" | "histo
 /**
  * A menu whose button stands out while it is open.
  */
-export type ShownMenu = { "type": "main" } | { "type": "zoom" } | { "type": "bookmarks", topic: BookmarkMenuTopic, };
+export type ShownMenu = { "type": "main" } | { "type": "zoom" } | { "type": "bookmarks", topic: BookmarkMenuTopic, } | { "type": "question" };
 
 /**
- * Asks the user whether a page may open an address with another program. The answer is
- * [`UiCommand::AnswerProgramQuestion`](crate::UiCommand::AnswerProgramQuestion).
+ * Something that a page wants and the user decides, shown in a card at the address. The answer is
+ * [`UiCommand::AnswerQuestion`](crate::UiCommand::AnswerQuestion).
  */
-export type ProgramQuestion = { 
+export type PageQuestion = { id: QuestionId, 
 /**
- * The website of the page, or none if it belongs to none.
+ * Who asks, or none if the page belongs to no website.
  */
-website: GroupName | null, 
+website: WebsiteName | null, 
+/**
+ * The website of the tab, if the one that asks is embedded there.
+ */
+around: WebsiteName | null, topic: QuestionTopic, };
+
+/**
+ * Identifies a question for as long as the browser runs. An answer to another one has no effect.
+ */
+export type QuestionId = number;
+
+/**
+ * The host of a website, divided so that nobody can hide behind a long name. `Debug` hides it to keep it
+ * out of logs.
+ */
+export type WebsiteName = { 
+/**
+ * What its owner can choose freely, such as `www.`, or nothing.
+ */
+before: string, 
+/**
+ * The registered domain with the port, which tells whose website it is.
+ */
+domain: string, };
+
+/**
+ * What the page wants.
+ */
+export type QuestionTopic = { "type": "permissions", permissions: Array<Permission>, 
+/**
+ * Whether the user can choose between always and only this visit.
+ */
+canRemember: boolean, } | { "type": "program", 
 /**
  * The name of the program, or none if the system knows no program for the address.
  */
 program: string | null, address: PageAddress, };
+
+/**
+ * Something that websites may only do if the user agrees.
+ */
+export type Permission = "camera" | "cameraMovement" | "microphone" | "location" | "notifications" | "clipboard" | "midi" | "downloads" | "sharedTab" | "embeddedData" | "storage" | "fonts" | "hands" | "identity" | "presence" | "keyboard" | "pointer" | "protectedMedia" | "links" | "augmentedReality" | "virtualReality" | "appInstallation" | "windows" | "files" | "localNetwork" | "thisComputer" | "sensors";
 
 /**
  * How tabs behave.
@@ -377,7 +426,7 @@ pressedAt: number | null, };
 /**
  * A menu that opens as a page of its own, above the website.
  */
-export type Menu = "main" | "zoom" | "profiles" | "update" | "tabs" | "downloads" | "closeWithDownloads" | "restartWithDownloads" | "bookmarks" | "bookmarkFolder" | "bookmarkActions";
+export type Menu = "main" | "zoom" | "question" | "profiles" | "update" | "tabs" | "downloads" | "closeWithDownloads" | "restartWithDownloads" | "bookmarks" | "bookmarkFolder" | "bookmarkActions";
 
 /**
  * How Meow looks, including its language. Each mode keeps its own colours. This is also the stored form, so new fields

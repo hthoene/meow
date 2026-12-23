@@ -251,6 +251,7 @@ impl<E: Engine> Profile<E> {
         let Some(tab) = self.window(id).and_then(|window| window.tabs.active()) else {
             return;
         };
+        self.close_old_card(id);
         self.tell_modules_activated(id, tab);
         if self.is_in_engine(tab) {
             // The engine loads the page of a tab that it shows.
@@ -331,6 +332,7 @@ impl<E: Engine> Profile<E> {
         let removed = removed.filter(|_| !is_closing);
         let closed = removed.and_then(|(index, tab)| self.remember_closed(id, index, &tab));
         self.warnings.forget(tab);
+        self.follow_visit(tab, None);
         self.stop_waiting_for(tab);
         self.tell_modules_closed(id, tab, is_closing);
         self.emit(id, &UiEvent::TabClosed { id: tab });

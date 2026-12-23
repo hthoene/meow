@@ -3,6 +3,7 @@
 mod download;
 mod event;
 mod menu;
+mod permission;
 mod tool;
 
 use std::{
@@ -26,11 +27,12 @@ pub use self::{
         ProfileEvent, Reminder, TabChange, TabEvent, WindowEvent,
     },
     menu::{ClickTarget, MediaKind, MenuAction, MenuChoice, MenuEntry},
+    permission::{PermissionRequest, PermissionRequestId, PermissionSite},
     tool::EngineTool,
 };
 use crate::{
     Anchor, BrowsingData, ConnectionPrivacy, DownloadId, DownloadSettings, ExtensionId, Kept, Menu,
-    OwnPages, ProfileId, TabId, TimeSpan, WebHooks, WebsitePrivacy, ZoomStep,
+    OwnPages, Permission, ProfileId, Rect, TabId, TimeSpan, WebHooks, WebsitePrivacy, ZoomStep,
 };
 
 /// The websites that a module may work on.
@@ -126,7 +128,10 @@ pub trait Engine {
     fn open_extension_popup(&self, window: WindowId, extension: &ExtensionId, anchor: Anchor);
     /// Opens the page of the interface with this menu in the same way.
     fn open_menu(&self, window: WindowId, menu: Menu, anchor: Anchor);
-    /// Opens the page of a module in the same way.
+    /// Opens such a page below `place`, or moves it there if it is open. It stays until
+    /// [`Engine::close_popup`] and gets the keyboard focus only with `focus`.
+    fn show_card(&self, window: WindowId, card: Menu, place: Rect, focus: bool);
+    /// Opens the page of a module in the same way as a menu.
     fn open_panel(&self, window: WindowId, address: &str, anchor: Anchor);
     /// Sends a message to a page of this module, unless something else is there by now. `kept` is dropped once
     /// the page has it.
@@ -162,6 +167,16 @@ pub trait Engine {
     /// a [`TabEvent::FellAsleep`] if that worked.
     fn sleep_tab(&self, tab: TabId);
     fn stop(&self, tab: TabId);
+    /// Answers a [`TabEvent::PermissionRequested`], unless the page is gone by now. The engine keeps the
+    /// answer for the website if the request says so.
+    fn answer_permission(&self, tab: TabId, request: PermissionRequestId, allow: bool);
+    /// Lets the website ask for these permissions again.
+    fn forget_permissions(
+        &self,
+        profile: ProfileId,
+        site: &PermissionSite,
+        permissions: &[Permission],
+    );
     /// Creates the hidden find bar of a tab, which is a page of the interface.
     fn open_find_bar(&self, tab: TabId);
     /// Shows the bar above the page in this size, or smaller if the page is narrow, and gives it the

@@ -51,6 +51,7 @@ mod navigation;
 mod page_code;
 mod page_scheme;
 mod page_use;
+mod permissions;
 mod popup;
 mod privacy;
 mod process;

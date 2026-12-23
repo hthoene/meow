@@ -109,6 +109,7 @@ fn is_use(command: &UiCommand) -> bool {
             | UiCommand::Resized { .. }
             | UiCommand::DescribeTabMenu { .. }
             | UiCommand::DescribeWarning { .. }
+            | UiCommand::ShowQuestion { focus: false, .. }
             | UiCommand::SetTabBarBusy { busy: false }
             | UiCommand::History {
                 command: HistoryCommand::Find(_)

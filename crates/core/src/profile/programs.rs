@@ -5,10 +5,10 @@ use std::{
     sync::mpsc::{Receiver, Sender, channel},
 };
 
-use meow_ui_protocol::{PageAddress, ProgramQuestion, TabId};
+use meow_ui_protocol::{PageAddress, QuestionTopic, TabId, WebsiteName};
 
 use super::Profile;
-use crate::{engine::Engine, website::website};
+use crate::{engine::Engine, website::website_name};
 
 /// Never leave the browser. Behind them are files, scripts and parts of the system that websites must not
 /// reach, not even with a careless click. Chrome refuses most of them as well.
@@ -49,7 +49,9 @@ pub(super) struct FoundPrograms {
 struct Answer {
     tab: TabId,
     number: u32,
-    question: ProgramQuestion,
+    website: Option<WebsiteName>,
+    around: Option<WebsiteName>,
+    topic: QuestionTopic,
 }
 
 impl Default for FoundPrograms {
@@ -81,21 +83,21 @@ impl<E: Engine> Profile<E> {
         }
         tab.program_question = Some(number);
         // A new tab has no page yet if its address leads to another program at once.
-        let asks = website(page).or_else(|| website(tab.route.last()?));
+        let website = website_name(page).or_else(|| website_name(tab.route.last()?));
+        let around = website_name(&tab.shown.url);
         self.found_programs.last_question = number;
         let answers = self.found_programs.answers.0.clone();
         let wake = self.engine().waker(self.id());
         let report = Box::new(move |program| {
-            let question = ProgramQuestion {
-                website: asks,
-                program,
-                address: PageAddress(address),
-            };
+            let address = PageAddress(address);
+            let topic = QuestionTopic::Program { program, address };
             // The profile may have closed.
             let _ = answers.send(Answer {
                 tab: id,
                 number,
-                question,
+                website,
+                around,
+                topic,
             });
             wake();
         });
@@ -108,17 +110,27 @@ impl<E: Engine> Profile<E> {
         for answer in answers {
             let tab = self.tab(answer.tab);
             if tab.is_some_and(|tab| tab.program_question == Some(answer.number)) {
-                self.update_tab(answer.tab, |tab| tab.program = Some(answer.question));
+                self.forget_program_question(answer.tab);
+                let Answer {
+                    tab,
+                    website,
+                    around,
+                    topic,
+                    ..
+                } = answer;
+                self.ask(tab, website, around, topic, None);
             }
         }
     }
 
-    pub(super) fn answer_program(&mut self, id: TabId, open: bool) {
-        let question = self.tab(id).and_then(|tab| tab.shown.program.clone());
-        self.update_tab(id, |tab| tab.program = None);
-        if let Some(question) = question.filter(|question| open && question.program.is_some()) {
-            let address = escape(&question.address.0);
-            self.shared.environment.programs.open(address);
+    /// The user allowed it.
+    pub(super) fn open_program(&self, topic: QuestionTopic) {
+        if let QuestionTopic::Program {
+            program: Some(_),
+            address,
+        } = topic
+        {
+            self.shared.environment.programs.open(escape(&address.0));
         }
     }
 
@@ -127,7 +139,7 @@ impl<E: Engine> Profile<E> {
         if let Some(tab) = self.tab_mut(id) {
             tab.program_question = None;
         }
-        self.update_tab(id, |tab| tab.program = None);
+        self.forget_program_question(id);
     }
 }
 

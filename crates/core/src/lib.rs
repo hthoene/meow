@@ -29,6 +29,7 @@ mod store;
 mod stored_file;
 mod tabs;
 mod updates;
+mod visits;
 mod website;
 mod window;
 mod writer;
@@ -40,7 +41,8 @@ pub use engine::{
     Arguments, ClickTarget, DownloadReport, DownloadRequest, DownloadStatus, Engine, EngineEvent,
     EngineFolders, EngineTool, EventHandler, FindStep, Insets, MediaKind, MenuAction, MenuChoice,
     MenuEntry, ModulePlace, NavigationStep, NewProfile, NewTab, PageCommand, PagePlace,
-    ProfileEvent, Reminder, Sites, TabChange, TabEvent, WindowContent, WindowEvent, WindowId,
+    PermissionRequest, PermissionRequestId, PermissionSite, ProfileEvent, Reminder, Sites,
+    TabChange, TabEvent, WindowContent, WindowEvent, WindowId,
 };
 pub use extension::{Extension, ExtensionSource, ExtensionStatus, ManifestError};
 pub use file_opener::FileOpener;
@@ -48,9 +50,9 @@ pub use folders::{Folders, ProfileFolder};
 pub use launch::{Launch, Protection};
 pub use meow_ui_protocol::{
     Anchor, BrowsingData, ConnectionPrivacy, Danger, DownloadFailure, DownloadId, DownloadSettings,
-    ExtensionId, FindResult, HttpsMode, Menu, Password, Platform, ProfileEntry, ProfileId, Rect,
-    SecureDns, Site, TabId, TimeSpan, UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings,
-    UpdateStatus, WebsitePrivacy, WindowState, Zoom, ZoomStep,
+    ExtensionId, FindResult, HttpsMode, Menu, Password, Permission, Platform, ProfileEntry,
+    ProfileId, Rect, SecureDns, Site, TabId, TimeSpan, UpdateChannel, UpdateMode, UpdateObstacle,
+    UpdateSettings, UpdateStatus, WebsitePrivacy, WindowState, Zoom, ZoomStep,
 };
 pub use modules::{Additions, IsolatedScript, Kept, OwnFile, OwnPages, WebHooks};
 pub use programs::Programs;
