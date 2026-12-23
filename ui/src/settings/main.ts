@@ -38,6 +38,7 @@ import { ModuleSection } from './module-section.ts';
 import { accentPresets } from './palette.ts';
 import { PrivacySection } from './privacy-section.ts';
 import { ProfileSection } from './profile-section.ts';
+import { createRow, createSwitch } from './row.ts';
 import { TabSection } from './tab-section.ts';
 import { UpdateSection } from './update-section.ts';
 
@@ -50,7 +51,7 @@ const reset = byId('reset', HTMLButtonElement);
 const addressWidth = byId('address-width', HTMLInputElement);
 const addressWidthField = byId('address-width-field', HTMLElement);
 const addressWidthValue = byId('address-width-value', HTMLElement);
-const bookmarkBar = byId('bookmark-bar', HTMLInputElement);
+const bookmarkBar = createSwitch();
 const contrast = byId('contrast', HTMLElement);
 const categories = new Categories();
 const modules = new Map<string, ModuleSection>();
@@ -89,6 +90,7 @@ addressWidth.step = String(ADDRESS_WIDTH.step);
 addressWidth.addEventListener('input', () => {
   changeLayout({ centeredAddressWidth: addressWidth.valueAsNumber });
 });
+byId('layout-options', HTMLElement).append(createRow('bookmarksBar', bookmarkBar));
 bookmarkBar.addEventListener('change', () => {
   changeLayout({ bookmarkBar: bookmarkBar.checked });
 });
