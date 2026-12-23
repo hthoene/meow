@@ -81,7 +81,7 @@ impl HiddenFolder {
                 // A power loss can leave the file without its content.
                 if self.show_name(key, &hidden).as_deref() != Some(name) {
                     let path = self.long_names.join(&hidden);
-                    fs::create_dir_all(&self.long_names)?;
+                    create_in_profile(&self.long_names)?;
                     // Others write the same at the same time, so the content appears in one step.
                     let (process, thread) = (std::process::id(), std::thread::current().id());
                     let new = path.with_extension(format!("{process}{thread:?}"));
@@ -106,6 +106,15 @@ impl HiddenFolder {
         }
         sync_folder(&self.long_names);
         Ok(())
+    }
+}
+
+/// Fails if the folder above is gone. A call of Chromium that comes late must not bring back a profile
+/// that was moved away or deleted, because an empty one would take the place of the real one.
+fn create_in_profile(folder: &Path) -> io::Result<()> {
+    match fs::create_dir(folder) {
+        Err(cause) if cause.kind() == io::ErrorKind::AlreadyExists => Ok(()),
+        result => result,
     }
 }
 
@@ -141,5 +150,15 @@ mod tests {
         assert_eq!(hidden.show_name(&key, &on_disk), None);
         hidden.hide(&key, Path::new(&long)).unwrap();
         assert_eq!(hidden.show_name(&key, &on_disk), Some(long));
+    }
+
+    #[test]
+    fn a_long_name_does_not_bring_back_a_profile() {
+        let folder = tempfile::tempdir().unwrap();
+        let profile = folder.path().join("profile-1");
+        let hidden = HiddenFolder::of_profile(&profile);
+        let key = ProfileKey::random().unwrap();
+        assert!(hidden.hide(&key, Path::new(&"y".repeat(230))).is_err());
+        assert!(!profile.exists());
     }
 }

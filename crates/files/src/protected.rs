@@ -111,7 +111,7 @@ impl ProtectedFolder {
         let (new, waiting) = (self.new_folder(), self.waiting_folder());
         create_parent(&waiting)?;
         take(&self.readable, &waiting)?;
-        let result = self.block_readable().map_err(Into::into).and_then(|()| {
+        let result = self.clear_and_block().map_err(Into::into).and_then(|()| {
             let files = begin(&new, password)?;
             convert(&Files::readable(waiting.clone()), &files, progress)?;
             self.finish_protection(&new)?;
@@ -165,20 +165,16 @@ impl ProtectedFolder {
             take(&old, &self.protected)?;
         }
         if self.exists() {
-            if self.readable.is_dir() {
-                remove(&self.readable)?;
-            }
-            return self.block_readable();
+            return self.clear_and_block();
         }
         if waiting.exists() {
-            remove(&self.readable)?;
-            if let Err(cause) = take(&waiting, &self.readable) {
+            if let Err(cause) = replace(&waiting, &self.readable) {
                 // Otherwise the profile would open without its files.
-                self.block_readable()?;
+                self.clear_and_block()?;
                 return Err(cause);
             }
         } else if self.readable.is_file() {
-            remove(&self.readable)?;
+            repeat_while_in_use(|| remove(&self.readable))?;
         }
         if let Some(folder) = self.readable.parent() {
             sync_folder(folder);
@@ -237,6 +233,17 @@ impl ProtectedFolder {
         fs::File::create_new(&self.readable).map(drop)
     }
 
+    /// Like [`ProtectedFolder::block_readable`], for a profile that is somewhere else. A folder in its
+    /// place is only what Chromium created there after the profile was moved away.
+    fn clear_and_block(&self) -> io::Result<()> {
+        repeat_while_in_use(|| {
+            if self.readable.is_dir() {
+                remove(&self.readable)?;
+            }
+            self.block_readable()
+        })
+    }
+
     /// A converted profile that is not complete yet.
     fn new_folder(&self) -> PathBuf {
         self.protected.with_extension("new")
@@ -282,6 +289,15 @@ fn take(from: &Path, to: &Path) -> io::Result<()> {
     repeat_while_in_use(|| fs::rename(from, to))
 }
 
+/// Like [`take`], but removes what is at the new place. Someone who still uses the profile can create a
+/// folder there as soon as nothing is in the way.
+fn replace(from: &Path, to: &Path) -> io::Result<()> {
+    repeat_while_in_use(|| {
+        remove(to)?;
+        fs::rename(from, to)
+    })
+}
+
 fn repeat_while_in_use(action: impl Fn() -> io::Result<()>) -> io::Result<()> {
     const PATIENCE: Duration = Duration::from_secs(30);
     let start = Instant::now();
@@ -297,9 +313,12 @@ fn repeat_while_in_use(action: impl Fn() -> io::Result<()>) -> io::Result<()> {
 
 fn is_in_use(cause: &io::Error) -> bool {
     const SHARING_VIOLATION: i32 = 32;
-    cfg!(windows)
-        && (cause.kind() == io::ErrorKind::PermissionDenied
-            || cause.raw_os_error() == Some(SHARING_VIOLATION))
+    match cause.kind() {
+        // Someone was faster and created something at this place.
+        io::ErrorKind::DirectoryNotEmpty | io::ErrorKind::AlreadyExists => true,
+        io::ErrorKind::PermissionDenied => cfg!(windows),
+        _ => cfg!(windows) && cause.raw_os_error() == Some(SHARING_VIOLATION),
+    }
 }
 
 fn create_parent(path: &Path) -> io::Result<()> {

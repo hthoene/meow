@@ -12,6 +12,7 @@ use meow_core::{ProfileEvent, ProfileId};
 use tracing::warn;
 
 use crate::{
+    profile::folder_name,
     redirect,
     state::{Job, State, post},
 };
@@ -43,9 +44,21 @@ pub(crate) struct Released {
 }
 
 impl State {
-    /// Reports once nobody uses the files of a closed profile any more.
+    /// Reports once nobody uses the files of a closed profile any more. Chromium still tries to create
+    /// some for seconds. With the key, that leads to the encrypted folder and fails while it is moved
+    /// away. Without the key, it would take the place of the readable profile.
     pub(crate) fn await_release(&self, profile: ProfileId, folder: &Path) {
+        if let Some(name) = folder_name(folder) {
+            self.keep_key(name);
+        }
         self.watch(folder, Purpose::Report(profile), Some(LONGEST_REPORT));
+    }
+
+    /// The profile is in its place again. If it opens now, that decides about the key.
+    pub(crate) fn end_conversion(&self, folder: &Path) {
+        if let Some(name) = folder_name(folder) {
+            self.forget_key(name.to_owned(), folder);
+        }
     }
 
     /// `name` is the one of the folder that Chromium knows.

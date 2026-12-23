@@ -251,10 +251,12 @@ impl<E: Engine + 'static> Application<E> {
         } = conversion;
         let environment = &self.shared.environment;
         let folder = environment.folders.protected(id);
-        let outcome = match converted.result {
+        self.shared.engine.end_release(folder.used_path());
+        let result = converted.result.map_err(|cause| describe(&cause));
+        let outcome = match result {
             // The question about it tells everything.
             _ if folder.is_displaced() => None,
-            Err(cause) => Some(Outcome::Failed(describe(&cause))),
+            Err(problem) => Some(Outcome::Failed(problem)),
             Ok(()) => folder.has_readable_rest().then_some(Outcome::Exposed),
         };
         if let Some(files) = converted.files.filter(|_| reopens) {
