@@ -242,7 +242,7 @@ impl<E: Engine + 'static> Application<E> {
                 self.await_release(id);
             }
         }
-        self.notice_guest();
+        self.notice_private_window();
     }
 
     fn remove_data(&mut self, id: ProfileId) {

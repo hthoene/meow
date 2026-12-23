@@ -4,6 +4,7 @@ mod add_ons;
 mod bookmarks;
 mod commands;
 mod downloads;
+mod empty_page;
 mod events;
 mod external_extensions;
 mod find_bar;
@@ -53,7 +54,12 @@ use self::{
     tidying::Tidying,
     warnings::Warnings,
 };
-pub(crate) use self::{events::addresses, questions::OpenQuestion, suggestions::Suggesting};
+pub(crate) use self::{
+    empty_page::{EMPTY_PAGE, PRIVATE_PAGE},
+    events::addresses,
+    questions::OpenQuestion,
+    suggestions::Suggesting,
+};
 use crate::{
     Backdrop, Environment, Extension, ProfileFolder, ProfileId, Settings, Store, WindowId,
     application::Shared,
@@ -93,11 +99,11 @@ impl ProfileData {
         Self::new(id, folder, settings, saved, environment)
     }
 
-    /// Creates an empty profile for a guest, which forgets everything in the end. It looks like the one with
+    /// Creates an empty profile for private windows, which forgets everything in the end. It looks like the one with
     /// the settings `last`.
     pub(crate) fn temporary(id: ProfileId, last: &Settings, environment: &Environment) -> Self {
         let folder = environment.folders.temporary_profile(id);
-        let settings = Store::temporary(Settings::for_guest(last));
+        let settings = Store::temporary(Settings::for_private_windows(last));
         let saved = (Saved::Nothing, SavedBookmarks::Nothing);
         Self::new(id, folder, settings, saved, environment)
     }

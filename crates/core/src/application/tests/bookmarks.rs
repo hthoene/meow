@@ -137,16 +137,10 @@ fn a_menu_closes_once_its_folder_is_gone() {
 }
 
 #[test]
-fn bookmarks_return_after_a_restart_but_not_those_of_a_guest() {
+fn bookmarks_return_after_a_restart() {
     let mut fixture = Fixture::new();
-    fixture.send(&json!({"type": "openGuestWindow"}));
-    let guest = fixture.engine.0.borrow().profiles[1].id;
-    fixture.ready(guest);
-    fixture.draw(2);
-    for (window, tab, address) in [(1, 1, PAGE), (2, 2, "https://secret.example/")] {
-        visit(&mut fixture, tab, address);
-        send(&mut fixture, window, &json!({"type": "saveVisiblePage"}));
-    }
+    visit(&mut fixture, 1, PAGE);
+    send(&mut fixture, 1, &json!({"type": "saveVisiblePage"}));
     let folder = fixture.folder.clone();
     drop(fixture);
 

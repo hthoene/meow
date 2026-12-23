@@ -23,7 +23,7 @@ fn entries_lead_where_their_shortcuts_lead() {
     let (calls, _) = choose(&mut fixture, "print");
     assert_eq!(calls, ["close popup in 1", "Print for 1"]);
     let (calls, _) = choose(&mut fixture, "findOnPage");
-    assert_eq!(calls, ["open find bar of 1"]);
+    assert_eq!(calls, ["open find bar of 1 with \"\""]);
     let (_, messages) = choose(&mut fixture, "downloads");
     assert_eq!(messages[0]["type"], "downloadMenuRequested");
     let (calls, _) = choose(&mut fixture, "newWindow");

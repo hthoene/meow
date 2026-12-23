@@ -13,8 +13,8 @@ use super::{
     WindowId,
 };
 use crate::{
-    Extension, ExtensionId, FindResult, KeyPress, ProfileId, TabId, WindowPlace, WindowState,
-    address,
+    Extension, ExtensionId, FindCommand, FindResult, KeyPress, ProfileId, TabId, WindowPlace,
+    WindowState, address,
 };
 
 /// Receives the events of an [`Engine`](crate::Engine) on the UI thread.
@@ -228,6 +228,8 @@ pub enum TabEvent {
     },
     /// The user wants to search the page, or to go on with the last search.
     FindRequested(FindStep),
+    /// The user typed something for the find bar before it had the keyboard focus.
+    FindTyped(FindCommand),
     /// The page answered a search. While it still counts, more answers follow.
     FindResult(FindResult),
     /// The own page of a module sent something to it.
@@ -373,6 +375,7 @@ impl fmt::Debug for TabEvent {
             Self::PageMessage { .. } => "PageMessage",
             Self::MenuChosen { .. } => "MenuChosen",
             Self::FindRequested(_) => "FindRequested",
+            Self::FindTyped(_) => "FindTyped",
             Self::FindResult(_) => "FindResult",
             Self::ModulePageMessage { .. } => "ModulePageMessage",
             Self::SearchRequested { .. } => "SearchRequested",

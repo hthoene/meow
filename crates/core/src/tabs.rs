@@ -3,7 +3,7 @@
 mod groups;
 
 use meow_module_api::tabs::Timestamp;
-use meow_ui_protocol::{FindResult, FindText, GroupName, Tab, TabId, TabMedia, Zoom};
+use meow_ui_protocol::{FindInput, FindResult, GroupName, Tab, TabId, TabMedia, Zoom};
 
 use crate::{
     profile::OpenQuestion,
@@ -16,8 +16,10 @@ use crate::{
 pub(crate) struct Search {
     /// Whether the tab has a find bar.
     pub(crate) is_open: bool,
-    /// Stays for the next time.
-    pub(crate) text: FindText,
+    /// Whether the bar has everything that the user typed before it had the keyboard focus.
+    pub(crate) is_ready: bool,
+    /// Its text stays for the next time.
+    pub(crate) input: FindInput,
     pub(crate) result: Option<FindResult>,
 }
 

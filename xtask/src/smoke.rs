@@ -7,10 +7,10 @@ mod canvas;
 mod downloads;
 mod extensions;
 mod external;
-mod guest;
 mod inspected;
 mod installed;
 mod page;
+mod private_windows;
 mod profiles;
 mod protected;
 mod sleep;
@@ -39,7 +39,7 @@ type Part = fn(&Start<'_>, &str) -> Result<(), Error>;
 /// New parts are added here.
 const PARTS: [(&str, Part); 10] = [
     ("extensions", extensions::check),
-    ("guest", guest::check),
+    ("private", private_windows::check),
     ("protected", protected::check),
     ("tabs", tabs::check),
     ("inspected", inspected::check),

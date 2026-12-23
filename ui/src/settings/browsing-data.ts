@@ -41,7 +41,7 @@ export class BrowsingDataRow {
   #pages: number | null = null;
   #cacheBytes: number | null = null;
   #isClearing = false;
-  /** A guest leaves nothing behind. */
+  /** Private windows leave nothing behind. */
   #isRemoved = false;
 
   constructor(send: SendCommand) {

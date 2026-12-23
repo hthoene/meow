@@ -1,14 +1,15 @@
 import { byId, setLabel } from '../dom.ts';
 import type { SendCommand } from '../host.ts';
 import { texts } from '../language.ts';
-import { createMark, profileName } from '../profiles/mark.ts';
+import { createDrawing, createMark, profileName } from '../profiles/mark.ts';
+import { EYE_CROSSED } from '../profiles/symbols.ts';
 import type { Anchor, BrowserState, Profiles, UiEvent } from '../protocol.ts';
 import { anchorOf, onMenuClick } from './anchor.ts';
 
-/** Shows the profile of the window and opens the menu with all of them. A guest gets no menu. */
+/** Shows the profile of the window and opens the menu with all of them. Private windows have no menu. */
 export class ProfileButton {
   readonly #button = byId('profile', HTMLButtonElement);
-  readonly #guest = byId('guest', HTMLElement);
+  readonly #private = byId('private', HTMLElement);
   readonly #menu = byId('main-menu', HTMLButtonElement);
   readonly #send: SendCommand;
   #profiles: Profiles | null = null;
@@ -16,7 +17,7 @@ export class ProfileButton {
 
   constructor(send: SendCommand) {
     this.#send = send;
-    this.#guest.prepend(createMark(null));
+    this.#private.prepend(createDrawing(EYE_CROSSED));
     onMenuClick(this.#button, (anchor) => {
       this.#open(anchor);
     });
@@ -35,7 +36,7 @@ export class ProfileButton {
   }
 
   #show({ current, all, options: { button } }: Profiles): void {
-    this.#guest.hidden = current !== null;
+    this.#private.hidden = current !== null;
     const profile = all.find(({ id }) => id === current);
     this.#button.hidden =
       !profile || button === 'never' || (button === 'automatic' && all.length < 2);

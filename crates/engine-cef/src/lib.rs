@@ -38,6 +38,7 @@ mod deliveries;
 mod display;
 mod documents;
 mod downloads;
+mod early_typing;
 mod engine;
 mod error;
 mod extensions;

@@ -41,9 +41,9 @@ fn meow_stays_closed_if_a_page_prevented_the_restart_before() {
 }
 
 #[test]
-fn a_restart_warns_while_a_guest_window_is_open() {
+fn a_restart_warns_while_a_private_window_is_open() {
     let mut fixture = two_open_profiles();
-    fixture.send(&json!({"type": "openGuestWindow"}));
+    fixture.send(&json!({"type": "openPrivateWindow"}));
     assert_eq!(fixture.told("updatesChanged"), [1, 2]);
     fixture.ready(TEMPORARY);
     fixture.window(3, WindowEvent::Closed);

@@ -11,7 +11,6 @@ import type {
   Tab,
   UiCommand,
   UiEvent,
-  Updates,
 } from '../src/protocol.ts';
 import { Groups } from './groups.ts';
 import { answerHistory, settingsUrl } from './history.ts';
@@ -21,6 +20,7 @@ import { resize } from './frames.ts';
 import { answerSystem } from './system.ts';
 import { createInstallation, createState, createTab, openTab } from './sample.ts';
 import { SuggestionStand } from './suggestions.ts';
+import { answerUpdates } from './updates.ts';
 import { Websites } from './websites.ts';
 import { createWarning, isAboutWarning, pageOf, warningUrl } from './warnings.ts';
 
@@ -133,7 +133,7 @@ function run(command: UiCommand): void {
 function runForAll(command: UiCommand): void {
   runOnProfiles(command);
   runOnPasswords(command);
-  runOnUpdates(command);
+  answerUpdates(command, state, loadTime, broadcast);
   runOnDownloads(command);
   runOnModules(command);
   runOnAddOns(command);
@@ -194,37 +194,6 @@ function runOnDownloads(command: UiCommand): void {
 function changeDownloads(downloads: Download[]): void {
   state.downloads = downloads;
   broadcast({ type: 'downloadsChanged', downloads });
-}
-
-function runOnUpdates(command: UiCommand): void {
-  switch (command.type) {
-    case 'setUpdateSettings':
-      changeUpdates({ settings: command.settings });
-      return;
-    case 'checkForUpdate':
-      changeUpdates({ status: { type: 'checking' } });
-      setTimeout(
-        () => {
-          changeUpdates({ status: { type: 'upToDate' } });
-        },
-        Number(options.get('load') ?? '1500'),
-      );
-      return;
-    case 'installUpdate':
-      changeUpdates({ status: { type: 'downloading', version: '0.2.0' } });
-      setTimeout(
-        () => {
-          changeUpdates({ status: { type: 'ready', version: '0.2.0' } });
-        },
-        Number(options.get('load') ?? '1500'),
-      );
-      return;
-  }
-}
-
-function changeUpdates(change: Partial<Updates>): void {
-  state.updates = { ...state.updates, ...change };
-  broadcast({ type: 'updatesChanged', updates: state.updates });
 }
 
 function runOnPasswords(command: UiCommand): void {
@@ -396,5 +365,6 @@ function activate(id: number): void {
 
 function showPage(): void {
   const url = state.tabs.find((tab) => tab.id === state.activeTab)?.url;
-  if (page) page.src = url?.startsWith('meow:') ? pageOf(url) : 'page.html';
+  const empty = state.profiles.current === null && !url ? 'private.html' : 'page.html';
+  if (page) page.src = url?.startsWith('meow:') ? pageOf(url) : empty;
 }
