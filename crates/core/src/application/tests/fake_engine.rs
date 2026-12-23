@@ -2,16 +2,19 @@
 
 use std::{cell::RefCell, ffi::OsString, path::Path, rc::Rc, sync::Arc, time::Duration};
 
-use meow_module_api::network::{FetchId, FetchRequest};
+use meow_module_api::{
+    network::{FetchId, FetchRequest},
+    tabs::Timestamp,
+};
 use meow_ui_protocol::{Anchor, ExtensionId};
 use serde_json::Value;
 
 use crate::{
-    Backdrop, Certificate, ConnectionPrivacy, DownloadId, DownloadRequest, DownloadSettings,
-    Engine, EngineTool, FindStep, Insets, Kept, Menu, ModulePlace, NewProfile, PageCommand,
-    Permission, PermissionRequestId, PermissionSite, PopupId, ProfileId, Rect, Reminder,
-    RestartReason, SitePermission, Sites, TabId, UpdateService, UpdateSettings, UpdateStatus,
-    WebsitePrivacy, WindowContent, WindowId, ZoomStep,
+    Backdrop, BrowsingData, Certificate, ConnectionPrivacy, DownloadId, DownloadRequest,
+    DownloadSettings, Engine, EngineTool, FindStep, Insets, Kept, Menu, ModulePlace, NewProfile,
+    PageCommand, Permission, PermissionRequestId, PermissionSite, PopupId, ProfileId, Rect,
+    Reminder, RestartReason, SitePermission, Sites, SuggestionWindow, TabId, TimeSpan,
+    UpdateService, UpdateSettings, UpdateStatus, WebsitePrivacy, WindowContent, WindowId, ZoomStep,
 };
 
 /// Records what the browser asks for.
@@ -25,7 +28,7 @@ pub(super) struct Log {
     /// What the user decided for websites.
     pub(super) decided: Vec<(PermissionSite, SitePermission)>,
     last_window: u32,
-    last_tab: u32,
+    pub(super) last_tab: u32,
 }
 
 #[derive(Clone, Default)]
@@ -92,6 +95,14 @@ impl Engine for FakeEngine {
         self.log(format!("{request:?} {} in {}", id.0, profile.0));
     }
 
+    fn clear_data(&self, _window: WindowId, span: TimeSpan, data: BrowsingData) {
+        self.log(format!("clear {span:?} {data:?}"));
+    }
+    fn forget_visits(&self, _profile: ProfileId, address: &str, _day: Timestamp) {
+        self.log(format!("forget {address}"));
+    }
+    fn measure_cache(&self, _profile: ProfileId) {}
+
     fn open_window(&self, profile: ProfileId, content: WindowContent) -> WindowId {
         self.log(match content {
             WindowContent::Browser => format!("open window in {}", profile.0),
@@ -128,6 +139,12 @@ impl Engine for FakeEngine {
     fn send_to_interface(&self, window: WindowId, message: &str) {
         let message = serde_json::from_str(message).unwrap();
         self.0.borrow_mut().messages.push((window, message));
+    }
+    fn send_to_page(&self, window: WindowId, _address: &str, message: &str) {
+        self.send_to_interface(window, message);
+    }
+    fn control_suggestions(&self, window: WindowId, action: SuggestionWindow) {
+        self.log(format!("suggestions in {}: {action:?}", window.0));
     }
     fn send_to_menu(&self, window: WindowId, message: &str) {
         self.send_to_interface(window, message);

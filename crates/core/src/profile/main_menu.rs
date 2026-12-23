@@ -16,13 +16,13 @@ impl<E: Engine> Profile<E> {
             // The application opens it, because it belongs to another profile.
             MainMenuEntry::PrivateWindow => {}
             MainMenuEntry::Bookmarks => self.request_bookmark_menu(id, BookmarkMenuTopic::All),
-            MainMenuEntry::History => self.open_tool(id, EngineTool::History),
+            MainMenuEntry::History => self.open_history_page(id),
             MainMenuEntry::Downloads => self.open_download_menu(id, Menu::Downloads),
             MainMenuEntry::Extensions => self.open_tool(id, EngineTool::Extensions),
             MainMenuEntry::FullScreen => self.open_tool(id, EngineTool::FullScreen),
             MainMenuEntry::FindOnPage => self.find_on_page(id),
             MainMenuEntry::Print => self.open_tool(id, EngineTool::Print),
-            MainMenuEntry::ClearBrowsingData => self.open_tool(id, EngineTool::ClearBrowsingData),
+            MainMenuEntry::ClearBrowsingData => self.ask_what_to_clear(id),
         }
     }
 

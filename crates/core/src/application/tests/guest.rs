@@ -14,7 +14,7 @@ use crate::{
 };
 
 /// Window 3 belongs to a guest, whom the second profile let in.
-fn with_guest() -> Fixture {
+pub(super) fn with_guest() -> Fixture {
     let mut fixture = two_open_profiles();
     let appearance = json!({"mode": "pitchBlack", "language": "de"});
     fixture.send_from(

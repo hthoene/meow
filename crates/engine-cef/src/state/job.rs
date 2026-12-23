@@ -13,7 +13,7 @@ use meow_core::{
 use super::{State, with};
 use crate::{
     downloads::Found, extensions, find_bar::FindBar, hidden_page, popup, release::Released,
-    window::BrowserWindow,
+    suggestions, window::BrowserWindow,
 };
 
 #[derive(Clone)]
@@ -24,6 +24,8 @@ pub(crate) enum Job {
     ReportWindow(WindowId),
     ShowPopup(WindowId, i32),
     ClosePopup(WindowId),
+    /// If the suggestions were needed only so often.
+    ReleaseSuggestions(WindowId, u32),
     Activate(Window),
     RemoveFindBar(TabId, FindBar),
     FindExtensions(ProfileId),
@@ -46,6 +48,16 @@ pub(crate) enum Job {
     KeepFirstProfile,
     /// Reports what happened on another thread.
     Emit(Arc<dyn Fn() -> EngineEvent>),
+}
+
+impl Job {
+    /// Reports what happened to a profile.
+    pub(crate) fn report(profile: ProfileId, event: impl Fn() -> ProfileEvent + 'static) -> Self {
+        Self::Emit(Arc::new(move || EngineEvent::Profile {
+            profile,
+            event: event(),
+        }))
+    }
 }
 
 pub(crate) fn post(job: Job) {
@@ -80,6 +92,11 @@ impl State {
                 }
             }
             Job::ClosePopup(id) => for_window(id, |_, window| popup::close(window)),
+            Job::ReleaseSuggestions(id, use_count) => {
+                if let Some(window) = self.window(*id) {
+                    suggestions::release(&window, *use_count);
+                }
+            }
             Job::Activate(window) => window.activate(),
             Job::RemoveFindBar(tab, bar) => self.remove_find_bar(*tab, bar),
             Job::FindExtensions(id) => {

@@ -16,12 +16,16 @@ focus: boolean, } | { "type": "answerQuestion", id: QuestionId, allow: boolean,
 /**
  * Whether a permission stays decided after this visit.
  */
-remember: boolean, } | { "type": "website", command: WebsiteCommand, } | { "type": "openSettings", place: SettingsPlace, } | { "type": "activateExtension", id: ExtensionId, anchor: Anchor, } | { "type": "setExtensionEnabled", id: ExtensionId, enabled: boolean, } | { "type": "removeExtension", id: ExtensionId, } | { "type": "setExtensionSettings", settings: ExtensionSettings, } | { "type": "minimizeWindow" } | { "type": "toggleMaximizeWindow" } | { "type": "closeWindow" } | { "type": "setAppearance", appearance: Appearance, } | { "type": "setModuleSetting", module: string, key: string, value: SettingValue, } | { "type": "pressModuleButton", module: string, command: string, anchor: Anchor, } | { "type": "showModuleButton", module: string, command: string, shown: boolean, } | { "type": "resetModuleSettings", module: string, } | { "type": "chooseAddOn" } | { "type": "acceptAddOn", number: number, } | { "type": "declineAddOn", number: number, } | { "type": "setAddOnEnabled", id: string, enabled: boolean, } | { "type": "restartAddOn", id: string, } | { "type": "removeAddOn", id: string, } | { "type": "describeWarning", id: WarningId, } | { "type": "leaveWarning", id: WarningId, } | { "type": "ignoreWarning", id: WarningId, } | { "type": "setPrivacy", privacy: Privacy, } | { "type": "openMenu", menu: Menu, anchor: Anchor, } | { "type": "controlDownload", id: DownloadId, action: DownloadAction, } | { "type": "clearDownloads" } | { "type": "setDownloadSettings", settings: DownloadSettings, } | { "type": "chooseDownloadFolder" } | { "type": "cancelDownloadsAndClose" } | { "type": "cancelDownloadsAndRestart" } | { "type": "bookmarks", command: BookmarkCommand, } | { "type": "find", id: TabId, command: FindCommand, } | { "type": "switchProfile", id: ProfileId, } | { "type": "unlockProfile", id: ProfileId, password: Password, } | { "type": "recoverProfile", id: ProfileId, } | { "type": "leaveQuestion" } | { "type": "openGuestWindow" } | { "type": "createProfile", look: ProfileLook, password: Password | null, } | { "type": "changeProfile", id: ProfileId, look: ProfileLook, } | { "type": "protectProfile", id: ProfileId, password: Password, } | { "type": "changePassword", id: ProfileId, current: Password, new: Password, } | { "type": "unprotectProfile", id: ProfileId, current: Password, } | { "type": "deleteProfile", id: ProfileId, } | { "type": "setProfileOptions", options: ProfileOptions, } | { "type": "setUpdateSettings", settings: UpdateSettings, } | { "type": "checkForUpdate" } | { "type": "installUpdate" } | { "type": "restartToUpdate" };
+remember: boolean, } | { "type": "website", command: WebsiteCommand, } | { "type": "openSettings", place: SettingsPlace, } | { "type": "activateExtension", id: ExtensionId, anchor: Anchor, } | { "type": "setExtensionEnabled", id: ExtensionId, enabled: boolean, } | { "type": "removeExtension", id: ExtensionId, } | { "type": "setExtensionSettings", settings: ExtensionSettings, } | { "type": "minimizeWindow" } | { "type": "toggleMaximizeWindow" } | { "type": "closeWindow" } | { "type": "setAppearance", appearance: Appearance, } | { "type": "setModuleSetting", module: string, key: string, value: SettingValue, } | { "type": "pressModuleButton", module: string, command: string, anchor: Anchor, } | { "type": "showModuleButton", module: string, command: string, shown: boolean, } | { "type": "resetModuleSettings", module: string, } | { "type": "chooseAddOn" } | { "type": "acceptAddOn", number: number, } | { "type": "declineAddOn", number: number, } | { "type": "setAddOnEnabled", id: string, enabled: boolean, } | { "type": "restartAddOn", id: string, } | { "type": "removeAddOn", id: string, } | { "type": "describeWarning", id: WarningId, } | { "type": "leaveWarning", id: WarningId, } | { "type": "ignoreWarning", id: WarningId, } | { "type": "setPrivacy", privacy: Privacy, } | { "type": "openMenu", menu: Menu, anchor: Anchor, } | { "type": "controlDownload", id: DownloadId, action: DownloadAction, } | { "type": "clearDownloads" } | { "type": "setDownloadSettings", settings: DownloadSettings, } | { "type": "chooseDownloadFolder" } | { "type": "cancelDownloadsAndClose" } | { "type": "cancelDownloadsAndRestart" } | { "type": "bookmarks", command: BookmarkCommand, } | { "type": "history", command: HistoryCommand, } | { "type": "browsingData", command: BrowsingDataCommand, } | { "type": "suggestions", command: SuggestionCommand, } | { "type": "setSearchSettings", settings: SearchSettings, } | { "type": "find", id: TabId, command: FindCommand, } | { "type": "switchProfile", id: ProfileId, } | { "type": "unlockProfile", id: ProfileId, password: Password, } | { "type": "recoverProfile", id: ProfileId, } | { "type": "leaveQuestion" } | { "type": "openGuestWindow" } | { "type": "createProfile", look: ProfileLook, password: Password | null, } | { "type": "changeProfile", id: ProfileId, look: ProfileLook, } | { "type": "protectProfile", id: ProfileId, password: Password, } | { "type": "changePassword", id: ProfileId, current: Password, new: Password, } | { "type": "unprotectProfile", id: ProfileId, current: Password, } | { "type": "deleteProfile", id: ProfileId, } | { "type": "setProfileOptions", options: ProfileOptions, } | { "type": "setUpdateSettings", settings: UpdateSettings, } | { "type": "checkForUpdate" } | { "type": "installUpdate" } | { "type": "restartToUpdate" };
 
 /**
  * What the core reports to the interface.
  */
-export type UiEvent = { "type": "snapshot", state: BrowserState, } | { "type": "tabOpened", tab: Tab, index: number, } | { "type": "tabUpdated", tab: Tab, } | { "type": "tabClosed", id: TabId, } | { "type": "tabMoved", id: TabId, index: number, } | { "type": "tabActivated", id: TabId, } | { "type": "tabsArranged", tabs: Array<TabPlace>, } | { "type": "tabsTidied", count: number, minutes: number, } | { "type": "tabSettingsChanged", settings: TabSettings, } | { "type": "tabMenu", menu: TabMenu, } | { "type": "windowChanged", window: WindowState, } | { "type": "extensionsChanged", extensions: Array<ExtensionAction>, } | { "type": "externalExtensionsChanged", extensions: Array<ExternalExtension>, } | { "type": "extensionSettingsChanged", settings: ExtensionSettings, } | { "type": "appearanceChanged", appearance: Appearance, } | { "type": "moduleButtonsChanged", buttons: Array<ModuleButton>, } | { "type": "modulePanelRequested", module: string, command: string, } | { "type": "modulesChanged", modules: Array<ModuleSettings>, } | { "type": "addOnsChanged", addOns: Array<AddOn>, } | { "type": "addOnInstallationChanged", installation: AddOnInstallation, } | { "type": "privacyChanged", privacy: Privacy, } | { "type": "profilesChanged", profiles: Profiles, } | { "type": "updatesChanged", updates: Updates, } | { "type": "downloadsChanged", downloads: Array<Download>, } | { "type": "downloadSettingsChanged", settings: DownloadSettings, folder: string, } | { "type": "downloadMenuRequested", menu: Menu, } | { "type": "pageSavedChanged", saved: boolean, } | { "type": "bookmarkBarChanged", bar: BookmarkBar, } | { "type": "bookmarkMenu", menu: BookmarkMenu, } | { "type": "bookmarkMenuRequested", topic: BookmarkMenuTopic, } | { "type": "menuShown", menu: ShownMenu | null, } | { "type": "website", details: WebsiteDetails, } | { "type": "decidedWebsites", websites: Array<DecidedWebsite>, } | { "type": "findBar", bar: FindBar, } | { "type": "findResultChanged", id: TabId, result: FindResult | null, } | { "type": "findBarFocused", id: TabId, } | { "type": "profileChoice", choice: ProfileChoice, } | { "type": "passwordAnswered", action: PasswordAction, problem: PasswordProblem | null, } | { "type": "profileMenuRequested" } | { "type": "warning", warning: Warning, } | { "type": "warningIgnored", id: WarningId, address: PageAddress, } | { "type": "focusAddressBar" };
+export type UiEvent = { "type": "snapshot", state: BrowserState, } | { "type": "tabOpened", tab: Tab, index: number, } | { "type": "tabUpdated", tab: Tab, } | { "type": "tabClosed", id: TabId, } | { "type": "tabMoved", id: TabId, index: number, } | { "type": "tabActivated", id: TabId, } | { "type": "tabsArranged", tabs: Array<TabPlace>, } | { "type": "tabsTidied", count: number, minutes: number, } | { "type": "tabSettingsChanged", settings: TabSettings, } | { "type": "tabMenu", menu: TabMenu, } | { "type": "windowChanged", window: WindowState, } | { "type": "extensionsChanged", extensions: Array<ExtensionAction>, } | { "type": "externalExtensionsChanged", extensions: Array<ExternalExtension>, } | { "type": "extensionSettingsChanged", settings: ExtensionSettings, } | { "type": "appearanceChanged", appearance: Appearance, } | { "type": "moduleButtonsChanged", buttons: Array<ModuleButton>, } | { "type": "modulePanelRequested", module: string, command: string, } | { "type": "modulesChanged", modules: Array<ModuleSettings>, } | { "type": "addOnsChanged", addOns: Array<AddOn>, } | { "type": "addOnInstallationChanged", installation: AddOnInstallation, } | { "type": "searchSettingsChanged", settings: SearchSettings, } | { "type": "privacyChanged", privacy: Privacy, } | { "type": "profilesChanged", profiles: Profiles, } | { "type": "updatesChanged", updates: Updates, } | { "type": "downloadsChanged", downloads: Array<Download>, } | { "type": "downloadSettingsChanged", settings: DownloadSettings, folder: string, } | { "type": "downloadMenuRequested", menu: Menu, } | { "type": "pageSavedChanged", saved: boolean, } | { "type": "bookmarkBarChanged", bar: BookmarkBar, } | { "type": "bookmarkMenu", menu: BookmarkMenu, } | { "type": "bookmarkMenuRequested", topic: BookmarkMenuTopic, } | { "type": "menuShown", menu: ShownMenu | null, } | { "type": "historyFound", list: HistoryList, } | { "type": "historyChanged" } | { "type": "suggestions", list: SuggestionList, } | { "type": "suggestionSelected", index: number | null, } | { "type": "suggestionChosen" } | { "type": "visitedPagesCounted", span: TimeSpan, count: number, } | { "type": "cacheMeasured", sizeBytes: number, } | { "type": "browsingDataCleared", 
+/**
+ * Whether everything is gone that the user chose.
+ */
+isComplete: boolean, } | { "type": "website", details: WebsiteDetails, } | { "type": "decidedWebsites", websites: Array<DecidedWebsite>, } | { "type": "findBar", bar: FindBar, } | { "type": "findResultChanged", id: TabId, result: FindResult | null, } | { "type": "findBarFocused", id: TabId, } | { "type": "profileChoice", choice: ProfileChoice, } | { "type": "passwordAnswered", action: PasswordAction, problem: PasswordProblem | null, } | { "type": "profileMenuRequested" } | { "type": "warning", warning: Warning, } | { "type": "warningIgnored", id: WarningId, address: PageAddress, } | { "type": "focusAddressBar" };
 
 /**
  * Everything one window of the interface shows.
@@ -42,7 +46,7 @@ modules: Array<ModuleSettings>,
 /**
  * The add-ons for Meow itself, which the user installed from files.
  */
-addOns: Array<AddOn>, addOnInstallation: AddOnInstallation, privacy: Privacy, profiles: Profiles, updates: Updates, 
+addOns: Array<AddOn>, addOnInstallation: AddOnInstallation, search: SearchSettings, privacy: Privacy, profiles: Profiles, updates: Updates, 
 /**
  * The downloads of the profile since it opened, the newest first.
  */
@@ -722,6 +726,168 @@ canSave: boolean,
 saved: BookmarkId | null, };
 
 /**
+ * What the interface asks the core to do with the history.
+ */
+export type HistoryCommand = { "type": "openPage" } | { "type": "find" } & HistorySearch | { "type": "visit", url: PageAddress, newTab: boolean, } | { "type": "remove", url: PageAddress, since: number, until: number, } | { "type": "forgetClosedTab", id: ClosedTabId, };
+
+export type HistorySearch = { 
+/**
+ * Comes back with the answer, because the user may have typed something else by then.
+ */
+number: number, 
+/**
+ * Every word of it is in the title or address of what is found. Empty for all pages.
+ */
+text: SearchText, 
+/**
+ * Only visits before this time, in milliseconds since 1970.
+ */
+before: number | null, 
+/**
+ * About how many visits are wanted.
+ */
+limit: number, };
+
+/**
+ * What someone looks for in the history. `Debug` hides it to keep it out of logs.
+ */
+export type SearchText = string;
+
+/**
+ * The visits that a [`HistorySearch`] found, the last one first.
+ */
+export type HistoryList = { number: number, visits: Array<PageVisit>, 
+/**
+ * Closed tabs, the last one first. Only for the beginning of the whole history.
+ */
+closed: Array<ClosedPage>, 
+/**
+ * The icons of the websites as `data:` addresses.
+ */
+icons: Array<string>, 
+/**
+ * Where the next search goes on, or none if there is nothing more.
+ */
+next: number | null, };
+
+/**
+ * One visit of a page. `Debug` hides which one.
+ */
+export type PageVisit = { url: PageAddress, 
+/**
+ * Can be empty.
+ */
+title: string, 
+/**
+ * Position in [`HistoryList::icons`].
+ */
+icon: number | null, 
+/**
+ * In milliseconds since 1970.
+ */
+at: number, };
+
+/**
+ * A tab that can be reopened, with the time when it closed.
+ */
+export type ClosedPage = { id: ClosedTabId, page: PageVisit, };
+
+/**
+ * What the interface asks the core to do with the data of websites.
+ */
+export type BrowsingDataCommand = { "type": "countPages", span: TimeSpan, } | { "type": "measureCache" } | { "type": "clear", span: TimeSpan, data: BrowsingData, };
+
+/**
+ * What is cleared.
+ */
+export type BrowsingData = { 
+/**
+ * The visited pages and the closed tabs.
+ */
+history: boolean, 
+/**
+ * Cookies and everything else that websites store.
+ */
+cookies: boolean, 
+/**
+ * Files that would otherwise load again.
+ */
+cache: boolean, 
+/**
+ * The list of downloads, but not the files.
+ */
+downloads: boolean, };
+
+/**
+ * How far back something is cleared.
+ */
+export type TimeSpan = "lastHour" | "lastDay" | "lastWeek" | "all";
+
+/**
+ * The settings for searches from the address bar and the context menu of pages.
+ */
+export type SearchSettings = { engine: SearchEngine, ownAddress: SearchAddress | null, 
+/**
+ * Whether the search engine gets every letter while the user types, to suggest searches.
+ */
+suggests: boolean, };
+
+/**
+ * Finds what is no address.
+ */
+export type SearchEngine = "google" | "duckDuckGo" | "startpage" | "ecosia" | "bing" | "own";
+
+/**
+ * The address of a search, with `%s` in the place of the terms. `Debug` hides it to keep it out of logs.
+ */
+export type SearchAddress = string;
+
+/**
+ * What the interface asks the core to do with the suggestions of a window.
+ */
+export type SuggestionCommand = { "type": "prepare" } | { "type": "find", 
+/**
+ * The one in which something opens.
+ */
+tab: TabId, number: number, text: AddressInput, 
+/**
+ * The address bar, below which the list appears with the same width.
+ */
+place: Rect, } | { "type": "select", index: number | null, } | { "type": "choose", number: number, index: number | null, } | { "type": "hide" } | { "type": "describe" } | { "type": "drawn", number: number, height: number, };
+
+/**
+ * The suggestions for a text. `Debug` hides them to keep them out of logs.
+ */
+export type SuggestionList = { number: number, text: AddressInput, 
+/**
+ * Who searches for the text, or none if it is an address.
+ */
+searchEngine: string | null, entries: Array<Suggestion>, 
+/**
+ * The icons of the websites as `data:` addresses.
+ */
+icons: Array<string>, };
+
+/**
+ * `Debug` hides which page it is.
+ */
+export type Suggestion = { kind: SuggestionKind, 
+/**
+ * The title of the page, which can be empty, or the terms of a search.
+ */
+title: string, 
+/**
+ * Empty for a search.
+ */
+url: PageAddress, 
+/**
+ * Position in [`SuggestionList::icons`].
+ */
+icon: number | null, };
+
+export type SuggestionKind = "tab" | "bookmark" | "page" | "search";
+
+/**
  * What the find bar of a tab asks for.
  */
 export type FindCommand = { "type": "describe" } | { "type": "show", width: number, height: number, } | { "type": "search", text: FindText, } | { "type": "next" } | { "type": "previous" } | { "type": "close" };
@@ -887,7 +1053,7 @@ export type PasswordProblem = "wrong" | "notEnoughMemory" | "damaged" | "unsuppo
 /**
  * Where the page with the settings opens.
  */
-export type SettingsPlace = "anywhere" | "profiles" | "newProfile" | "updates";
+export type SettingsPlace = "anywhere" | "profiles" | "newProfile" | "updates" | "clearBrowsingData";
 
 /**
  * The privacy settings as the interface shows them. They are stored in two places, because Chromium

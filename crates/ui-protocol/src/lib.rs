@@ -7,18 +7,23 @@
 mod add_on;
 mod appearance;
 mod bookmark;
+mod browsing_data;
 mod command;
 mod download;
 mod event;
 mod extension;
 mod find_bar;
+mod history;
 mod main_menu;
+mod menu;
 mod module;
 mod place;
 mod privacy;
 mod profile;
 mod question;
+mod search;
 mod state;
+mod suggestion;
 mod tab;
 #[cfg(test)]
 mod typescript;
@@ -38,7 +43,8 @@ pub use bookmark::{
     Bookmark, BookmarkBar, BookmarkCommand, BookmarkContent, BookmarkId, BookmarkList,
     BookmarkMenu, BookmarkMenuTopic, BookmarkName,
 };
-pub use command::{AddressInput, Menu, SettingsPlace, UiCommand};
+pub use browsing_data::{BrowsingData, BrowsingDataCommand, TimeSpan};
+pub use command::{AddressInput, SettingsPlace, UiCommand};
 pub use download::{
     Danger, Download, DownloadAction, DownloadButton, DownloadFailure, DownloadId,
     DownloadSettings, DownloadState,
@@ -49,7 +55,9 @@ pub use extension::{
     ExternalExtension,
 };
 pub use find_bar::{FindBar, FindCommand, FindResult, FindText};
+pub use history::{ClosedPage, HistoryCommand, HistoryList, HistorySearch, PageVisit, SearchText};
 pub use main_menu::{MainMenuEntry, ShownMenu};
+pub use menu::Menu;
 pub use module::{
     ModuleButton, ModuleButtonChoice, ModuleSetting, ModuleSettings, SettingControl, SettingOption,
     SettingValue, SettingsArea,
@@ -65,7 +73,9 @@ pub use profile::{
     Profiles,
 };
 pub use question::{PageQuestion, Permission, QuestionId, QuestionTopic};
+pub use search::{InvalidSearchAddress, SearchAddress, SearchEngine, SearchSettings};
 pub use state::{BrowserState, Platform, WindowState};
+pub use suggestion::{Suggestion, SuggestionCommand, SuggestionKind, SuggestionList};
 pub use tab::{
     ClosedTab, ClosedTabId, GroupName, StartTabs, Tab, TabId, TabMenu, TabMenuContent,
     TabMenuTopic, TabPlace, TabSettings,

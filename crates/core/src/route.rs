@@ -66,6 +66,23 @@ pub(crate) struct Route {
     is_finished: bool,
     /// The page is the answer to a form, so its address alone does not lead to it.
     is_answer: bool,
+    stage: Stage,
+}
+
+#[derive(Clone, Copy, Default)]
+enum Stage {
+    #[default]
+    Shown,
+    Loading,
+    /// The new page has replaced the old one, whose address may still be the one of the tab.
+    Committed,
+}
+
+/// How a tab got to another address.
+pub(crate) enum Arrival {
+    NewPage,
+    /// The page changed it without loading.
+    SamePage,
 }
 
 impl Route {
@@ -77,6 +94,12 @@ impl Route {
     }
 
     pub(crate) fn follow(&mut self, step: &NavigationStep) {
+        self.stage = match step {
+            NavigationStep::Started { .. } => Stage::Loading,
+            NavigationStep::Committed { .. } => Stage::Committed,
+            NavigationStep::Failed { .. } => Stage::Shown,
+            NavigationStep::Finished { .. } => self.stage,
+        };
         match step {
             NavigationStep::Started {
                 address,
@@ -99,6 +122,18 @@ impl Route {
             }
             NavigationStep::Finished { .. } => self.is_finished = true,
             NavigationStep::Started { .. } | NavigationStep::Failed { .. } => {}
+        }
+    }
+
+    /// Called with each new address. None if it only names what failed to load.
+    pub(crate) fn arrive(&mut self) -> Option<Arrival> {
+        match self.stage {
+            Stage::Loading => None,
+            Stage::Committed => {
+                self.stage = Stage::Shown;
+                Some(Arrival::NewPage)
+            }
+            Stage::Shown => Some(Arrival::SamePage),
         }
     }
 

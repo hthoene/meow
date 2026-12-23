@@ -1,38 +1,34 @@
 //! Calls interfaces that Chromium only offers to scripts on a few of its own pages.
 //!
-//! Each call loads one of them in a window that never appears, runs a single script there and closes the
-//! window again. The scripts are fixed, only identifiers are filled in.
+//! Each call loads one of them in a window that the user never sees, runs a single
+//! script there and closes the window again. The scripts are fixed, only identifiers are filled in.
+
+mod window;
 
 use std::rc::Rc;
 
 use cef::{
     Browser, CefString, DevToolsMessageObserver, Frame, ImplBrowser, ImplBrowserHost,
-    ImplDevToolsMessageObserver, ImplFrame, ImplPanel, ImplPanelDelegate, ImplViewDelegate,
-    ImplWindow, ImplWindowDelegate, Rect, Registration, RuntimeStyle, View, Window, WindowDelegate,
-    WrapDevToolsMessageObserver, WrapWindowDelegate, rc::Rc as _, window_create_top_level,
-    wrap_dev_tools_message_observer, wrap_window_delegate,
+    ImplDevToolsMessageObserver, ImplFrame, ImplWindow, Registration, RuntimeStyle, View, Window,
+    WrapDevToolsMessageObserver, rc::Rc as _, window_create_top_level,
+    wrap_dev_tools_message_observer,
 };
-use meow_core::{ExtensionId, TabId, WindowId};
+use meow_core::{BrowsingData, ExtensionId, TabId, TimeSpan, WindowId};
 use serde_json::{Value, json};
 use tracing::error;
 
+use self::window::HiddenWindow;
 use crate::{
+    browsing_data::{self, ForgottenPage},
     client::Role,
     manage::{self, Change},
     profile::Profile,
     sleep,
-    state::{self, Job, State, post, post_delayed},
+    state::{Job, State, post, post_delayed},
     tab,
     window::BrowserWindow,
 };
 
-/// Where the page is laid out if nobody ever sees anything of it.
-const HIDDEN: Rect = Rect {
-    x: 0,
-    y: 0,
-    width: 640,
-    height: 480,
-};
 const REQUEST_ID: i32 = 1;
 const TIMEOUT_MILLISECONDS: i64 = 15_000;
 /// How Chromium reports that the user did not confirm the removal of an extension.
@@ -43,6 +39,12 @@ const CANCELED: &str = "canceled by user";
 pub(crate) enum Purpose {
     ChangeExtension(ExtensionId, Change),
     Sleep(Vec<TabId>),
+    ClearData {
+        window: WindowId,
+        span: TimeSpan,
+        data: BrowsingData,
+    },
+    ForgetVisits(Vec<ForgottenPage>),
 }
 
 /// A call that is being made, or waits for an earlier one about the same.
@@ -69,21 +71,44 @@ impl Purpose {
         match self {
             Self::ChangeExtension(..) => manage::PAGE,
             Self::Sleep(_) => sleep::PAGE,
+            Self::ClearData { .. } => browsing_data::PAGE,
+            Self::ForgetVisits(_) => browsing_data::HISTORY_PAGE,
         }
     }
 
-    /// The window in which Chromium asks the user about it.
-    fn asks_in(&self) -> Option<WindowId> {
+    fn timeout_milliseconds(&self) -> i64 {
         match self {
-            Self::ChangeExtension(_, Change::Remove { asks_in }) => Some(*asks_in),
-            Self::ChangeExtension(..) | Self::Sleep(_) => None,
+            Self::ClearData { .. } => browsing_data::TIMEOUT_MILLISECONDS,
+            Self::ChangeExtension(..) | Self::Sleep(_) | Self::ForgetVisits(_) => {
+                TIMEOUT_MILLISECONDS
+            }
         }
+    }
+
+    /// The window that the user gave the order in, if the one of the page belongs to it.
+    fn window(&self) -> Option<WindowId> {
+        match self {
+            Self::ChangeExtension(_, Change::Remove { asks_in: window })
+            | Self::ClearData { window, .. } => Some(*window),
+            _ => None,
+        }
+    }
+
+    /// Chromium ends if the page that cleared the history is hidden by then.
+    fn needs_visible_page(&self) -> bool {
+        matches!(self, Self::ClearData { .. })
+    }
+
+    fn asks_user(&self) -> bool {
+        matches!(self, Self::ChangeExtension(_, Change::Remove { .. }))
     }
 
     fn is_about_the_same(&self, other: &Self) -> bool {
         match (self, other) {
             (Self::ChangeExtension(one, _), Self::ChangeExtension(other, _)) => one == other,
-            (Self::Sleep(_), Self::Sleep(_)) => true,
+            (Self::Sleep(_), Self::Sleep(_))
+            | (Self::ClearData { .. }, Self::ClearData { .. })
+            | (Self::ForgetVisits(_), Self::ForgetVisits(_)) => true,
             _ => false,
         }
     }
@@ -153,12 +178,14 @@ impl State {
             })
         };
         let Some(number) = next else { return };
-        post_delayed(Job::ExpireCall(number), TIMEOUT_MILLISECONDS);
+        post_delayed(Job::ExpireCall(number), purpose.timeout_milliseconds());
         let role = Role::HiddenPage(number);
         let view = tab::create_view(profile, role, purpose.page(), RuntimeStyle::CHROME);
         match view {
             Some(view) => {
-                window_create_top_level(Some(&mut HiddenWindow::new(number, View::from(&view))));
+                let is_shown = purpose.needs_visible_page();
+                let mut window = HiddenWindow::new(number, View::from(&view), is_shown);
+                window_create_top_level(Some(&mut window));
             }
             None => self.finish_call(number, &Outcome::Failed),
         }
@@ -179,6 +206,8 @@ impl State {
         let script = match &purpose {
             Purpose::ChangeExtension(extension, change) => manage::script(extension, *change),
             Purpose::Sleep(tabs) => self.sleep_script(tabs),
+            Purpose::ClearData { span, data, .. } => browsing_data::clear_script(*span, *data),
+            Purpose::ForgetVisits(pages) => browsing_data::forget_script(pages),
         };
         let registration = host.add_dev_tools_message_observer(Some(&mut Answer::new(number)));
         let mut calls = self.calls.borrow_mut();
@@ -203,7 +232,7 @@ impl State {
     /// Gives up on a call, unless it waits for the user.
     pub(crate) fn expire_call(&self, number: u32) {
         let waits_for_user = self.calls.borrow().iter().any(|call| {
-            let is_asking = call.purpose.asks_in().is_some() && call.registration.is_some();
+            let is_asking = call.purpose.asks_user() && call.registration.is_some();
             call.number == number && is_asking
         });
         if !waits_for_user {
@@ -226,20 +255,24 @@ impl State {
                 self.report_change(&finished.profile, extension, *change, outcome);
             }
             Purpose::Sleep(tabs) => self.report_sleep(tabs, outcome),
+            Purpose::ClearData { data, .. } => {
+                browsing_data::report_cleared(&finished.profile, *data, outcome);
+            }
+            Purpose::ForgetVisits(_) => browsing_data::report_forgotten(&finished.profile, outcome),
         }
         self.start_next_call(&finished.profile, &finished.purpose);
     }
 
-    /// The window closes in which Chromium asks the user.
-    pub(crate) fn cancel_questions(&self, window: WindowId) {
-        let questions: Vec<_> = {
+    /// The window closes that Chromium needs.
+    pub(crate) fn cancel_calls(&self, window: WindowId) {
+        let calls: Vec<_> = {
             let calls = self.calls.borrow();
             let own = calls
                 .iter()
-                .filter(|call| call.purpose.asks_in() == Some(window));
+                .filter(|call| call.purpose.window() == Some(window));
             own.map(|call| call.number).collect()
         };
-        for number in questions {
+        for number in calls {
             self.finish_call(number, &Outcome::Canceled);
         }
     }
@@ -253,11 +286,18 @@ impl State {
         }
     }
 
-    /// The window in which Chromium asks about a call.
-    fn asks_in(&self, number: u32) -> Option<Rc<BrowserWindow>> {
+    fn keep_window_of_call(&self, number: u32, window: &Window) {
+        let mut calls = self.calls.borrow_mut();
+        if let Some(call) = calls.iter_mut().find(|call| call.number == number) {
+            call.window = Some(window.clone());
+        }
+    }
+
+    /// The window that the user gave the order in.
+    fn owner_of_call(&self, number: u32) -> Option<Rc<BrowserWindow>> {
         let calls = self.calls.borrow();
         let call = calls.iter().find(|call| call.number == number)?;
-        self.window(call.purpose.asks_in()?)
+        self.window(call.purpose.window()?)
     }
 }
 
@@ -281,62 +321,6 @@ wrap_dev_tools_message_observer! {
             let outcome = outcome(succeeded != 0, &answer.unwrap_or_default());
             // The observer must not go away while it is called.
             post(Job::FinishCall(self.number, outcome));
-        }
-    }
-}
-
-wrap_window_delegate! {
-    struct HiddenWindow {
-        number: u32,
-        view: View,
-    }
-
-    impl ViewDelegate {}
-
-    impl PanelDelegate {}
-
-    impl WindowDelegate {
-        fn window_runtime_style(&self) -> RuntimeStyle {
-            // CEF blocks the pages in its own style.
-            RuntimeStyle::CHROME
-        }
-
-        fn is_frameless(&self, _window: Option<&mut Window>) -> i32 {
-            1
-        }
-
-        fn can_close(&self, _window: Option<&mut Window>) -> i32 {
-            1
-        }
-
-        fn parent_window(
-            &self,
-            _window: Option<&mut Window>,
-            _is_menu: Option<&mut i32>,
-            _can_activate_menu: Option<&mut i32>,
-        ) -> Option<Window> {
-            state::with(|state| state.asks_in(self.number)?.native()).flatten()
-        }
-
-        /// Chromium shows its question about a removal in the middle of this area.
-        fn initial_bounds(&self, _window: Option<&mut Window>) -> Rect {
-            let area = state::with(|state| Some(state.asks_in(self.number)?.page_area()));
-            area.flatten().unwrap_or(HIDDEN)
-        }
-
-        fn on_window_created(&self, window: Option<&mut Window>) {
-            let Some(window) = window else { return };
-            state::with(|state| {
-                let mut calls = state.calls.borrow_mut();
-                let call = calls.iter_mut().find(|call| call.number == self.number);
-                if let Some(call) = call {
-                    call.window = Some(window.clone());
-                }
-            });
-            window.set_to_fill_layout();
-            window.add_child_view(Some(&mut self.view.clone()));
-            // Hidden windows get no layout on their own, and Chromium's question needs it.
-            window.layout();
         }
     }
 }

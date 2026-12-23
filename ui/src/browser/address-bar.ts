@@ -3,6 +3,7 @@ import type { SendCommand } from '../host.ts';
 import type { BrowserState, TabId, UiEvent, WebsiteName } from '../protocol.ts';
 import { splitAddress } from './address.ts';
 import { activeTab } from './state.ts';
+import { Suggestions } from './suggestions.ts';
 import { WebsiteSign } from './website-sign.ts';
 
 /** Shows the address of the active tab and keeps unfinished input for each tab. */
@@ -11,6 +12,7 @@ export class AddressBar {
   readonly #input = byId('address', HTMLInputElement);
   readonly #display = byId('address-display', HTMLElement);
   readonly #sign: WebsiteSign;
+  readonly #suggestions: Suggestions;
   readonly #drafts = new Map<TabId, string>();
   #tab: TabId | null = null;
   #url = '';
@@ -19,9 +21,12 @@ export class AddressBar {
 
   constructor(send: SendCommand) {
     this.#sign = new WebsiteSign(send);
+    this.#suggestions = new Suggestions(send);
     this.#input.addEventListener('input', () => {
-      if (this.#tab !== null) this.#drafts.set(this.#tab, this.#input.value);
       this.#showState();
+      if (this.#tab === null) return;
+      this.#drafts.set(this.#tab, this.#input.value);
+      this.#suggestions.update(this.#tab);
     });
     this.#input.addEventListener('focus', () => {
       this.#entered = true;
@@ -39,24 +44,31 @@ export class AddressBar {
     });
     // Chromium keeps painting the selection when the focus moves to the page, over the resting address.
     this.#input.addEventListener('blur', () => {
+      this.#suggestions.hide();
       this.#input.setSelectionRange(0, 0);
     });
     this.#input.addEventListener('keydown', (event) => {
       this.#entered = false;
-      if (event.key === 'Escape' && !event.isComposing) this.#reset();
+      if (event.isComposing) return;
+      if (event.key === 'Escape' && !this.#suggestions.hide()) this.#reset();
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      // The caret would jump to one end of the text.
+      event.preventDefault();
+      this.#suggestions.move(event.key === 'ArrowDown' ? 1 : -1);
     });
     this.#form.addEventListener('submit', (event) => {
       event.preventDefault();
+      if (this.#suggestions.choose()) return;
       const input = this.#input.value.trim();
       if (this.#tab === null || input === '') return;
       send({ type: 'navigate', id: this.#tab, input });
-      this.#drafts.delete(this.#tab);
-      this.#input.blur();
-      this.#showState();
+      this.#leave(this.#tab);
     });
   }
 
   render(state: BrowserState, event: UiEvent): void {
+    this.#suggestions.receive(event);
+    if (event.type === 'suggestionChosen' && this.#tab !== null) this.#leave(this.#tab);
     const tab = activeTab(state);
     this.#sign.render(tab, event);
     const id = tab?.id ?? null;
@@ -66,6 +78,7 @@ export class AddressBar {
     }
     if (id === this.#tab && url === this.#url) return;
     const switched = id !== this.#tab;
+    if (switched) this.#suggestions.hide();
     this.#tab = id;
     this.#url = url;
     this.#website = tab?.website ?? null;
@@ -77,6 +90,13 @@ export class AddressBar {
   focus(): void {
     this.#input.focus();
     this.#input.select();
+  }
+
+  /** Something opens, so the page gets the keyboard. */
+  #leave(tab: TabId): void {
+    this.#drafts.delete(tab);
+    this.#input.blur();
+    this.#showState();
   }
 
   /** Drops unfinished input and shows the address of the page again. */

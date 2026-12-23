@@ -8,6 +8,7 @@ mod events;
 mod external_extensions;
 mod find_bar;
 mod groups;
+mod history;
 mod main_menu;
 mod module_buttons;
 mod module_commands;
@@ -19,9 +20,11 @@ mod popups;
 mod programs;
 mod questions;
 mod reopening;
+mod search;
 mod session;
 mod settings_page;
 mod shortcuts;
+mod suggestions;
 mod tab_changes;
 mod tab_menu;
 mod tabs;
@@ -42,6 +45,7 @@ use self::{
     bookmarks::SavedBookmarks,
     downloads::ProfileDownloads,
     external_extensions::ExtensionChanges,
+    history::ProfileHistory,
     pinned_tabs::PinnedTabs,
     programs::FoundPrograms,
     questions::Questions,
@@ -49,7 +53,7 @@ use self::{
     tidying::Tidying,
     warnings::Warnings,
 };
-pub(crate) use self::{events::addresses, questions::OpenQuestion};
+pub(crate) use self::{events::addresses, questions::OpenQuestion, suggestions::Suggesting};
 use crate::{
     Backdrop, Environment, Extension, ProfileFolder, ProfileId, Settings, Store, WindowId,
     application::Shared,
@@ -89,18 +93,11 @@ impl ProfileData {
         Self::new(id, folder, settings, saved, environment)
     }
 
-    /// Creates an empty profile for a guest, which forgets everything in the end.
-    pub(crate) fn temporary(
-        id: ProfileId,
-        appearance: Appearance,
-        environment: &Environment,
-    ) -> Self {
+    /// Creates an empty profile for a guest, which forgets everything in the end. It looks like the one with
+    /// the settings `last`.
+    pub(crate) fn temporary(id: ProfileId, last: &Settings, environment: &Environment) -> Self {
         let folder = environment.folders.temporary_profile(id);
-        let settings = Settings {
-            appearance,
-            ..Settings::default()
-        };
-        let settings = Store::temporary(settings);
+        let settings = Store::temporary(Settings::for_guest(last));
         let saved = (Saved::Nothing, SavedBookmarks::Nothing);
         Self::new(id, folder, settings, saved, environment)
     }
@@ -146,6 +143,7 @@ pub(crate) struct Profile<E: Engine> {
     warnings: Warnings,
     downloads: ProfileDownloads,
     bookmarks: Bookmarks,
+    history: ProfileHistory,
     add_ons: ProfileAddOns,
     found_programs: FoundPrograms,
     questions: Questions,
@@ -156,6 +154,8 @@ pub(crate) struct Profile<E: Engine> {
     tidying: Tidying,
     /// What the user looked for last, in any tab.
     last_search: FindText,
+    /// The number of the last question to a search engine.
+    last_suggestion_request: u64,
     /// The last [`OpenTab::key`](crate::tabs::OpenTab::key).
     last_key: u64,
     /// Addresses of the windows that open as soon as the engine is ready, or none if it is. The
@@ -184,6 +184,7 @@ impl<E: Engine> Profile<E> {
             warnings: Warnings::default(),
             downloads: ProfileDownloads::default(),
             bookmarks: Bookmarks::default(),
+            history: ProfileHistory::default(),
             found_programs: FoundPrograms::default(),
             questions: Questions::default(),
             windows: Vec::new(),
@@ -191,6 +192,7 @@ impl<E: Engine> Profile<E> {
             pinned_tabs: PinnedTabs::default(),
             tidying: Tidying::default(),
             last_search: FindText::default(),
+            last_suggestion_request: 0,
             last_key: 0,
             requested: Some(Vec::new()),
             is_deleted: false,
@@ -209,8 +211,12 @@ impl<E: Engine> Profile<E> {
         (!self.is_temporary()).then(|| self.id())
     }
 
+    pub(crate) fn settings(&self) -> &Settings {
+        self.data.settings.get()
+    }
+
     pub(crate) fn appearance(&self) -> &Appearance {
-        &self.data.settings.get().appearance
+        &self.settings().appearance
     }
 
     /// Whether the user deleted the profile while it was open. Its windows are about to close.
@@ -277,6 +283,7 @@ impl<E: Engine> Profile<E> {
             .set_download_settings(self.id(), &settings.downloads);
         self.connect_modules();
         self.bookmarks = self.data.saved_bookmarks.take();
+        self.open_history();
         let mut requested = self.requested.take().into_iter().flatten();
         if let Some(addresses) = requested.next() {
             self.open_first_window(&addresses);

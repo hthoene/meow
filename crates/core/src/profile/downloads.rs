@@ -3,6 +3,7 @@
 use std::{
     path::PathBuf,
     sync::mpsc::{Receiver, Sender, channel},
+    time::SystemTime,
 };
 
 use meow_module_api::{Event, EventKind};
@@ -138,6 +139,13 @@ impl<E: Engine> Profile<E> {
         if self.start_download(&address) {
             self.downloads.requested.push((address, started));
         }
+    }
+
+    pub(super) fn forget_downloads(&mut self, since: SystemTime) {
+        for id in self.downloads.list.ended_since(since) {
+            self.downloads.list.remove(id);
+        }
+        self.show_downloads();
     }
 
     fn use_file(&self, id: DownloadId, action: FileAction) {

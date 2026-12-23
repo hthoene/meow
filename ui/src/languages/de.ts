@@ -1,9 +1,11 @@
 import { addOns } from './add-ons-de.ts';
 import { bookmarks } from './bookmarks-de.ts';
 import { downloads } from './downloads-de.ts';
+import { history } from './history-de.ts';
 import { mainMenu } from './main-menu-de.ts';
 import { passwords } from './passwords-de.ts';
 import { questions } from './questions-de.ts';
+import { search } from './search-de.ts';
 import { websites } from './websites-de.ts';
 import type { Texts } from './en.ts';
 
@@ -237,6 +239,8 @@ export const de: Texts = {
   ...questions,
   ...websites,
   ...downloads,
+  ...history,
+  ...search,
   ...addOns,
   ...passwords,
 

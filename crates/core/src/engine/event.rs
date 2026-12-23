@@ -22,6 +22,8 @@ pub trait EventHandler {
     fn uses_key(&self, window: WindowId, key: KeyPress) -> bool;
     /// What modules add to the context menu that opens in a tab.
     fn page_menu(&self, tab: TabId, target: &ClickTarget) -> Vec<MenuEntry>;
+    /// What the entry for a [`TabEvent::SearchRequested`] in this menu is called.
+    fn search_title(&self, tab: TabId, selection: &str) -> Option<String>;
     /// What the entry for a [`PagePlace::PrivateWindow`] in this menu is called. None hides it.
     fn private_link_title(&self, tab: TabId) -> Option<&'static str>;
 }
@@ -102,6 +104,14 @@ pub enum ProfileEvent {
     ScriptFinished(ScriptResult),
     /// A download began or changed. The engine reports progress at most twice a second.
     Download(DownloadReport),
+    /// The answer to [`Engine::clear_data`](crate::Engine::clear_data).
+    DataCleared {
+        is_complete: bool,
+    },
+    /// The answer to [`Engine::measure_cache`](crate::Engine::measure_cache).
+    CacheMeasured {
+        size_bytes: u64,
+    },
     /// Where files are saved from now on.
     DownloadFolder(String),
 }
@@ -207,6 +217,10 @@ pub enum TabEvent {
         choice: MenuChoice,
         target: ClickTarget,
     },
+    /// The user wants to search for something from the page.
+    SearchRequested {
+        terms: String,
+    },
     /// The user wants to search the page, or to go on with the last search.
     FindRequested(FindStep),
     /// The page answered a search. While it still counts, more answers follow.
@@ -302,6 +316,8 @@ impl fmt::Debug for ProfileEvent {
             Self::FetchFinished(_) => "FetchFinished",
             Self::ScriptFinished(_) => "ScriptFinished",
             Self::Download(_) => "Download",
+            Self::DataCleared { .. } => "DataCleared",
+            Self::CacheMeasured { .. } => "CacheMeasured",
             Self::DownloadFolder(_) => "DownloadFolder",
         })
     }
@@ -343,6 +359,7 @@ impl fmt::Debug for TabEvent {
             Self::FindRequested(_) => "FindRequested",
             Self::FindResult(_) => "FindResult",
             Self::ModulePageMessage { .. } => "ModulePageMessage",
+            Self::SearchRequested { .. } => "SearchRequested",
         })
     }
 }

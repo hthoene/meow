@@ -25,6 +25,13 @@ const USED_BY: &str = "chromium";
 const COPY: &str = "before-update";
 /// Databases lie in the profile or one level below. Further down are the caches and the data of pages.
 const MAX_DEPTH: usize = 2;
+/// What the user saved: passwords, addresses, payment cards and search engines.
+const KEPT: [&str; 4] = [
+    "Login Data",
+    "Login Data For Account",
+    "Web Data",
+    "Account Web Data",
+];
 /// Unfinished changes, which belong to the database next to them.
 const LOGS: [&str; 2] = ["-journal", "-wal"];
 /// Afterwards nobody returns, and what the user has deleted since must not live on in the copy.
@@ -137,6 +144,27 @@ fn remove_outdated(own: &Files) -> io::Result<()> {
     };
     if age.elapsed().is_ok_and(|age| age > MAX_COPY_AGE) {
         remove_folder(own, COPY)?;
+    }
+    Ok(())
+}
+
+/// Leaves nothing in the copy that tells which pages the user visited.
+pub(crate) fn forget_visited(own: &Files) -> io::Result<()> {
+    if !own.exists(COPY) {
+        return Ok(());
+    }
+    let copy = own.folder(COPY);
+    for database in databases(&copy)? {
+        if KEPT
+            .iter()
+            .any(|kept| database.as_path() == Path::new(kept))
+        {
+            continue;
+        }
+        for log in LOGS {
+            ignore_missing(copy.remove_file(with_suffix(&database, log)))?;
+        }
+        copy.remove_file(&database)?;
     }
     Ok(())
 }

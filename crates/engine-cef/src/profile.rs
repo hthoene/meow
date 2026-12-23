@@ -25,7 +25,7 @@ use crate::{
     downloads::{Downloads, close_download_page},
     extensions,
     hooks::Hooks,
-    interface, redirect,
+    interface, redirect, sessions,
     state::{Job, State, close_browser, post},
     web_requests,
 };
@@ -102,6 +102,9 @@ impl State {
                 return;
             }
             databases::protect(folders, cef::sys::CHROME_VERSION_MAJOR);
+            if let Err(cause) = sessions::prevent(&folders.files) {
+                error!(%cause, "Chromium writes down the tabs");
+            }
         }
         let path = folders
             .as_ref()

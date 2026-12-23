@@ -110,10 +110,18 @@ impl<E: Engine> Profile<E> {
         let wanted = self.wanted(address).filter(|_| self.is_unused(tab));
         let open = wanted.and_then(|wanted| self.find_open(&wanted, Some(tab)));
         if let Some(open) = open {
-            self.show_open(open, self.window_of(tab));
-            self.close_tab(tab);
+            self.switch_to(tab, open);
         } else {
             self.navigate(tab, address);
+        }
+    }
+
+    /// Shows another tab instead of `tab`, which goes if the user has not used it.
+    pub(super) fn switch_to(&mut self, tab: TabId, open: TabId) {
+        let was_unused = self.is_unused(tab);
+        self.show_open(open, self.window_of(tab));
+        if was_unused {
+            self.close_tab(tab);
         }
     }
 

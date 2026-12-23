@@ -13,6 +13,10 @@ iframe {
   inline-size: 100%;
 }
 
+#suggestions {
+  z-index: 1;
+}
+
 .sample {
   display: block;
   font:

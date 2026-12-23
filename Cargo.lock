@@ -1785,6 +1785,7 @@ dependencies = [
 name = "meow-core"
 version = "0.1.2"
 dependencies = [
+ "memchr",
  "meow-addon-file",
  "meow-files",
  "meow-module-api",

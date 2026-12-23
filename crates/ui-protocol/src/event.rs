@@ -3,9 +3,10 @@ use serde::{Deserialize, Serialize};
 use crate::{
     AddOn, AddOnInstallation, Appearance, BookmarkBar, BookmarkMenu, BookmarkMenuTopic,
     BrowserState, DecidedWebsite, Download, DownloadSettings, ExtensionAction, ExtensionSettings,
-    ExternalExtension, FindBar, FindResult, Menu, ModuleButton, ModuleSettings, PageAddress,
-    PasswordAction, PasswordProblem, Privacy, ProfileChoice, Profiles, ShownMenu, Tab, TabId,
-    TabMenu, TabPlace, TabSettings, Updates, Warning, WarningId, WebsiteDetails, WindowState,
+    ExternalExtension, FindBar, FindResult, HistoryList, Menu, ModuleButton, ModuleSettings,
+    PageAddress, PasswordAction, PasswordProblem, Privacy, ProfileChoice, Profiles, SearchSettings,
+    ShownMenu, SuggestionList, Tab, TabId, TabMenu, TabPlace, TabSettings, TimeSpan, Updates,
+    Warning, WarningId, WebsiteDetails, WindowState,
 };
 
 /// What the core reports to the interface.
@@ -91,6 +92,9 @@ pub enum UiEvent {
     AddOnInstallationChanged {
         installation: AddOnInstallation,
     },
+    SearchSettingsChanged {
+        settings: SearchSettings,
+    },
     PrivacyChanged {
         privacy: Privacy,
     },
@@ -134,6 +138,38 @@ pub enum UiEvent {
     /// Which menu is open now, so that its button stands out.
     MenuShown {
         menu: Option<ShownMenu>,
+    },
+    /// The answer to [`HistoryCommand::Find`](crate::HistoryCommand::Find), only for the page with the
+    /// history.
+    HistoryFound {
+        list: HistoryList,
+    },
+    /// Something in the history of the profile is gone, or a tab closed or came back.
+    HistoryChanged,
+    /// The answer to [`SuggestionCommand::Find`](crate::SuggestionCommand::Find), only for the address bar and
+    /// its list. It can come again with more entries at the end.
+    Suggestions {
+        list: Box<SuggestionList>,
+    },
+    /// The address bar highlights a suggestion, or the text itself.
+    SuggestionSelected {
+        index: Option<u32>,
+    },
+    /// Something from the list opens, so the text in the address bar is done.
+    SuggestionChosen,
+    /// How many different pages were visited in this time.
+    VisitedPagesCounted {
+        span: TimeSpan,
+        count: u32,
+    },
+    CacheMeasured {
+        #[cfg_attr(test, ts(type = "number"))]
+        size_bytes: u64,
+    },
+    /// The answer to [`BrowsingDataCommand::Clear`](crate::BrowsingDataCommand::Clear).
+    BrowsingDataCleared {
+        /// Whether everything is gone that the user chose.
+        is_complete: bool,
     },
     /// The answer to [`WebsiteCommand::Describe`](crate::WebsiteCommand::Describe).
     Website {

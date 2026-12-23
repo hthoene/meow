@@ -1,23 +1,26 @@
 use std::{path::Path, rc::Rc, sync::Arc, time::Duration};
 
-use cef::{Browser, ImplBrowser, ImplWindow, Size};
+use cef::{Browser, ImplBrowser, Size};
 use meow_core::{
-    Anchor, Backdrop, Certificate, ConnectionPrivacy, DownloadId, DownloadRequest,
+    Anchor, Backdrop, BrowsingData, Certificate, ConnectionPrivacy, DownloadId, DownloadRequest,
     DownloadSettings, Engine, EngineEvent, EngineTool, ExtensionId, FindStep, Insets, Kept, Menu,
     ModulePlace, NewProfile, PageCommand, Permission, PermissionRequestId, PermissionSite, PopupId,
-    ProfileEvent, ProfileId, Rect, Reminder, SitePermission, Sites, TabId, WebsitePrivacy,
-    WindowContent, WindowId, ZoomStep,
+    ProfileEvent, ProfileId, Rect, Reminder, SitePermission, Sites, SuggestionWindow, TabId,
+    TimeSpan, WebsitePrivacy, WindowContent, WindowId, ZoomStep,
 };
-use meow_module_api::network::{FetchId, FetchRequest};
+use meow_module_api::{
+    network::{FetchId, FetchRequest},
+    tabs::Timestamp,
+};
 
 use crate::{
-    bridge,
     manage::Change,
     popup, privacy,
     profile::Profile,
     quiet::Purpose,
     redirect,
     state::{Job, State, post, post_delayed},
+    suggestions,
     tab::{self, EMPTY_PAGE},
     window::BrowserWindow,
     zoom,
@@ -99,12 +102,7 @@ impl Engine for CefEngine {
     }
 
     fn waker(&self, profile: ProfileId) -> Box<dyn Fn() + Send + Sync> {
-        Box::new(move || {
-            post(Job::Emit(Arc::new(move || EngineEvent::Profile {
-                profile,
-                event: ProfileEvent::Woken,
-            })));
-        })
+        Box::new(move || post(Job::report(profile, || ProfileEvent::Woken)))
     }
 
     fn application_waker(&self) -> Box<dyn Fn() + Send + Sync> {
@@ -112,12 +110,9 @@ impl Engine for CefEngine {
     }
 
     fn remind(&self, profile: ProfileId, reminder: Reminder, delay: Duration) {
-        let remind = move || EngineEvent::Profile {
-            profile,
-            event: ProfileEvent::Reminded(reminder),
-        };
+        let remind = Job::report(profile, move || ProfileEvent::Reminded(reminder));
         let delay = i64::try_from(delay.as_millis()).unwrap_or(i64::MAX);
-        post_delayed(Job::Emit(Arc::new(remind)), delay);
+        post_delayed(remind, delay);
     }
 
     fn update_isolated_scripts(&self, profile: ProfileId) {
@@ -125,11 +120,7 @@ impl Engine for CefEngine {
     }
 
     fn set_extension_enabled(&self, profile: ProfileId, extension: &ExtensionId, enabled: bool) {
-        let change = if enabled {
-            Change::Enable
-        } else {
-            Change::Disable
-        };
+        let change = Change::to_enabled(enabled);
         self.state.change_extension(profile, extension, change);
     }
 
@@ -156,6 +147,18 @@ impl Engine for CefEngine {
         self.state.control_download(profile, id, request);
     }
 
+    fn clear_data(&self, window: WindowId, span: TimeSpan, data: BrowsingData) {
+        self.state.clear_data(window, span, data);
+    }
+
+    fn forget_visits(&self, profile: ProfileId, address: &str, day: Timestamp) {
+        self.state.forget_visits(profile, address, day);
+    }
+
+    fn measure_cache(&self, profile: ProfileId) {
+        self.state.measure_cache(profile);
+    }
+
     fn open_window(&self, profile: ProfileId, content: WindowContent) -> WindowId {
         self.state.open_window(profile, content)
     }
@@ -173,15 +176,7 @@ impl Engine for CefEngine {
     }
 
     fn toggle_maximize_window(&self, window: WindowId) {
-        self.with_window(window, |window| {
-            if let Some(window) = window.native() {
-                if window.is_maximized() == 0 {
-                    window.maximize();
-                } else {
-                    window.restore();
-                }
-            }
-        });
+        self.with_window(window, BrowserWindow::toggle_maximized);
     }
 
     fn close_window(&self, window: WindowId) {
@@ -211,6 +206,14 @@ impl Engine for CefEngine {
         self.with_window(window, |window| window.send_to_interface(message));
     }
 
+    fn send_to_page(&self, window: WindowId, address: &str, message: &str) {
+        self.with_window(window, |window| window.send_to_page(address, message));
+    }
+
+    fn control_suggestions(&self, window: WindowId, action: SuggestionWindow) {
+        self.with_window(window, |window| suggestions::control(window, action));
+    }
+
     fn open_extension_popup(&self, window: WindowId, extension: &ExtensionId, anchor: Anchor) {
         self.with_window(window, |window| {
             popup::open_extension(&self.state, window, extension, anchor);
@@ -218,12 +221,7 @@ impl Engine for CefEngine {
     }
 
     fn send_to_menu(&self, window: WindowId, message: &str) {
-        self.with_window(window, |window| {
-            let menu = window.popup.browser();
-            if let Some(frame) = menu.and_then(|menu| menu.main_frame()) {
-                bridge::deliver(&frame, message);
-            }
-        });
+        self.with_window(window, |window| window.popup.send(message));
     }
 
     fn open_menu(&self, window: WindowId, menu: Menu, anchor: Anchor) {
@@ -372,6 +370,7 @@ impl Engine for CefEngine {
     fn stop_finding(&self, tab: TabId) {
         self.state.stop_finding(tab, true);
     }
+
     fn zoom(&self, tab: TabId, step: ZoomStep) {
         self.with_browser(tab, |browser| zoom::change(browser, step));
     }

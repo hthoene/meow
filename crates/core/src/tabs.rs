@@ -31,6 +31,8 @@ pub(crate) struct OpenTab {
     /// When it was last visible.
     pub(crate) last_used: Timestamp,
     pub(crate) route: Route,
+    /// The last address in the history, and since when.
+    pub(crate) visit: Option<(String, Timestamp)>,
     /// The last question of the current page about another program.
     pub(crate) program_question: Option<u32>,
     /// What the current page asks, the oldest first.
@@ -68,6 +70,7 @@ impl OpenTab {
             key,
             last_used: now,
             route: Route::new(address),
+            visit: None,
             program_question: None,
             questions: Vec::new(),
             search: Search::default(),

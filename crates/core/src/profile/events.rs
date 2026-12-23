@@ -25,15 +25,24 @@ impl<E: Engine> Profile<E> {
                 self.use_chosen_folder();
                 self.show_found_programs();
                 self.continue_installation();
+                self.receive_history();
             }
             ProfileEvent::Reminded(Reminder::SaveTabs) => self.save_tabs(),
             ProfileEvent::Reminded(Reminder::LoadPinnedTabs) => self.load_pinned_tabs(),
             ProfileEvent::Reminded(Reminder::LoadsTooLong(tab)) => self.stop_waiting_for(tab),
             ProfileEvent::Download(report) => self.change_download(report),
             ProfileEvent::DownloadFolder(folder) => self.change_download_folder(folder),
+            ProfileEvent::DataCleared { is_complete } => self.finish_clearing(is_complete),
+            ProfileEvent::CacheMeasured { size_bytes } => {
+                self.emit_to_all(&UiEvent::CacheMeasured { size_bytes });
+            }
             // The application waits for it, because the profile is closed by then.
             ProfileEvent::Released { .. } | ProfileEvent::Reminded(Reminder::ShowProgress) => {}
-            ProfileEvent::FetchFinished(result) => self.data.modules.finish_fetch(result),
+            ProfileEvent::FetchFinished(result) => {
+                if let Some(result) = self.receive_searches(result) {
+                    self.data.modules.finish_fetch(result);
+                }
+            }
             ProfileEvent::ScriptFinished(result) => self.data.modules.finish_script(result),
         }
     }
@@ -107,6 +116,7 @@ impl<E: Engine> Profile<E> {
             }
             TabEvent::PageMessage { module, message } => self.receive_message(&module, message),
             TabEvent::MenuChosen { choice, target } => self.choose_from_menu(tab, choice, target),
+            TabEvent::SearchRequested { terms } => self.search_from_page(tab, &terms),
             TabEvent::FindRequested(step) => self.request_find(tab, step),
             TabEvent::FindResult(result) => self.show_find_result(tab, Some(result)),
             TabEvent::ModulePageMessage { address, json } => {

@@ -1,11 +1,15 @@
 //! Tabs that were closed a short while ago and can come back.
 
+use std::ops::Range;
+
 use meow_module_api::tabs::Timestamp;
 use meow_ui_protocol::{ClosedTab, ClosedTabId, PageAddress};
 use serde::{Deserialize, Serialize};
 use tracing::warn;
 
-use crate::{WindowId, session::SavedTab, stored_file::StoredFile, writer::Writer};
+use crate::{
+    WindowId, history::FormerTab, session::SavedTab, stored_file::StoredFile, writer::Writer,
+};
 
 /// How many the user can see, and how many are stored.
 const MAX_TABS: usize = 200;
@@ -114,6 +118,34 @@ impl ClosedTabs {
             url: PageAddress(tab.url.clone()),
         })
         .collect()
+    }
+
+    /// The same for the page with the history.
+    pub(crate) fn former(&self) -> Vec<FormerTab> {
+        let tabs = self.tabs.iter().rev().take(MAX_TABS);
+        tabs.map(|Closed { id, tab, at, .. }| FormerTab {
+            id: *id,
+            address: tab.url.clone(),
+            title: tab.title.clone(),
+            icon: tab.icon.clone(),
+            at: *at,
+        })
+        .collect()
+    }
+
+    /// Forgets all tabs that closed in this time, or only those with an address. Returns whether there
+    /// was something.
+    pub(crate) fn forget_closed_in(
+        &mut self,
+        address: Option<&str>,
+        time: Range<Timestamp>,
+    ) -> bool {
+        let before = self.tabs.len();
+        self.tabs.retain(|Closed { tab, at, .. }| {
+            let is_meant = address.is_none_or(|address| address == tab.url);
+            !(is_meant && time.contains(at))
+        });
+        self.tabs.len() < before
     }
 
     /// Forgets tabs that did not close for good.

@@ -1,0 +1,18 @@
+.meow-clear-kinds {
+  display: grid;
+  gap: var(--s2g-space-2);
+
+  & .s2g-form-field-hint {
+    color: var(--s2g-text-muted);
+    font-size: var(--s2g-font-size-sm);
+  }
+}
+
+.meow-clear-problem {
+  margin: 0;
+  color: var(--s2g-danger);
+
+  &:empty {
+    display: none;
+  }
+}

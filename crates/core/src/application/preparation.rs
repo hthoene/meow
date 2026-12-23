@@ -66,8 +66,8 @@ impl First {
         match requested {
             None => Self::Ask,
             Some(RequestedProfile::Temporary) => {
-                let appearance = environment.last_settings(settings.get()).appearance;
-                let data = ProfileData::temporary(FIRST_TEMPORARY, appearance, environment);
+                let last = environment.last_settings(settings.get());
+                let data = ProfileData::temporary(FIRST_TEMPORARY, &last, environment);
                 Self::Profile(data.into())
             }
             Some(RequestedProfile::Stored(id)) => {
