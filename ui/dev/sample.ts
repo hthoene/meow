@@ -120,6 +120,7 @@ export function createState(options: URLSearchParams): BrowserState {
     activeTab: first?.id ?? null,
     tabSettings: {
       start: 'continue',
+      loadPinned: true,
       groupWebsites: true,
       avoidDuplicates: true,
       reloadLocal: true,

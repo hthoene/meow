@@ -20,8 +20,8 @@ use meow_module_api::{
 pub use self::{
     download::{DownloadReport, DownloadRequest, DownloadStatus},
     event::{
-        Arguments, EngineEvent, EventHandler, NavigationStep, NewTab, ProfileEvent, TabChange,
-        TabEvent, WindowEvent,
+        Arguments, EngineEvent, EventHandler, NavigationStep, NewTab, ProfileEvent, Reminder,
+        TabChange, TabEvent, WindowEvent,
     },
     menu::{ClickTarget, MediaKind, MenuAction, MenuChoice, MenuEntry},
 };
@@ -61,7 +61,7 @@ pub trait Engine {
     /// Like [`Engine::waker`] for what belongs to no profile. It leads to an [`EngineEvent::Woken`].
     fn application_waker(&self) -> Box<dyn Fn() + Send + Sync>;
     /// Leads to a [`ProfileEvent::Reminded`] after this time.
-    fn remind(&self, profile: ProfileId, delay: Duration);
+    fn remind(&self, profile: ProfileId, reminder: Reminder, delay: Duration);
     /// The result of [`WebHooks::isolated_scripts`] is another one. Pages change with their next load.
     fn update_isolated_scripts(&self, profile: ProfileId);
     /// Only for what the user decided. It ends with a [`ProfileEvent::ExtensionsChanged`] or a

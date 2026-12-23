@@ -8,7 +8,7 @@ use super::{
     fixture::{Fixture, wait},
     profiles::{SECOND, two_open_profiles},
 };
-use crate::{ProfileEvent, ProfileId, TabChange, TabEvent, WindowEvent};
+use crate::{ProfileEvent, ProfileId, Reminder, TabChange, TabEvent, WindowEvent};
 
 const DAY: u64 = 24 * 60 * 60 * 1000;
 
@@ -282,7 +282,7 @@ fn a_temporary_profile_stores_no_tabs() {
     fixture.send(&json!({"type": "reopenTab"}));
     assert_eq!(fixture.bar(1)[1..], ["secret*", "other"]);
     let root = fixture.folder.path().to_owned();
-    fixture.profile(profile, ProfileEvent::Reminded);
+    fixture.profile(profile, ProfileEvent::Reminded(Reminder::SaveTabs));
     let folder = Rc::clone(&fixture.folder);
     drop(fixture.browser);
     let mut folders = vec![root];

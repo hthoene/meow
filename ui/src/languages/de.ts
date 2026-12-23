@@ -160,6 +160,9 @@ export const de: Texts = {
   startTabsHint:
     'Seiten laden erst, wenn du ihren Tab öffnest. So bremsen viele Tabs den Start nicht.',
   lastTabs: 'Tabs vom letzten Mal',
+  loadPinned: 'Angeheftete Tabs nach dem Start laden',
+  loadPinnedHint:
+    'Sie laden im Hintergrund, sobald die sichtbare Seite fertig ist. So können Mail- und Chat-Seiten dir ohne Klick wieder Mitteilungen schicken.',
   groupWebsites: 'Tabs nach Website gruppieren',
   groupWebsitesHint:
     'Mehrere Tabs derselben Website stehen zusammen. Nur die Website, die du gerade benutzt, ist offen. Die anderen zeigen ihr Symbol und die Zahl ihrer Tabs.',

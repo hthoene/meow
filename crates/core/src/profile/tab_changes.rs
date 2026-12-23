@@ -67,6 +67,7 @@ impl<E: Engine> Profile<E> {
         {
             tab.route.leave();
         }
+        let is_loaded = matches!(change, TabChange::Loading { loading: false, .. });
         let was_empty = self.is_empty(id);
         let is_address = matches!(change, TabChange::Address(_));
         // The interface expects no title and address for an empty tab.
@@ -97,6 +98,9 @@ impl<E: Engine> Profile<E> {
         // Until it has a page, a tab stays beside the one that opened it.
         if is_address && !(was_empty && self.is_empty(id)) {
             self.follow_website(id);
+        }
+        if is_loaded {
+            self.stop_waiting_for(id);
         }
     }
 }

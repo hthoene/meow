@@ -13,7 +13,7 @@ use super::Profile;
 use crate::{
     ProfileFolder, WindowId,
     closed_tabs::{ClosedTabs, FormerPlace},
-    engine::{Engine, WindowContent},
+    engine::{Engine, Reminder, WindowContent},
     session::{SavedTab, SavedWindow, Session},
     stored_file::StoredFile,
     tabs::{OpenTab, Place},
@@ -148,6 +148,7 @@ impl<E: Engine> Profile<E> {
                 None => drop(self.open_tab(id, address, Place::End, index == 0)),
             }
         }
+        self.expect_pinned_tabs(id);
         id
     }
 
@@ -168,7 +169,7 @@ impl<E: Engine> Profile<E> {
     pub(super) fn remember_tabs(&mut self) {
         if self.memory.writer.is_some() && !self.memory.is_waiting {
             self.memory.is_waiting = true;
-            self.engine().remind(self.id(), DELAY);
+            self.engine().remind(self.id(), Reminder::SaveTabs, DELAY);
         }
     }
 
@@ -273,6 +274,7 @@ impl<E: Engine> Profile<E> {
         }
         self.save_closed_tabs();
         self.arrange(id);
+        self.load_pinned_tabs();
     }
 
     pub(super) fn forget_window(&mut self, id: WindowId) {

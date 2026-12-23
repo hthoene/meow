@@ -6,7 +6,7 @@ use cef::{
 use meow_core::{
     Anchor, ConnectionPrivacy, DownloadId, DownloadRequest, DownloadSettings, Engine, EngineEvent,
     ExtensionId, Insets, Menu, ModulePlace, NewProfile, PageCommand, ProfileEvent, ProfileId,
-    Sites, TabId, WebsitePrivacy, WindowContent, WindowId,
+    Reminder, Sites, TabId, WebsitePrivacy, WindowContent, WindowId,
 };
 use meow_module_api::network::{FetchId, FetchRequest};
 
@@ -110,10 +110,10 @@ impl Engine for CefEngine {
         Box::new(|| post(Job::Emit(Arc::new(|| EngineEvent::Woken))))
     }
 
-    fn remind(&self, profile: ProfileId, delay: Duration) {
+    fn remind(&self, profile: ProfileId, reminder: Reminder, delay: Duration) {
         let remind = move || EngineEvent::Profile {
             profile,
-            event: ProfileEvent::Reminded,
+            event: ProfileEvent::Reminded(reminder),
         };
         let delay = i64::try_from(delay.as_millis()).unwrap_or(i64::MAX);
         post_delayed(Job::Emit(Arc::new(remind)), delay);

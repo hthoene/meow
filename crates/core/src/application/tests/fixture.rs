@@ -24,7 +24,7 @@ use tempfile::TempDir;
 use crate::{
     Application, ConnectionPrivacy, DownloadId, DownloadRequest, DownloadSettings, Engine,
     EngineEvent, Environment, EventHandler, Folders, Insets, Key, KeyPress, Launch, Menu,
-    ModulePlace, NewProfile, PageCommand, Platform, Preparation, ProfileEvent, ProfileId,
+    ModulePlace, NewProfile, PageCommand, Platform, Preparation, ProfileEvent, ProfileId, Reminder,
     RestartReason, Sites, TabEvent, TabId, UpdateService, UpdateSettings, UpdateStatus,
     WebsitePrivacy, WindowContent, WindowEvent, WindowId, WindowState,
     add_ons::testing::TestRunner, file_opener::NoFiles, modules::NoClipboard,
@@ -93,7 +93,7 @@ impl Engine for FakeEngine {
     fn application_waker(&self) -> Box<dyn Fn() + Send + Sync> {
         Box::new(|| {})
     }
-    fn remind(&self, _profile: ProfileId, _delay: Duration) {}
+    fn remind(&self, _profile: ProfileId, _reminder: Reminder, _delay: Duration) {}
     fn update_isolated_scripts(&self, _profile: ProfileId) {}
     fn set_extension_enabled(&self, _profile: ProfileId, extension: &ExtensionId, enabled: bool) {
         self.log(format!("enable {} {enabled}", extension.0));

@@ -74,6 +74,8 @@ pub struct TabPlace {
 #[serde(default, rename_all = "camelCase")]
 pub struct TabSettings {
     pub start: StartTabs,
+    /// Whether pinned tabs of the last time load by themselves. All others wait until they are shown.
+    pub load_pinned: bool,
     /// Whether several tabs of a website form a group.
     pub group_websites: bool,
     /// Whether an address that is already open leads to its tab instead of a second one.
@@ -90,6 +92,7 @@ impl Default for TabSettings {
     fn default() -> Self {
         Self {
             start: StartTabs::default(),
+            load_pinned: true,
             group_websites: true,
             avoid_duplicates: true,
             reload_local: true,

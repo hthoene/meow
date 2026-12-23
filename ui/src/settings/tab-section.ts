@@ -12,6 +12,7 @@ const MAX_DAYS = 90;
 export class TabSection {
   readonly #send: SendCommand;
   readonly #start: Choice<StartTabs>;
+  readonly #loadPinned = createSwitch();
   readonly #group = createSwitch();
   readonly #avoid = createSwitch();
   readonly #reload = createSwitch();
@@ -36,6 +37,7 @@ export class TabSection {
         'startTabs',
         createSegments('start-tabs', { continue: 'lastTabs', newTab: 'newTab' }),
       ),
+      createRow('loadPinned', this.#loadPinned),
       createRow('groupWebsites', this.#group),
       createRow('avoidDuplicates', this.#avoid),
       this.#reloadRow,
@@ -44,6 +46,9 @@ export class TabSection {
     );
     this.#start = new Choice<StartTabs>('start-tabs', (start) => {
       this.#change({ start });
+    });
+    this.#loadPinned.addEventListener('change', () => {
+      this.#change({ loadPinned: this.#loadPinned.checked });
     });
     this.#group.addEventListener('change', () => {
       this.#change({ groupWebsites: this.#group.checked });
@@ -62,6 +67,7 @@ export class TabSection {
   show(settings: TabSettings): void {
     this.#settings = settings;
     this.#start.show(settings.start);
+    this.#loadPinned.checked = settings.loadPinned;
     this.#group.checked = settings.groupWebsites;
     this.#avoid.checked = settings.avoidDuplicates;
     this.#reload.checked = settings.reloadLocal;

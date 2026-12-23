@@ -1,11 +1,11 @@
 //! Decides now and then what to tidy up, while the user is there to see it.
 
-use std::collections::HashMap;
+use std::{collections::HashMap, mem::take};
 
 use meow_module_api::{
     Context, Event, Module, Result, StartReason, StopReason,
     event::TabActivation,
-    tabs::{TabId, Timestamp},
+    tabs::{TabId, TabInfo, Timestamp},
 };
 use serde::{Deserialize, Serialize};
 
@@ -40,6 +40,8 @@ pub(crate) struct TidyTabs {
     next_closing: u64,
     /// When tabs that are still awake should have fallen asleep.
     sent_to_sleep: HashMap<TabId, u64>,
+    /// When pinned tabs were first seen awake.
+    awake: HashMap<TabId, u64>,
     next_save: u64,
 }
 
@@ -124,6 +126,7 @@ impl TidyTabs {
                 tabs.retain(|tab| !old.contains(&tab.id));
             }
         }
+        note_awake(&mut self.awake, &mut tabs, now);
         let old = situation.to_sleep(&tabs);
         self.put_to_sleep(context, &old, now)
     }
@@ -144,5 +147,16 @@ impl TidyTabs {
         let times = serde_json::to_vec(&self.times);
         let times = times.map_err(|cause| meow_module_api::Error::invalid(cause.to_string()))?;
         context.storage()?.set(STORED, &times)
+    }
+}
+
+/// Pinned tabs load by themselves after the start. Falling asleep at once would make that useless, so their
+/// time without use begins anew.
+fn note_awake(awake: &mut HashMap<TabId, u64>, tabs: &mut [TabInfo], now: Timestamp) {
+    let mut known = take(awake);
+    for tab in tabs.iter_mut().filter(|tab| tab.pinned && !tab.asleep) {
+        let since = known.remove(&tab.id).unwrap_or(now.0);
+        awake.insert(tab.id, since);
+        tab.last_active = tab.last_active.max(Timestamp(since));
     }
 }

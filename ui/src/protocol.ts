@@ -87,6 +87,10 @@ group: GroupName | null, };
  */
 export type TabSettings = { start: StartTabs, 
 /**
+ * Whether pinned tabs of the last time load by themselves. All others wait until they are shown.
+ */
+loadPinned: boolean, 
+/**
  * Whether several tabs of a website form a group.
  */
 groupWebsites: boolean, 

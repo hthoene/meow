@@ -46,6 +46,7 @@ impl<E: Engine> Profile<E> {
             }
         }
         self.continue_restoring(id);
+        self.load_pinned_tabs_soon();
     }
 
     pub(super) fn open_empty_tab(&mut self, window: WindowId) {
@@ -329,6 +330,7 @@ impl<E: Engine> Profile<E> {
         let removed = removed.filter(|_| !is_closing);
         let closed = removed.and_then(|(index, tab)| self.remember_closed(id, index, &tab));
         self.warnings.forget(tab);
+        self.stop_waiting_for(tab);
         self.tell_modules_closed(id, tab, is_closing);
         self.emit(id, &UiEvent::TabClosed { id: tab });
         self.count_closed(tab, closed);

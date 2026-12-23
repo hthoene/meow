@@ -167,3 +167,20 @@ fn using_one_of_two_tabs_keeps_the_other() {
     let calls = browser.begin_at(FRIDAY + 2 * HOUR + 15 * MINUTE);
     assert!(calls.is_empty());
 }
+
+#[test]
+fn a_pinned_tab_that_loaded_after_the_start_sleeps_two_hours_later() {
+    let mut browser = Browser::with_tabs(FRIDAY);
+    browser.host.set_setting("sleep-pinned", true);
+    browser
+        .host
+        .update_tab(TabId::from_raw(1), |tab| tab.pinned = true);
+    let start = FRIDAY + 5 * HOUR;
+    browser.show(4, start);
+    let mut calls = Vec::new();
+    for step in 0..=13 {
+        let more = browser.use_at(start + step * 10 * MINUTE).into_iter();
+        calls.extend(more.filter(|call| call == "tabs.sleep 1").map(|_| step));
+    }
+    assert_eq!(calls, [13]);
+}
