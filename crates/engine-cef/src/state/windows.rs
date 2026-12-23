@@ -13,7 +13,7 @@ use crate::{
     bridge,
     client::Role,
     deliveries, popup, suggestions,
-    window::{self, BrowserWindow},
+    window::{self, BrowserWindow, placement},
 };
 
 impl State {
@@ -191,6 +191,7 @@ impl State {
         let state = WindowState {
             maximized: main.is_maximized() != 0,
             focused: parts.iter().any(|part| part.is_active() != 0),
+            hidden_edge: placement::hidden_edge(&main),
         };
         self.emit_for_window(window.id, WindowEvent::Changed(state));
         if let Some(place) = window.placement.changed(&main) {

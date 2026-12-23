@@ -11,6 +11,8 @@ export class WindowControls {
     byId('minimize', HTMLButtonElement).addEventListener('click', () => {
       send({ type: 'minimizeWindow' });
     });
+    measureScreen();
+    addEventListener('resize', measureScreen);
     this.#maximize.addEventListener('click', () => {
       send({ type: 'toggleMaximizeWindow' });
     });
@@ -19,12 +21,19 @@ export class WindowControls {
     });
   }
 
-  render({ platform, window: { maximized, focused } }: BrowserState): void {
+  render({ platform, window: { maximized, focused, hiddenEdge } }: BrowserState): void {
     const root = document.documentElement;
     root.dataset['platform'] = platform;
     root.toggleAttribute('data-unfocused', !focused);
+    root.style.setProperty('--hidden-edge', String(hiddenEdge));
     byId('window-controls', HTMLElement).hidden = platform === 'macOs';
     setIcon(this.#maximize, maximized ? 'restore' : 'maximize');
     setLabel(this.#maximize, maximized ? texts().restore : texts().maximize);
   }
+}
+
+/** The scaling changes with the screen, and with it the size of the window in CSS pixels. */
+function measureScreen(): void {
+  const pixel = `${String(1 / devicePixelRatio)}px`;
+  document.documentElement.style.setProperty('--screen-pixel', pixel);
 }

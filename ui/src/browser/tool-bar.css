@@ -2,7 +2,7 @@
   display: flex;
   align-items: center;
   gap: var(--s2g-space-2);
-  padding: var(--s2g-space-2);
+  padding: var(--bar-space);
   -webkit-app-region: drag;
 
   /* Equal columns at both sides keep the address in the middle of the window. */
@@ -278,7 +278,9 @@
   flex: none;
   align-items: center;
   align-self: stretch;
-  gap: var(--s2g-space-1);
+
+  /* Together with the empty edge of the icon as wide as the space before the address. */
+  gap: calc(2.5 * var(--s2g-space-1));
   padding-inline: var(--s2g-space-2);
   border-radius: var(--s2g-radius-md);
   color: var(--s2g-text-secondary);

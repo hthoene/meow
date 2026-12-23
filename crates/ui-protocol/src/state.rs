@@ -21,6 +21,8 @@ pub enum Platform {
 pub struct WindowState {
     pub maximized: bool,
     pub focused: bool,
+    /// How many pixels of the screen the system hides at each edge of the window.
+    pub hidden_edge: u32,
 }
 
 /// Everything one window of the interface shows.

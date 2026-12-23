@@ -65,20 +65,17 @@ export class BarLayout {
     }
   }
 
-  /** What lies above the page if the tabs are at the side. */
+  /** What lies above the list if the tabs are at the side. */
   #rows(): HTMLElement[] {
     return [this.#toolRow, this.#bookmarks, this.#questions];
   }
 
   #report(): void {
     const side = this.#placement !== 'top';
-    const heightOf = (part: HTMLElement) => part.getBoundingClientRect().height;
-    const height = side
-      ? this.#rows().reduce((sum, row) => sum + heightOf(row), 0)
-      : heightOf(this.#bar);
-    const width = side ? this.#tabRow.getBoundingClientRect().width : 0;
-    const left = this.#placement === 'left' ? width : 0;
-    const right = this.#placement === 'right' ? width : 0;
+    const list = this.#tabRow.getBoundingClientRect();
+    const height = side ? list.top : this.#bar.getBoundingClientRect().height;
+    const left = this.#placement === 'left' ? list.right : 0;
+    const right = this.#placement === 'right' ? innerWidth - list.left : 0;
     const size = [height, left, right].join();
     if (size === this.#reported) return;
     this.#reported = size;

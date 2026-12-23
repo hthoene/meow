@@ -132,7 +132,7 @@ export function createState(options: URLSearchParams): BrowserState {
   addPageStates(tabs, options);
   return {
     platform: (options.get('platform') ?? 'windows') as BrowserState['platform'],
-    window: { maximized: false, focused: true },
+    window: { maximized: false, focused: true, hiddenEdge: 0 },
     tabs,
     activeTab: first?.id ?? null,
     search: { engine: 'google', ownAddress: null, suggests: options.has('online') },
