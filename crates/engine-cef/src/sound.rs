@@ -20,7 +20,12 @@ pub(crate) const PAGE: &str = sleep::PAGE;
 pub(crate) const WATCH: &str = r"
 (() => {
   const report = ({ windowId, audible, mutedInfo }) =>
-    meowReport(JSON.stringify({ windowId, audible, muted: mutedInfo.muted }));
+    meowReport(JSON.stringify({
+      windowId,
+      audible,
+      muted: mutedInfo.muted,
+      byExtension: mutedInfo.reason === 'extension',
+    }));
   chrome.tabs.onUpdated.addListener((id, change, tab) => {
     if ('audible' in change || 'mutedInfo' in change) report(tab);
   });
@@ -38,6 +43,7 @@ pub(crate) struct Sound {
     window_id: i64,
     audible: bool,
     muted: bool,
+    by_extension: bool,
 }
 
 /// Can be called on every thread, with the command line of a new process.
@@ -65,21 +71,38 @@ impl State {
         };
         let mut tabs = tabs.into_iter();
         let tab = tabs.find(|tab| self.extension_window(*tab) == Some(sound.window_id));
-        if let Some(tab) = tab {
-            for change in [
-                TabChange::Audible(sound.audible),
-                TabChange::Muted(sound.muted),
-            ] {
-                self.emit_for_tab(tab, TabEvent::Changed(change));
-            }
+        let Some(tab) = tab else { return };
+        self.emit_for_tab(tab, TabEvent::Changed(TabChange::Audible(sound.audible)));
+        if sound.by_extension {
+            self.remember_muted(tab, sound.muted);
+        }
+        // Chromium forgets on the next page what neither its own tabs nor an extension muted.
+        let is_forgotten = !sound.muted && self.is_muted(tab);
+        if is_forgotten {
+            self.mute(tab, true);
+        } else {
+            self.emit_for_tab(tab, TabEvent::Changed(TabChange::Muted(sound.muted)));
         }
     }
 
     pub(crate) fn mute(&self, tab: TabId, muted: bool) {
+        self.remember_muted(tab, muted);
         if let Some(host) = self.tab_browser(tab).and_then(|browser| browser.host()) {
             host.set_audio_muted(muted.into());
             let is_muted = host.is_audio_muted() != 0;
             self.emit_for_tab(tab, TabEvent::Changed(TabChange::Muted(is_muted)));
         }
+    }
+
+    fn remember_muted(&self, id: TabId, muted: bool) {
+        let mut tabs = self.tabs.borrow_mut();
+        if let Some(tab) = tabs.iter_mut().find(|tab| tab.id == id) {
+            tab.is_muted = muted;
+        }
+    }
+
+    fn is_muted(&self, id: TabId) -> bool {
+        let tabs = self.tabs.borrow();
+        tabs.iter().any(|tab| tab.id == id && tab.is_muted)
     }
 }

@@ -38,6 +38,8 @@ pub(crate) struct Tab {
     pub(crate) pulse: Pulse,
     /// The number by which extensions know its window, once anyone needed it.
     pub(crate) extension_window: Option<i64>,
+    /// Whether it stays silent on every page, see `sound`.
+    pub(crate) is_muted: bool,
     pub(crate) popups: BlockedPopups,
     pub(crate) find_bar: Option<FindBar>,
     /// The user closed it, and it only has to leave its page.
@@ -119,6 +121,7 @@ fn open_window(state: &State, id: TabId, owner: Rc<BrowserWindow>, view: Browser
         prompts: Vec::new(),
         pulse: Pulse::default(),
         extension_window: None,
+        is_muted: false,
         popups: BlockedPopups::default(),
         find_bar: None,
         is_leaving: false,
