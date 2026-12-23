@@ -107,7 +107,7 @@ function createDownloads(count: number): DownloadPart {
 }
 
 /**
- * Reads options such as `?tabs=30&websites=3&mode=pitchBlack&platform=macOs&side=left&address=centered&external=2&safeBrowsing&profiles=3&downloads=4&language=de`.
+ * Reads options such as `?tabs=30&websites=3&mode=pitchBlack&platform=macOs&side=left&address=centered&external=2&profiles=3&downloads=4&language=de`.
  * `addOns=running,off,failed,unusable` shows add-ons, `offer=first`, `more`, `older` or `failed` is the chosen file.
  * `protected` gives the second profile a password, and `restart` makes Meow restart for the one of the first.
  * `zoom=125` is the size of the first page, `blocked=2` are its pop-ups.
@@ -162,13 +162,12 @@ export function createState(options: URLSearchParams): BrowserState {
     modules: [...createModules(), ...createAddOnSettings(options)],
     addOns: createAddOns(options),
     addOnInstallation: { type: 'idle' },
-    privacy: createPrivacy(options),
+    privacy: createPrivacy(),
     profiles: createProfiles(options),
     ...createDownloads(Number(options.get('downloads') ?? '0')),
     updates: createUpdates(options),
     pageSaved: false,
     bookmarkBar: { list: { entries: [], icons: [] }, next: null },
-    hasSafeBrowsing: options.has('safeBrowsing'),
     appearance: createAppearance(options),
   };
 }
@@ -190,7 +189,7 @@ function createAppearance(options: URLSearchParams): Appearance {
   };
 }
 
-function createPrivacy(options: URLSearchParams): BrowserState['privacy'] {
+function createPrivacy(): BrowserState['privacy'] {
   return {
     blockThirdPartyCookies: true,
     cookieExceptions: [],
@@ -198,7 +197,6 @@ function createPrivacy(options: URLSearchParams): BrowserState['privacy'] {
     httpExceptions: [],
     sendOptOut: true,
     hideLocalAddresses: true,
-    safeBrowsing: options.has('safeBrowsing'),
     secureDns: 'automatic',
     dnsServer: null,
     preloadPages: true,

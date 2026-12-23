@@ -31,9 +31,6 @@ const MODULES: &[ModuleEntry] = &[
     meow_module_tidy_tabs::MODULE,
 ];
 
-/// Gives access to the lists of Google Safe Browsing. It is not part of the source code.
-const GOOGLE_KEY: Option<&str> = option_env!("MEOW_GOOGLE_API_KEY");
-
 entry_point!(config);
 
 fn config() -> Config {
@@ -52,7 +49,6 @@ fn config() -> Config {
     let folders = Folders::new(data.clone());
     let (profiles, protected_profiles) = (folders.profiles(), folders.protected_profiles());
     let used_folders = folders.clone();
-    let google_key = GOOGLE_KEY.filter(|key| !key.is_empty());
     let environment = Environment {
         folders,
         platform: platform(),
@@ -61,7 +57,6 @@ fn config() -> Config {
         modules: MODULES,
         add_ons: &add_ons::AddOns,
         clipboard: Arc::new(meow_platform::Clipboard::default()),
-        has_safe_browsing: google_key.is_some(),
         clock: meow_core::system_time,
         file_opener: &files::Files,
         programs: &programs::SystemPrograms,
@@ -83,7 +78,6 @@ fn config() -> Config {
         first_profile: instance.first_profile(),
         language,
         send_opt_out: settings.connections.send_opt_out,
-        google_key,
         interface: INTERFACE,
         icon: ICON,
         start: Box::new(move |engine| {

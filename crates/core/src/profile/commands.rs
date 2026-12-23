@@ -201,7 +201,6 @@ impl<E: Engine> Profile<E> {
             updates: self.shared.updates(),
             page_saved: shown.is_page_saved,
             bookmark_bar: self.bookmark_bar(),
-            has_safe_browsing: self.shared.environment.has_safe_browsing,
         };
         self.emit(
             window,

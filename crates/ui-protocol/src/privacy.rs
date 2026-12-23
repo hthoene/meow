@@ -140,8 +140,6 @@ pub struct WebsitePrivacy {
     pub http_exceptions: Vec<Site>,
     /// Keeps websites from learning the addresses in the local network through WebRTC.
     pub hide_local_addresses: bool,
-    /// Has no effect in a Meow that was built without a key for it.
-    pub safe_browsing: bool,
     /// Loads pages in advance if the current one suggests it.
     pub preload_pages: bool,
     /// Loads a dictionary from Google once for each language.
@@ -169,7 +167,6 @@ impl Default for WebsitePrivacy {
             https: HttpsMode::default(),
             http_exceptions: Vec::new(),
             hide_local_addresses: true,
-            safe_browsing: true,
             preload_pages: true,
             check_spelling: true,
             detect_network_sign_in: false,

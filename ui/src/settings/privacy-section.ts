@@ -1,6 +1,6 @@
 import { byId } from '../dom.ts';
 import type { SendCommand } from '../host.ts';
-import { setTextName, texts } from '../language.ts';
+import { texts } from '../language.ts';
 import type { HttpsMode, Privacy, SecureDns, UiEvent } from '../protocol.ts';
 import { BrowsingDataRow } from './browsing-data.ts';
 import { CheckedField } from './checked-field.ts';
@@ -13,7 +13,6 @@ const SWITCHES = {
   blockThirdPartyCookies: 'blockCookies',
   sendOptOut: 'optOut',
   hideLocalAddresses: 'localAddresses',
-  safeBrowsing: 'safeBrowsing',
   preloadPages: 'preload',
   checkSpelling: 'spelling',
   detectNetworkSignIn: 'networkSignIn',
@@ -54,7 +53,6 @@ export class PrivacySection {
       this.#createSwitchRow('hideLocalAddresses'),
     );
     byId('connections', HTMLElement).append(
-      this.#createSwitchRow('safeBrowsing'),
       this.#secureDnsRow,
       this.#dnsServer.element,
       this.#createSwitchRow('preloadPages'),
@@ -89,20 +87,9 @@ export class PrivacySection {
     this.#browsingData.translate();
   }
 
-  /** Without a key for it, Google Safe Browsing cannot be turned on. */
-  showSafeBrowsing(isAvailable: boolean): void {
-    const input = this.#switches.get('safeBrowsing');
-    if (!input) return;
-    input.disabled = !isAvailable;
-    setTextName(
-      byId('safeBrowsing-hint', HTMLElement),
-      isAvailable ? 'safeBrowsingHint' : 'safeBrowsingUnavailable',
-    );
-  }
-
   show(privacy: Privacy): void {
     this.#privacy = privacy;
-    for (const [key, input] of this.#switches) input.checked = privacy[key] && !input.disabled;
+    for (const [key, input] of this.#switches) input.checked = privacy[key];
     this.#https.show(privacy.https);
     this.#secureDns.show(privacy.secureDns);
     this.#cookieExceptions.show(privacy.cookieExceptions.join('\n'));

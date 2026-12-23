@@ -11,7 +11,7 @@ export function createWarning(options: URLSearchParams): Warning | null {
     id: ID,
     site: options.get('site') ?? 'parcel-customs-fee.example',
     threat: threat as Threat,
-    source: options.get('list') ?? 'Phishing Army',
+    source: options.get('list') ?? 'Destroylist',
     continueMinutes: minutes ? Number(minutes) : null,
   };
 }

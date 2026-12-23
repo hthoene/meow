@@ -47,7 +47,6 @@ jobs:
         with:
           name: tested
           paths: target/tested target/current target/xtask/debug/xtask
-          key: nothing secret inside
 
   sign:
     name: Sign it for the stable channel
@@ -62,7 +61,6 @@ jobs:
       - uses: ./.github/actions/load
         with:
           name: tested
-          key: nothing secret inside
       - name: Check and sign
         env:
           MEOW_UPDATE_SECRET_KEY: ${{ secrets.MEOW_UPDATE_SECRET_KEY }}
@@ -73,7 +71,6 @@ jobs:
         with:
           name: promoted
           paths: target/promoted
-          key: nothing secret inside
 
   publish:
     name: Publish
@@ -92,7 +89,6 @@ jobs:
       - uses: ./.github/actions/load
         with:
           name: promoted
-          key: nothing secret inside
       - name: Show the version as a full release
         run: gh release edit "$GITHUB_REF_NAME" --prerelease=false --latest
       - name: Offer it to everyone who follows the stable channel

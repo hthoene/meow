@@ -1,8 +1,7 @@
 name: Package
 
 # Builds the installer and tries it out. Publishes nothing. Started by hand, it uses no secrets and keeps
-# the installer for download. The workflow "Release" names an environment with secrets, and then
-# everything that leaves a job is encrypted.
+# the installer for download. The workflow "Release" names an environment with secrets.
 on:
   workflow_dispatch:
   workflow_call:
@@ -52,19 +51,12 @@ jobs:
         run: echo "$KEYS" > packaging/update-keys.txt
       - name: Build
         shell: bash
-        env:
-          MEOW_GOOGLE_API_KEY: ${{ secrets.MEOW_GOOGLE_API_KEY }}
-        run: |
-          if [ -z "$MEOW_GOOGLE_API_KEY" ]; then
-            echo "::notice::Without MEOW_GOOGLE_API_KEY, this build cannot ask Google about dangerous websites."
-          fi
-          cargo xtask package program
+        run: cargo xtask package program
       # With xtask, so that no later job builds anything next to its secrets.
       - uses: ./.github/actions/store
         with:
           name: program
           paths: target/package target/xtask/debug/xtask.exe
-          key: ${{ secrets.MEOW_GOOGLE_API_KEY || 'nothing secret inside' }}
 
   installer:
     name: Signatures and installer
@@ -84,7 +76,6 @@ jobs:
       - uses: ./.github/actions/load
         with:
           name: program
-          key: ${{ secrets.MEOW_GOOGLE_API_KEY || 'nothing secret inside' }}
       - name: Choose the certificate
         id: certificate
         env:
@@ -137,13 +128,11 @@ jobs:
         with:
           name: installer
           paths: meow-*-setup.exe
-          key: ${{ secrets.MEOW_GOOGLE_API_KEY || 'nothing secret inside' }}
       - uses: ./.github/actions/store
         if: inputs.environment
         with:
           name: signed-program
           paths: target/package/*/meow target/xtask/debug/xtask.exe
-          key: ${{ secrets.MEOW_GOOGLE_API_KEY || 'nothing secret inside' }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: '!inputs.environment'
         with:
@@ -158,7 +147,6 @@ jobs:
     needs: installer
     runs-on: windows-2025
     timeout-minutes: 15
-    environment: ${{ inputs.environment }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -166,7 +154,6 @@ jobs:
       - uses: ./.github/actions/load
         with:
           name: installer
-          key: ${{ secrets.MEOW_GOOGLE_API_KEY || 'nothing secret inside' }}
       - name: Trust the certificate of the dry run
         if: inputs.environment == 'release-dry-run'
         shell: pwsh
