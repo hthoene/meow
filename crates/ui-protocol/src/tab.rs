@@ -40,6 +40,9 @@ pub struct Tab {
     pub asleep: bool,
     /// The group it belongs to. The tabs of a group stand next to each other.
     pub group: Option<GroupName>,
+    /// When it was last visible, in milliseconds since 1970.
+    #[cfg_attr(test, ts(type = "number"))]
+    pub last_used: u64,
     /// What the page wants to know from the user first.
     pub question: Option<PageQuestion>,
     /// The windows that the page could not open.

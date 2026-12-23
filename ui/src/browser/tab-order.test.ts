@@ -1,30 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import type { Tab } from '../protocol.ts';
-import { arrange, isGroup, near, shownTabs, type Item } from './tab-order.ts';
-
-function tab(id: number, group: string | null = null, icon: string | null = null): Tab {
-  return {
-    id,
-    title: '',
-    url: '',
-    icon,
-    loading: false,
-    asleep: false,
-    canGoBack: false,
-    canGoForward: false,
-    pinned: false,
-    group,
-    question: null,
-    website: null,
-    connection: null,
-    blockedPopups: [],
-    zoom: { percent: 100, changed: false, canEnlarge: true, canShrink: true },
-    media: { audible: false, muted: false, camera: false, microphone: false },
-    unresponsive: false,
-  };
-}
+import { arrange, isGroup, near, shownTabs, unfold, type Item } from './tab-order.ts';
+import { createTab as tab } from './test-tab.ts';
 
 const describe = (items: Item[]) =>
   items.map((item) =>
@@ -42,7 +20,7 @@ test('tabs of a group share one place and only an open group shows them', () => 
     tab(5, 'b.example'),
     tab(6),
   ];
-  assert.deepEqual(describe(arrange(tabs, new Set(['b.example']))), [
+  assert.deepEqual(describe(unfold(arrange(tabs), new Set(['b.example']))), [
     1,
     ['a.example', 'data:a', 2, []],
     ['b.example', 'data:b', 2, [4, 5]],
@@ -53,7 +31,7 @@ test('tabs of a group share one place and only an open group shows them', () => 
 test('a long bar begins with what is close to the visible tab', () => {
   const single = Array.from({ length: 10 }, (_, index) => tab(index));
   const group = Array.from({ length: 10 }, (_, index) => tab(10 + index, 'a.example'));
-  const items = arrange([...single, ...group], new Set(['a.example']));
+  const items = unfold(arrange([...single, ...group]), new Set(['a.example']));
   assert.deepEqual(describe(near(items, 15, 2)), [8, 9, ['a.example', null, 10, [13, 14, 15, 16]]]);
   assert.deepEqual(shownTabs(near(items, null, 2)).length, 2);
 });

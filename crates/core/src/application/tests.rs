@@ -115,7 +115,10 @@ fn a_tab_closes_only_after_its_page_agreed() {
     let (calls, messages) = fixture.take();
     assert_eq!(calls, ["show 1"]);
     assert_eq!(messages[0], json!({"type": "tabClosed", "id": 2}));
-    assert_eq!(messages[1], json!({"type": "tabActivated", "id": 1}));
+    assert_eq!(
+        messages[1],
+        json!({"type": "tabActivated", "id": 1, "at": 1_000_000_000})
+    );
 }
 
 #[test]

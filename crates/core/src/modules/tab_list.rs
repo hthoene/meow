@@ -84,7 +84,7 @@ impl TabList {
         let previous = window.active.replace(id);
         for tab in &mut window.tabs {
             if tab.id() == id || Some(tab.id()) == previous {
-                tab.last_used = now;
+                tab.use_at(now);
             }
         }
         previous.filter(|previous| window.position(*previous).is_some())
@@ -166,7 +166,7 @@ impl Window {
             .audible(shown.media.audible)
             .muted(shown.media.muted)
             .capturing(shown.media.camera || shown.media.microphone)
-            .last_active(tab.last_used)
+            .last_active(tab.last_used())
             .key(tab.key)
             .group(shown.group.as_ref().map(|name| name.0.clone()))
     }

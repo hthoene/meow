@@ -1,4 +1,4 @@
-/* The tabs of a website. Only the group of the visible tab is open, the others are as small as possible. */
+/* The tabs of a website. Groups fold to their head when the bar has no room for all tabs. */
 .meow-group {
   position: relative;
   display: flex;
@@ -67,7 +67,7 @@
     var(--group-head-width) + (var(--shown) - var(--signed)) * var(--tab-min-width) +
       var(--signed) * var(--folded-group-width)
   );
-  margin-inline-end: var(--s2g-space-1);
+  margin-inline-end: var(--group-gap);
 
   & > .meow-group-head {
     flex: none;

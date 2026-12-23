@@ -389,8 +389,8 @@ function pin(id: number, pinned: boolean): void {
 }
 
 function activate(id: number): void {
-  state.activeTab = id;
-  broadcast({ type: 'tabActivated', id });
+  const at = groups.activate(id);
+  broadcast({ type: 'tabActivated', id, at });
   showPage();
 }
 

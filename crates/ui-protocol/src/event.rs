@@ -38,8 +38,12 @@ pub enum UiEvent {
         id: TabId,
         index: u32,
     },
+    /// Another tab is visible. This one and the one before it were last used `at` this time, in
+    /// milliseconds since 1970.
     TabActivated {
         id: TabId,
+        #[cfg_attr(test, ts(type = "number"))]
+        at: u64,
     },
     /// All tabs of the window in their new order, with their groups.
     TabsArranged {
