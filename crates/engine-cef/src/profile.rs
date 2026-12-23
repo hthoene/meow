@@ -63,7 +63,7 @@ impl Profile {
         self.context.clone()
     }
 
-    /// Chromium crashes if a guest opens its pages about what a profile stores.
+    /// Chromium crashes if a private window opens its pages about what a profile stores.
     pub(crate) fn can_show(&self, address: &str) -> bool {
         self.folders.is_some() || !is_about_stored_data(address)
     }
@@ -256,7 +256,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn guests_have_no_pages_about_stored_data() {
+    fn private_windows_have_no_pages_about_stored_data() {
         for address in [
             "chrome://history",
             "chrome://settings/clearBrowserData",

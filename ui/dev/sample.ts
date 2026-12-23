@@ -111,7 +111,7 @@ function createDownloads(count: number): DownloadPart {
  * `addOns=running,off,failed,unusable` shows add-ons, `offer=first`, `more`, `older` or `failed` is the chosen file.
  * `protected` gives the second profile a password, and `restart` makes Meow restart for the one of the first.
  * `zoom=125` is the size of the first page, `blocked=2` are its pop-ups.
- * `guest` shows a guest window, `update=ready&updates=notify` shows an update, and `update=noKey` an obstacle.
+ * `private` shows a private window, `update=ready&updates=notify` shows an update, and `update=noKey` an obstacle.
  */
 export function createState(options: URLSearchParams): BrowserState {
   const count = Number(options.get('tabs') ?? '4');
@@ -216,7 +216,7 @@ function createUpdates(options: URLSearchParams): Updates {
       checkIntervalHours: 4,
       maxKilobytesPerSecond: 1000,
     },
-    closesGuest: false,
+    closesPrivateWindow: false,
     status: createUpdateStatus(options.get('update') ?? 'unknown'),
   };
 }
@@ -246,14 +246,14 @@ function createProfiles(options: URLSearchParams): Profiles {
     { id: 2, look: { name: 'Work', symbol: 'briefcase', color: '#86d3cb' } },
     { id: 3, look: { name: 'Night trains', symbol: null, color: null } },
   ];
-  const isGuest = options.has('guest');
+  const isPrivate = options.has('private');
   return {
-    current: isGuest ? null : 1,
-    all: isGuest ? [] : all.slice(0, count),
-    protected: options.has('protected') && !isGuest ? [2] : [],
-    exposed: options.has('exposed') && !isGuest ? [2] : [],
+    current: isPrivate ? null : 1,
+    all: isPrivate ? [] : all.slice(0, count),
+    protected: options.has('protected') && !isPrivate ? [2] : [],
+    exposed: options.has('exposed') && !isPrivate ? [2] : [],
     needsRestart: options.has('restart') ? 1 : null,
-    canProtect: !isGuest && options.get('platform') !== 'macOs',
+    canProtect: !isPrivate && options.get('platform') !== 'macOs',
     options: { first: { type: 'last' }, button: 'automatic' },
   };
 }

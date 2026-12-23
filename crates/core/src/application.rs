@@ -4,9 +4,9 @@ mod background;
 mod chooser;
 mod conversion;
 mod default_browser;
-mod guest;
 mod passwords;
 mod preparation;
+mod private_windows;
 mod profiles;
 mod recovery;
 mod updates;
@@ -25,8 +25,10 @@ use self::{
     background::Background,
     chooser::{Answer, Chooser},
     conversion::Conversion,
-    guest::{is_closed_to_guests, private_link_title},
     preparation::{FIRST_TEMPORARY, First},
+    private_windows::{
+        is_closed_to_private_windows, is_shortcut_closed_to_private_windows, private_link_title,
+    },
     updates::{abandons_restart, command_abandons_restart},
 };
 use crate::{
@@ -47,7 +49,7 @@ pub(crate) struct Shared<E> {
     pub(crate) environment: Environment,
     settings: RefCell<Store<ApplicationSettings>>,
     update_service: RefCell<Box<dyn UpdateService>>,
-    has_guest: Cell<bool>,
+    has_private_window: Cell<bool>,
 }
 
 impl<E: Engine> Shared<E> {
@@ -55,7 +57,7 @@ impl<E: Engine> Shared<E> {
         self.settings.borrow().get().connections.clone()
     }
 
-    /// All profiles for a window that belongs to `current`, or none for a guest.
+    /// All profiles for a window that belongs to `current`, or none for a private one.
     pub(crate) fn profiles(&self, current: Option<ProfileId>) -> Profiles {
         if current.is_none() {
             return Profiles::default();
@@ -122,7 +124,7 @@ impl<E: Engine + 'static> Application<E> {
                 environment,
                 settings: RefCell::new(settings),
                 update_service: RefCell::new(update_service),
-                has_guest: Cell::new(false),
+                has_private_window: Cell::new(false),
             }),
             profiles: Vec::new(),
             chooser: None,
@@ -159,7 +161,7 @@ impl<E: Engine + 'static> Application<E> {
         let mut profile = Profile::open(Rc::clone(&self.shared), data);
         profile.open_window(addresses);
         self.profiles.insert(0, profile);
-        self.notice_guest();
+        self.notice_private_window();
     }
 
     fn window_event(&mut self, window: WindowId, event: WindowEvent) {
@@ -204,6 +206,8 @@ impl<E: Engine + 'static> Application<E> {
             }
         } else if let Some(address) = private_page(&event) {
             self.open_private_page(address);
+        } else if self.is_private(position) && is_shortcut_closed_to_private_windows(&event) {
+            debug!("ignored a shortcut that private windows do not have");
         } else if let Some(profile) = self.profiles.get_mut(position) {
             profile.window_event(window, event);
         }
@@ -235,8 +239,8 @@ impl<E: Engine + 'static> Application<E> {
 
     /// Does what concerns more than the profile at `position`, and leaves the rest to it.
     fn command(&mut self, position: usize, window: WindowId, command: UiCommand) {
-        if self.is_guest(position) && is_closed_to_guests(&command) {
-            warn!("ignored what a guest must not do");
+        if self.is_private(position) && is_closed_to_private_windows(&command) {
+            warn!("ignored what a private window must not do");
             return;
         }
         if command_abandons_restart(&command) {
@@ -250,7 +254,7 @@ impl<E: Engine + 'static> Application<E> {
                 self.shared.engine.close_popup(window);
                 self.switch_profile(id);
             }
-            UiCommand::OpenGuestWindow => {
+            UiCommand::OpenPrivateWindow => {
                 self.shared.engine.close_popup(window);
                 self.open(RequestedProfile::Temporary, Vec::new());
             }
@@ -306,7 +310,7 @@ impl<E: Engine + 'static> Application<E> {
 
     fn set_privacy(&mut self, position: usize, privacy: Privacy) {
         let has_other_connections =
-            !self.is_guest(position) && privacy.connections != self.shared.connections();
+            !self.is_private(position) && privacy.connections != self.shared.connections();
         if has_other_connections {
             self.shared
                 .engine
@@ -382,7 +386,7 @@ impl<E: Engine + 'static> EventHandler for Application<E> {
         Some(profile.search_title(selection))
     }
 
-    /// A guest has nothing to hide from their own profile.
+    /// A private window needs no other place for it.
     fn private_link_title(&self, tab: TabId) -> Option<&'static str> {
         let mut profiles = self.profiles.iter();
         let profile = profiles.find(|profile| profile.window_of(tab).is_some())?;

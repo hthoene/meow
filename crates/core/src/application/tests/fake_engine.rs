@@ -268,8 +268,8 @@ impl Engine for FakeEngine {
     fn show_error_page(&self, tab: TabId, page: &str) {
         self.log(format!("show error in {}: {page}", tab.0));
     }
-    fn open_find_bar(&self, tab: TabId) {
-        self.log(format!("open find bar of {}", tab.0));
+    fn open_find_bar(&self, tab: TabId, text: &str) {
+        self.log(format!("open find bar of {} with {text:?}", tab.0));
     }
     fn show_find_bar(&self, tab: TabId, width: f64, height: f64) {
         self.log(format!("show find bar of {} with {width}x{height}", tab.0));

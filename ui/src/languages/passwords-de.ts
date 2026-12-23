@@ -18,7 +18,7 @@ export const passwords: typeof english = {
     'Alles im Profil wird verschlüsselt. Nur Name, Zeichen und Farbe bleiben sichtbar.',
   protectCloses: 'Seine Fenster schließen sich solange und kommen mit ihren Tabs wieder.',
   protectRestarts:
-    'Meow muss dafür neu starten. Alle Fenster schließen sich und kommen mit ihren Tabs wieder, nur Gastfenster nicht.',
+    'Meow muss dafür neu starten. Alle Fenster schließen sich und kommen mit ihren Tabs wieder, nur private Fenster nicht.',
   protectRemnants:
     'Spuren deiner jetzigen Daten können lesbar auf der Festplatte bleiben, besonders auf einer SSD. Bei einem neuen Profil mit Passwort gibt es sie von Anfang an nicht.',
   protect: 'Schützen',

@@ -340,8 +340,8 @@ impl Engine for CefEngine {
         self.state.open_blocked_popup(tab, popup);
     }
 
-    fn open_find_bar(&self, tab: TabId) {
-        self.state.open_find_bar(tab);
+    fn open_find_bar(&self, tab: TabId, text: &str) {
+        self.state.open_find_bar(tab, text);
     }
 
     fn show_find_bar(&self, tab: TabId, width: f64, height: f64) {

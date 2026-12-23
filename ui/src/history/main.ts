@@ -15,7 +15,7 @@ const end = byId('end', HTMLElement);
 const send = connectHost(receive);
 const visits = new VisitList(send);
 let found: HistoryList | null = null;
-let isGuest = false;
+let isPrivate = false;
 /** Every search has another number. Pages of the same window hear each other's answers. */
 let asked = Math.floor(Math.random() * 2 ** 31);
 /** The words of the last search, and whether its answer continues the list. */
@@ -50,7 +50,7 @@ function listen(): void {
   document.addEventListener('keydown', (event) => {
     const isText = event.key.length === 1 && event.key !== ' ';
     const isCommand = event.ctrlKey || event.metaKey || event.altKey;
-    if (isText && !isCommand && !isGuest) search.focus();
+    if (isText && !isCommand && !isPrivate) search.focus();
   });
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) refresh();
@@ -79,8 +79,8 @@ function refresh(): void {
 function receive(event: UiEvent): void {
   switch (event.type) {
     case 'snapshot':
-      isGuest = event.state.profiles.current === null;
-      if (isGuest) limitToGuest();
+      isPrivate = event.state.profiles.current === null;
+      if (isPrivate) limitToPrivateWindow();
       showAppearance(event.state.appearance);
       page.hidden = false;
       find(PART, null);
@@ -99,8 +99,8 @@ function receive(event: UiEvent): void {
 }
 
 /** Leaves out what needs a history. The closed tabs stay. */
-function limitToGuest(): void {
-  byId('guest-hint', HTMLElement).hidden = false;
+function limitToPrivateWindow(): void {
+  byId('private-hint', HTMLElement).hidden = false;
   byId('clear', HTMLElement).hidden = true;
   byId('search-field', HTMLElement).hidden = true;
 }
@@ -116,7 +116,7 @@ function show(): void {
   if (!found) return;
   visits.show(found, words);
   const { noHistory, noPagesFound } = texts();
-  const reason = words.length > 0 ? noPagesFound : isGuest ? '' : noHistory;
+  const reason = words.length > 0 ? noPagesFound : isPrivate ? '' : noHistory;
   setText(byId('empty', HTMLElement), visits.isEmpty ? reason : '');
   // It only reports again if it leaves and returns, but a part may have been too small.
   loader.unobserve(end);

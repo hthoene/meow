@@ -4,13 +4,14 @@
 use cef::{
     Browser, BrowserView, CefString, DockingMode, FindHandler, FocusHandler, FocusSource,
     ImplBrowser, ImplBrowserHost, ImplFindHandler, ImplFocusHandler, ImplOverlayController,
-    ImplView, ImplWindow, OverlayController, Rect, RuntimeStyle, Size, View, WrapFindHandler,
-    WrapFocusHandler, rc::Rc, wrap_find_handler, wrap_focus_handler,
+    ImplView, ImplWindow, OverlayController, Rect, RuntimeStyle, Size, View, Window,
+    WrapFindHandler, WrapFocusHandler, rc::Rc, wrap_find_handler, wrap_focus_handler,
 };
 use meow_core::{FindResult, FindStep, TabEvent, TabId};
 
 use crate::{
     client::Role,
+    early_typing::EarlyTyping,
     state::{self, Job, State, post},
     tab::{self, pixels},
 };
@@ -27,6 +28,8 @@ pub(crate) struct FindBar {
     size: Option<Size>,
     /// Where the current match is on the page.
     current: Option<Rect>,
+    /// Has the focus until the page is ready for it.
+    early: Option<EarlyTyping>,
 }
 
 impl State {
@@ -43,10 +46,11 @@ impl State {
         }
     }
 
-    pub(crate) fn open_find_bar(&self, id: TabId) {
+    pub(crate) fn open_find_bar(&self, id: TabId, text: &str) {
         let (Some(window), Some(owner)) = (self.tab_window(id), self.window_of(id)) else {
             return;
         };
+        activate(&window);
         let role = Role::FindBar(id);
         let address = format!("{PAGE}#{}", id.0);
         let Some(view) = tab::create_view(&owner.profile, role, &address, RuntimeStyle::ALLOY)
@@ -60,6 +64,7 @@ impl State {
             overlay,
             size: None,
             current: None,
+            early: EarlyTyping::begin(&window, id, text),
         });
         if let Some(tab) = self.tabs.borrow_mut().iter_mut().find(|tab| tab.id == id) {
             tab.find_bar = bar;
@@ -74,16 +79,20 @@ impl State {
         if let Some(bar) = self.find_bar(id) {
             bar.overlay.set_visible(1);
         }
-        self.focus_find_bar(id);
     }
 
     pub(crate) fn focus_find_bar(&self, id: TabId) {
         let bar = self.find_bar(id).filter(|bar| bar.size.is_some());
         let is_active = |id| self.window_of(id)?.active.get().map(|active| active == id);
         if let (Some(bar), Some(window), Some(true)) = (bar, self.tab_window(id), is_active(id)) {
-            // The address bar can have the focus, which is in another window.
-            window.activate();
+            activate(&window);
             bar.view.request_focus();
+        }
+        let mut early = None;
+        self.change_find_bar(id, |bar| early = bar.early.take());
+        if let Some(early) = early {
+            // CEF moves the focus to a page a moment later. The field still has to take keys until then.
+            post(Job::EndEarlyTyping(early));
         }
     }
 
@@ -113,7 +122,11 @@ impl State {
     }
 
     pub(crate) fn remove_find_bar(&self, id: TabId, bar: &FindBar) {
-        let had_focus = bar.view.has_focus() != 0;
+        let is_early = bar.early.as_ref().is_some_and(EarlyTyping::has_focus);
+        let had_focus = is_early || bar.view.has_focus() != 0;
+        if let Some(early) = &bar.early {
+            early.end();
+        }
         bar.overlay.destroy();
         if let Some(page) = self.tab_view(id).filter(|_| had_focus) {
             page.request_focus();
@@ -138,6 +151,14 @@ impl State {
         if let Some(host) = self.tab_browser(id).and_then(|browser| browser.host()) {
             host.stop_finding(clears_selection.into());
         }
+    }
+}
+
+/// The address bar can have the focus, which is in another window. Otherwise nothing may happen, because keys
+/// can get lost while the system activates a window.
+fn activate(window: &Window) {
+    if window.is_active() == 0 {
+        window.activate();
     }
 }
 

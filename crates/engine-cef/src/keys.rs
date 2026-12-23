@@ -60,6 +60,12 @@ pub(crate) fn is_escape(event: &KeyEvent) -> bool {
     event.type_ == KeyEventType::RAWKEYDOWN && event.windows_key_code == 0x1B
 }
 
+/// Whether Shift is held, if the event is the press of Enter.
+pub(crate) fn enter(event: &KeyEvent) -> Option<bool> {
+    let is_enter = event.type_ == KeyEventType::RAWKEYDOWN && event.windows_key_code == 0x0D;
+    is_enter.then(|| has(event, cef_event_flags_t::EVENTFLAG_SHIFT_DOWN))
+}
+
 /// The bindings use a signed type on Windows and an unsigned one elsewhere.
 #[cfg_attr(
     not(target_os = "windows"),

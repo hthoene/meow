@@ -15,6 +15,16 @@ impl fmt::Debug for FindText {
     }
 }
 
+/// The text field of a find bar.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct FindInput {
+    pub text: FindText,
+    /// The next character replaces the text. Otherwise it follows behind.
+    pub is_selected: bool,
+}
+
 /// How often the text is on the page.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
@@ -30,7 +40,7 @@ pub struct FindResult {
 pub struct FindBar {
     pub id: TabId,
     pub appearance: Appearance,
-    pub text: FindText,
+    pub input: FindInput,
     /// None before the first answer of the page.
     pub result: Option<FindResult>,
 }
@@ -51,6 +61,11 @@ pub enum FindCommand {
     Show {
         width: f64,
         height: f64,
+    },
+    /// The bar is visible with this input and can take keys. It gets the keyboard focus if this is all that
+    /// the user typed by now. Otherwise the new content is on its way, after which it asks again.
+    Focus {
+        input: FindInput,
     },
     /// The user changed the text. The page goes to the first match.
     Search {

@@ -29,7 +29,7 @@ export class SystemSection {
     });
   }
 
-  /** Asks the system from now on, whenever the user looks at this. Guests never do. */
+  /** Asks the system from now on, whenever the user looks at this. Private windows never do. */
   start(platform: Platform): void {
     if (this.#platform !== null) return;
     this.#platform = platform;

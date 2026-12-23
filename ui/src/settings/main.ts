@@ -55,6 +55,7 @@ const addressWidth = byId('address-width', HTMLInputElement);
 const addressWidthField = byId('address-width-field', HTMLElement);
 const addressWidthValue = byId('address-width-value', HTMLElement);
 const bookmarkBar = createSwitch();
+const bookmarkBarRow = createRow('bookmarksBar', bookmarkBar);
 const contrast = byId('contrast', HTMLElement);
 const categories = new Categories();
 const modules = new Map<string, ModuleSection>();
@@ -99,7 +100,7 @@ addressWidth.step = String(ADDRESS_WIDTH.step);
 addressWidth.addEventListener('input', () => {
   changeLayout({ centeredAddressWidth: addressWidth.valueAsNumber });
 });
-byId('layout-options', HTMLElement).append(createRow('bookmarksBar', bookmarkBar));
+byId('layout-options', HTMLElement).append(bookmarkBarRow);
 bookmarkBar.addEventListener('change', () => {
   changeLayout({ bookmarkBar: bookmarkBar.checked });
 });
@@ -172,7 +173,7 @@ function receiveOwnChange(event: UiEvent): void {
 }
 
 function showState(state: BrowserState): void {
-  if (state.profiles.current === null) limitToGuest();
+  if (state.profiles.current === null) limitToPrivateWindow();
   else system.start(state.platform);
   privacy.showSafeBrowsing(state.hasSafeBrowsing);
   search.show(state.search);
@@ -194,10 +195,11 @@ function showState(state: BrowserState): void {
 }
 
 /** Leaves out what belongs to stored profiles or to all of Meow. */
-function limitToGuest(): void {
-  byId('guest-hint', HTMLElement).hidden = false;
-  search.limitToGuest();
-  privacy.limitToGuest();
+function limitToPrivateWindow(): void {
+  byId('private-hint', HTMLElement).hidden = false;
+  search.limitToPrivateWindow();
+  privacy.limitToPrivateWindow();
+  bookmarkBarRow.remove();
   for (const id of ['profiles', 'websites', 'extensions', 'system', 'updates']) {
     const section = document.getElementById(id);
     if (section) categories.remove(section);

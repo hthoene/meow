@@ -126,6 +126,7 @@ impl<E: Engine> Profile<E> {
             TabEvent::MenuChosen { choice, target } => self.choose_from_menu(tab, choice, target),
             TabEvent::SearchRequested { terms } => self.search_from_page(tab, &terms),
             TabEvent::FindRequested(step) => self.request_find(tab, step),
+            TabEvent::FindTyped(command) => self.type_into_find_bar(tab, command),
             TabEvent::FindResult(result) => self.show_find_result(tab, Some(result)),
             TabEvent::ModulePageMessage { address, json } => {
                 let place = ModulePlace::Tab(tab);

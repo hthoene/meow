@@ -2,7 +2,14 @@ import { applyAppearance } from '../appearance.ts';
 import { byId, setText } from '../dom.ts';
 import { connectHost } from '../host.ts';
 import { applyLanguage, texts } from '../language.ts';
-import type { Appearance, FindBar, FindCommand, FindResult, UiEvent } from '../protocol.ts';
+import type {
+  Appearance,
+  FindBar,
+  FindCommand,
+  FindInput,
+  FindResult,
+  UiEvent,
+} from '../protocol.ts';
 
 /** The tab whose page the bar searches. */
 const id = Number(location.hash.slice(1));
@@ -15,6 +22,16 @@ const steps = {
 };
 const close = byId('close', HTMLButtonElement);
 let result: FindResult | null = null;
+let input: FindInput | null = null;
+let isShown = false;
+let takesKeys = false;
+// Chromium drops all keys for a page before its first picture. The browser collects them until the bar asks
+// for the focus.
+new PerformanceObserver((_, observer) => {
+  observer.disconnect();
+  takesKeys = true;
+  askForFocus();
+}).observe({ type: 'paint', buffered: true });
 
 const sendCommand = connectHost(receive);
 
@@ -31,11 +48,20 @@ function receive(event: UiEvent): void {
 
 function open(content: FindBar): void {
   adapt(content.appearance);
-  text.value = content.text;
+  input = content.input;
+  text.value = input.text;
   showResult(content.result);
-  select();
-  const width = parseFloat(getComputedStyle(bar).maxInlineSize);
-  send({ type: 'show', width, height: Math.ceil(bar.getBoundingClientRect().height) });
+  select(input.isSelected ? 0 : input.text.length);
+  if (!isShown) {
+    isShown = true;
+    const width = parseFloat(getComputedStyle(bar).maxInlineSize);
+    send({ type: 'show', width, height: Math.ceil(bar.getBoundingClientRect().height) });
+  }
+  askForFocus();
+}
+
+function askForFocus(): void {
+  if (takesKeys && input) send({ type: 'focus', input });
 }
 
 function adapt(appearance: Appearance): void {
@@ -44,9 +70,10 @@ function adapt(appearance: Appearance): void {
   showResult(result);
 }
 
-function select(): void {
+/** Selects the text from this character on. */
+function select(start = 0): void {
   text.focus();
-  text.select();
+  text.setSelectionRange(start, text.value.length);
 }
 
 function showResult(next: FindResult | null): void {

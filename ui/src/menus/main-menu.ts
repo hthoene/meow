@@ -18,17 +18,19 @@ function receive(event: UiEvent): void {
 }
 
 function show(state: BrowserState): void {
-  const isGuest = state.profiles.current === null;
+  const isPrivate = state.profiles.current === null;
   const choose = (entry: MainMenuEntry, name: string, shortcut?: Shortcut) =>
     createEntry(name, { type: 'chooseMainMenuEntry', entry }, shortcut);
-  // A guest already is in a private window and has nothing stored.
-  const forProfiles = (...entries: HTMLElement[]) => (isGuest ? [] : entries);
+  // A new window of a private one is private as well, and nothing is stored.
+  const forProfiles = (...entries: HTMLElement[]) => (isPrivate ? [] : entries);
   menu.showContext(
     choose('newWindow', texts().newWindow, { key: 'N' }),
-    ...forProfiles(choose('privateWindow', texts().newGuestWindow, { key: 'N', shift: true })),
+    ...forProfiles(choose('privateWindow', texts().newPrivateWindow, { key: 'N', shift: true })),
     createDivider(),
-    choose('bookmarks', texts().bookmarks),
-    ...forProfiles(choose('history', texts().history, { key: 'H', macKey: 'Y' })),
+    ...forProfiles(
+      choose('bookmarks', texts().bookmarks),
+      choose('history', texts().history, { key: 'H', macKey: 'Y' }),
+    ),
     choose('downloads', texts().downloads, { key: 'J' }),
     ...forProfiles(choose('extensions', texts().extensions)),
     createDivider(),

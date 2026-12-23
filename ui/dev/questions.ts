@@ -20,7 +20,7 @@ function createTopic(options: URLSearchParams): QuestionTopic | null {
   }
   const permissions = options.get('ask')?.split(',') as Permission[] | undefined;
   return permissions
-    ? { type: 'permissions', permissions, canRemember: !options.has('guest') }
+    ? { type: 'permissions', permissions, canRemember: !options.has('private') }
     : null;
 }
 

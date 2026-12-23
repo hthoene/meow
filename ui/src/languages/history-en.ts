@@ -8,7 +8,7 @@ export const history = {
   removePage: (name: string) => `Remove ${name}`,
   noHistory: 'Pages you visit appear here.',
   noPagesFound: 'No pages found.',
-  noGuestHistory: 'Meow keeps no history of guest windows.',
+  noPrivateHistory: 'Meow keeps no history of private windows.',
 
   browsingData: 'Browsing data',
   browsingDataHint: 'History, cookies and files that websites keep on this computer',

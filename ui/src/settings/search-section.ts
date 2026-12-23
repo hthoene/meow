@@ -48,8 +48,8 @@ export class SearchSection {
     });
   }
 
-  /** Letters of a guest never go to a search engine. */
-  limitToGuest(): void {
+  /** Letters typed in a private window never go to a search engine. */
+  limitToPrivateWindow(): void {
     this.#suggestsRow.remove();
   }
 

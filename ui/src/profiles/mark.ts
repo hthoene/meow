@@ -1,7 +1,7 @@
 import { setLabel } from '../dom.ts';
 import { texts } from '../language.ts';
 import type { ProfileEntry, ProfileLook } from '../protocol.ts';
-import { LOCK, PERSON, SYMBOLS } from './symbols.ts';
+import { EYE_CROSSED, LOCK, SYMBOLS } from './symbols.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -16,13 +16,13 @@ export function profileLetter({ id, look }: ProfileEntry): string {
   return first ? first.segment.toLocaleUpperCase() : String(id);
 }
 
-/** The Avatar of the theme with the symbol or letter of a profile, or a person for a guest. */
+/** The Avatar of the theme with the symbol or letter of a profile, or a crossed eye for private windows. */
 export function createMark(profile: ProfileEntry | null): HTMLElement {
   const mark = document.createElement('span');
   mark.className = 's2g-avatar meow-mark';
   mark.setAttribute('aria-hidden', 'true');
   if (profile === null) {
-    mark.append(createDrawing(PERSON));
+    mark.append(createDrawing(EYE_CROSSED));
     return mark;
   }
   const { symbol, color } = profile.look;

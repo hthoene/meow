@@ -119,12 +119,12 @@ pub struct ProfileOptions {
     pub button: ProfileButton,
 }
 
-/// All profiles, as one window sees them. A guest window learns nothing about them.
+/// All profiles, as one window sees them. A private window learns nothing about them.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct Profiles {
-    /// The profile of the window, or none if it belongs to a guest.
+    /// The profile of the window, or none if that is private.
     pub current: Option<ProfileId>,
     pub all: Vec<ProfileEntry>,
     /// The ones with a password. Everything about them except their look is encrypted.

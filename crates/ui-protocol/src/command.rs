@@ -334,8 +334,8 @@ pub enum UiCommand {
     },
     /// Returns from the question about a profile to the list of all.
     LeaveQuestion,
-    /// Brings the last guest window to the front, or opens one.
-    OpenGuestWindow,
+    /// Brings the last private window to the front, or opens one.
+    OpenPrivateWindow,
     /// Creates a profile and opens a window for it. With a password, the answer is a
     /// [`UiEvent::PasswordAnswered`](crate::UiEvent::PasswordAnswered).
     CreateProfile {
