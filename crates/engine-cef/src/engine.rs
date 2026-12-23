@@ -5,7 +5,7 @@ use cef::{
 };
 use meow_core::{
     Anchor, ConnectionPrivacy, DownloadId, DownloadRequest, DownloadSettings, Engine, EngineEvent,
-    ExtensionId, Insets, Menu, ModulePlace, NewProfile, PageCommand, ProfileEvent, ProfileId,
+    ExtensionId, Insets, Kept, Menu, ModulePlace, NewProfile, PageCommand, ProfileEvent, ProfileId,
     Reminder, Sites, TabId, WebsitePrivacy, WindowContent, WindowId,
 };
 use meow_module_api::network::{FetchId, FetchRequest};
@@ -132,8 +132,15 @@ impl Engine for CefEngine {
         self.state.change_extension(profile, extension, change);
     }
 
-    fn fetch(&self, profile: ProfileId, id: FetchId, request: FetchRequest, sites: Sites) {
-        self.state.fetch(profile, id, request, sites);
+    fn fetch(
+        &self,
+        profile: ProfileId,
+        id: FetchId,
+        request: FetchRequest,
+        sites: Sites,
+        kept: Kept,
+    ) {
+        self.state.fetch(profile, id, request, sites, kept);
     }
 
     fn cancel_fetch(&self, profile: ProfileId, id: FetchId) {
@@ -225,8 +232,14 @@ impl Engine for CefEngine {
         self.with_window(window, |window| popup::open_panel(window, address, anchor));
     }
 
-    fn send_to_module_page(&self, place: ModulePlace, module: &str, message: &str) {
-        self.state.send_to_module_page(place, module, message);
+    fn send_to_module_page(
+        &self,
+        place: ModulePlace,
+        module: &str,
+        message: &str,
+        kept: Arc<Kept>,
+    ) {
+        self.state.send_to_module_page(place, module, message, kept);
     }
 
     fn close_popup(&self, window: WindowId) {
@@ -303,7 +316,14 @@ impl Engine for CefEngine {
         self.state.download(tab, address);
     }
 
-    fn run_in_page(&self, tab: TabId, module: &str, sites: Sites, command: PageCommand) {
-        self.state.run_in_page(tab, module, &sites, command);
+    fn run_in_page(
+        &self,
+        tab: TabId,
+        module: &str,
+        sites: Sites,
+        command: PageCommand,
+        kept: Kept,
+    ) {
+        self.state.run_in_page(tab, module, &sites, command, kept);
     }
 }

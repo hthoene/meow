@@ -14,11 +14,14 @@
 //! Files come from strangers. Everything is checked before anything of it is shown or stored.
 
 mod check;
+mod code;
 mod sections;
 
 use std::collections::BTreeMap;
 
 use meow_module_api::{ApiVersion, Incompatible, Manifest, pages::Resource};
+
+pub use crate::code::{MAX_CODE_BYTES, MAX_FUNCTION_BYTES};
 
 /// The extension of the file.
 pub const EXTENSION: &str = "meow";
@@ -44,9 +47,21 @@ pub enum FileError {
     Repeated(String),
     #[error("`{0}` is not a valid path for a file")]
     Path(String),
+    #[error("the code is larger than {} MB", MAX_CODE_BYTES >> 20)]
+    CodeTooLarge,
+    #[error("a function is larger than {} KB", MAX_FUNCTION_BYTES >> 10)]
+    FunctionTooLarge,
+    #[error("the component consists of too many parts")]
+    TooManyParts,
     /// The manifest is wrong, or the add-on was built for a newer Meow.
     #[error(transparent)]
     Manifest(#[from] Incompatible),
+}
+
+impl From<wasmparser::BinaryReaderError> for FileError {
+    fn from(_: wasmparser::BinaryReaderError) -> Self {
+        Self::NoComponent
+    }
 }
 
 /// An add-on that passed all checks except for those of its code.
@@ -83,7 +98,14 @@ impl AddOnFile {
         for (path, content) in files {
             sections::append(&mut component, &format!("{FILE_PREFIX}{path}"), content);
         }
-        Self::parse(component, ApiVersion::CURRENT)
+        let file = Self::parse(component, ApiVersion::CURRENT)?;
+        file.check_code()?;
+        Ok(file)
+    }
+
+    /// Whether Meow accepts the code. Has to come before it is compiled for the first time.
+    pub fn check_code(&self) -> Result<(), FileError> {
+        code::check(&self.bytes)
     }
 
     pub const fn manifest(&self) -> &Manifest {

@@ -15,6 +15,7 @@ use meow_module_api::{
 
 use self::address::AddressFilter;
 pub(crate) use self::address::RequestAddress;
+use super::allowance::Kept;
 
 /// All rules of one module, by the name of their set.
 #[derive(Clone, Default)]
@@ -27,6 +28,7 @@ pub(crate) struct RuleSet {
     by_domain: HashMap<String, Vec<usize>>,
     others: Vec<usize>,
     changes_responses: bool,
+    _kept: Kept,
 }
 
 struct PreparedRule {
@@ -38,12 +40,13 @@ struct PreparedRule {
 type Rank = (u32, Reverse<u8>);
 
 impl RuleSet {
-    pub(crate) fn new(rules: Vec<Rule>) -> Result<Self> {
+    pub(crate) fn new(rules: Vec<Rule>, kept: Kept) -> Result<Self> {
         let mut set = Self {
             rules: Vec::with_capacity(rules.len()),
             by_domain: HashMap::new(),
             others: Vec::new(),
             changes_responses: false,
+            _kept: kept,
         };
         for (index, rule) in rules.into_iter().enumerate() {
             check(&rule.action)?;

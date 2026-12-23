@@ -12,10 +12,15 @@ use super::{AddOnFault, AddOnRunner};
 /// Checks everything about the file that does not depend on the profile. Takes a while.
 pub(crate) fn read(path: &Path, runner: &dyn AddOnRunner) -> Result<AddOnFile, AddOnProblem> {
     let bytes = read_bytes(path)?;
-    let file = AddOnFile::parse(bytes, ApiVersion::CURRENT).map_err(|cause| {
+    let file = AddOnFile::parse(bytes, ApiVersion::CURRENT);
+    let file = file.and_then(|file| file.check_code().map(|()| file));
+    let file = file.map_err(|cause| {
         warn!(%cause, "a chosen file is no add-on that can be used");
         match cause {
             FileError::TooLarge => AddOnProblem::TooLarge,
+            FileError::CodeTooLarge | FileError::FunctionTooLarge | FileError::TooManyParts => {
+                AddOnProblem::CodeTooLarge
+            }
             FileError::Manifest(Incompatible::NeedsApi { .. } | Incompatible::NeedsFeature(_)) => {
                 AddOnProblem::NeedsNewerMeow
             }

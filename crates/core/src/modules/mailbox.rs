@@ -12,6 +12,7 @@ use meow_module_api::{
 };
 use meow_ui_protocol::{ColorMode, DownloadAction, DownloadId, TabId};
 
+use super::allowance::Kept;
 use crate::{ModulePlace, PageCommand, WindowId};
 
 /// Work for the UI thread. `module` is the number of the module that asks.
@@ -29,6 +30,7 @@ pub(crate) enum Task {
         module: usize,
         tab: TabId,
         command: PageCommand,
+        kept: Kept,
     },
     /// The scripts that belong into every page are different now.
     UpdatePageScripts,
@@ -38,6 +40,7 @@ pub(crate) enum Task {
         command: String,
         tab: Option<TabId>,
         state: Option<CommandState>,
+        kept: Kept,
     },
     /// The module broke down and does nothing any more.
     ModuleEnded {
@@ -51,6 +54,7 @@ pub(crate) enum Task {
         module: usize,
         id: FetchId,
         request: FetchRequest,
+        kept: Kept,
     },
     CancelFetch(FetchId),
     SetColorMode(ColorMode),
@@ -73,12 +77,14 @@ pub(crate) enum Task {
         module: usize,
         command: String,
         items: Vec<MenuItem>,
+        kept: Kept,
     },
     SendToPages {
         module: Arc<str>,
         places: Vec<ModulePlace>,
         /// For the script that Meow adds to these pages.
         message: String,
+        kept: Kept,
     },
     StartDownload {
         address: String,
@@ -109,15 +115,16 @@ type Wake = Box<dyn Fn() + Send + Sync>;
 /// Collects tasks. Modules already start while there is no UI thread that could take them.
 #[derive(Default)]
 pub(crate) struct Mailbox {
-    tasks: Mutex<Vec<Task>>,
+    /// With the part of the module's allowance that a task takes while it waits.
+    tasks: Mutex<Vec<(Task, Kept)>>,
     wake: OnceLock<Wake>,
 }
 
 impl Mailbox {
-    pub(crate) fn post(&self, task: Task) {
+    pub(crate) fn post(&self, task: Task, kept: Kept) {
         let was_empty = {
             let mut tasks = self.tasks.lock().unwrap_or_else(PoisonError::into_inner);
-            tasks.push(task);
+            tasks.push((task, kept));
             tasks.len() == 1
         };
         if let Some(wake) = self.wake.get().filter(|_| was_empty) {
@@ -131,6 +138,7 @@ impl Mailbox {
     }
 
     pub(crate) fn take(&self) -> Vec<Task> {
-        take(&mut *self.tasks.lock().unwrap_or_else(PoisonError::into_inner))
+        let tasks = take(&mut *self.tasks.lock().unwrap_or_else(PoisonError::into_inner));
+        tasks.into_iter().map(|(task, _)| task).collect()
     }
 }

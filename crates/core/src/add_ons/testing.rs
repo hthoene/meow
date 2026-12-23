@@ -53,7 +53,11 @@ impl AddOnRunner for TestRunner {
         Ok(())
     }
 
-    fn create(&self, component: ReadComponent) -> Box<dyn Module> {
+    fn create(
+        &self,
+        component: ReadComponent,
+        _compiled: Option<std::path::PathBuf>,
+    ) -> Box<dyn Module> {
         Box::new(TestAddOn(Some(component)))
     }
 }

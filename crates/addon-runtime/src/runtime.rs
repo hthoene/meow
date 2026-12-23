@@ -1,18 +1,21 @@
 //! Compiles add-ons and limits what they may use.
 
 use std::{
-    fmt,
+    fmt, fs,
+    hash::{DefaultHasher, Hash, Hasher},
+    io,
+    path::Path,
     sync::{Arc, Mutex, MutexGuard, PoisonError},
     thread,
     time::Duration,
 };
 
 use wasmtime::{
-    Config, Engine,
+    Cache, CacheConfig, Config, Engine, OptLevel, RegallocAlgorithm,
     component::{Component, HasSelf, Linker},
 };
 
-use crate::{add_on::AddOn, bindings, state::State};
+use crate::{add_on::AddOn, bindings, outline::outline, state::State};
 
 /// How often running add-ons are checked for having used up their time.
 const TICK: Duration = Duration::from_millis(100);
@@ -60,9 +63,7 @@ pub enum LoadError {
     Incompatible(String),
 }
 
-/// Compiles and links add-ons. One is enough for all of them.
-///
-/// It is only worth creating once the first add-on is installed, and costs nothing while no add-on works.
+/// Compiles and links add-ons. It costs nothing while no add-on works.
 #[derive(Clone)]
 pub struct Runtime {
     engine: Engine,
@@ -73,16 +74,47 @@ pub struct Runtime {
 impl Runtime {
     /// Prepares running add-ons.
     pub fn new() -> Result<Self, LoadError> {
-        let unavailable = |error: wasmtime::Error| LoadError::Unavailable(format!("{error:#}"));
-        let mut config = Config::new();
-        config.epoch_interruption(true);
-        // Errors in add-ons would otherwise arrive as signals of the whole process. Chromium resets the
-        // handlers for them while it starts, and the next error of an add-on would end the browser.
-        config.signals_based_traps(false);
-        let engine = Engine::new(&config).map_err(unavailable)?;
+        Self::with(&config())
+    }
+
+    /// Prepares running this one add-on, whose compiled code stays in `folder` for the next time.
+    ///
+    /// The code is only used for exactly this add-on and this version of the runtime with its settings.
+    /// Anything else in the folder is deleted, so it must not contain other things.
+    pub fn with_cache(wasm: &[u8], folder: &Path) -> Result<Self, LoadError> {
+        let mut config = config();
+        let engine = Engine::new(&config).map_err(|error| unavailable(&error))?;
+        // Only decides what is deleted. The runtime compares much more before it uses anything.
+        let mut key = DefaultHasher::new();
+        wasm.hash(&mut key);
+        engine.precompile_compatibility_hash().hash(&mut key);
+        let name = format!("{:016x}", key.finish());
+        keep_only(folder, &name)
+            .map_err(|error| LoadError::Unavailable(format!("compiled code: {error}")))?;
+        let mut cache = CacheConfig::new();
+        cache.with_directory(folder.join(name));
+        config.cache(Some(
+            Cache::new(cache).map_err(|error| unavailable(&error))?,
+        ));
+        Self::with(&config)
+    }
+
+    /// Whether an add-on can run, without compiling its code.
+    pub fn check(wasm: &[u8]) -> Result<(), LoadError> {
+        let mut config = config();
+        config
+            .cranelift_opt_level(OptLevel::None)
+            .cranelift_regalloc_algorithm(RegallocAlgorithm::SinglePass);
+        let runtime = Self::with(&config)?;
+        let outline = outline(&runtime.engine, wasm).map_err(|error| invalid(&error))?;
+        runtime.load(&outline, Limits::default()).map(drop)
+    }
+
+    fn with(config: &Config) -> Result<Self, LoadError> {
+        let engine = Engine::new(config).map_err(|error| unavailable(&error))?;
         let mut linker = Linker::new(&engine);
         bindings::AddOn::add_to_linker::<_, HasSelf<_>>(&mut linker, |state| state)
-            .map_err(unavailable)?;
+            .map_err(|error| unavailable(&error))?;
         let clock = Clock {
             engine: engine.clone(),
             state: Mutex::default(),
@@ -96,8 +128,8 @@ impl Runtime {
 
     /// Compiles an add-on and checks that this Meow offers everything it needs.
     pub fn load(&self, wasm: &[u8], limits: Limits) -> Result<AddOn, LoadError> {
-        let component = Component::from_binary(&self.engine, wasm)
-            .map_err(|error| LoadError::Invalid(format!("{error:#}")))?;
+        let component =
+            Component::from_binary(&self.engine, wasm).map_err(|error| invalid(&error))?;
         let linked = self
             .linker
             .instantiate_pre(&component)
@@ -111,6 +143,43 @@ impl fmt::Debug for Runtime {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.debug_struct("Runtime").finish_non_exhaustive()
     }
+}
+
+fn config() -> Config {
+    let mut config = Config::new();
+    config.epoch_interruption(true);
+    // Errors in add-ons would otherwise arrive as signals of the whole process. Chromium resets the
+    // handlers for them while it starts, and the next error of an add-on would end the browser.
+    config.signals_based_traps(false);
+    config
+}
+
+fn unavailable(error: &wasmtime::Error) -> LoadError {
+    LoadError::Unavailable(format!("{error:#}"))
+}
+
+fn invalid(error: &wasmtime::Error) -> LoadError {
+    LoadError::Invalid(format!("{error:#}"))
+}
+
+/// Deletes everything in the folder except for one entry.
+fn keep_only(folder: &Path, name: &str) -> io::Result<()> {
+    let entries = match fs::read_dir(folder) {
+        Err(cause) if cause.kind() == io::ErrorKind::NotFound => return Ok(()),
+        entries => entries?,
+    };
+    for entry in entries {
+        let entry = entry?;
+        if entry.file_name() == name {
+            continue;
+        }
+        if entry.file_type()?.is_dir() {
+            fs::remove_dir_all(entry.path())?;
+        } else {
+            fs::remove_file(entry.path())?;
+        }
+    }
+    Ok(())
 }
 
 /// Advances the engine's time while add-ons work. Without work there is no thread.
@@ -129,7 +198,7 @@ struct ClockState {
 pub(crate) struct Running(Arc<Clock>);
 
 impl Clock {
-    pub(crate) fn run(self: &Arc<Self>) -> std::io::Result<Running> {
+    pub(crate) fn run(self: &Arc<Self>) -> io::Result<Running> {
         let mut state = self.state();
         if !state.ticking {
             let clock = Arc::clone(self);

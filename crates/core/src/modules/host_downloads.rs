@@ -28,8 +28,7 @@ impl ModuleHost {
         }
         let id = u32::try_from(id.raw()).map(protocol::DownloadId);
         let id = id.map_err(|_| Error::not_found("the download"))?;
-        self.shared.mailbox.post(Task::ControlDownload(id, action));
-        Ok(())
+        self.post(0, Task::ControlDownload(id, action))
     }
 }
 
@@ -53,10 +52,8 @@ impl Downloads for ModuleHost {
             ));
         }
         let (started, id) = channel();
-        self.shared.mailbox.post(Task::StartDownload {
-            address: download.url,
-            started,
-        });
+        let address = download.url;
+        self.post(address.len(), Task::StartDownload { address, started })?;
         let id = id.recv_timeout(START_LIMIT);
         id.map(to_module)
             .map_err(|_| Error::new(ErrorKind::Interrupted, "the download did not start in time"))

@@ -130,6 +130,8 @@ pub enum AddOnInstallation {
 pub enum AddOnProblem {
     Unreadable,
     TooLarge,
+    /// Preparing the code would take too long.
+    CodeTooLarge,
     /// The file is damaged or something else.
     Invalid,
     NeedsNewerMeow,

@@ -1,17 +1,18 @@
 //! The windows and which one belongs to what.
 
-use std::rc::Rc;
+use std::{rc::Rc, sync::Arc};
 
 use cef::{Browser, ImplBrowser, ImplView, ImplWindow, Window};
 use meow_core::{
-    ModulePlace, ProfileId, TabEvent, TabId, WindowContent, WindowEvent, WindowId, WindowState,
+    Kept, ModulePlace, ProfileId, TabEvent, TabId, WindowContent, WindowEvent, WindowId,
+    WindowState,
 };
 
 use super::State;
 use crate::{
     bridge,
     client::Role,
-    popup,
+    deliveries, popup,
     window::{self, BrowserWindow},
 };
 
@@ -125,15 +126,27 @@ impl State {
         }
     }
 
-    pub(crate) fn send_to_module_page(&self, place: ModulePlace, module: &str, message: &str) {
+    pub(crate) fn send_to_module_page(
+        &self,
+        place: ModulePlace,
+        module: &str,
+        message: &str,
+        kept: Arc<Kept>,
+    ) {
         let browser = match place {
             ModulePlace::Tab(tab) => self.tab_browser(tab),
             ModulePlace::Panel(window) => self
                 .window(window)
                 .and_then(|window| window.popup.browser()),
         };
-        if let Some(frame) = browser.and_then(|browser| browser.main_frame()) {
-            bridge::deliver_to_module(&frame, module, message);
+        let Some(browser) = browser else { return };
+        if let Some(frame) = browser.main_frame()
+            && bridge::deliver_to_module(&frame, module, message)
+            && kept.is_limited()
+        {
+            let browser = browser.identifier();
+            let number = self.deliveries.borrow_mut().add(browser, kept);
+            deliveries::ask(&frame, number);
         }
     }
 
