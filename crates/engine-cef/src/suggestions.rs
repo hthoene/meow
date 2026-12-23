@@ -43,7 +43,11 @@ pub(crate) struct Suggestions {
 
 pub(crate) fn control(window: &BrowserWindow, action: SuggestionWindow) {
     match action {
-        SuggestionWindow::Prepare => prepare(window),
+        SuggestionWindow::Prepare => {
+            prepare(window);
+            // Maybe nothing else follows.
+            release_later(window);
+        }
         SuggestionWindow::Show { place, height } => {
             prepare(window);
             let place = (
@@ -84,7 +88,11 @@ fn hide(window: &BrowserWindow) {
     if let Some(list) = list.filter(|_| suggestions.place.take().is_some()) {
         list.hide();
     }
-    let job = Job::ReleaseSuggestions(window.id, suggestions.use_count.get());
+    release_later(window);
+}
+
+fn release_later(window: &BrowserWindow) {
+    let job = Job::ReleaseSuggestions(window.id, window.suggestions.use_count.get());
     post_delayed(job, PATIENCE_MILLISECONDS);
 }
 
