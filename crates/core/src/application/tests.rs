@@ -21,6 +21,7 @@ mod programs;
 mod questions;
 mod recovery;
 mod sessions;
+mod suggestions;
 mod tidying;
 mod updates;
 mod warnings;

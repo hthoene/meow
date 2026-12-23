@@ -45,6 +45,7 @@ export class ColorField {
     this.#input = find('.s2g-text-field', HTMLInputElement);
     this.#error = find('[data-part="error"]', HTMLElement);
     this.#swatch = find('.s2g-color-trigger .s2g-color-swatch', HTMLElement);
+    this.#panel.append(...(['red', 'green', 'blue'] as const).map(createSlider));
     this.#sliders = [...this.#panel.querySelectorAll('input')];
     this.#onChange = onChange;
 
@@ -147,4 +148,19 @@ export class ColorField {
     this.#input.setAttribute('aria-invalid', String(invalid));
     this.#error.textContent = invalid ? texts().colorError : '';
   }
+}
+
+/** One of the three parts of a colour. */
+function createSlider(name: 'red' | 'green' | 'blue'): HTMLLabelElement {
+  const label = document.createElement('label');
+  const title = document.createElement('span');
+  const value = document.createElement('span');
+  const input = document.createElement('input');
+  label.className = 's2g-slider';
+  title.dataset['text'] = name;
+  value.ariaHidden = 'true';
+  input.type = 'range';
+  input.max = '255';
+  label.append(title, value, input);
+  return label;
 }

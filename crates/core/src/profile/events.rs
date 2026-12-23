@@ -38,7 +38,11 @@ impl<E: Engine> Profile<E> {
             }
             // The application waits for it, because the profile is closed by then.
             ProfileEvent::Released { .. } | ProfileEvent::Reminded(Reminder::ShowProgress) => {}
-            ProfileEvent::FetchFinished(result) => self.data.modules.finish_fetch(result),
+            ProfileEvent::FetchFinished(result) => {
+                if let Some(result) = self.receive_searches(result) {
+                    self.data.modules.finish_fetch(result);
+                }
+            }
             ProfileEvent::ScriptFinished(result) => self.data.modules.finish_script(result),
         }
     }
@@ -109,6 +113,7 @@ impl<E: Engine> Profile<E> {
             TabEvent::PermissionWithdrawn(request) => self.withdraw_permission(tab, request),
             TabEvent::PageMessage { module, message } => self.receive_message(&module, message),
             TabEvent::MenuChosen { choice, target } => self.choose_from_menu(tab, choice, target),
+            TabEvent::SearchRequested { terms } => self.search_from_page(tab, &terms),
             TabEvent::FindRequested(step) => self.request_find(tab, step),
             TabEvent::FindResult(result) => self.show_find_result(tab, Some(result)),
             TabEvent::ModulePageMessage { address, json } => {

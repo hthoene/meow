@@ -1,10 +1,11 @@
 //! A guest uses a temporary profile. They learn nothing about the stored ones and change nothing that
 //! outlives their last window.
 
-use meow_ui_protocol::{Appearance, MainMenuEntry, UiCommand};
+use meow_ui_protocol::{MainMenuEntry, UiCommand};
 
 use super::Application;
 use crate::{
+    Settings,
     engine::Engine,
     launch::RequestedProfile,
     profile::{Profile, addresses},
@@ -38,15 +39,14 @@ impl<E: Engine + 'static> Application<E> {
         }
     }
 
-    /// The appearance of the profile that was used last, from which the user opens a guest window.
-    pub(super) fn last_appearance(&self) -> Appearance {
+    /// The settings of the profile that was used last, from which the user opens a guest window.
+    pub(super) fn last_settings(&self) -> Settings {
         let is_stored = |open: &&Profile<E>| !open.is_temporary() && !open.is_deleted();
         if let Some(open) = self.profiles.iter().find(is_stored) {
-            return open.appearance().clone();
+            return open.settings().clone();
         }
         let settings = self.shared.settings.borrow();
-        let last = self.shared.environment.last_settings(settings.get());
-        last.appearance
+        self.shared.environment.last_settings(settings.get())
     }
 }
 

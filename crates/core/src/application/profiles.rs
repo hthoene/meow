@@ -73,8 +73,8 @@ impl<E: Engine + 'static> Application<E> {
                 ProfileData::stored(id, &self.shared.environment)
             }
             RequestedProfile::Temporary => {
-                let appearance = self.last_appearance();
-                ProfileData::temporary(self.next_temporary(), appearance, &self.shared.environment)
+                let last = self.last_settings();
+                ProfileData::temporary(self.next_temporary(), &last, &self.shared.environment)
             }
         };
         self.add(data, addresses);

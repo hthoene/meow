@@ -147,6 +147,7 @@ export function createState(options: URLSearchParams): BrowserState {
     window: { maximized: false, focused: true },
     tabs,
     activeTab: first?.id ?? null,
+    search: { engine: 'google', ownAddress: null, suggests: options.has('online') },
     tabSettings: {
       start: 'continue',
       loadPinned: true,

@@ -11,7 +11,7 @@ use std::{
 };
 
 use cef::{
-    Browser, CefString, Frame, ImplBrowser, ImplBrowserHost, ImplRequestContext,
+    Browser, CefString, ColorVariant, Frame, ImplBrowser, ImplBrowserHost, ImplRequestContext,
     ImplRequestContextHandler, Registration, Request, RequestContext, RequestContextHandler,
     RequestContextSettings, ResourceRequestHandler, Urlrequest, WrapRequestContextHandler,
     rc::Rc as _, request_context_create_context, wrap_request_context_handler,
@@ -57,6 +57,15 @@ impl Profile {
     /// Functions of CEF want to change their arguments, so everyone gets a reference of their own.
     pub(crate) fn context(&self) -> RequestContext {
         self.context.clone()
+    }
+
+    pub(crate) fn set_dark(&self, dark: bool) {
+        let mode = if dark {
+            ColorVariant::DARK
+        } else {
+            ColorVariant::LIGHT
+        };
+        self.context().set_chrome_color_scheme(mode, 0);
     }
 
     /// Chromium crashes if a guest opens its pages about what a profile stores.

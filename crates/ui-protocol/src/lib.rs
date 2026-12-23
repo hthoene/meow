@@ -21,7 +21,9 @@ mod place;
 mod privacy;
 mod profile;
 mod question;
+mod search;
 mod state;
+mod suggestion;
 mod tab;
 #[cfg(test)]
 mod typescript;
@@ -70,7 +72,9 @@ pub use profile::{
     Profiles,
 };
 pub use question::{PageQuestion, Permission, QuestionId, QuestionTopic, WebsiteName};
+pub use search::{InvalidSearchAddress, SearchAddress, SearchEngine, SearchSettings};
 pub use state::{BrowserState, Platform, WindowState};
+pub use suggestion::{Suggestion, SuggestionCommand, SuggestionKind, SuggestionList};
 pub use tab::{
     ClosedTab, ClosedTabId, GroupName, StartTabs, Tab, TabId, TabMenu, TabMenuContent,
     TabMenuTopic, TabPlace, TabSettings,

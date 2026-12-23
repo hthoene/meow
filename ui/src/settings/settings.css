@@ -94,6 +94,11 @@
   }
 }
 
+.meow-search-engine {
+  inline-size: var(--s2g-popover-width);
+  max-inline-size: 100%;
+}
+
 /* Entries such as addresses need the whole width. */
 .meow-wide-row > .s2g-setting-row-control {
   flex: 1 0 100%;

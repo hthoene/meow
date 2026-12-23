@@ -47,6 +47,8 @@ base64 = "0.23.0"
 # Knows which domains belong together, to tell requests to other sites. `adblock` contains it as well.
 psl = "2.1.282"
 libc = { version = "0.2.192", default-features = false }
+# Finds text many times faster than the standard library. `adblock` contains it as well.
+memchr = "2.8.4"
 minisign = "0.11.0"
 minisign-verify = "0.3.2"
 # Knows the programs of macOS. `rfd` contains both as well.

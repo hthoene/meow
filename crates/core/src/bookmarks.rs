@@ -4,7 +4,7 @@ mod file;
 #[cfg(test)]
 mod tests;
 
-use std::{collections::HashSet, mem::take, sync::Arc};
+use std::{cell::OnceCell, collections::HashSet, mem::take, sync::Arc};
 
 use meow_module_api::tabs::Timestamp;
 use meow_ui_protocol::{
@@ -12,7 +12,12 @@ use meow_ui_protocol::{
 };
 
 use self::file::{BookmarkFile, Loaded};
-use crate::{icon_table::IconTable, stored_file::StoredFile, writer::Writer};
+use crate::{
+    icon_table::IconTable,
+    query::{Query, searched_text},
+    stored_file::StoredFile,
+    writer::Writer,
+};
 
 /// Some pages put whole texts into their title.
 const MAX_NAME_CHARACTERS: usize = 1000;
@@ -26,6 +31,8 @@ pub(crate) struct Bookmarks {
     /// None if nothing may be stored.
     file: Option<StoredFile>,
     writer: Option<Writer<BookmarkFile>>,
+    /// What the search looks at for each entry, once it was needed. A change drops it.
+    texts: OnceCell<Vec<String>>,
 }
 
 #[derive(Clone)]
@@ -55,6 +62,7 @@ impl Bookmarks {
             last_id,
             file,
             writer: None,
+            texts: OnceCell::new(),
         };
         bookmarks.repair();
         bookmarks
@@ -183,6 +191,26 @@ impl Bookmarks {
         true
     }
 
+    /// Name, address and icon of the pages for what the user types.
+    pub(crate) fn suggest(
+        &self,
+        query: &Query,
+    ) -> impl Iterator<Item = (&str, &str, Option<&str>)> {
+        let texts = self.texts.get_or_init(|| {
+            let texts = self.entries.iter().map(|entry| {
+                let url = entry.page.as_ref().map(|page| &*page.url);
+                url.map_or_default(|url| searched_text(&entry.name, url))
+            });
+            texts.collect()
+        });
+        let found = self.entries.iter().zip(texts);
+        let found = found.filter(|(_, text)| query.matches(text));
+        found.filter_map(|(entry, _)| {
+            let page = entry.page.as_ref()?;
+            Some((&*entry.name, &*page.url, page.icon.as_deref()))
+        })
+    }
+
     pub(crate) fn describe(&self) -> BookmarkList {
         describe(self.entries.iter())
     }
@@ -196,8 +224,9 @@ impl Bookmarks {
         }
     }
 
-    /// Writes everything on another thread.
+    /// Has to follow every change. Writes everything on another thread.
     pub(crate) fn save(&mut self) {
+        self.texts.take();
         let Some(file) = &self.file else { return };
         let writer = self
             .writer

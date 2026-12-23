@@ -17,12 +17,13 @@ use crate::{
     ModuleSettings, PageAddress, PageQuestion, PageVisit, Password, PasswordAction,
     PasswordProblem, Permission, Platform, Privacy, ProfileButton, ProfileChoice, ProfileEntry,
     ProfileId, ProfileLook, ProfileName, ProfileOptions, ProfileStep, ProfileSymbol, Profiles,
-    QuestionId, QuestionTopic, Rect, ReplacedAddOn, SearchText, SecureDns, SettingControl,
-    SettingOption, SettingValue, SettingsArea, SettingsPlace, ShownMenu, Site, StartTabs, Tab,
-    TabId, TabMenu, TabMenuContent, TabMenuTopic, TabPlace, TabPlacement, TabSettings, Threat,
-    TimeSpan, UiCommand, UiEvent, UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings,
-    UpdateStatus, Updates, VersionOrder, Warning, WarningId, WebsiteName, WindowState, Zoom,
-    ZoomStep,
+    QuestionId, QuestionTopic, Rect, ReplacedAddOn, SearchAddress, SearchEngine, SearchSettings,
+    SearchText, SecureDns, SettingControl, SettingOption, SettingValue, SettingsArea,
+    SettingsPlace, ShownMenu, Site, StartTabs, Suggestion, SuggestionCommand, SuggestionKind,
+    SuggestionList, Tab, TabId, TabMenu, TabMenuContent, TabMenuTopic, TabPlace, TabPlacement,
+    TabSettings, Threat, TimeSpan, UiCommand, UiEvent, UpdateChannel, UpdateMode, UpdateObstacle,
+    UpdateSettings, UpdateStatus, Updates, VersionOrder, Warning, WarningId, WebsiteName,
+    WindowState, Zoom, ZoomStep,
 };
 
 const HEADER: &str = "// Generated from crates/ui-protocol. Do not edit.\n";
@@ -130,6 +131,19 @@ fn history_declarations(config: &Config) -> String {
     .concat()
 }
 
+fn search_declarations(config: &Config) -> String {
+    [
+        declare::<SearchSettings>(config),
+        declare::<SearchEngine>(config),
+        declare::<SearchAddress>(config),
+        declare::<SuggestionCommand>(config),
+        declare::<SuggestionList>(config),
+        declare::<Suggestion>(config),
+        declare::<SuggestionKind>(config),
+    ]
+    .concat()
+}
+
 fn declarations() -> String {
     let config = Config::default();
     [
@@ -162,6 +176,7 @@ fn declarations() -> String {
         download_declarations(&config),
         bookmark_declarations(&config),
         history_declarations(&config),
+        search_declarations(&config),
         declare::<FindCommand>(&config),
         declare::<FindText>(&config),
         declare::<FindBar>(&config),

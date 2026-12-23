@@ -22,6 +22,8 @@ pub trait EventHandler {
     fn uses_key(&self, window: WindowId, key: KeyPress) -> bool;
     /// What modules add to the context menu that opens in a tab.
     fn page_menu(&self, tab: TabId, target: &ClickTarget) -> Vec<MenuEntry>;
+    /// What the entry for a [`TabEvent::SearchRequested`] in this menu is called.
+    fn search_title(&self, tab: TabId, selection: &str) -> Option<String>;
     /// What the entry for a [`PagePlace::PrivateWindow`] in this menu is called. None hides it.
     fn private_link_title(&self, tab: TabId) -> Option<&'static str>;
 }
@@ -213,6 +215,10 @@ pub enum TabEvent {
         choice: MenuChoice,
         target: ClickTarget,
     },
+    /// The user wants to search for something from the page.
+    SearchRequested {
+        terms: String,
+    },
     /// The user wants to search the page, or to go on with the last search.
     FindRequested(FindStep),
     /// The page answered a search. While it still counts, more answers follow.
@@ -348,6 +354,7 @@ impl fmt::Debug for TabEvent {
             Self::FindRequested(_) => "FindRequested",
             Self::FindResult(_) => "FindResult",
             Self::ModulePageMessage { .. } => "ModulePageMessage",
+            Self::SearchRequested { .. } => "SearchRequested",
         })
     }
 }

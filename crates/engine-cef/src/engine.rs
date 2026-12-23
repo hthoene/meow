@@ -1,13 +1,12 @@
 use std::{path::Path, rc::Rc, sync::Arc, time::Duration};
 
-use cef::{
-    Browser, CefString, ColorVariant, ImplBrowser, ImplFrame, ImplRequestContext, ImplWindow, Size,
-};
+use cef::{Browser, CefString, ImplBrowser, ImplFrame, Size};
 use meow_core::{
     Anchor, BrowsingData, ConnectionPrivacy, DownloadId, DownloadRequest, DownloadSettings, Engine,
     EngineEvent, EngineTool, ExtensionId, FindStep, Insets, Kept, Menu, ModulePlace, NewProfile,
     PageCommand, Permission, PermissionRequestId, PermissionSite, ProfileEvent, ProfileId, Rect,
-    Reminder, Sites, TabId, TimeSpan, WebsitePrivacy, WindowContent, WindowId, ZoomStep,
+    Reminder, Sites, SuggestionWindow, TabId, TimeSpan, WebsitePrivacy, WindowContent, WindowId,
+    ZoomStep,
 };
 use meow_module_api::{
     network::{FetchId, FetchRequest},
@@ -15,13 +14,13 @@ use meow_module_api::{
 };
 
 use crate::{
-    bridge,
     manage::Change,
     popup, privacy,
     profile::Profile,
     quiet::Purpose,
     redirect,
     state::{Job, State, post, post_delayed},
+    suggestions,
     tab::{self, EMPTY_PAGE},
     window::BrowserWindow,
     zoom,
@@ -86,14 +85,7 @@ impl Engine for CefEngine {
     }
 
     fn set_dark(&self, profile: ProfileId, dark: bool) {
-        let mode = if dark {
-            ColorVariant::DARK
-        } else {
-            ColorVariant::LIGHT
-        };
-        self.with_profile(profile, |profile| {
-            profile.context().set_chrome_color_scheme(mode, 0);
-        });
+        self.with_profile(profile, |profile| profile.set_dark(dark));
     }
 
     fn set_website_privacy(&self, profile: ProfileId, privacy: &WebsitePrivacy) {
@@ -182,11 +174,7 @@ impl Engine for CefEngine {
     }
 
     fn show_window(&self, window: WindowId) {
-        self.with_window(window, |window| {
-            if let Some(window) = window.native() {
-                window.show();
-            }
-        });
+        self.with_window(window, BrowserWindow::show);
     }
 
     fn focus_window(&self, window: WindowId) {
@@ -194,11 +182,7 @@ impl Engine for CefEngine {
     }
 
     fn minimize_window(&self, window: WindowId) {
-        self.with_window(window, |window| {
-            if let Some(window) = window.native() {
-                window.minimize();
-            }
-        });
+        self.with_window(window, BrowserWindow::minimize);
     }
 
     fn toggle_maximize_window(&self, window: WindowId) {
@@ -236,6 +220,10 @@ impl Engine for CefEngine {
         self.with_window(window, |window| window.send_to_page(address, message));
     }
 
+    fn control_suggestions(&self, window: WindowId, action: SuggestionWindow) {
+        self.with_window(window, |window| suggestions::control(window, action));
+    }
+
     fn open_extension_popup(&self, window: WindowId, extension: &ExtensionId, anchor: Anchor) {
         self.with_window(window, |window| {
             popup::open_extension(&self.state, window, extension, anchor);
@@ -243,12 +231,7 @@ impl Engine for CefEngine {
     }
 
     fn send_to_menu(&self, window: WindowId, message: &str) {
-        self.with_window(window, |window| {
-            let menu = window.popup.browser();
-            if let Some(frame) = menu.and_then(|menu| menu.main_frame()) {
-                bridge::deliver(&frame, message);
-            }
-        });
+        self.with_window(window, |window| window.popup.send(message));
     }
 
     fn open_menu(&self, window: WindowId, menu: Menu, anchor: Anchor) {

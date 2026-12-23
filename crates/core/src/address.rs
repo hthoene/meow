@@ -1,6 +1,6 @@
 //! Turns what the user typed into an address.
 
-use std::{env, fmt::Write, net::IpAddr, path::Path};
+use std::{env, net::IpAddr, path::Path};
 
 use url::Url;
 
@@ -19,11 +19,11 @@ const SCHEMES: [&str; 10] = [
     "view-source",
 ];
 
-/// The address for an input of the address bar: the input itself, a file, a completed host or a search.
-/// None if there is nothing to load. Search terms are appended to `search_address`.
+/// The address for an input of the address bar: the input itself, a file or a completed host. None if it is
+/// a search or empty.
 ///
 /// Hosts get `https`, or `http` if the engine `upgrades` that. Its way also reaches sites without HTTPS.
-pub(crate) fn resolve(input: &str, search_address: &str, upgrades: bool) -> Option<String> {
+pub(crate) fn resolve(input: &str, upgrades: bool) -> Option<String> {
     let input = input.trim();
     if input.is_empty() {
         return None;
@@ -35,16 +35,16 @@ pub(crate) fn resolve(input: &str, search_address: &str, upgrades: bool) -> Opti
         return Some(file);
     }
     if input.contains(char::is_whitespace) {
-        return Some(search(input, search_address));
+        return None;
     }
     let authority = input.split(['/', '?', '#']).next().unwrap_or_default();
-    Some(match host_kind(authority) {
-        Host::Local => format!("http://{input}"),
+    match host_kind(authority) {
+        Host::Local => Some(format!("http://{input}")),
         // The engine leaves other ports than the usual one alone.
-        Host::Public if upgrades && !authority.contains(':') => format!("http://{input}"),
-        Host::Public => format!("https://{input}"),
-        Host::None => search(input, search_address),
-    })
+        Host::Public if upgrades && !authority.contains(':') => Some(format!("http://{input}")),
+        Host::Public => Some(format!("https://{input}")),
+        Host::None => None,
+    }
 }
 
 /// Only complete paths are files, because anything else can as well be a website or a search.
@@ -126,20 +126,6 @@ fn host_kind(authority: &str) -> Host {
     Host::None
 }
 
-fn search(terms: &str, search_address: &str) -> String {
-    let mut address = String::from(search_address);
-    for byte in terms.bytes() {
-        match byte {
-            b' ' => address.push('+'),
-            b'-' | b'.' | b'_' | b'~' => address.push(byte.into()),
-            _ if byte.is_ascii_alphanumeric() => address.push(byte.into()),
-            // Writing into a string cannot fail.
-            _ => drop(write!(address, "%{byte:02X}")),
-        }
-    }
-    address
-}
-
 #[cfg(test)]
 mod tests {
     use std::{env, fs, path::Path};
@@ -147,7 +133,7 @@ mod tests {
     use super::{of_argument, resolve};
 
     fn resolved(input: &str) -> String {
-        resolve(input, "https://search.example/?q=", false).unwrap()
+        resolve(input, false).unwrap()
     }
 
     #[test]
@@ -170,7 +156,7 @@ mod tests {
         assert!(address.starts_with("file:///"));
         assert!(address.ends_with("/my%20page.html"));
         assert!(resolved("~/page.html").starts_with("file:///"));
-        assert!(!resolved("folder/page").starts_with("file:"));
+        assert_eq!(resolve("folder/page", false), None);
     }
 
     #[test]
@@ -209,28 +195,25 @@ mod tests {
 
     #[test]
     fn the_engine_upgrades_hosts_at_the_usual_port() {
-        let resolved = |input| resolve(input, "", true).unwrap();
+        let resolved = |input| resolve(input, true).unwrap();
         assert_eq!(resolved("example.org/a:b"), "http://example.org/a:b");
         assert_eq!(resolved("example.org:8443"), "https://example.org:8443");
     }
 
     #[test]
     fn everything_else_is_searched() {
-        let search = |terms: &str| format!("https://search.example/?q={terms}");
-        assert_eq!(resolved("cats"), search("cats"));
-        assert_eq!(resolved("what is a.b?"), search("what+is+a.b%3F"));
-        assert_eq!(resolved("1.5"), search("1.5"));
-        assert_eq!(resolved("note: tea"), search("note%3A+tea"));
-        assert_eq!(resolved("größe"), search("gr%C3%B6%C3%9Fe"));
+        for terms in ["cats", "what is a.b?", "1.5", "note: tea", "größe"] {
+            assert_eq!(resolve(terms, false), None, "{terms}");
+        }
     }
 
     #[test]
     fn scripts_are_searched_and_never_run() {
-        assert!(resolved("javascript:alert(1)").starts_with("https://"));
+        assert_eq!(resolve("javascript:alert(1)", false), None);
     }
 
     #[test]
     fn an_empty_input_loads_nothing() {
-        assert_eq!(resolve("  ", "", false), None);
+        assert_eq!(resolve("  ", false), None);
     }
 }

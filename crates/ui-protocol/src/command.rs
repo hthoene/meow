@@ -6,8 +6,8 @@ use crate::{
     Anchor, Appearance, BookmarkCommand, BrowsingDataCommand, ClosedTabId, DownloadAction,
     DownloadId, DownloadSettings, ExtensionId, ExtensionSettings, FindCommand, GroupName,
     HistoryCommand, MainMenuEntry, Menu, Password, Privacy, ProfileId, ProfileLook, ProfileOptions,
-    QuestionId, Rect, SettingValue, TabId, TabMenuTopic, TabSettings, UpdateSettings, WarningId,
-    ZoomStep,
+    QuestionId, Rect, SearchSettings, SettingValue, SuggestionCommand, TabId, TabMenuTopic,
+    TabSettings, UpdateSettings, WarningId, ZoomStep,
 };
 
 /// What someone typed into the address bar. `Debug` hides it to keep it out of logs.
@@ -291,6 +291,13 @@ pub enum UiCommand {
     },
     BrowsingData {
         command: BrowsingDataCommand,
+    },
+    Suggestions {
+        command: SuggestionCommand,
+    },
+    /// Replaces the settings for searches, like [`UiCommand::SetAppearance`].
+    SetSearchSettings {
+        settings: SearchSettings,
     },
     /// Comes from the find bar of this tab.
     Find {

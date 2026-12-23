@@ -23,6 +23,7 @@ use self::{
     window::PopupWindow,
 };
 use crate::{
+    bridge,
     client::Role,
     interface,
     state::{self, Job, State, post},
@@ -100,6 +101,12 @@ impl Popup {
 
     pub(crate) fn browser(&self) -> Option<Browser> {
         self.view.borrow().as_ref()?.browser()
+    }
+
+    pub(crate) fn send(&self, message: &str) {
+        if let Some(frame) = self.browser().and_then(|browser| browser.main_frame()) {
+            bridge::deliver(&frame, message);
+        }
     }
 
     fn is_open(&self) -> bool {

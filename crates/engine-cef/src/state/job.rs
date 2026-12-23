@@ -13,7 +13,7 @@ use meow_core::{
 use super::{State, with};
 use crate::{
     downloads::Found, extensions, find_bar::FindBar, hidden_page, popup, release::Released,
-    window::BrowserWindow,
+    suggestions, window::BrowserWindow,
 };
 
 #[derive(Clone)]
@@ -24,6 +24,8 @@ pub(crate) enum Job {
     ReportWindow(WindowId),
     ShowPopup(WindowId),
     ClosePopup(WindowId),
+    /// If the suggestions were needed only so often.
+    ReleaseSuggestions(WindowId, u32),
     Activate(Window),
     RemoveFindBar(TabId, FindBar),
     FindExtensions(ProfileId),
@@ -76,6 +78,11 @@ impl State {
             Job::ReportWindow(id) => for_window(id, Self::report_window),
             Job::ShowPopup(id) => for_window(id, |_, window| popup::show(window)),
             Job::ClosePopup(id) => for_window(id, |_, window| popup::close(window)),
+            Job::ReleaseSuggestions(id, use_count) => {
+                if let Some(window) = self.window(*id) {
+                    suggestions::release(&window, *use_count);
+                }
+            }
             Job::Activate(window) => window.activate(),
             Job::RemoveFindBar(tab, bar) => self.remove_find_bar(*tab, bar),
             Job::FindExtensions(id) => {

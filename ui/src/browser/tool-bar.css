@@ -233,6 +233,16 @@
   font-weight: var(--s2g-weight-medium);
 }
 
+/* What the list below the address shows, for screen readers. */
+.meow-address-status {
+  position: absolute;
+  overflow: hidden;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .meow-address-value {
   position: relative;
   flex: 1;

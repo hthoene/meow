@@ -4,8 +4,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use meow_ui_protocol::{
     Appearance, ColorMode, ConnectionPrivacy, DownloadSettings, ExtensionSettings, FirstProfile,
-    ProfileEntry, ProfileId, ProfileLook, ProfileOptions, TabSettings, UpdateSettings,
-    WebsitePrivacy,
+    ProfileEntry, ProfileId, ProfileLook, ProfileOptions, SearchSettings, TabSettings,
+    UpdateSettings, WebsitePrivacy,
 };
 use serde::{Deserialize, Serialize};
 
@@ -20,8 +20,7 @@ use crate::modules::{ButtonChoices, Values};
 )]
 pub struct Settings {
     pub appearance: Appearance,
-    /// Where the address bar searches. The encoded search terms are appended.
-    pub search_address: String,
+    pub search: SearchSettings,
     pub new_tab_address: String,
     /// Otherwise an empty tab takes the place of the last one.
     pub close_window_with_last_tab: bool,
@@ -42,7 +41,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             appearance: Appearance::default(),
-            search_address: "https://www.google.com/search?q=".to_owned(),
+            search: SearchSettings::default(),
             new_tab_address: "about:blank".to_owned(),
             close_window_with_last_tab: true,
             tabs: TabSettings::default(),
@@ -58,6 +57,19 @@ impl Default for Settings {
 }
 
 impl Settings {
+    /// What a guest takes over from the profile that was used last. Nothing they type may leave the computer
+    /// before they press Enter.
+    pub(crate) fn for_guest(last: &Self) -> Self {
+        Self {
+            appearance: last.appearance.clone(),
+            search: SearchSettings {
+                suggests: false,
+                ..last.search.clone()
+            },
+            ..Self::default()
+        }
+    }
+
     pub fn is_dark(&self) -> bool {
         self.appearance.mode != ColorMode::Light
     }

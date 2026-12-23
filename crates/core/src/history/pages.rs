@@ -6,12 +6,18 @@ use std::{
     sync::Arc,
 };
 
-use super::file::{Record, icon_number};
+use super::{
+    file::{Record, icon_number, lines},
+    ranks::Rank,
+};
+use crate::query::searched_text;
 
 /// All visits in their order, and what is known about their pages.
 #[derive(Default)]
 pub(super) struct Pages {
     all: Vec<Page>,
+    /// The one of each page.
+    ranks: Vec<Rank>,
     /// Positions in `all`.
     known: HashMap<Arc<str>, usize>,
     visits: Vec<Visit>,
@@ -42,7 +48,7 @@ pub(super) struct Found<'a> {
 
 impl Page {
     fn new(address: Arc<str>, title: Box<str>, icon: Option<u64>) -> Self {
-        let text = searched_text(&address, &title);
+        let text = searched_text(&title, &address).into();
         Self {
             address,
             title,
@@ -50,17 +56,40 @@ impl Page {
             text,
         }
     }
-}
 
-/// Nobody looks for the scheme, which would be found everywhere.
-fn searched_text(address: &str, title: &str) -> Box<str> {
-    let address = address.split_once("://").map_or(address, |(_, rest)| rest);
-    format!("{title}\n{address}").to_lowercase().into()
+    pub(super) fn text(&self) -> &str {
+        &self.text
+    }
 }
 
 impl Pages {
-    /// Applies a line of the file.
+    /// Reads the content of the file, and what is not in it yet.
+    pub(super) fn read<'a>(parts: impl Iterator<Item = &'a [u8]>) -> (Self, usize) {
+        let mut pages = Self::default();
+        let mut line_count = 0;
+        for record in parts.flat_map(lines) {
+            line_count += 1;
+            if let Some(record) = record {
+                pages.add(&record);
+            }
+        }
+        pages.sort_visits();
+        (pages, line_count)
+    }
+
+    /// Applies something new, which is what a line of the file contains.
     pub(super) fn apply(&mut self, record: &Record<'_>) {
+        self.add(record);
+        self.sort_visits();
+    }
+
+    /// The clock may have been changed, and a file that was written again is in the order of the pages.
+    fn sort_visits(&mut self) {
+        // This is quick if nearly everything has its place.
+        self.visits.sort_by_key(|visit| visit.at);
+    }
+
+    fn add(&mut self, record: &Record<'_>) {
         if let Some(image) = &record.image {
             let number = record.icon.unwrap_or_else(|| icon_number(image));
             self.icons.insert(number, Arc::from(image.as_ref()));
@@ -71,31 +100,34 @@ impl Pages {
         if known.is_none() && record.visits.is_empty() {
             return;
         }
-        let page = known.unwrap_or_else(|| self.add_page(&record.url));
-        if let Some(known) = self.all.get_mut(page) {
+        let page = known.unwrap_or_else(|| self.add_page(record));
+        if let (Some(known), Some(rank)) = (self.all.get_mut(page), self.ranks.get_mut(page)) {
             if let Some(title) = &record.title
                 && **title != *known.title
             {
                 known.title = title.as_ref().into();
-                known.text = searched_text(&known.address, title);
+                known.text = searched_text(title, &known.address).into();
+                rank.describe(&known.text);
             }
             known.icon = record.icon.or(known.icon);
+            for at in &record.visits {
+                rank.visit(*at);
+            }
         }
-        for at in &record.visits {
-            // The clock may have been changed.
-            let place = match self.visits.last() {
-                Some(last) if last.at > *at => self.visits.partition_point(|visit| visit.at <= *at),
-                _ => self.visits.len(),
-            };
-            self.visits.insert(place, Visit { at: *at, page });
-        }
+        let visits = record.visits.iter().map(|at| Visit { at: *at, page });
+        self.visits.extend(visits);
     }
 
-    fn add_page(&mut self, address: &str) -> usize {
-        let address: Arc<str> = Arc::from(address);
+    fn add_page(&mut self, record: &Record<'_>) -> usize {
+        let address: Arc<str> = Arc::from(record.url.as_ref());
+        let title = record.title.as_deref().unwrap_or_default();
         let position = self.all.len();
         self.known.insert(Arc::clone(&address), position);
-        self.all.push(Page::new(address, Box::default(), None));
+        let page = Page::new(address, title.into(), None);
+        let mut rank = Rank::default();
+        rank.describe(&page.text);
+        self.ranks.push(rank);
+        self.all.push(page);
         position
     }
 
@@ -105,6 +137,14 @@ impl Pages {
 
     pub(super) fn icon_of(&self, page: &Page) -> Option<&Arc<str>> {
         self.icons.get(&page.icon?)
+    }
+
+    pub(super) fn at(&self, position: usize) -> Option<&Page> {
+        self.all.get(position)
+    }
+
+    pub(super) fn ranks(&self) -> &[Rank] {
+        &self.ranks
     }
 
     pub(super) fn get(&self, address: &str) -> Option<&Page> {
@@ -192,6 +232,12 @@ impl Pages {
             position += 1;
             place_of(position - 1).is_some()
         });
+        position = 0;
+        self.ranks.retain_mut(|rank| {
+            position += 1;
+            rank.forget_visits();
+            place_of(position - 1).is_some()
+        });
         self.known.retain(|_, position| {
             let place = place_of(*position);
             *position = place.unwrap_or_default();
@@ -199,6 +245,9 @@ impl Pages {
         });
         for visit in &mut self.visits {
             visit.page = place_of(visit.page).unwrap_or_default();
+            if let Some(rank) = self.ranks.get_mut(visit.page) {
+                rank.visit(visit.at);
+            }
         }
         let used: HashSet<_> = self.all.iter().filter_map(|page| page.icon).collect();
         self.icons.retain(|number, _| used.contains(number));

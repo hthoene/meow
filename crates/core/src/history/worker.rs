@@ -5,6 +5,7 @@ use std::{
     collections::HashMap,
     sync::{
         Arc,
+        atomic::{AtomicBool, Ordering},
         mpsc::{Receiver, RecvTimeoutError},
     },
     time::{Duration, Instant},
@@ -15,11 +16,11 @@ use meow_ui_protocol::{ClosedPage, HistoryList, HistorySearch, PageAddress, Page
 use tracing::warn;
 
 use super::{
-    Answer, FormerTab, Request,
+    Answer, FormerTab, KnownPage, Request,
     file::{self, Record, icon_number},
     pages::Pages,
 };
-use crate::Clock;
+use crate::{Clock, query::Query};
 
 /// How long visits are collected before they are stored.
 const DELAY: Duration = Duration::from_secs(3);
@@ -32,6 +33,7 @@ const MAX_WASTE: usize = 500;
 pub(super) fn run(
     folder: Files,
     clock: Clock,
+    is_loaded: &AtomicBool,
     requests: &Receiver<Request>,
     answer: impl Fn(Answer),
 ) {
@@ -51,7 +53,9 @@ pub(super) fn run(
         };
         match request {
             Ok(request) => {
-                if let Some(new) = worker.answer(request) {
+                let new = worker.answer(request);
+                is_loaded.store(worker.pages.is_some(), Ordering::Relaxed);
+                if let Some(new) = new {
                     answer(new);
                 }
             }
@@ -59,6 +63,7 @@ pub(super) fn run(
                 worker.save();
                 // By now, nothing else is as urgent as in the first seconds.
                 worker.load();
+                is_loaded.store(worker.pages.is_some(), Ordering::Relaxed);
                 save_at = None;
             }
             Err(RecvTimeoutError::Disconnected) => break,
@@ -103,33 +108,36 @@ impl Worker {
                 self.learn(&address, title.as_deref(), icon.as_deref(), Vec::new());
                 None
             }
+            Request::Prepare => {
+                self.load();
+                None
+            }
+            Request::Suggest {
+                window,
+                number,
+                query,
+            } => Some(Answer::Suggested {
+                window,
+                number,
+                pages: self.suggest(&query),
+            }),
             Request::Find {
                 window,
                 search,
                 closed,
-            } => {
-                self.load();
-                let pages = self.pages.as_ref();
-                let list = pages.map_or_else(
-                    || find(&Pages::default(), &search, &closed),
-                    |pages| find(pages, &search, &closed),
-                );
-                Some(Answer::Found { window, list })
-            }
+            } => Some(Answer::Found {
+                window,
+                list: self.find(&search, &closed),
+            }),
             Request::Count {
                 window,
                 span,
                 since,
-            } => {
-                self.load();
-                let count = self.pages.as_ref().map_or(0, |pages| pages.count(since.0));
-                let count = u32::try_from(count).unwrap_or(u32::MAX);
-                Some(Answer::Counted {
-                    window,
-                    span,
-                    count,
-                })
-            }
+            } => Some(Answer::Counted {
+                window,
+                span,
+                count: self.count(since.0),
+            }),
             Request::Remove {
                 address,
                 since,
@@ -138,11 +146,38 @@ impl Worker {
                 self.remove(Some(&address), since.0, until.0);
                 None
             }
-            Request::Clear { since } => {
-                let is_complete = self.remove(None, since.0, u64::MAX);
-                Some(Answer::Cleared { is_complete })
-            }
+            Request::Clear { since } => Some(Answer::Cleared {
+                is_complete: self.remove(None, since.0, u64::MAX),
+            }),
         }
+    }
+
+    fn find(&mut self, search: &HistorySearch, closed: &[FormerTab]) -> HistoryList {
+        self.load();
+        match &self.pages {
+            Some(pages) => find(pages, search, closed),
+            None => find(&Pages::default(), search, closed),
+        }
+    }
+
+    fn count(&mut self, since: u64) -> u32 {
+        self.load();
+        let count = self.pages.as_ref().map_or(0, |pages| pages.count(since));
+        u32::try_from(count).unwrap_or(u32::MAX)
+    }
+
+    fn suggest(&mut self, query: &Query) -> Vec<KnownPage> {
+        self.load();
+        let Some(pages) = &self.pages else {
+            return Vec::new();
+        };
+        let found = pages.suggest(query, (self.clock)().0);
+        let found = found.into_iter().map(|page| KnownPage {
+            address: page.address.to_string(),
+            title: page.title.to_string(),
+            icon: pages.icon_of(page).cloned(),
+        });
+        found.collect()
     }
 
     fn learn(&mut self, address: &str, title: Option<&str>, icon: Option<&str>, visits: Vec<u64>) {
@@ -223,14 +258,8 @@ impl Worker {
                 return;
             }
         };
-        let mut pages = Pages::default();
-        let mut line_count = 0;
-        for record in file::lines(&content).chain(file::lines(&self.unsaved)) {
-            line_count += 1;
-            if let Some(record) = record {
-                pages.apply(&record);
-            }
-        }
+        let parts = [&content[..], &self.unsaved];
+        let (mut pages, line_count) = Pages::read(parts.into_iter());
         let oldest = (self.clock)().0.saturating_sub(MAX_AGE_MILLISECONDS);
         let is_expired = pages.remove(None, 0, oldest);
         self.is_outdated = is_expired || line_count > 2 * pages.line_count() + MAX_WASTE;

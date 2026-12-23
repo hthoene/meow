@@ -19,8 +19,10 @@ mod launch;
 mod modules;
 mod profile;
 mod programs;
+mod query;
 mod removal;
 mod route;
+mod search;
 mod session;
 mod settings;
 mod shortcut;
@@ -42,7 +44,7 @@ pub use engine::{
     EngineFolders, EngineTool, EventHandler, FindStep, Insets, MediaKind, MenuAction, MenuChoice,
     MenuEntry, ModulePlace, NavigationStep, NewProfile, NewTab, PageCommand, PagePlace,
     PermissionRequest, PermissionRequestId, PermissionSite, ProfileEvent, Reminder, Sites,
-    TabChange, TabEvent, WindowContent, WindowEvent, WindowId,
+    SuggestionWindow, TabChange, TabEvent, WindowContent, WindowEvent, WindowId,
 };
 pub use extension::{Extension, ExtensionSource, ExtensionStatus, ManifestError};
 pub use file_opener::FileOpener;

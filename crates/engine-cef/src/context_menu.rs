@@ -14,6 +14,8 @@ use crate::{client::Role, commands::source_address, state};
 // From `cef_command_ids.h`, which the crate does not contain.
 const OPEN_LINK_PRIVATELY: i32 = 50102;
 const VIEW_FRAME_SOURCE: i32 = 50181;
+/// Search for the selection, in the panel of Chrome or in a new tab.
+const SEARCH: [i32; 2] = [50191, 50192];
 
 const FIRST_ID: i32 = cef_menu_id_t::MENU_ID_USER_FIRST as i32;
 const LAST_ID: i32 = cef_menu_id_t::MENU_ID_USER_LAST as i32;
@@ -52,6 +54,14 @@ wrap_context_menu_handler! {
                 }
             }
             let target = describe(params);
+            // Chrome searches with its own setting.
+            if let Some(selection) = &target.selection
+                && let Some(title) = state::with(|state| state.search_title(self.tab, selection)).flatten()
+            {
+                for command in SEARCH {
+                    model.set_label(command, Some(&CefString::from(&*title.replace('&', "&&"))));
+                }
+            }
             let entries = state::with(|state| state.page_menu(self.tab, &target));
             let mut choices = Vec::new();
             add(model, entries.unwrap_or_default(), &mut choices);
@@ -63,7 +73,7 @@ wrap_context_menu_handler! {
             &self,
             browser: Option<&mut Browser>,
             frame: Option<&mut Frame>,
-            _params: Option<&mut ContextMenuParams>,
+            params: Option<&mut ContextMenuParams>,
             command_id: i32,
             _event_flags: EventFlags,
         ) -> i32 {
@@ -73,6 +83,13 @@ wrap_context_menu_handler! {
                     let (role, place) = (Role::Tab(self.tab), PagePlace::Tab { foreground: true });
                     state::with(|state| state.request_page(role, browser, address, place));
                 }
+                return 1;
+            }
+            if let Some(params) = params.filter(|_| SEARCH.contains(&command_id)) {
+                let terms = CefString::from(&params.selection_text()).to_string();
+                state::with(|state| {
+                    state.emit_for_tab(self.tab, TabEvent::SearchRequested { terms });
+                });
                 return 1;
             }
             let Ok(index) = usize::try_from(command_id - FIRST_ID) else {

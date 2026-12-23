@@ -16,7 +16,9 @@ import type {
 import { Groups } from './groups.ts';
 import { answerHistory, settingsUrl } from './history.ts';
 import { usePassword } from './passwords.ts';
+import { resize } from './frames.ts';
 import { changeZoom, createInstallation, createState, createTab, openTab } from './sample.ts';
+import { SuggestionStand } from './suggestions.ts';
 import { createWarning, isAboutWarning, pageOf, warningUrl } from './warnings.ts';
 
 declare global {
@@ -33,6 +35,7 @@ const channels = new Map<Window, HostChannel>();
 const state: BrowserState = createState(options);
 const groups = new Groups(state, { broadcast, activate });
 const warning = createWarning(options);
+const suggestions = new SuggestionStand(state, { broadcast, activate });
 
 window.connectMeow = (frame) => {
   const channel: HostChannel = {
@@ -76,7 +79,7 @@ function run(command: UiCommand): void {
   }
   switch (command.type) {
     case 'resized':
-      resize(command);
+      resize(bar, page, command);
       return;
     case 'newTab':
       open(createTab('', ''));
@@ -131,6 +134,7 @@ function runForAll(command: UiCommand): void {
   runOnModules(command);
   runOnAddOns(command);
   answerHistory(command).forEach(broadcast);
+  suggestions.run(command);
   groups.run(command);
   if (command.type === 'pinTab') pin(command.id, command.pinned);
 }
@@ -317,16 +321,6 @@ function changeModule(id: string, change: (setting: ModuleSetting) => ModuleSett
     module.id === id ? { ...module, settings: module.settings.map(change) } : module,
   );
   broadcast({ type: 'modulesChanged', modules: state.modules });
-}
-
-/** The interface gets the whole window only while the tabs are at the side. */
-function resize({ height, left, right }: Extract<UiCommand, { type: 'resized' }>): void {
-  const px = (value: number) => `${String(value)}px`;
-  if (bar) bar.style.blockSize = left + right > 0 ? '100%' : px(height);
-  if (!page) return;
-  page.style.inset = `${px(height)} ${px(right)} 0 ${px(left)}`;
-  page.style.inlineSize = `calc(100% - ${px(left + right)})`;
-  page.style.blockSize = `calc(100% - ${px(height)})`;
 }
 
 function runOnTab(id: number, command: UiCommand): void {

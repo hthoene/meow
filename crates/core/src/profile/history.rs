@@ -27,7 +27,7 @@ const MILLISECONDS_PER_HOUR: u64 = 60 * 60 * 1000;
 
 #[derive(Default)]
 pub(super) struct ProfileHistory {
-    pages: History,
+    pub(super) pages: History,
     /// What the user cleared, until it is really gone. The oldest comes first.
     clearing: Vec<Clearing>,
 }
@@ -233,6 +233,11 @@ impl<E: Engine> Profile<E> {
 
     fn use_answer(&mut self, answer: Answer) {
         match answer {
+            Answer::Suggested {
+                window,
+                number,
+                pages,
+            } => self.show_suggestions(window, number, pages),
             Answer::Found { window, list } => self.show_visits(window, list),
             Answer::Counted {
                 window,

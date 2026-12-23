@@ -12,9 +12,9 @@ use serde_json::Value;
 use crate::{
     BrowsingData, ConnectionPrivacy, DownloadId, DownloadRequest, DownloadSettings, Engine,
     EngineTool, FindStep, Insets, Kept, Menu, ModulePlace, NewProfile, PageCommand, Permission,
-    PermissionRequestId, PermissionSite, ProfileId, Rect, Reminder, RestartReason, Sites, TabId,
-    TimeSpan, UpdateService, UpdateSettings, UpdateStatus, WebsitePrivacy, WindowContent, WindowId,
-    ZoomStep,
+    PermissionRequestId, PermissionSite, ProfileId, Rect, Reminder, RestartReason, Sites,
+    SuggestionWindow, TabId, TimeSpan, UpdateService, UpdateSettings, UpdateStatus, WebsitePrivacy,
+    WindowContent, WindowId, ZoomStep,
 };
 
 /// Records what the browser asks for.
@@ -26,7 +26,7 @@ pub(super) struct Log {
     /// The folder name of the profile that never closes completely.
     pub(super) kept: Option<OsString>,
     last_window: u32,
-    last_tab: u32,
+    pub(super) last_tab: u32,
 }
 
 #[derive(Clone, Default)]
@@ -140,6 +140,9 @@ impl Engine for FakeEngine {
     }
     fn send_to_page(&self, window: WindowId, _address: &str, message: &str) {
         self.send_to_interface(window, message);
+    }
+    fn control_suggestions(&self, window: WindowId, action: SuggestionWindow) {
+        self.log(format!("suggestions in {}: {action:?}", window.0));
     }
     fn send_to_menu(&self, window: WindowId, message: &str) {
         self.send_to_interface(window, message);

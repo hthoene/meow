@@ -5,7 +5,7 @@ use meow_ui_protocol::{
     BookmarkMenuTopic, ModuleButton, QuestionId, ShownMenu, TabMenuTopic, WindowState,
 };
 
-use crate::{TabId, WindowId, session::SavedWindow, tabs::Tabs};
+use crate::{TabId, WindowId, profile::Suggesting, session::SavedWindow, tabs::Tabs};
 
 /// What a menu is about.
 #[derive(Debug, Clone)]
@@ -47,6 +47,8 @@ pub(crate) struct Window {
     pub(crate) buttons: Vec<ModuleButton>,
     /// The panel that a module opens, until the interface tells where its button is.
     pub(crate) requested_panel: Option<SurfaceId>,
+    /// What the address bar suggests while the user types.
+    pub(crate) suggesting: Option<Suggesting>,
 }
 
 impl Window {
@@ -63,6 +65,7 @@ impl Window {
             waiting: Vec::new(),
             buttons: Vec::new(),
             requested_panel: None,
+            suggesting: None,
             closing: None,
             menu: None,
             shown_menu: None,

@@ -379,6 +379,12 @@ impl<E: Engine + 'static> EventHandler for Application<E> {
         menus.next().unwrap_or_default()
     }
 
+    fn search_title(&self, tab: TabId, selection: &str) -> Option<String> {
+        let mut profiles = self.profiles.iter();
+        let profile = profiles.find(|profile| profile.window_of(tab).is_some())?;
+        Some(profile.search_title(selection))
+    }
+
     /// A guest has nothing to hide from their own profile.
     fn private_link_title(&self, tab: TabId) -> Option<&'static str> {
         let mut profiles = self.profiles.iter();

@@ -6,10 +6,15 @@
 
 mod file;
 mod pages;
+mod ranks;
 mod worker;
 
 use std::{
-    sync::mpsc::{Receiver, Sender, channel},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+        mpsc::{Receiver, Sender, channel},
+    },
     thread::{self, JoinHandle},
 };
 
@@ -19,7 +24,7 @@ use meow_ui_protocol::{ClosedTabId, HistoryList, HistorySearch, TimeSpan};
 use tracing::error;
 
 use self::pages::Pages;
-use crate::{Clock, WindowId};
+use crate::{Clock, WindowId, query::Query};
 
 /// What a guest sees, who has no history.
 pub(crate) fn only_closed(search: &HistorySearch, closed: &[FormerTab]) -> HistoryList {
@@ -35,6 +40,7 @@ pub(crate) struct History {
 struct Connection {
     requests: Option<Sender<Request>>,
     answers: Receiver<Answer>,
+    is_loaded: Arc<AtomicBool>,
     thread: Option<JoinHandle<()>>,
 }
 
@@ -51,6 +57,14 @@ pub(crate) enum Request {
         address: String,
         title: Option<String>,
         icon: Option<String>,
+    },
+    /// Loads the history, because questions about it will follow.
+    Prepare,
+    Suggest {
+        window: WindowId,
+        /// Comes back with the answer.
+        number: u32,
+        query: Query,
     },
     Find {
         window: WindowId,
@@ -82,7 +96,19 @@ pub(crate) struct FormerTab {
     pub(crate) at: Timestamp,
 }
 
+/// A page that fits to what the user types.
+pub(crate) struct KnownPage {
+    pub(crate) address: String,
+    pub(crate) title: String,
+    pub(crate) icon: Option<Arc<str>>,
+}
+
 pub(crate) enum Answer {
+    Suggested {
+        window: WindowId,
+        number: u32,
+        pages: Vec<KnownPage>,
+    },
     Found {
         window: WindowId,
         list: HistoryList,
@@ -102,8 +128,10 @@ impl History {
     pub(crate) fn open(folder: Files, clock: Clock, wake: Box<dyn Fn() + Send>) -> Self {
         let (requests, received) = channel();
         let (answer, answers) = channel();
+        let is_loaded = Arc::new(AtomicBool::new(false));
+        let has_loaded = Arc::clone(&is_loaded);
         let thread = thread::spawn(move || {
-            worker::run(folder, clock, &received, |new| {
+            worker::run(folder, clock, &has_loaded, &received, |new| {
                 // The profile may have closed.
                 let _ = answer.send(new);
                 wake();
@@ -113,6 +141,7 @@ impl History {
             connection: Some(Connection {
                 requests: Some(requests),
                 answers,
+                is_loaded,
                 thread: Some(thread),
             }),
         }
@@ -129,6 +158,12 @@ impl History {
             error!("the history has ended");
         }
         is_sent
+    }
+
+    /// Whether answers come at once. Loading a very long history takes a moment.
+    pub(crate) fn is_loaded(&self) -> bool {
+        let mut connection = self.connection.iter();
+        connection.any(|connection| connection.is_loaded.load(Ordering::Relaxed))
     }
 
     pub(crate) fn answers(&self) -> Vec<Answer> {

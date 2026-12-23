@@ -156,6 +156,7 @@
         </nav>
 
         <form id="address-form" class="meow-address">
+          <span id="address-status" class="meow-address-status" role="status"></span>
           <button
             id="question"
             class="meow-address-sign"
@@ -178,6 +179,9 @@
               autocomplete="off"
               autocapitalize="off"
               spellcheck="false"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded="false"
               data-label="address"
               aria-describedby="address-warning"
               data-placeholder="address"

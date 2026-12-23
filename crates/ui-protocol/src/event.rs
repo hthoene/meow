@@ -4,8 +4,9 @@ use crate::{
     AddOn, AddOnInstallation, Appearance, BookmarkBar, BookmarkMenu, BookmarkMenuTopic,
     BrowserState, Download, DownloadSettings, ExtensionAction, ExtensionSettings,
     ExternalExtension, FindBar, FindResult, HistoryList, Menu, ModuleButton, ModuleSettings,
-    PageAddress, PasswordAction, PasswordProblem, Privacy, ProfileChoice, Profiles, ShownMenu, Tab,
-    TabId, TabMenu, TabPlace, TabSettings, TimeSpan, Updates, Warning, WarningId, WindowState,
+    PageAddress, PasswordAction, PasswordProblem, Privacy, ProfileChoice, Profiles, SearchSettings,
+    ShownMenu, SuggestionList, Tab, TabId, TabMenu, TabPlace, TabSettings, TimeSpan, Updates,
+    Warning, WarningId, WindowState,
 };
 
 /// What the core reports to the interface.
@@ -91,6 +92,9 @@ pub enum UiEvent {
     AddOnInstallationChanged {
         installation: AddOnInstallation,
     },
+    SearchSettingsChanged {
+        settings: SearchSettings,
+    },
     PrivacyChanged {
         privacy: Privacy,
     },
@@ -142,6 +146,17 @@ pub enum UiEvent {
     },
     /// Something in the history of the profile is gone, or a tab closed or came back.
     HistoryChanged,
+    /// The answer to [`SuggestionCommand::Find`](crate::SuggestionCommand::Find), only for the address bar and
+    /// its list. It can come again with more entries at the end.
+    Suggestions {
+        list: Box<SuggestionList>,
+    },
+    /// The address bar highlights a suggestion, or the text itself.
+    SuggestionSelected {
+        index: Option<u32>,
+    },
+    /// Something from the list opens, so the text in the address bar is done.
+    SuggestionChosen,
     /// How many different pages were visited in this time.
     VisitedPagesCounted {
         span: TimeSpan,

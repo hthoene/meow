@@ -58,6 +58,18 @@ impl Fixture {
         visits.iter().map(|visit| visit.at).collect()
     }
 
+    fn suggestions(&self, text: &str) -> Vec<String> {
+        self.history.send(Request::Suggest {
+            window: WINDOW,
+            number: 1,
+            query: Query::new(text),
+        });
+        match self.history.wait() {
+            Answer::Suggested { pages, .. } => pages.into_iter().map(|page| page.address).collect(),
+            _ => panic!("another answer"),
+        }
+    }
+
     fn clear(&self, since: u64) -> bool {
         let since = Timestamp(since);
         self.history.send(Request::Clear { since });
@@ -159,4 +171,35 @@ fn damaged_lines_and_old_visits_are_left_out() {
     assert_eq!(fixture.times("").len(), 2);
     fixture.restart();
     assert!(!fixture.stored().contains("old"));
+}
+
+#[test]
+fn the_pages_someone_visits_most_are_suggested_until_they_are_gone() {
+    let mut fixture = Fixture::new();
+    let day = 24 * 60 * 60 * 1000;
+    fixture.visit("https://long.example/", "Lamps of the past", NOW - 80 * day);
+    fixture.visit("https://shop.example/a", "Lamps", NOW - day);
+    for ago in 1..4 {
+        fixture.visit("https://shop.example/b", "Lamps", NOW - ago * day);
+    }
+    fixture.visit("https://www.lamps.example/", "Shop", NOW - 40 * day);
+    fixture.visit("https://other.example/", "Clamps", NOW - 1);
+    let expected = [
+        "https://www.lamps.example/",
+        "https://shop.example/b",
+        "https://shop.example/a",
+        "https://long.example/",
+    ];
+    assert_eq!(fixture.suggestions("lam"), expected);
+    fixture.restart();
+    assert_eq!(fixture.suggestions("lam"), expected);
+    // No website begins like this, so the visits decide.
+    let of_both = [expected[1], expected[2], expected[0]];
+    assert_eq!(fixture.suggestions("shop lamps"), of_both);
+    assert!(fixture.suggestions("lamps missing").is_empty());
+
+    assert!(fixture.clear(NOW - 60 * day));
+    assert_eq!(fixture.suggestions("lam"), expected[3..]);
+    fixture.visit("https://shop.example/a", "Lamps", NOW);
+    assert_eq!(fixture.suggestions("lam"), [expected[2], expected[3]]);
 }

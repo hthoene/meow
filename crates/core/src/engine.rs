@@ -124,6 +124,8 @@ pub trait Engine {
     fn send_to_page(&self, window: WindowId, address: &str, message: &str);
     /// Sends a message only to the menu that is open in this window.
     fn send_to_menu(&self, window: WindowId, message: &str);
+    /// Controls the window with the suggestions of the address bar. It never gets the keyboard focus.
+    fn control_suggestions(&self, window: WindowId, action: SuggestionWindow);
     /// Opens the popup of an extension below `anchor`, or closes it as [`Anchor::pressed_at`] says.
     fn open_extension_popup(&self, window: WindowId, extension: &ExtensionId, anchor: Anchor);
     /// Opens the page of the interface with this menu in the same way.
@@ -208,6 +210,19 @@ pub enum WindowContent {
     Browser,
     /// Questions about profiles, in a small window without tabs.
     ProfileChoice,
+}
+
+/// What happens to the window with the suggestions, which shows a page of the interface.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum SuggestionWindow {
+    /// Loads the page, so that it can appear at once.
+    Prepare,
+    /// Shows it below `place` with the same width and this height, or adapts it. Loads the page if necessary.
+    Show {
+        place: Rect,
+        height: f64,
+    },
+    Hide,
 }
 
 /// Identifies a window for as long as the browser runs.

@@ -66,6 +66,7 @@ mod response_filter;
 mod sessions;
 mod sleep;
 mod state;
+mod suggestions;
 mod tab;
 mod tools;
 mod web_requests;
