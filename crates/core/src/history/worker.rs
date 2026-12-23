@@ -12,11 +12,12 @@ use std::{
 };
 
 use meow_files::Files;
+use meow_module_api::tabs::Timestamp;
 use meow_ui_protocol::{ClosedPage, HistoryList, HistorySearch, PageAddress, PageVisit};
 use tracing::warn;
 
 use super::{
-    Answer, FormerTab, KnownPage, Request,
+    Answer, Forgotten, FormerTab, KnownPage, News, Request,
     file::{self, Record, icon_number},
     pages::Pages,
 };
@@ -26,6 +27,8 @@ use crate::{Clock, query::Query};
 const DELAY: Duration = Duration::from_secs(3);
 /// Chromium also forgets visits after 90 days.
 const MAX_AGE_MILLISECONDS: u64 = 90 * 24 * 60 * 60 * 1000;
+/// The time zones differ by multiples of this.
+const MILLISECONDS_PER_QUARTER: u64 = 15 * 60 * 1000;
 /// How many lines a file may have that say nothing new.
 const MAX_WASTE: usize = 500;
 
@@ -91,21 +94,8 @@ struct Worker {
 impl Worker {
     fn answer(&mut self, request: Request) -> Option<Answer> {
         match request {
-            Request::Visit {
-                address,
-                title,
-                icon,
-                at,
-            } => {
-                self.learn(&address, title.as_deref(), icon.as_deref(), vec![at.0]);
-                None
-            }
-            Request::Describe {
-                address,
-                title,
-                icon,
-            } => {
-                self.learn(&address, title.as_deref(), icon.as_deref(), Vec::new());
+            Request::Learn(news) => {
+                self.learn(news);
                 None
             }
             Request::Prepare => {
@@ -116,11 +106,15 @@ impl Worker {
                 window,
                 number,
                 query,
-            } => Some(Answer::Suggested {
-                window,
-                number,
-                pages: self.suggest(&query),
-            }),
+            } => {
+                let (pages, searches) = self.suggest(&query);
+                Some(Answer::Suggested {
+                    window,
+                    number,
+                    pages,
+                    searches,
+                })
+            }
             Request::Find {
                 window,
                 search,
@@ -146,6 +140,9 @@ impl Worker {
                 self.remove(Some(&address), since.0, until.0);
                 None
             }
+            Request::Forget(suggestion) => Some(Answer::Forgotten {
+                visits: self.forget(&suggestion),
+            }),
             Request::Clear { since } => Some(Answer::Cleared {
                 is_complete: self.remove(None, since.0, u64::MAX),
             }),
@@ -166,35 +163,83 @@ impl Worker {
         u32::try_from(count).unwrap_or(u32::MAX)
     }
 
-    fn suggest(&mut self, query: &Query) -> Vec<KnownPage> {
+    fn suggest(&mut self, query: &Query) -> (Vec<KnownPage>, Vec<String>) {
         self.load();
         let Some(pages) = &self.pages else {
-            return Vec::new();
+            return Default::default();
         };
-        let found = pages.suggest(query, (self.clock)().0);
+        let now = (self.clock)().0;
+        let found = pages.suggest(query, now);
         let found = found.into_iter().map(|page| KnownPage {
             address: page.address.to_string(),
             title: page.title.to_string(),
             icon: pages.icon_of(page).cloned(),
         });
-        found.collect()
+        (found.collect(), pages.searches.suggest(query, now))
     }
 
-    fn learn(&mut self, address: &str, title: Option<&str>, icon: Option<&str>, visits: Vec<u64>) {
-        let number = icon.map(icon_number);
-        if let (Some(number), Some(image)) = (number, icon) {
-            let pages = self.pages.as_ref();
-            if !pages.is_some_and(|pages| pages.has_icon(number)) {
-                self.add(&Record::image(number, image));
+    fn forget(&mut self, suggestion: &Forgotten) -> Vec<(Arc<str>, Timestamp)> {
+        self.load();
+        let Some(pages) = &mut self.pages else {
+            return Vec::new();
+        };
+        let mut visits = pages.forget(suggestion);
+        self.is_outdated = true;
+        self.save();
+        // Whoever else knows about them only needs one of each day, wherever the user is.
+        visits.dedup_by_key(|(address, at)| (Arc::clone(address), *at / MILLISECONDS_PER_QUARTER));
+        let visits = visits.into_iter();
+        visits
+            .map(|(address, at)| (address, Timestamp(at)))
+            .collect()
+    }
+
+    fn learn(&mut self, news: News) {
+        match news {
+            News::Visit {
+                address,
+                title,
+                icon,
+                terms,
+                at,
+            } => {
+                let icon = icon.map(|icon| self.learn_icon(&icon));
+                self.add(&Record {
+                    url: address.into(),
+                    title: title.map(Cow::Owned),
+                    visits: vec![at.0],
+                    icon,
+                    search: terms.map(Cow::Owned),
+                    ..Record::default()
+                });
+            }
+            News::Search { terms, at } => {
+                self.add(&Record::search(&terms, vec![at.0]));
+            }
+            News::Describe {
+                address,
+                title,
+                icon,
+            } => {
+                let icon = icon.map(|icon| self.learn_icon(&icon));
+                self.add(&Record {
+                    url: address.into(),
+                    title: title.map(Cow::Owned),
+                    icon,
+                    ..Record::default()
+                });
             }
         }
-        self.add(&Record {
-            url: Cow::Borrowed(address),
-            title: title.map(Cow::Borrowed),
-            visits,
-            icon: number,
-            image: None,
-        });
+    }
+
+    /// Returns the number of the icon.
+    fn learn_icon(&mut self, image: &str) -> u64 {
+        let number = icon_number(image);
+        let pages = self.pages.as_ref();
+        if !pages.is_some_and(|pages| pages.has_icon(number)) {
+            self.add(&Record::image(number, image));
+        }
+        number
     }
 
     fn add(&mut self, record: &Record<'_>) {

@@ -1,9 +1,11 @@
 import { byId, setText } from '../dom.ts';
 import type { SendCommand } from '../host.ts';
 import { texts } from '../language.ts';
-import type { SuggestionCommand, SuggestionList, TabId, UiEvent } from '../protocol.ts';
+import type { Suggestion, SuggestionCommand, SuggestionList, TabId, UiEvent } from '../protocol.ts';
+import { isRemovable } from '../suggestions/words.ts';
 
-const MIN_CHARACTERS = 2;
+/** Someone who only passes by, for example with a new tab, needs no list. */
+const PREPARE_DELAY_MS = 200;
 
 /** The list below the address bar. A window of its own shows it, and the keyboard stays here. */
 export class Suggestions {
@@ -25,13 +27,18 @@ export class Suggestions {
     });
   }
 
+  /** The user may type soon, and the first list shall appear as fast as the others. */
+  prepare(): void {
+    setTimeout(() => {
+      if (document.activeElement === this.#input) this.#command({ type: 'prepare' });
+    }, PREPARE_DELAY_MS);
+  }
+
   /** Suggests something for what the user has typed. */
   update(tab: TabId): void {
     const text = this.#input.value;
-    const { length } = text.trim();
-    if (length < MIN_CHARACTERS) {
+    if (text.trim() === '') {
       this.hide();
-      if (length > 0) this.#command({ type: 'prepare' });
       return;
     }
     this.#number += 1;
@@ -43,6 +50,7 @@ export class Suggestions {
   }
 
   receive(event: UiEvent): void {
+    if (event.type === 'suggestionSelected') this.#selected = event.index;
     if (event.type !== 'suggestions' || !this.#isAsked) return;
     if (event.list.number !== this.#number) return;
     this.#list = event.list;
@@ -74,8 +82,7 @@ export class Suggestions {
     this.#selected = next === 0 ? null : next - 1;
     this.#command({ type: 'select', index: this.#selected });
     const entry = this.#selected === null ? undefined : entries[this.#selected];
-    const ending = entry?.kind === 'tab' ? texts().switchToTab : '';
-    const parts = entry ? [entry.title, entry.url, ending] : [this.#input.value];
+    const parts = entry ? [entry.title, entry.url, meaningOf(entry)] : [this.#input.value];
     setText(this.#status, parts.filter((part) => part !== '').join(', '));
   }
 
@@ -86,7 +93,22 @@ export class Suggestions {
     return true;
   }
 
+  /** Forgets the selected entry. Returns false if that is not possible. */
+  remove(): boolean {
+    if (this.#selected === null) return false;
+    const entry = this.#list?.entries[this.#selected];
+    if (!entry || !isRemovable(entry)) return false;
+    this.#command({ type: 'remove', number: this.#number, index: this.#selected });
+    return true;
+  }
+
   #command(command: SuggestionCommand): void {
     this.#send({ type: 'suggestions', command });
   }
+}
+
+/** What only the icon of an entry says to those who see it. */
+function meaningOf({ kind }: Suggestion): string {
+  if (kind === 'tab') return texts().switchToTab;
+  return kind === 'earlierSearch' ? texts().earlierSearch : '';
 }

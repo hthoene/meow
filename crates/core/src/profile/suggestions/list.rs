@@ -2,7 +2,7 @@
 
 use meow_ui_protocol::{PageAddress, Suggestion, SuggestionKind, SuggestionList, TabId};
 
-use crate::tabs::OpenTab;
+use crate::{history::KnownPage, tabs::OpenTab};
 
 pub(super) const MAX_ENTRIES: usize = 8;
 
@@ -25,6 +25,36 @@ impl Candidate {
             tab: Some(tab.id()),
         }
     }
+
+    pub(super) fn of_page(page: KnownPage) -> Self {
+        Self {
+            kind: SuggestionKind::Page,
+            title: page.title,
+            address: page.address,
+            icon: page.icon.map(|icon| icon.to_string()),
+            tab: None,
+        }
+    }
+
+    pub(super) fn of_search(terms: String) -> Self {
+        Self {
+            kind: SuggestionKind::EarlierSearch,
+            title: terms,
+            address: String::new(),
+            icon: None,
+            tab: None,
+        }
+    }
+}
+
+/// Shortens the longest of the kinds until all fit into the list. The last one gives way first.
+pub(super) fn trim<const N: usize>(mut kinds: [Vec<Candidate>; N], limit: usize) -> Vec<Candidate> {
+    while kinds.iter().map(Vec::len).sum::<usize>() > limit {
+        if let Some(longest) = kinds.iter_mut().max_by_key(|kind| kind.len()) {
+            longest.pop();
+        }
+    }
+    kinds.into_iter().flatten().collect()
 }
 
 pub(super) fn add(list: &mut SuggestionList, candidate: Candidate) {
@@ -45,10 +75,13 @@ pub(super) fn add(list: &mut SuggestionList, candidate: Candidate) {
 
 /// Fills the end of the list, so that nothing moves that the user may be about to choose.
 pub(super) fn add_searches(list: &mut SuggestionList, searches: &[String]) {
-    let typed = list.text.0.trim().to_lowercase();
+    let earlier = list.entries.iter();
+    let earlier = earlier.filter(|entry| entry.kind == SuggestionKind::EarlierSearch);
+    let mut known: Vec<_> = earlier.map(|entry| entry.title.to_lowercase()).collect();
+    known.push(list.text.0.trim().to_lowercase());
     let new = searches
         .iter()
-        .filter(|terms| !terms.is_empty() && terms.to_lowercase() != typed);
+        .filter(|terms| !terms.is_empty() && !known.contains(&terms.to_lowercase()));
     let room = MAX_ENTRIES.saturating_sub(list.entries.len());
     list.entries.extend(new.take(room).map(|terms| Suggestion {
         kind: SuggestionKind::Search,

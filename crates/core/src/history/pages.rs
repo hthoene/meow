@@ -7,10 +7,12 @@ use std::{
 };
 
 use super::{
+    Forgotten,
     file::{Record, icon_number, lines},
     ranks::Rank,
+    searches::{self, Searches},
 };
-use crate::query::searched_text;
+use crate::query::{bare, searched_text};
 
 /// All visits in their order, and what is known about their pages.
 #[derive(Default)]
@@ -22,6 +24,9 @@ pub(super) struct Pages {
     known: HashMap<Arc<str>, usize>,
     visits: Vec<Visit>,
     icons: HashMap<u64, Arc<str>>,
+    pub(super) searches: Searches,
+    /// The pages with results, and the [`key`](searches::key) of their search.
+    results: HashMap<Arc<str>, Box<str>>,
 }
 
 pub(super) struct Page {
@@ -95,6 +100,12 @@ impl Pages {
             self.icons.insert(number, Arc::from(image.as_ref()));
             return;
         }
+        if record.url.is_empty() {
+            if let Some(terms) = &record.search {
+                self.searches.add(terms, &record.visits);
+            }
+            return;
+        }
         let known = self.known.get(record.url.as_ref()).copied();
         // Whatever is still learned about a page after it was removed must not bring it back.
         if known.is_none() && record.visits.is_empty() {
@@ -112,6 +123,10 @@ impl Pages {
             known.icon = record.icon.or(known.icon);
             for at in &record.visits {
                 rank.visit(*at);
+            }
+            if let Some(terms) = &record.search {
+                let address = Arc::clone(&known.address);
+                self.results.insert(address, searches::key(terms));
             }
         }
         let visits = record.visits.iter().map(|at| Visit { at: *at, page });
@@ -141,6 +156,12 @@ impl Pages {
 
     pub(super) fn at(&self, position: usize) -> Option<&Page> {
         self.all.get(position)
+    }
+
+    /// Whether the page only has the results of a search that is known itself.
+    pub(super) fn is_known_search(&self, page: &Page) -> bool {
+        let search = self.results.get(&page.address);
+        search.is_some_and(|search| self.searches.contains(search))
     }
 
     pub(super) fn ranks(&self) -> &[Rank] {
@@ -197,23 +218,58 @@ impl Pages {
         visits.map(|visit| visit.page).collect::<HashSet<_>>().len()
     }
 
-    /// Forgets the visits of all pages, or of one, except for those at the end of the time. Returns
-    /// whether there was something to forget.
+    /// Forgets the visits of all pages, or of one, except for those at the end of the time, and the
+    /// searches that belong to them. Returns whether there was something to forget.
     pub(super) fn remove(&mut self, address: Option<&str>, since: u64, until: u64) -> bool {
         let page = match address.map(|address| self.known.get(address)) {
             Some(None) => return false,
             page => page.flatten().copied(),
         };
-        let before = self.visits.len();
-        self.visits.retain(|visit| {
+        let is_changed = match address {
+            Some(address) => {
+                let search = self.results.get(address);
+                search.is_some_and(|search| self.searches.forget(search))
+            }
+            None => self.searches.forget_time(since, until),
+        };
+        let visits = self.take_visits(|visit| {
             let is_meant = page.is_none_or(|page| page == visit.page);
-            !(is_meant && (since..until).contains(&visit.at))
+            is_meant && (since..until).contains(&visit.at)
         });
-        let is_changed = self.visits.len() < before;
-        if is_changed {
+        is_changed || !visits.is_empty()
+    }
+
+    /// Forgets a suggestion and returns the visits that are gone with it.
+    pub(super) fn forget(&mut self, suggestion: &Forgotten) -> Vec<(Arc<str>, u64)> {
+        let pages = self.all.iter().enumerate();
+        let meant: HashSet<_> = match suggestion {
+            Forgotten::Page(address) => pages
+                .filter(|(_, page)| bare(&page.address) == bare(address))
+                .map(|(position, _)| position)
+                .collect(),
+            Forgotten::Search(terms) => {
+                let key = searches::key(terms);
+                self.searches.forget(&key);
+                let results = self.results.iter().filter(|(_, search)| **search == key);
+                results
+                    .filter_map(|(address, _)| self.known.get(address).copied())
+                    .collect()
+            }
+        };
+        self.take_visits(|visit| meant.contains(&visit.page))
+    }
+
+    fn take_visits(&mut self, is_meant: impl Fn(&Visit) -> bool) -> Vec<(Arc<str>, u64)> {
+        let taken = self.visits.extract_if(.., |visit| is_meant(visit));
+        let taken = taken.filter_map(|visit| {
+            let page = self.all.get(visit.page)?;
+            Some((Arc::clone(&page.address), visit.at))
+        });
+        let taken: Vec<_> = taken.collect();
+        if !taken.is_empty() {
             self.forget_unvisited();
         }
-        is_changed
+        taken
     }
 
     fn forget_unvisited(&mut self) {
@@ -243,6 +299,8 @@ impl Pages {
             *position = place.unwrap_or_default();
             place.is_some()
         });
+        self.results
+            .retain(|address, _| self.known.contains_key(address));
         for visit in &mut self.visits {
             visit.page = place_of(visit.page).unwrap_or_default();
             if let Some(rank) = self.ranks.get_mut(visit.page) {
@@ -255,7 +313,7 @@ impl Pages {
 
     /// How many lines [`Pages::write`] needs.
     pub(super) fn line_count(&self) -> usize {
-        self.all.len() + self.icons.len()
+        self.all.len() + self.icons.len() + self.searches.len()
     }
 
     /// Everything as the content of a new file.
@@ -277,9 +335,14 @@ impl Pages {
                 visits,
                 icon: page.icon,
                 image: None,
+                search: self
+                    .results
+                    .get(&page.address)
+                    .map(|key| Cow::Borrowed(&**key)),
             };
             record.write(&mut text);
         }
+        self.searches.write(&mut text);
         text
     }
 }

@@ -6,6 +6,7 @@ export const search = {
   searchWith: (engine: string) => `Search with ${engine}`,
   openAddress: 'Open address',
   switchToTab: 'Switch to tab',
+  earlierSearch: 'Earlier search',
 
   search: 'Search',
   searchEngine: 'Search engine',
@@ -17,5 +18,5 @@ export const search = {
   searchAddressError: 'Enter an address such as https://search.example/?q=%s.',
   searchSuggestions: 'Suggestions from the search engine',
   searchSuggestionsHint:
-    'Sends every letter you type to the search engine. Tabs, bookmarks and visited pages are suggested without it.',
+    'Sends every letter you type to the search engine. Tabs, bookmarks, visited pages and earlier searches are suggested without it.',
 };

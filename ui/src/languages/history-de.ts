@@ -22,9 +22,9 @@ export const history: typeof english = {
   lastWeek: '7 Tage',
   all: 'Alles',
   historyData: (count) => {
-    if (count === null) return 'Auch geschlossene Tabs und Vorschläge';
+    if (count === null) return 'Auch geschlossene Tabs, Suchen und Vorschläge';
     const pages = count === 1 ? '1 Seite' : `${count ? String(count) : 'Keine'} Seiten`;
-    return `${pages}, auch geschlossene Tabs und Vorschläge`;
+    return `${pages}, auch geschlossene Tabs, Suchen und Vorschläge`;
   },
   cookies: 'Cookies und Websitedaten',
   cookiesHint: 'Meldet dich bei den meisten Websites ab',

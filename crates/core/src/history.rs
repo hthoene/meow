@@ -7,6 +7,7 @@
 mod file;
 mod pages;
 mod ranks;
+mod searches;
 mod worker;
 
 use std::{
@@ -45,19 +46,7 @@ struct Connection {
 }
 
 pub(crate) enum Request {
-    Visit {
-        address: String,
-        /// If it is known already.
-        title: Option<String>,
-        icon: Option<String>,
-        at: Timestamp,
-    },
-    /// The page of the last visit has another title or icon than before.
-    Describe {
-        address: String,
-        title: Option<String>,
-        icon: Option<String>,
-    },
+    Learn(News),
     /// Loads the history, because questions about it will follow.
     Prepare,
     Suggest {
@@ -83,8 +72,40 @@ pub(crate) enum Request {
         since: Timestamp,
         until: Timestamp,
     },
-    /// Forgets all visits from then on, which ends with [`Answer::Cleared`].
-    Clear { since: Timestamp },
+    /// Forgets a suggestion completely, which ends with [`Answer::Forgotten`].
+    Forget(Forgotten),
+    /// Forgets all visits and searches from then on, which ends with [`Answer::Cleared`].
+    Clear {
+        since: Timestamp,
+    },
+}
+
+/// Something new, which gets no answer.
+pub(crate) enum News {
+    Visit {
+        address: String,
+        /// If it is known already.
+        title: Option<String>,
+        icon: Option<String>,
+        /// If the page has the results of a search.
+        terms: Option<String>,
+        at: Timestamp,
+    },
+    /// The user searched for something in the address bar.
+    Search { terms: String, at: Timestamp },
+    /// The page of the last visit has another title or icon than before.
+    Describe {
+        address: String,
+        title: Option<String>,
+        icon: Option<String>,
+    },
+}
+
+/// Something that the address bar shall not suggest any more.
+pub(crate) enum Forgotten {
+    Page(String),
+    /// Also the pages with its results.
+    Search(String),
 }
 
 /// A closed tab as the page with the history shows it.
@@ -108,6 +129,12 @@ pub(crate) enum Answer {
         window: WindowId,
         number: u32,
         pages: Vec<KnownPage>,
+        /// What the user searched for before. Their pages with results are not among the others.
+        searches: Vec<String>,
+    },
+    Forgotten {
+        /// The addresses and times of the visits.
+        visits: Vec<(Arc<str>, Timestamp)>,
     },
     Found {
         window: WindowId,

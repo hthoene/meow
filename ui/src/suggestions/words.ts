@@ -1,3 +1,5 @@
+import type { Suggestion } from '../protocol.ts';
+
 export interface Part {
   text: string;
   match: boolean;
@@ -22,4 +24,9 @@ export function splitWords(title: string, typed: string): Part[] {
 /** What stands behind the title of a page. Only an insecure connection is worth a mention. */
 export function shortAddress(address: string): string {
   return address.replace(/^https:\/\/(www\.)?/, '').replace(/^([^/]+)\/$/, '$1');
+}
+
+/** Whether the user can make Meow forget an entry. Tabs and bookmarks have their own places for that. */
+export function isRemovable({ kind }: Suggestion): boolean {
+  return kind === 'earlierSearch' || kind === 'page';
 }

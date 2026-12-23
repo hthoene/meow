@@ -110,6 +110,42 @@ fn only_a_chosen_suggestion_opens() {
 }
 
 #[test]
+fn an_earlier_search_searches_again_until_it_is_removed() {
+    let mut fixture = with_pages();
+    let results = "https://www.google.com/search?q=lamp+oil";
+    fixture.send(&json!({"type": "navigate", "id": 1, "input": "lamp oil"}));
+    visit(&mut fixture, 1, results, "lamp oil - Google Search");
+    visit(&mut fixture, 1, "https://a.example/", "A");
+    let expected = [
+        ("tab", "Lampshades"),
+        ("earlierSearch", "lamp oil"),
+        ("page", "Lamps"),
+    ];
+    find(&mut fixture, 1, 1, "l");
+    fixture.wait_for_history();
+    assert_eq!(entries(&list(&fixture)), expected);
+    set_search(&mut fixture, 1, "ecosia", false);
+    let calls = choose(&mut fixture, Some(1));
+    let search = "navigate 1 https://www.ecosia.org/search?q=lamp+oil";
+    assert!(calls.contains(&search.to_owned()), "{calls:?}");
+
+    find(&mut fixture, 1, 1, "l");
+    fixture.wait_for_history();
+    let remove = |index| json!({"type": "remove", "number": 1, "index": index});
+    send(&mut fixture, 1, &remove(1));
+    fixture.wait_for_history();
+    assert!(fixture.calls().contains(&format!("forget {results}")));
+    fixture.wait_for_history();
+    assert_eq!(entries(&list(&fixture)), [expected[0], expected[2]]);
+    send(&mut fixture, 1, &remove(1));
+    fixture.wait_for_history();
+    fixture.wait_for_history();
+    // An open tab cannot be removed.
+    send(&mut fixture, 1, &remove(0));
+    assert_eq!(entries(&list(&fixture)), [expected[0]]);
+}
+
+#[test]
 fn an_answer_for_an_older_text_is_not_shown() {
     let mut fixture = with_pages();
     find(&mut fixture, 1, 1, "lam");

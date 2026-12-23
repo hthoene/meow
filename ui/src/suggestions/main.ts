@@ -66,5 +66,9 @@ rows.addEventListener('click', ({ target }) => {
   const row = target instanceof Element ? target.closest('li') : null;
   if (!row || !list) return;
   const position = [...rows.children].indexOf(row);
-  send({ type: 'choose', number: list.number, index: position === 0 ? null : position - 1 });
+  const index = position === 0 ? null : position - 1;
+  const { number } = list;
+  const removes = target instanceof Element && target.closest('button') !== null;
+  if (removes && index !== null) send({ type: 'remove', number, index });
+  else send({ type: 'choose', number, index });
 });

@@ -1,6 +1,9 @@
 //! The visited pages of a profile, and what the user clears of them and of other data.
 
-use std::time::{Duration, UNIX_EPOCH};
+use std::{
+    sync::Arc,
+    time::{Duration, UNIX_EPOCH},
+};
 
 use meow_module_api::tabs::Timestamp;
 use meow_ui_protocol::{
@@ -13,7 +16,7 @@ use super::Profile;
 use crate::{
     WindowId,
     engine::Engine,
-    history::{self, Answer, History, Request},
+    history::{self, Answer, History, News, Request},
     route::Arrival,
     tabs::{OpenTab, Place},
 };
@@ -84,13 +87,15 @@ impl<E: Engine> Profile<E> {
             Arrival::NewPage => None,
             Arrival::SamePage => title_of(tab),
         };
-        let visit = Request::Visit {
-            address: tab.shown.url.clone(),
+        let (address, icon) = (address.clone(), tab.shown.icon.clone());
+        let visit = News::Visit {
+            terms: self.search_engine().terms(&address),
+            address,
             title,
-            icon: tab.shown.icon.clone(),
+            icon,
             at: now,
         };
-        self.history.pages.send(visit);
+        self.history.pages.send(Request::Learn(visit));
     }
 
     /// The page in a tab has another title or icon.
@@ -103,11 +108,11 @@ impl<E: Engine> Profile<E> {
         let title = title_of(tab).filter(|_| is_title);
         let icon = tab.shown.icon.clone().filter(|_| !is_title);
         if is_visit && (title.is_some() || icon.is_some()) {
-            self.history.pages.send(Request::Describe {
+            self.history.pages.send(Request::Learn(News::Describe {
                 address: tab.shown.url.clone(),
                 title,
                 icon,
-            });
+            }));
         }
     }
 
@@ -174,6 +179,15 @@ impl<E: Engine> Profile<E> {
         self.emit_to_all(&UiEvent::HistoryChanged);
     }
 
+    /// The user removed a suggestion, and these were its visits.
+    fn forget_visits(&mut self, visits: Vec<(Arc<str>, Timestamp)>) {
+        for (address, at) in visits {
+            self.forget_closed_tabs(Some(&address), Timestamp(0), Timestamp(u64::MAX));
+            self.engine().forget_visits(self.id(), &address, at);
+        }
+        self.emit_to_all(&UiEvent::HistoryChanged);
+    }
+
     pub(super) fn browsing_data_command(&mut self, window: WindowId, command: BrowsingDataCommand) {
         match command {
             BrowsingDataCommand::CountPages { span } => {
@@ -237,7 +251,9 @@ impl<E: Engine> Profile<E> {
                 window,
                 number,
                 pages,
-            } => self.show_suggestions(window, number, pages),
+                searches,
+            } => self.show_suggestions(window, number, pages, searches),
+            Answer::Forgotten { visits } => self.forget_visits(visits),
             Answer::Found { window, list } => self.show_visits(window, list),
             Answer::Counted {
                 window,
