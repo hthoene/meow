@@ -5,7 +5,7 @@ use cef::{
     ImplBrowserHost, ImplDownloadImageCallback, ImplImage, WrapDownloadImageCallback,
     base64_encode, rc::Rc, wrap_download_image_callback,
 };
-use meow_core::{TabChange, TabEvent, TabId};
+use meow_core::{AppIcon, TabChange, TabEvent, TabId};
 
 use crate::state;
 
@@ -37,17 +37,22 @@ wrap_download_image_callback! {
             _status: i32,
             image: Option<&mut Image>,
         ) {
-            let change = TabChange::Icon(image.and_then(|image| encode(image)));
+            let icon = image.and_then(|image| encode(image));
+            let change = TabChange::Icon(icon.map(|icon| data_address("image/png", &icon.png)));
             state::with(|state| state.emit_for_tab(self.tab, TabEvent::Changed(change)));
         }
     }
 }
 
-fn encode(image: &Image) -> Option<String> {
+pub(crate) fn encode(image: &Image) -> Option<AppIcon> {
     let (mut width, mut height) = (0, 0);
     let png = image.as_png(1.0, 1, Some(&mut width), Some(&mut height))?;
     let mut content = vec![0; png.size()];
     let size = png.data(Some(&mut content), 0);
     content.truncate(size);
-    (size > 0).then(|| data_address("image/png", &content))
+    (size > 0).then_some(AppIcon {
+        width_pixels: u32::try_from(width).ok()?,
+        height_pixels: u32::try_from(height).ok()?,
+        png: content,
+    })
 }

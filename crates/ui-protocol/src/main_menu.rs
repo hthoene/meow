@@ -35,4 +35,5 @@ pub enum ShownMenu {
     Question,
     Website,
     Popups,
+    InstallApp,
 }

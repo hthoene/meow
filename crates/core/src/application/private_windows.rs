@@ -8,7 +8,8 @@ use crate::{
     Settings,
     engine::{Engine, WindowEvent},
     launch::RequestedProfile,
-    profile::{Profile, addresses},
+    opening::Opening,
+    profile::Profile,
     shortcut::Shortcut,
 };
 
@@ -36,7 +37,7 @@ impl<E: Engine + 'static> Application<E> {
         {
             profile.open_window(Vec::new());
         } else {
-            self.open(RequestedProfile::Temporary, addresses(address));
+            self.open(RequestedProfile::Temporary, Opening::address(address));
         }
     }
 
@@ -80,6 +81,7 @@ pub(super) fn is_closed_to_private_windows(command: &UiCommand) -> bool {
             | UiCommand::RemoveAddOn { .. }
             | UiCommand::Bookmarks { .. }
             | UiCommand::BrowsingData { .. }
+            | UiCommand::Apps { .. }
             | UiCommand::SetUpdateSettings { .. }
             | UiCommand::CheckForUpdate
             | UiCommand::CheckDefaultBrowser

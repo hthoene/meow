@@ -1,6 +1,7 @@
 //! Windows, Linux and macOS specifics of Meow.
 
 mod clipboard;
+mod entries;
 
 use std::{
     fs,
@@ -8,6 +9,7 @@ use std::{
 };
 
 pub use clipboard::Clipboard;
+pub use entries::{Entry, EntryIcon, create_entry, remove_entry};
 
 #[cfg_attr(target_os = "windows", path = "windows.rs")]
 #[cfg_attr(target_os = "linux", path = "linux.rs")]
@@ -55,6 +57,13 @@ pub fn choose_file(kind: &str, extension: &str) -> Option<PathBuf> {
 /// the first one opens. Returns whether the system agreed.
 pub fn identify() -> bool {
     system::identify()
+}
+
+/// Lets the system show a window as that of the program with this name, see [`Entry::system_name`].
+/// Returns whether the system agreed.
+#[cfg(target_os = "windows")]
+pub fn identify_window(window: *mut std::ffi::c_void, system_name: &str) -> bool {
+    system::identify_window(window, system_name)
 }
 
 /// Makes this process return memory it no longer needs to the system. Has to be the first call of the

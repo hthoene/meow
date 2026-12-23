@@ -6,8 +6,8 @@ use meow_module_api::{ModuleEntry, system::Clipboard};
 use meow_ui_protocol::Platform;
 
 use crate::{
-    AddOnRunner, ApplicationSettings, Clock, DefaultBrowserService, FileOpener, Folders, Launch,
-    ProfileId, Programs, Settings, Store,
+    AddOnRunner, AppEntries, ApplicationSettings, Clock, DefaultBrowserService, FileOpener,
+    Folders, Launch, ProfileId, Programs, Settings, Store,
     launch::{Protection, RequestedProfile},
     profile::ProfileData,
     removal::Removal,
@@ -31,6 +31,8 @@ pub struct Environment {
     pub file_opener: &'static dyn FileOpener,
     pub programs: &'static dyn Programs,
     pub default_browser: &'static dyn DefaultBrowserService,
+    /// Shows installed websites as programs.
+    pub app_entries: &'static dyn AppEntries,
 }
 
 impl Environment {
@@ -99,7 +101,7 @@ impl Preparation {
     pub fn new(environment: Environment, mut launch: Launch) -> Self {
         environment.folders.clean_up();
         let mut settings = Store::<ApplicationSettings>::open(environment.folders.application());
-        let removals = remove_deleted(&mut settings, &environment.folders);
+        let removals = remove_deleted(&mut settings, &environment);
         let requested = launch.profile;
         let requested = requested.filter(|profile| profile.exists(settings.get()));
         let reopened = take_reopened(&mut settings);
@@ -152,14 +154,20 @@ fn take_reopened(settings: &mut Store<ApplicationSettings>) -> Vec<ProfileId> {
 }
 
 /// Continues what an earlier run could not finish.
-fn remove_deleted(settings: &mut Store<ApplicationSettings>, folders: &Folders) -> Vec<Removal> {
+fn remove_deleted(
+    settings: &mut Store<ApplicationSettings>,
+    environment: &Environment,
+) -> Vec<Removal> {
+    let folders = &environment.folders;
     let has_data = |id: &ProfileId| folders.has_data(*id);
     let deleted = &settings.get().deleted_profiles;
     if !deleted.iter().all(has_data) {
         settings.update(|settings| settings.deleted_profiles.retain(has_data));
     }
     let deleted = settings.get().deleted_profiles.iter();
-    deleted.map(|id| folders.remove_profile(*id)).collect()
+    deleted
+        .map(|id| folders.remove_profile(*id, environment.app_entries))
+        .collect()
 }
 
 /// Temporary profiles count down from here, so they never meet stored ones.

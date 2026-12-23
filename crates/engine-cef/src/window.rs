@@ -1,5 +1,6 @@
 //! A window of Meow. Its main part shows the interface.
 
+mod identity;
 pub(crate) mod placement;
 
 use std::{
@@ -7,10 +8,12 @@ use std::{
     rc::Rc,
 };
 
+#[cfg(target_os = "linux")]
+use cef::LinuxWindowProperties;
 use cef::{
-    Browser, ImplImage, ImplPanel, ImplPanelDelegate, ImplView, ImplViewDelegate, ImplWindow,
+    Browser, CefString, ImplPanel, ImplPanelDelegate, ImplView, ImplViewDelegate, ImplWindow,
     ImplWindowDelegate, Rect, RuntimeStyle, ShowState, Size, View, Window, WindowDelegate,
-    WrapWindowDelegate, image_create, rc::Rc as _, window_create_top_level, wrap_window_delegate,
+    WrapWindowDelegate, rc::Rc as _, window_create_top_level, wrap_window_delegate,
 };
 use meow_core::{Insets, TabId, WindowContent, WindowEvent, WindowId, WindowPlace};
 
@@ -55,7 +58,6 @@ impl BrowserWindow {
         Self {
             id,
             profile,
-            content,
             window: RefCell::default(),
             interface: RefCell::default(),
             interface_pages: RefCell::default(),
@@ -63,7 +65,8 @@ impl BrowserWindow {
             insets: Cell::default(),
             popup: Popup::default(),
             suggestions: Suggestions::default(),
-            placement: Placement::new(content, place),
+            placement: Placement::new(&content, place),
+            content,
         }
     }
 
@@ -120,7 +123,10 @@ impl BrowserWindow {
             .arrange(window, state.previous_window(self.id));
         window.set_to_fill_layout();
         canvas::recolor_window(self, window);
-        set_icon(window);
+        self.identify(window);
+        if let Some(app) = self.app() {
+            window.set_title(Some(&CefString::from(app.title.as_str())));
+        }
         self.window.replace(Some(window.clone()));
         let mut view = interface::create_view(self).map(|view| View::from(&view));
         window.add_child_view(view.as_mut());
@@ -131,21 +137,6 @@ impl BrowserWindow {
 /// Creates the hidden native window. The interface follows with it.
 pub(crate) fn create(id: WindowId) {
     window_create_top_level(Some(&mut MainWindow::new(id)));
-}
-
-/// Gives a window the icon of Meow. Windows and macOS take it from the program instead.
-pub(crate) fn set_icon(window: &Window) {
-    if !cfg!(target_os = "linux") {
-        return;
-    }
-    let load = |content| {
-        let image = image_create()?;
-        (image.add_png(1.0, Some(content)) != 0).then_some(image)
-    };
-    if let Some([small, large]) = state::with(|state| state.icon) {
-        window.set_window_icon(load(small).as_mut());
-        window.set_window_app_icon(load(large).as_mut());
-    }
 }
 
 wrap_window_delegate! {
@@ -185,6 +176,17 @@ wrap_window_delegate! {
 
         fn can_minimize(&self, _window: Option<&mut Window>) -> i32 {
             1
+        }
+
+        #[cfg(target_os = "linux")]
+        fn linux_window_properties(
+            &self,
+            _window: Option<&mut Window>,
+            properties: Option<&mut LinuxWindowProperties>,
+        ) -> i32 {
+            let window = state::with(|state| state.window(self.id)).flatten();
+            let described = window.zip(properties);
+            described.is_some_and(|(window, properties)| window.describe(properties)).into()
         }
 
         fn initial_bounds(&self, _window: Option<&mut Window>) -> Rect {

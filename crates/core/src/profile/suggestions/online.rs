@@ -4,11 +4,14 @@ use meow_module_api::network::{FetchId, FetchRequest, FetchResult};
 use meow_ui_protocol::SearchEngine;
 
 use super::list::add_searches;
-use crate::{Kept, WindowId, address, engine::Engine, profile::Profile, search};
+use crate::{
+    Kept, WindowId, address,
+    engine::Engine,
+    profile::{Profile, requests::is_own_request},
+    search,
+};
 
 const MAX_ANSWER_BYTES: u64 = 64 * 1024;
-/// Modules count their requests from zero.
-const FIRST_REQUEST: u64 = 1 << 63;
 
 impl<E: Engine> Profile<E> {
     pub(super) fn asks_search_engine(&self) -> bool {
@@ -24,8 +27,7 @@ impl<E: Engine> Profile<E> {
             return None;
         }
         let address = self.search_engine().suggestions(text)?;
-        self.last_suggestion_request += 1;
-        let id = FetchId::from_raw(FIRST_REQUEST + self.last_suggestion_request);
+        let id = self.next_request();
         let request = FetchRequest::new(address).max_size(Some(MAX_ANSWER_BYTES));
         // No website may pass it on to another one.
         let sites = Vec::new().into();
@@ -46,7 +48,7 @@ impl<E: Engine> Profile<E> {
         &mut self,
         result: FetchResult,
     ) -> Option<FetchResult> {
-        if result.id.raw() < FIRST_REQUEST {
+        if !is_own_request(result.id) {
             return Some(result);
         }
         let mut windows = self.windows.iter_mut();

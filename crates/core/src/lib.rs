@@ -5,6 +5,7 @@
 mod add_ons;
 mod address;
 mod application;
+mod apps;
 mod backdrop;
 mod bookmarks;
 mod clock;
@@ -19,6 +20,7 @@ mod history;
 mod icon_table;
 mod launch;
 mod modules;
+mod opening;
 mod profile;
 mod programs;
 mod query;
@@ -41,23 +43,24 @@ mod writer;
 
 pub use add_ons::{AddOnFault, AddOnRunner, ReadComponent};
 pub use application::{Application, Environment, Preparation};
+pub use apps::{AppEntries, AppEntry, AppIcon, AppIcons, app_system_name};
 pub use backdrop::Backdrop;
 pub use clock::{Clock, system_time};
 pub use default_browser::DefaultBrowserService;
 pub use engine::{
-    Arguments, ClickTarget, DialogId, DialogKind, DialogRequest, DownloadReport, DownloadRequest,
-    DownloadStatus, Engine, EngineEvent, EngineFolders, EngineTool, EventHandler, FindStep, Insets,
-    MediaKind, MenuAction, MenuChoice, MenuEntry, ModulePlace, NavigationStep, NewProfile, NewTab,
-    PageCommand, PageFailure, PagePlace, PermissionRequest, PermissionRequestId, PermissionSite,
-    ProfileEvent, Reminder, Sites, SuggestionWindow, TabChange, TabEvent, WindowContent,
-    WindowEvent, WindowId,
+    AppWindow, Arguments, ClickTarget, DialogId, DialogKind, DialogRequest, DownloadReport,
+    DownloadRequest, DownloadStatus, Engine, EngineEvent, EngineFolders, EngineTool, EventHandler,
+    FindStep, Insets, MediaKind, MenuAction, MenuChoice, MenuEntry, ModulePlace, NavigationStep,
+    NewProfile, NewTab, PageCommand, PageFailure, PagePlace, PermissionRequest,
+    PermissionRequestId, PermissionSite, ProfileEvent, Reminder, Sites, SuggestionWindow,
+    TabChange, TabEvent, WindowContent, WindowEvent, WindowId,
 };
 pub use extension::{Extension, ExtensionSource, ExtensionStatus, ManifestError};
 pub use file_opener::FileOpener;
 pub use folders::{Folders, ProfileFolder};
 pub use launch::{Launch, Protection};
 pub use meow_ui_protocol::{
-    Anchor, BlockedPopup, BrowsingData, Certificate, CertificateFlaw, Connection,
+    Anchor, AppId, BlockedPopup, BrowsingData, Certificate, CertificateFlaw, Connection,
     ConnectionPrivacy, Danger, Decision, DefaultBrowser, DownloadFailure, DownloadId,
     DownloadSettings, ExtensionId, FindCommand, FindResult, FindText, HttpsMode, Menu,
     MessageReply, PageAction, PageAddress, PageProblem, PageText, Password, Permission, Platform,

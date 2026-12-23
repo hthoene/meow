@@ -6,6 +6,7 @@ use super::Profile;
 use crate::{
     ModulePlace, WindowId,
     engine::{Engine, PagePlace, ProfileEvent, Reminder, TabEvent, WindowEvent},
+    opening::Opening,
     tabs::Place,
 };
 
@@ -14,8 +15,7 @@ impl<E: Engine> Profile<E> {
         match event {
             ProfileEvent::Ready => self.begin(),
             ProfileEvent::PageRequested { address, place } => {
-                let window = self.windows.first().map(|window| window.id);
-                self.open_requested(window, address, place);
+                self.open_requested(None, address, place);
             }
             ProfileEvent::ExtensionsChanged(extensions) => self.change_extensions(extensions),
             ProfileEvent::ExtensionChangeFailed(id) => self.report_failed_extension(id),
@@ -39,7 +39,8 @@ impl<E: Engine> Profile<E> {
             // The application waits for it, because the profile is closed by then.
             ProfileEvent::Released { .. } | ProfileEvent::Reminded(Reminder::ShowProgress) => {}
             ProfileEvent::FetchFinished(result) => {
-                if let Some(result) = self.receive_searches(result) {
+                let result = self.receive_manifest(result);
+                if let Some(result) = result.and_then(|result| self.receive_searches(result)) {
                     self.data.modules.finish_fetch(result);
                 }
             }
@@ -124,6 +125,8 @@ impl<E: Engine> Profile<E> {
             TabEvent::PopupBlocked(popup) => {
                 self.update_tab(tab, |tab| tab.blocked_popups.push(popup));
             }
+            TabEvent::ManifestFound { page, manifest } => self.find_offer(tab, &page, &manifest),
+            TabEvent::AppIcons(icons) => self.receive_app_icons(tab, icons),
             TabEvent::PageMessage { module, message } => self.receive_message(&module, message),
             TabEvent::MenuChosen { choice, target } => self.choose_from_menu(tab, choice, target),
             TabEvent::SearchRequested { terms } => self.search_from_page(tab, &terms),
@@ -137,16 +140,27 @@ impl<E: Engine> Profile<E> {
         }
     }
 
-    fn open_requested(&mut self, window: Option<WindowId>, address: String, place: PagePlace) {
+    /// Without a window, the last one with tabs is the place for it.
+    pub(super) fn open_requested(
+        &mut self,
+        asked_in: Option<WindowId>,
+        address: String,
+        place: PagePlace,
+    ) {
         let foreground = match place {
             PagePlace::Tab { foreground } => foreground,
-            PagePlace::Window => return self.open_window(addresses(address)),
+            PagePlace::Window => return self.open_window(Opening::address(address).addresses.0),
             // The application opens it, because it belongs to another profile.
             PagePlace::PrivateWindow => return,
         };
-        let Some(window) = window else {
-            return self.open_window(addresses(address));
+        let own = asked_in.filter(|window| !self.is_app_window(*window));
+        let Some(window) = own.or_else(|| self.window_beside_apps()) else {
+            return self.open_window(Opening::address(address).addresses.0);
         };
+        let from = asked_in.or_else(|| self.windows.first().map(|window| window.id));
+        if foreground && from.is_some_and(|from| self.is_app_window(from)) {
+            self.engine().focus_window(window);
+        }
         if address.is_empty() {
             self.open_new_tab_page(window);
         } else {
@@ -155,12 +169,4 @@ impl<E: Engine> Profile<E> {
             self.open_tab(window, &address, place, foreground);
         }
     }
-}
-
-/// What a window opens for a requested address, which is empty for the new tab page.
-pub(crate) fn addresses(address: String) -> Vec<String> {
-    Some(address)
-        .filter(|address| !address.is_empty())
-        .into_iter()
-        .collect()
 }

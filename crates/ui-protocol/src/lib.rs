@@ -5,6 +5,7 @@
 //! `MEOW_UPDATE_PROTOCOL=1` to write the file. Both directions carry one JSON object per message.
 
 mod add_on;
+mod app;
 mod appearance;
 mod bookmark;
 mod browsing_data;
@@ -39,6 +40,7 @@ pub use add_on::{
     AddOn, AddOnAccess, AddOnInstallation, AddOnOffer, AddOnPermission, AddOnProblem, AddOnState,
     ReplacedAddOn, VersionOrder,
 };
+pub use app::{AppCommand, AppId, AppOffer, InstalledApp};
 pub use appearance::{
     AddressBarWidth, Appearance, ColorMode, Colors, HexColor, InvalidColor, Layout, TabPlacement,
 };

@@ -9,11 +9,13 @@ import { anchorOf, onMenuClick } from './anchor.ts';
 export class DownloadButton {
   readonly #button = byId('downloads', HTMLButtonElement);
   readonly #progress = byId('download-progress', HTMLProgressElement);
-  readonly #menu = byId('main-menu', HTMLButtonElement);
+  readonly #neighbour: HTMLElement;
   readonly #send: SendCommand;
 
-  constructor(send: SendCommand) {
+  /** The menu opens at the neighbour while there is no button. */
+  constructor(send: SendCommand, neighbour: HTMLElement) {
     this.#send = send;
+    this.#neighbour = neighbour;
     onMenuClick(this.#button, (anchor) => {
       this.#open('downloads', anchor);
     });
@@ -33,7 +35,7 @@ export class DownloadButton {
     setLabel(this.#button, texts().downloadButton(loading.length, isWaiting));
     if (event.type === 'downloadMenuRequested') {
       // The shortcut works without the button too.
-      const button = this.#button.hidden ? this.#menu : this.#button;
+      const button = this.#button.hidden ? this.#neighbour : this.#button;
       this.#open(event.menu, anchorOf(button));
     }
   }

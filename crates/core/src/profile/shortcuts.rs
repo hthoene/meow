@@ -10,6 +10,9 @@ impl<E: Engine> Profile<E> {
         let Some(window) = self.window(id) else {
             return;
         };
+        if window.app.is_some() {
+            return self.app_shortcut(id, shortcut);
+        }
         let tabs = &window.tabs;
         let active = tabs.active();
         let tab_at = |index: usize| tabs.ids().nth(index);
@@ -42,6 +45,20 @@ impl<E: Engine> Profile<E> {
         };
         if let Some(target) = target.filter(|_| target != active) {
             self.activate(target);
+        }
+    }
+
+    /// Everything else is about tabs or the address bar.
+    fn app_shortcut(&mut self, id: WindowId, shortcut: Shortcut) {
+        let active = self.window(id).and_then(|window| window.tabs.active());
+        match shortcut {
+            Shortcut::NewWindow => self.open_window(Vec::new()),
+            Shortcut::DownloadMenu => self.open_download_menu(id, Menu::Downloads),
+            Shortcut::CloseTab | Shortcut::CloseWindow => self.request_close(id),
+            Shortcut::Reload => self.on_active(active, Engine::reload),
+            Shortcut::Back => self.on_active(active, Engine::go_back),
+            Shortcut::Forward => self.on_active(active, Engine::go_forward),
+            _ => {}
         }
     }
 

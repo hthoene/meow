@@ -2,7 +2,7 @@
 
 use std::{fs, io, path::Path};
 
-use super::{command, data_folders, own_data_folder, run};
+use super::{command, data_folders, own_data_folder, quoted, run};
 
 /// How the desktop calls Meow. A package brings a file with this name.
 const ENTRY: &str = "meow.desktop";
@@ -56,39 +56,4 @@ fn entry(program: &str) -> String {
          MimeType=text/html;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;\n",
         quoted(program)
     )
-}
-
-/// The value is read twice: as a text of the file and then as an argument. Quotation marks are only
-/// there when needed, because `xdg-settings` does not find a program within them.
-fn quoted(program: &str) -> String {
-    let is_plain = |character: char| character.is_alphanumeric() || "/._-+@:,=".contains(character);
-    if program.chars().all(is_plain) {
-        return program.to_owned();
-    }
-    let mut quoted = "\"".to_owned();
-    for character in program.chars() {
-        match character {
-            '\\' => quoted.push_str(r"\\\\"),
-            '"' | '`' | '$' => {
-                quoted.push_str(r"\\");
-                quoted.push(character);
-            }
-            '%' => quoted.push_str("%%"),
-            _ => quoted.push(character),
-        }
-    }
-    quoted.push('"');
-    quoted
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_desktop_starts_a_program_with_an_unusual_path() {
-        assert_eq!(quoted("/opt/meow-1.0/meow"), "/opt/meow-1.0/meow");
-        assert_eq!(quoted("/opt/a b/meow"), r#""/opt/a b/meow""#);
-        assert_eq!(quoted(r"/a$b\c/100%/meow"), r#""/a\\$b\\\\c/100%%/meow""#);
-    }
 }

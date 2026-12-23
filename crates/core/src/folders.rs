@@ -6,11 +6,13 @@
 //! profiles/profile-<id>/        everything about one profile, the engine's part and Meow's
 //! profiles/profile-<id>/Meow/   settings, bookmarks, history, open and closed tabs, add-ons, data of modules
 //! protected/profile-<id>/       the same for a profile with a password, see `meow-files`
+//! apps/profile-<id>/<app>/      icons of installed websites and where the system has their entry
 //! temporary/<id>/               data of modules in a temporary profile
 //! ```
 //!
-//! Nothing outside the folder of a profile tells which websites it visits or treats differently. A
-//! profile can therefore be deleted or encrypted as one folder.
+//! Nothing outside the folder of a profile tells which websites it visits or treats differently, except for
+//! the ones that the user installed as programs, which the system shows as well. A profile can therefore be
+//! deleted or encrypted as one folder.
 
 use std::{
     collections::BTreeSet,
@@ -22,13 +24,15 @@ use meow_files::{Files, ProtectedFolder};
 use tracing::warn;
 
 use crate::{
-    ApplicationSettings, EngineFolders, ProfileId, Store,
+    AppEntries, ApplicationSettings, EngineFolders, ProfileId, Store,
+    apps::remove_entries,
     removal::{self, Removal},
     stored_file::StoredFile,
 };
 
 const OWN_FOLDER: &str = "Meow";
 const PROFILE: &str = "profile-";
+const APPS: &str = "apps";
 
 /// The folder for everything Meow stores about the user.
 #[derive(Debug, Clone)]
@@ -44,6 +48,12 @@ impl Folders {
     /// The file for what applies to all profiles.
     pub fn application(&self) -> StoredFile {
         StoredFile::new(Files::readable(self.data.clone()), "application.json")
+    }
+
+    /// The folder for what the system needs from the installed websites of a profile, also while that is
+    /// locked. Each one has a folder in there.
+    pub fn apps(&self, id: ProfileId) -> PathBuf {
+        self.data.join(APPS).join(folder_name(id))
     }
 
     /// The folder of the engine. Chromium insists that profiles are directly in it.
@@ -85,8 +95,8 @@ impl Folders {
 
     /// Whether there is something on the disk that belongs to this number.
     pub(crate) fn has_data(&self, id: ProfileId) -> bool {
-        let paths = self.protected(id).all_paths();
-        paths.iter().any(|path| path.exists())
+        let paths = self.protected(id).all_paths().into_iter();
+        paths.chain([self.apps(id)]).any(|path| path.exists())
     }
 
     /// Brings everything in order that a crash interrupted.
@@ -111,11 +121,17 @@ impl Folders {
             .collect()
     }
 
-    /// Removes a stored profile that is not open any more while Meow goes on. The file that keeps the
+    /// Removes a stored profile that is not open any more while Meow goes on, and its apps from the system. The file that keeps the
     /// engine from writing readable data into the place of a protected one stays until the end.
-    pub(crate) fn remove_profile(&self, id: ProfileId) -> Removal {
+    pub(crate) fn remove_profile(
+        &self,
+        id: ProfileId,
+        entries: &'static dyn AppEntries,
+    ) -> Removal {
         let paths = self.protected(id).all_paths().into_iter();
-        Removal::start(paths.filter(|path| !path.is_file()).collect())
+        let paths = paths.filter(|path| !path.is_file()).collect();
+        let apps = self.apps(id);
+        Removal::start(paths, move || remove_entries(entries, &apps))
     }
 
     /// Removes what is left of deleted profiles. Called after the engine has ended, which may write
@@ -187,6 +203,11 @@ impl ProfileFolder {
 
     pub(crate) fn bookmarks(&self) -> StoredFile {
         self.own_file("bookmarks.json").irreplaceable()
+    }
+
+    /// The file for installed websites.
+    pub(crate) fn apps(&self) -> StoredFile {
+        self.own_file("apps.json").irreplaceable()
     }
 
     fn own_file(&self, name: &'static str) -> StoredFile {

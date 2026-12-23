@@ -40,6 +40,7 @@ import { PrivacySection } from './privacy-section.ts';
 import { ProfileSection } from './profile-section.ts';
 import { createRow, createSegments, createSwitch } from './row.ts';
 import { SearchSection } from './search-section.ts';
+import { AppList } from './app-list.ts';
 import { SystemSection } from './system-section.ts';
 import { TabSection } from './tab-section.ts';
 import { UpdateSection } from './update-section.ts';
@@ -76,6 +77,7 @@ const tabSection = new TabSection(send);
 const updates = new UpdateSection(send);
 const websites = new WebsiteSection(send);
 const system = new SystemSection(send);
+const apps = new AppList(send, byId('system', HTMLElement));
 const mode = new Choice<ColorMode>('mode', (value) => {
   if (appearance) change({ ...appearance, mode: value });
   showFields();
@@ -154,6 +156,9 @@ function receive(event: UiEvent): void {
     case 'defaultBrowserChanged':
       system.show(event.browser);
       return;
+    case 'apps':
+      apps.show(event.apps);
+      return;
     default:
       // While someone edits here, this page is ahead of what the browser reports back.
       if (!document.hasFocus()) receiveOwnChange(event);
@@ -174,7 +179,10 @@ function receiveOwnChange(event: UiEvent): void {
 
 function showState(state: BrowserState): void {
   if (state.profiles.current === null) limitToPrivateWindow();
-  else system.start(state.platform);
+  else {
+    system.start(state.platform);
+    send({ type: 'apps', command: { type: 'list' } });
+  }
   search.show(state.search);
   privacy.show(state.privacy);
   downloads.show(state.downloadSettings, state.downloadFolder);
@@ -270,6 +278,7 @@ function showAppearance(current: Appearance): void {
     updates.translate();
     websites.translate();
     system.translate();
+    apps.translate();
   }
   language.show(configuredLanguage(current.language) ?? SYSTEM);
   mode.show(current.mode);

@@ -24,7 +24,7 @@ use crate::{
     find_bar::{Focus, Matches},
     first_paint, hang,
     hooks::Hooks,
-    interface,
+    interface, manifest,
     navigation::{Load, Requests},
     page_scheme, page_use,
     permissions::Permissions,
@@ -149,6 +149,12 @@ wrap_client! {
                 }
                 return 1;
             }
+            if let Some(found) = manifest::received(frame.as_deref(), message.as_deref()) {
+                if let Role::Tab(tab) = self.role {
+                    state::with(|state| state.emit_for_tab(tab, found));
+                }
+                return 1;
+            }
             if hang::is_answer(message.as_deref()) {
                 if let Role::Tab(tab) = self.role {
                     state::with(|state| state.page_responds(tab));
@@ -266,8 +272,8 @@ wrap_life_span_handler! {
                 // In a window of its own, the page would lose the connection.
                 let foreground = place != PagePlace::Tab { foreground: false };
                 let id = state::with(|state| state.expect_tab(popup_id, opener, foreground, link));
-                let id = id.flatten();
-                *client = id.map(|id| MeowClient::new(Role::Tab(id), self.hooks.clone()));
+                let Some(id) = id.flatten() else { return 1 };
+                *client = Some(MeowClient::new(Role::Tab(id), self.hooks.clone()));
             }
             0
         }

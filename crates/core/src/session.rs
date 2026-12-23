@@ -1,7 +1,7 @@
 //! The tabs of a profile as they are stored, so that the next start continues with them.
 
 use meow_module_api::tabs::Timestamp;
-use meow_ui_protocol::TabId;
+use meow_ui_protocol::{AppId, TabId};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::{WindowPlace, icon_table::IconTable, route::Wanted, tabs::OpenTab};
@@ -15,6 +15,8 @@ pub(crate) struct Session {
     /// Meow restarts for an update, so the tabs return even if the user wants to start without them.
     pub(crate) is_restarting: bool,
     pub(crate) windows: Vec<SavedWindow>,
+    /// The installed websites that return after a restart.
+    pub(crate) apps: Vec<AppId>,
 }
 
 #[derive(Default, Clone)]
@@ -81,6 +83,8 @@ impl SavedTab {
 struct SessionFile {
     is_restarting: bool,
     windows: Vec<WindowEntry>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    apps: Vec<AppId>,
     icons: Vec<String>,
 }
 
@@ -138,6 +142,7 @@ impl Serialize for Session {
         let windows = windows.collect();
         SessionFile {
             is_restarting: self.is_restarting,
+            apps: self.apps.clone(),
             windows,
             icons: icons.into_icons(),
         }
@@ -166,6 +171,7 @@ impl<'de> Deserialize<'de> for Session {
         Ok(Self {
             is_restarting: file.is_restarting,
             windows: windows.collect(),
+            apps: file.apps,
         })
     }
 }
@@ -193,6 +199,7 @@ mod tests {
         let session = Session {
             is_restarting: true,
             windows: vec![window],
+            apps: Vec::new(),
         };
         let text = serde_json::to_string(&session).unwrap();
         assert_eq!(text.matches("data:a").count(), 1);

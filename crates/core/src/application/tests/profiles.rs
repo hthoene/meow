@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use super::fixture::Fixture;
 use crate::{
     Arguments, EngineEvent, EventHandler, Folders, Key, PagePlace, ProfileEntry, ProfileEvent,
-    ProfileId, TabChange, TabEvent, TabId, WindowEvent, store::Store,
+    ProfileId, TabChange, TabEvent, TabId, WindowEvent, WindowId, store::Store,
 };
 
 pub(super) const SECOND: ProfileId = ProfileId(2);
@@ -159,6 +159,7 @@ fn tabs_stay_in_their_window() {
 
     let new = crate::NewTab {
         id: TabId(9),
+        window: WindowId(1),
         foreground: true,
         link: None,
     };

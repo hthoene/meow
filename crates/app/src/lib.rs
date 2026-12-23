@@ -2,6 +2,7 @@
 
 mod add_ons;
 mod default_browser;
+mod entries;
 mod files;
 mod instance;
 mod log;
@@ -61,6 +62,7 @@ fn config() -> Config {
         file_opener: &files::Files,
         programs: &programs::SystemPrograms,
         default_browser: &default_browser::SystemBrowser,
+        app_entries: &entries::SystemEntries,
     };
     let arguments = env::args_os().skip(1);
     let arguments = arguments.map(|argument| argument.to_string_lossy().into_owned());
@@ -80,6 +82,8 @@ fn config() -> Config {
         send_opt_out: settings.connections.send_opt_out,
         interface: INTERFACE,
         icon: ICON,
+        #[cfg(target_os = "windows")]
+        identify_window: meow_platform::identify_window,
         start: Box::new(move |engine| {
             let updates = Box::new(updates);
             Box::new(Application::start(engine, instance.prepare(), updates))

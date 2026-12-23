@@ -29,8 +29,7 @@ impl<E: Engine> Profile<E> {
     /// The tab with this address that was used last, apart from `except`.
     pub(super) fn find_open(&self, wanted: &Wanted, except: Option<TabId>) -> Option<TabId> {
         let staying = self
-            .windows
-            .iter()
+            .browser_windows()
             .filter(|window| window.closing.is_none());
         let tabs = staying.flat_map(|window| {
             let active = window.tabs.active();
@@ -59,12 +58,9 @@ impl<E: Engine> Profile<E> {
     }
 
     /// Opens addresses from another program in the last window, or only brings it to the front.
-    pub(crate) fn launch(&mut self, addresses: Vec<String>) {
-        let Some(window) = self.windows.first() else {
-            if !addresses.is_empty() {
-                self.open_window(addresses);
-            }
-            return;
+    pub(super) fn launch_addresses(&mut self, addresses: Vec<String>) {
+        let Some(window) = self.browser_windows().next() else {
+            return self.open_window(addresses);
         };
         let (window, is_shown) = (window.id, window.shown);
         if addresses.is_empty() && is_shown {
@@ -137,15 +133,13 @@ impl<E: Engine> Profile<E> {
 
     /// A page opened a tab. It goes again if a link leads to a page that is already open.
     pub(super) fn add_opened(&mut self, opener: TabId, new: &NewTab) {
-        let Some(window) = self.window_of(opener) else {
-            return;
-        };
+        let (window, own) = (new.window, self.window_of(opener));
         let wanted = new.link.as_deref().and_then(|link| self.wanted(link));
         // A link to the page itself asks for a second one.
         let open = wanted.and_then(|wanted| self.find_open(&wanted, Some(opener)));
         if let Some(open) = open {
             self.engine().close_tab(new.id);
-            self.show_open(open, Some(window));
+            self.show_open(open, own);
         } else {
             let mut tab = self.describe_new_tab(new.id, "");
             tab.website = match &new.link {
@@ -153,6 +147,10 @@ impl<E: Engine> Profile<E> {
                 None => self.tab(opener).and_then(|opener| opener.website.clone()),
             };
             self.add(window, tab, Place::After(opener), new.foreground);
+            let is_shown = self.window(window).is_some_and(|window| window.shown);
+            if is_shown && new.foreground && own != Some(window) {
+                self.engine().focus_window(window);
+            }
         }
     }
 }

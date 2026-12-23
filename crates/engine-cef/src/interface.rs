@@ -18,6 +18,7 @@ use crate::{answer::Answer, client::Role, tab, window::BrowserWindow};
 pub(crate) const SCHEME: &str = "meow";
 const MAIN_PAGE: &str = "meow://ui/index.html";
 const PROFILE_CHOICE: &str = "meow://ui/profile-choice.html";
+const APP: &str = "meow://ui/app.html";
 /// The pages that a tab can show, with their file.
 const PAGES: [(&str, &str); 4] = [
     ("meow://history/", "history.html"),
@@ -90,9 +91,10 @@ pub(crate) fn serve(context: &RequestContext, files: Files, own_pages: Arc<OwnPa
 /// The view that fills the main part of a window, mostly with the tab bar and the address bar.
 pub(crate) fn create_view(window: &BrowserWindow) -> Option<BrowserView> {
     let role = Role::Interface(window.id);
-    let page = match window.content {
+    let page = match &window.content {
         WindowContent::Browser => MAIN_PAGE,
         WindowContent::ProfileChoice => PROFILE_CHOICE,
+        WindowContent::App(_) => APP,
     };
     tab::create_view(&window.profile, role, page, RuntimeStyle::ALLOY)
 }
@@ -108,6 +110,7 @@ pub(crate) fn menu_page(menu: Menu) -> &'static str {
         Menu::Downloads => "meow://ui/downloads-menu.html",
         Menu::CloseWithDownloads => "meow://ui/downloads-menu.html#close",
         Menu::RestartWithDownloads => "meow://ui/downloads-menu.html#restart",
+        Menu::InstallApp => "meow://ui/install-card.html",
         Menu::Update => "meow://ui/update-card.html",
         Menu::Tabs => "meow://ui/tab-menu.html",
         Menu::Bookmarks => "meow://ui/bookmarks-menu.html",

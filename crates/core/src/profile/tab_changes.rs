@@ -133,6 +133,7 @@ impl<E: Engine> Profile<E> {
         }
         if is_address {
             self.note_visit(id);
+            self.check_offer(id);
         } else if is_title || is_icon {
             self.describe_visit(id, is_title);
         }

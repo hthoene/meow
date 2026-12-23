@@ -7,7 +7,8 @@ import { activeTab } from './state.ts';
 /** Back, forward and reload. */
 export class Toolbar {
   readonly #back = byId('back', HTMLButtonElement);
-  readonly #forward = byId('forward', HTMLButtonElement);
+  /** Windows of apps have none. */
+  readonly #forward = document.querySelector<HTMLButtonElement>('#forward');
   readonly #reload = byId('reload', HTMLButtonElement);
   #tab: TabId | null = null;
   #loading = false;
@@ -22,7 +23,7 @@ export class Toolbar {
       });
     };
     onTab(this.#back, () => 'back');
-    onTab(this.#forward, () => 'forward');
+    if (this.#forward) onTab(this.#forward, () => 'forward');
     onTab(this.#reload, () => (this.#loading ? 'stop' : 'reload'));
   }
 
@@ -31,7 +32,7 @@ export class Toolbar {
     this.#tab = tab?.id ?? null;
     this.#loading = tab?.loading ?? false;
     this.#back.disabled = !tab?.canGoBack;
-    this.#forward.disabled = !tab?.canGoForward;
+    if (this.#forward) this.#forward.disabled = !tab?.canGoForward;
     this.#reload.disabled = !tab?.url;
     setIcon(this.#reload, this.#loading ? 'close' : 'reload');
     setLabel(this.#reload, this.#loading ? texts().stop : texts().reload);

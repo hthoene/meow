@@ -80,6 +80,8 @@ Type: files; Name: "{app}\state.json"
 Type: files; Name: "{app}\state.new"
 Type: files; Name: "{app}\*.lock"
 Type: dirifempty; Name: "{app}"
+; The entries of installed websites, see crates/platform/src/windows/entries.rs.
+Type: filesandordirs; Name: "{autoprograms}\Meow Apps"
 
 [Code]
 function RunLauncher(const Parameters: String): Boolean;

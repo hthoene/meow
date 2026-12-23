@@ -69,6 +69,7 @@ impl OpenTab {
                 last_used: now.0,
                 question: None,
                 blocked_popups: Vec::new(),
+                installable: false,
                 zoom: Zoom::default(),
                 media: TabMedia::default(),
                 unresponsive: false,

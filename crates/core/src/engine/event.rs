@@ -12,8 +12,8 @@ use super::{
     NewTab, PageFailure, PermissionRequest, PermissionRequestId, TabChange, WindowId,
 };
 use crate::{
-    Extension, ExtensionId, FindCommand, FindResult, KeyPress, ProfileId, TabId, WindowPlace,
-    WindowState, address,
+    AppIcons, Extension, ExtensionId, FindCommand, FindResult, KeyPress, ProfileId, TabId,
+    WindowPlace, WindowState, address,
 };
 
 /// Receives the events of an [`Engine`](crate::Engine) on the UI thread.
@@ -28,6 +28,9 @@ pub trait EventHandler {
     fn search_title(&self, tab: TabId, selection: &str) -> Option<String>;
     /// What the entry for a [`PagePlace::PrivateWindow`] in this menu is called. None hides it.
     fn private_link_title(&self, tab: TabId) -> Option<&'static str>;
+    /// The window for what the page of a tab opens. That is another one for an installed website, and may
+    /// have to open first. None if the tab is gone.
+    fn window_for_tabs(&mut self, opener: TabId) -> Option<WindowId>;
 }
 
 /// Something that happened in the engine.
@@ -218,6 +221,13 @@ pub enum TabEvent {
     DialogWithdrawn(DialogId),
     /// The page wanted to open a window without a click.
     PopupBlocked(BlockedPopup),
+    /// The page has loaded and names a web app manifest. Both addresses come from the page.
+    ManifestFound {
+        page: String,
+        manifest: String,
+    },
+    /// The answer to [`Engine::load_app_icons`](crate::Engine::load_app_icons), empty if there is none.
+    AppIcons(AppIcons),
     /// It was opened for an address that turned out to be a download, so it stays empty.
     OnlyDownloaded,
     /// An isolated script sent something to its module.
@@ -310,6 +320,8 @@ impl fmt::Debug for TabEvent {
             Self::PopupBlocked(_) => "PopupBlocked",
             Self::PageFailed(_) => "PageFailed",
             Self::ErrorPageLeft => "ErrorPageLeft",
+            Self::ManifestFound { .. } => "ManifestFound",
+            Self::AppIcons(_) => "AppIcons",
             Self::PageBlocked { .. } => "PageBlocked",
             Self::PageMessage { .. } => "PageMessage",
             Self::MenuChosen { .. } => "MenuChosen",

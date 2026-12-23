@@ -17,6 +17,7 @@ import type {
   UpdateStatus,
   Updates,
 } from '../src/protocol.ts';
+import { createApp } from './apps.ts';
 import { addPageStates, quietPage, zoomOf } from './page-state.ts';
 import { createQuestion } from './questions.ts';
 import { aboutPage, createPopups } from './websites.ts';
@@ -57,6 +58,7 @@ export function createTab(title: string, url: string, icon: string | null = null
     question: null,
     ...aboutPage(url),
     blockedPopups: [],
+    installable: false,
     zoom: zoomOf(100),
     ...quietPage,
   };
@@ -128,6 +130,7 @@ export function createState(options: URLSearchParams): BrowserState {
       question: createQuestion(options),
       ...aboutPage(first.url, options.get('host')),
       blockedPopups: createPopups(Number(options.get('blocked') ?? '0')),
+      installable: options.has('installable'),
       zoom: zoomOf(Number(options.get('zoom') ?? '100')),
     });
   addPageStates(tabs, options);
@@ -168,6 +171,7 @@ export function createState(options: URLSearchParams): BrowserState {
     ...createDownloads(Number(options.get('downloads') ?? '0')),
     updates: createUpdates(options),
     pageSaved: false,
+    app: createApp(options),
     bookmarkBar: { list: { entries: [], icons: [] }, next: null },
     appearance: createAppearance(options),
   };
@@ -376,7 +380,7 @@ function createExternalExtensions(count: number): ExternalExtension[] {
   ].slice(0, count);
 }
 
-function letterIcon(letter: string, hue: number): string {
+export function letterIcon(letter: string, hue: number): string {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" rx="4" fill="hsl(${String(hue)} 55% 48%)"/><text x="8" y="11.8" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="700" fill="white">${letter}</text></svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }

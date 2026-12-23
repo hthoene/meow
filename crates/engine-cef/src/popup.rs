@@ -159,6 +159,7 @@ pub(crate) fn open_menu(window: &BrowserWindow, menu: Menu, anchor: Anchor) {
         | Menu::CloseWithDownloads
         | Menu::RestartWithDownloads
         | Menu::Popups
+        | Menu::InstallApp
         | Menu::Bookmarks => Alignment::End,
         Menu::Question | Menu::Website | Menu::BookmarkFolder => Alignment::Start,
         Menu::Tabs | Menu::BookmarkActions => Alignment::Pointer,

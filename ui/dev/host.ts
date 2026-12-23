@@ -17,6 +17,7 @@ import { answerHistory, settingsUrl } from './history.ts';
 import { changePage, pageAt } from './page-state.ts';
 import { usePassword } from './passwords.ts';
 import { resize } from './frames.ts';
+import { answerApps } from './apps.ts';
 import { answerSystem } from './system.ts';
 import { createInstallation, createState, createTab, openTab } from './sample.ts';
 import { SuggestionStand } from './suggestions.ts';
@@ -55,7 +56,7 @@ window.connectMeow = (frame) => {
   channels.set(frame, channel);
   return channel;
 };
-if (bar) bar.src = 'index.html';
+if (bar) bar.src = state.app ? 'app.html' : 'index.html';
 if (warning) openWarning(warningUrl(warning));
 showPage();
 
@@ -142,6 +143,7 @@ function runForAll(command: UiCommand): void {
   groups.run(command);
   websites.run(command, state);
   answerSystem(command, options, broadcast);
+  answerApps(command, options, broadcast);
   if (command.type === 'pinTab') pin(command.id, command.pinned);
 }
 

@@ -379,6 +379,10 @@ impl Engine for CefEngine {
         self.state.open_tool(tab, tool);
     }
 
+    fn load_app_icons(&self, tab: TabId, address: &str) {
+        self.state.load_app_icons(tab, address);
+    }
+
     fn download(&self, tab: TabId, address: &str) {
         self.state.download(tab, address);
     }

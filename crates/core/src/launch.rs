@@ -2,13 +2,15 @@
 
 use std::io;
 
-use meow_ui_protocol::Password;
+use meow_ui_protocol::{AppId, Password};
 use tracing::warn;
 
-use crate::{ApplicationSettings, Arguments, Folders, ProfileId};
+use crate::{ApplicationSettings, Arguments, Folders, ProfileId, apps::is_id, opening::Opening};
 
 const PROFILE: &str = "--profile=";
 const TEMPORARY: &str = "temporary";
+/// Chromium has an option of its own that is called `--app`.
+const APP: &str = "--open-app=";
 const PROTECT: &str = "--protect-profile=";
 
 /// The arguments of a start.
@@ -20,7 +22,7 @@ const PROTECT: &str = "--protect-profile=";
 pub struct Launch {
     /// None for the profile that was used last.
     pub(crate) profile: Option<RequestedProfile>,
-    pub(crate) addresses: Vec<String>,
+    pub(crate) opening: Opening,
     protected: Option<ProfileId>,
     password: Option<Password>,
 }
@@ -73,8 +75,8 @@ impl RequestedProfile {
 }
 
 impl Launch {
-    /// Understands `--profile=<number>`, `--profile=temporary` and addresses. Chromium handles
-    /// everything else. Like for Chromium, only addresses follow after `--`.
+    /// Understands `--profile=<number>`, `--profile=temporary`, `--open-app=<id>` and addresses. Chromium
+    /// handles everything else. Like for Chromium, only addresses follow after `--`.
     pub fn from_arguments(Arguments(arguments): Arguments) -> Self {
         let mut launch = Self::default();
         let mut arguments = arguments.into_iter();
@@ -86,13 +88,17 @@ impl Launch {
                     let id = profile.parse().ok();
                     id.map(|id| RequestedProfile::Stored(ProfileId(id)))
                 };
+            } else if let Some(app) = argument.strip_prefix(APP) {
+                if is_id(app) {
+                    launch.opening.apps.push(AppId(app.to_owned()));
+                }
             } else if let Some(profile) = argument.strip_prefix(PROTECT) {
                 launch.protected = profile.parse().ok().map(ProfileId);
             } else if !argument.starts_with('-') {
-                launch.addresses.push(argument);
+                launch.opening.addresses.0.push(argument);
             }
         }
-        launch.addresses.extend(arguments);
+        launch.opening.addresses.0.extend(arguments);
         launch
     }
 
@@ -121,6 +127,11 @@ impl Launch {
     }
 }
 
+/// What starts an installed website.
+pub(crate) fn app_arguments(profile: ProfileId, app: &AppId) -> [String; 2] {
+    [format!("{PROFILE}{}", profile.0), format!("{APP}{}", app.0)]
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -139,11 +150,24 @@ mod tests {
     }
 
     #[test]
+    fn the_arguments_of_an_app_lead_to_it() {
+        let app = AppId("0123456789abcdef".to_owned());
+        let arguments = app_arguments(ProfileId(2), &app).to_vec();
+        let launch = Launch::from_arguments(Arguments(arguments));
+        assert_eq!(launch.profile, Some(RequestedProfile::Stored(ProfileId(2))));
+        assert_eq!(launch.opening.apps, [app]);
+        assert!(!launch.opening.has_tabs());
+
+        let other = Launch::from_arguments(Arguments(vec!["--open-app=../a".to_owned()]));
+        assert!(other.opening.has_tabs());
+    }
+
+    #[test]
     fn arguments_name_a_profile_and_addresses() {
         let parse = |arguments: &[&str]| {
             let arguments = arguments.iter().map(|text| (*text).to_owned());
             let launch = Launch::from_arguments(Arguments(arguments.collect()));
-            (launch.profile, launch.addresses)
+            (launch.profile, launch.opening.addresses.0)
         };
         let stored = RequestedProfile::Stored(ProfileId(2));
         assert_eq!(

@@ -8,7 +8,9 @@ use cef::{
     TerminationStatus, TransitionType, UnresponsiveProcessCallback, WindowOpenDisposition,
     WrapLoadHandler, WrapRequestHandler, rc::Rc, wrap_load_handler, wrap_request_handler,
 };
-use meow_core::{EngineEvent, NavigationStep, TabChange, TabEvent, TabId};
+use meow_core::{
+    EngineEvent, NavigationStep, PagePlace, TabChange, TabEvent, TabId, host_of, is_third_party,
+};
 use meow_module_api::tabs::Transition;
 use tracing::warn;
 
@@ -187,6 +189,12 @@ wrap_request_handler! {
             if let (Role::Tab(tab), true) = (self.role, is_main) {
                 let is_get = CefString::from(&request.method()).to_string() == "GET";
                 let is_plain = is_get && kind_of(request.transition_type()) == Transition::Link;
+                let is_link = is_plain && is_clicked && is_redirect == 0;
+                if is_link && leaves_app(tab, frame, &address) {
+                    let place = PagePlace::Tab { foreground: true };
+                    state::with(|state| state.request_page(self.role, browser, address, place));
+                    return 1;
+                }
                 state::with(|state| state.begin_first_page(tab, frame, is_plain));
             }
             if let Role::Tab(tab) = self.role
@@ -319,6 +327,18 @@ wrap_request_handler! {
             }
         }
     }
+}
+
+/// Whether a link leads from the website of an app to another one. That opens in a window with tabs.
+/// Other pages, for example of a login, may lead on.
+fn leaves_app(tab: TabId, frame: &Frame, address: &str) -> bool {
+    let app = state::with(|state| Some(state.window_of(tab)?.app()?.address.clone()));
+    let Some(app) = app.flatten() else {
+        return false;
+    };
+    let page = CefString::from(&frame.url()).to_string();
+    let is_foreign = |address: &str| is_third_party(host_of(address), host_of(&app));
+    interface::is_website(address) && is_foreign(address) && !is_foreign(&page)
 }
 
 fn blocks_popup(role: Role, browser: &Browser, frame: Option<&Frame>, address: &str) -> bool {

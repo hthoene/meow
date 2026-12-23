@@ -6,19 +6,20 @@ use ts_rs::{Config, TS};
 
 use crate::{
     AddOn, AddOnAccess, AddOnInstallation, AddOnOffer, AddOnPermission, AddOnProblem, AddOnState,
-    AddressBarWidth, AddressInput, Anchor, Appearance, BlockedPopup, Bookmark, BookmarkBar,
-    BookmarkCommand, BookmarkContent, BookmarkId, BookmarkList, BookmarkMenu, BookmarkMenuTopic,
-    BookmarkName, BrowserState, BrowsingData, BrowsingDataCommand, Certificate, CertificateFlaw,
-    ClosedPage, ClosedTab, ClosedTabId, ColorMode, Colors, Connection, Danger, DecidedWebsite,
-    Decision, DefaultBrowser, DnsServer, Download, DownloadAction, DownloadButton, DownloadFailure,
-    DownloadId, DownloadSettings, DownloadState, ErrorPage, ExtensionAccess, ExtensionAction,
-    ExtensionId, ExtensionPermission, ExtensionSettings, ExternalExtension, FindBar, FindCommand,
-    FindInput, FindResult, FindText, FirstProfile, GroupName, HexColor, HistoryCommand,
-    HistoryList, HistorySearch, HttpsMode, Layout, MainMenuEntry, Menu, MessageReply, ModuleButton,
-    ModuleButtonChoice, ModuleSetting, ModuleSettings, PageAction, PageAddress, PageProblem,
-    PageQuestion, PageText, PageVisit, Password, PasswordAction, PasswordProblem, Permission,
-    Platform, PopupId, Privacy, ProfileButton, ProfileChoice, ProfileEntry, ProfileId, ProfileLook,
-    ProfileName, ProfileOptions, ProfileStep, ProfileSymbol, Profiles, QuestionAnswer, QuestionId,
+    AddressBarWidth, AddressInput, Anchor, AppCommand, AppId, AppOffer, Appearance, BlockedPopup,
+    Bookmark, BookmarkBar, BookmarkCommand, BookmarkContent, BookmarkId, BookmarkList,
+    BookmarkMenu, BookmarkMenuTopic, BookmarkName, BrowserState, BrowsingData, BrowsingDataCommand,
+    Certificate, CertificateFlaw, ClosedPage, ClosedTab, ClosedTabId, ColorMode, Colors,
+    Connection, Danger, DecidedWebsite, Decision, DefaultBrowser, DnsServer, Download,
+    DownloadAction, DownloadButton, DownloadFailure, DownloadId, DownloadSettings, DownloadState,
+    ErrorPage, ExtensionAccess, ExtensionAction, ExtensionId, ExtensionPermission,
+    ExtensionSettings, ExternalExtension, FindBar, FindCommand, FindInput, FindResult, FindText,
+    FirstProfile, GroupName, HexColor, HistoryCommand, HistoryList, HistorySearch, HttpsMode,
+    InstalledApp, Layout, MainMenuEntry, Menu, MessageReply, ModuleButton, ModuleButtonChoice,
+    ModuleSetting, ModuleSettings, PageAction, PageAddress, PageProblem, PageQuestion, PageText,
+    PageVisit, Password, PasswordAction, PasswordProblem, Permission, Platform, PopupId, Privacy,
+    ProfileButton, ProfileChoice, ProfileEntry, ProfileId, ProfileLook, ProfileName,
+    ProfileOptions, ProfileStep, ProfileSymbol, Profiles, QuestionAnswer, QuestionId,
     QuestionTopic, Rect, ReplacedAddOn, SearchAddress, SearchEngine, SearchSettings, SearchText,
     SecureDns, SettingControl, SettingOption, SettingValue, SettingsArea, SettingsPlace, ShownMenu,
     Site, SitePermission, StartTabs, Suggestion, SuggestionCommand, SuggestionKind, SuggestionList,
@@ -231,6 +232,7 @@ fn declarations() -> String {
         declare::<UpdateMode>(&config),
         declare::<UpdateChannel>(&config),
         declare::<DefaultBrowser>(&config),
+        app_declarations(&config),
         declare::<UpdateStatus>(&config),
         declare::<UpdateObstacle>(&config),
         declare::<ErrorPage>(&config),
@@ -240,6 +242,16 @@ fn declarations() -> String {
         declare::<WarningId>(&config),
         declare::<Threat>(&config),
         declare::<PageAddress>(&config),
+    ]
+    .concat()
+}
+
+fn app_declarations(config: &Config) -> String {
+    [
+        declare::<AppCommand>(config),
+        declare::<AppId>(config),
+        declare::<AppOffer>(config),
+        declare::<InstalledApp>(config),
     ]
     .concat()
 }

@@ -114,6 +114,7 @@ mod tests {
                 file_opener: &crate::files::Files,
                 programs: &crate::programs::SystemPrograms,
                 default_browser: &crate::default_browser::SystemBrowser,
+                app_entries: &crate::entries::SystemEntries,
             };
             Instance::new(data.path(), environment, Launch::default())
         };
