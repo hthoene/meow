@@ -13,7 +13,7 @@ use meow_core::{TabId, WindowId};
 use tracing::error;
 
 use crate::{
-    canvas::Canvas,
+    canvas::{self, Canvas},
     client::{MeowClient, Role},
     find_bar::FindBar,
     permissions::Prompt,
@@ -53,7 +53,11 @@ pub(crate) fn create_view(
     address: &str,
     style: RuntimeStyle,
 ) -> Option<BrowserView> {
+    // Complete Chrome browsers have to stay transparent, see `canvas`.
+    let backdrop = profile.backdrop.get();
+    let backdrop = backdrop.filter(|_| style == RuntimeStyle::ALLOY);
     let settings = BrowserSettings {
+        background_color: backdrop.map_or_default(|backdrop| canvas::opaque(backdrop.color)),
         // The address bar shows the zoom. Windows that a page opens take this over.
         chrome_zoom_bubble: cef::State::DISABLED,
         ..BrowserSettings::default()
@@ -189,8 +193,18 @@ wrap_window_delegate! {
             let Some(window) = window else { return };
             let view = state::with(|state| state.set_tab_window(self.id, window)).flatten();
             window.set_to_fill_layout();
+            if let Some(owner) = state::with(|state| state.window_of(self.id)).flatten() {
+                canvas::recolor_window(&owner, window);
+            }
             set_icon(window);
             window.add_child_view(view.map(|view| View::from(&view)).as_mut());
+        }
+
+        fn on_theme_colors_changed(&self, window: Option<&mut Window>, _is_chrome_theme: i32) {
+            let owner = state::with(|state| state.window_of(self.id)).flatten();
+            if let (Some(owner), Some(window)) = (owner, window) {
+                canvas::color_window(&owner, window);
+            }
         }
 
         fn on_window_activation_changed(&self, _window: Option<&mut Window>, _active: i32) {

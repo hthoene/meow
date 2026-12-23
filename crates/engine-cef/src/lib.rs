@@ -37,6 +37,7 @@ mod error;
 mod extensions;
 mod fetch;
 mod find_bar;
+mod first_paint;
 mod first_profile;
 mod hidden_page;
 mod hooks;
@@ -66,6 +67,8 @@ mod sleep;
 mod state;
 mod tab;
 mod tools;
+#[cfg(target_os = "linux")]
+mod unfilled;
 mod web_requests;
 mod window;
 mod zoom;

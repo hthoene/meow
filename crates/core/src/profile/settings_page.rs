@@ -4,7 +4,7 @@ use meow_ui_protocol::{Appearance, SettingsPlace, UiEvent};
 
 use super::Profile;
 use crate::{
-    WindowId,
+    Backdrop, WindowId,
     engine::Engine,
     tabs::{OpenTab, Place},
 };
@@ -47,9 +47,9 @@ impl<E: Engine> Profile<E> {
             self.show_bookmark_bar();
         }
         self.emit_to_all(&UiEvent::AppearanceChanged { appearance });
-        let is_dark = self.data.settings.get().is_dark();
-        self.engine().set_dark(self.id(), is_dark);
         let appearance = &self.data.settings.get().appearance;
+        self.engine()
+            .set_backdrop(self.id(), Backdrop::of(appearance));
         self.data.modules.set_appearance(appearance);
         self.show_appearance_to_modules();
         if has_other_language {

@@ -13,7 +13,7 @@ use cef::{
 use meow_core::{Insets, TabId, WindowContent, WindowEvent, WindowId};
 
 use crate::{
-    interface,
+    canvas, interface,
     popup::{self, Popup},
     profile::Profile,
     state::{self, Job, State, post},
@@ -108,6 +108,7 @@ impl BrowserWindow {
             }));
         }
         window.set_to_fill_layout();
+        canvas::recolor_window(self, window);
         set_icon(window);
         self.window.replace(Some(window.clone()));
         let mut view = interface::create_view(self).map(|view| View::from(&view));
@@ -193,6 +194,13 @@ wrap_window_delegate! {
                     known.fill(&state, window);
                 }
             });
+        }
+
+        fn on_theme_colors_changed(&self, window: Option<&mut Window>, _is_chrome_theme: i32) {
+            let owner = state::with(|state| state.window(self.id)).flatten();
+            if let (Some(owner), Some(window)) = (owner, window) {
+                canvas::color_window(&owner, window);
+            }
         }
 
         fn on_window_bounds_changed(&self, _window: Option<&mut Window>, _bounds: Option<&Rect>) {

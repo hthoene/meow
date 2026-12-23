@@ -138,6 +138,9 @@ wrap_scheme_handler_factory! {
                 let answer = Answer::create(status, resource, Some(MAIN_PAGE), file.policy, kept);
                 return Some(answer);
             };
+            let page = str::from_utf8(content).ok().filter(|_| is_page);
+            let page = page.map(|page| self.own_pages.interface_page(page));
+            let content = page.as_ref().map_or(content, String::as_bytes);
             // CEF copies the data.
             let stream = stream_reader_create_for_data(content.as_ptr().cast_mut(), content.len())?;
             let mime_type = mime_type(path).to_owned();

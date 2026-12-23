@@ -4,30 +4,34 @@
 //! in its settings, and nothing but the colour of the theme is behind them. Black text on a dark
 //! theme would be the result. The view behind the page therefore gets the colour that Chrome gives
 //! such pages, which depends on the colour scheme they use. Only the page itself knows that one.
+//!
+//! Everything else in the windows gets the colour of Meow's own pages. It is visible until a page has drawn
+//! for the first time, and in new tabs.
 
 use cef::{
-    CefString, Frame, ImplFrame, ImplListValue, ImplProcessMessage, ImplV8Context, ImplV8Handler,
-    ImplV8Value, ImplView, ProcessId, ProcessMessage, V8Context, V8Handler, V8Value, View,
-    WrapV8Handler, process_message_create, rc::Rc, v8_context_get_current_context,
+    CefString, ColorVariant, Frame, ImplFrame, ImplListValue, ImplProcessMessage,
+    ImplRequestContext, ImplV8Context, ImplV8Handler, ImplV8Value, ImplView, ImplWindow, ProcessId,
+    ProcessMessage, V8Context, V8Handler, V8Value, View, Window, WrapV8Handler,
+    process_message_create, rc::Rc, sys::cef_color_id_t, v8_context_get_current_context,
     v8_value_create_function, wrap_v8_handler,
 };
-use meow_core::TabId;
+use meow_core::{Backdrop, TabId};
 
-use crate::state::State;
+use crate::{profile::Profile, state::State, window::BrowserWindow};
 
 const MESSAGE: &str = "canvas";
 
-/// Reports the colour scheme before the page appears for the first time, and whenever it changes.
-/// The empty page of a new tab has none, so that it keeps the colour of the theme.
+/// Reports the colour or else the colour scheme before the page appears for the first time, and whenever it
+/// changes. The empty page of a new tab has none, so that it keeps the colour of the theme.
 const WATCH: &str = r#"
 ((report) => {
   const prefersDark = matchMedia('(prefers-color-scheme: dark)');
-  // The next page appears on the same colour for a moment, so it should not differ from this one.
-  const isPaintedDark = (root) => {
+  // This page and the next one appear on the colour behind them for a moment, so it is that of the page.
+  const paintedColor = (root) => {
     for (const element of [root, document.body]) {
       const color = element && getComputedStyle(element).backgroundColor;
       const channels = color && /^rgb\((\d+), (\d+), (\d+)\)$/.exec(color);
-      if (channels) return Math.max(...channels.slice(1)) < 128;
+      if (channels) return channels.slice(1).map((channel) => (+channel).toString(16).padStart(2, '0')).join('');
     }
   };
   const usesDarkScheme = (root) => {
@@ -43,13 +47,18 @@ const WATCH: &str = r#"
   const update = () => {
     const root = document.documentElement;
     if (!root || document.prerendering) return;
+    if (!document.body && document.readyState === 'loading') {
+      // Its colours are not known yet, and nothing of it is visible.
+      updateSoon();
+      return;
+    }
     if (!isObserved) {
       isObserved = true;
       new MutationObserver(updateSoon).observe(root, { attributes: true });
     }
     let scheme = '';
     if (location.href !== 'about:blank' || document.body?.hasChildNodes()) {
-      scheme = (isPaintedDark(root) ?? usesDarkScheme(root)) ? 'dark' : 'light';
+      scheme = paintedColor(root) ?? (usesDarkScheme(root) ? 'dark' : 'light');
     }
     if (scheme !== known) report((known = scheme));
   };
@@ -75,6 +84,8 @@ pub(crate) enum Canvas {
     Theme,
     Light,
     Dark,
+    /// The one of the page, as `0xrrggbb`.
+    Page(u32),
 }
 
 impl Canvas {
@@ -82,7 +93,8 @@ impl Canvas {
         match name {
             "light" => Self::Light,
             "dark" => Self::Dark,
-            _ => Self::Theme,
+            "" => Self::Theme,
+            color => u32::from_str_radix(color, 16).map_or(Self::Theme, Self::Page),
         }
     }
 
@@ -92,6 +104,7 @@ impl Canvas {
             Self::Theme => None,
             Self::Light => Some(0xffff_ffff),
             Self::Dark => Some(0xff12_1212),
+            Self::Page(color) => Some(opaque(color)),
         }
     }
 }
@@ -149,7 +162,52 @@ pub(crate) fn received(frame: Option<&Frame>, message: Option<&ProcessMessage>) 
     Some(Canvas::from_name(&scheme))
 }
 
+/// Gives a window its colour. Chrome has another one, to which CEF returns with every change of the theme.
+pub(crate) fn color_window(owner: &BrowserWindow, window: &Window) {
+    if let Some(backdrop) = owner.profile.backdrop.get() {
+        let color = opaque(backdrop.color);
+        window.set_theme_color(cef_color_id_t::CEF_ColorPrimaryBackground as i32, color);
+    }
+}
+
+/// The system must not fill the window with another colour first.
+pub(crate) fn show_window(window: &Window) {
+    #[cfg(target_os = "linux")]
+    crate::unfilled::leave_unfilled(window);
+    window.show();
+}
+
+/// The same for a new window, or if only the colour of Meow has changed.
+pub(crate) fn recolor_window(owner: &BrowserWindow, window: &Window) {
+    color_window(owner, window);
+    window.theme_changed();
+}
+
+pub(crate) const fn opaque(color: u32) -> u32 {
+    0xff00_0000 | color
+}
+
 impl State {
+    pub(crate) fn set_backdrop(&self, profile: &Profile, backdrop: Backdrop) {
+        let previous = profile.backdrop.replace(Some(backdrop));
+        if previous == Some(backdrop) {
+            return;
+        }
+        if previous.is_none_or(|previous| previous.is_dark != backdrop.is_dark) {
+            let variant = if backdrop.is_dark {
+                ColorVariant::DARK
+            } else {
+                ColorVariant::LIGHT
+            };
+            profile.context().set_chrome_color_scheme(variant, 0);
+        }
+        for owner in &self.windows_of(profile.id) {
+            for window in self.native_windows(owner) {
+                recolor_window(owner, &window);
+            }
+        }
+    }
+
     pub(crate) fn set_canvas(&self, id: TabId, canvas: Canvas) {
         let (view, window) = {
             let mut tabs = self.tabs.borrow_mut();
@@ -159,7 +217,7 @@ impl State {
             tab.canvas = canvas;
             (tab.view.clone(), tab.window.clone())
         };
-        // Nothing changes the colour of the window, which is therefore the one of the theme.
+        // A window always has the one of the theme.
         let theme = || window.map(|window| window.background_color());
         if let Some(color) = canvas.color().or_else(theme) {
             view.set_background_color(color);

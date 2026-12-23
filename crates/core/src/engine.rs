@@ -30,8 +30,8 @@ pub use self::{
     tool::EngineTool,
 };
 use crate::{
-    Anchor, ConnectionPrivacy, DownloadId, DownloadSettings, ExtensionId, Kept, Menu, OwnPages,
-    Permission, ProfileId, Rect, TabId, WebHooks, WebsitePrivacy, ZoomStep,
+    Anchor, Backdrop, ConnectionPrivacy, DownloadId, DownloadSettings, ExtensionId, Kept, Menu,
+    OwnPages, Permission, ProfileId, Rect, TabId, WebHooks, WebsitePrivacy, ZoomStep,
 };
 
 /// The websites that a module may work on.
@@ -57,8 +57,8 @@ pub trait Engine {
     fn keeps_open(&self, folder: &Path) -> bool;
     /// Whether this system can encrypt profiles. All others can still be used if not.
     fn can_protect_profiles(&self) -> bool;
-    /// Whether pages and the windows of the engine use dark colours.
-    fn set_dark(&self, profile: ProfileId, dark: bool);
+    /// How the windows look where no page has drawn yet. Called before the first window opens.
+    fn set_backdrop(&self, profile: ProfileId, backdrop: Backdrop);
     /// Protects pages that load from now on. Called before the first tab opens.
     fn set_website_privacy(&self, profile: ProfileId, privacy: &WebsitePrivacy);
     /// Applies to all profiles.

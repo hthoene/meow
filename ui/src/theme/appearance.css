@@ -19,7 +19,16 @@
   --s2g-border-strong: #404040;
 }
 
+:root[data-custom-accent] {
+  --s2g-accent: attr(data-custom-accent type(<color>));
+}
+
+:root[data-custom-text] {
+  --s2g-text: attr(data-custom-text type(<color>));
+}
+
 :root[data-custom-background] {
+  --s2g-page: attr(data-custom-background type(<color>));
   --s2g-surface: color-mix(in oklab, var(--s2g-page) 96%, var(--s2g-text));
   --s2g-surface-raised: color-mix(in oklab, var(--s2g-page) 92%, var(--s2g-text));
   --s2g-surface-sunken: color-mix(in oklab, var(--s2g-page) 88%, var(--s2g-text));

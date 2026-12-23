@@ -3,6 +3,7 @@
 use std::sync::{Arc, PoisonError, RwLock};
 
 use meow_module_api::{Manifest, pages::Resource};
+use meow_ui_protocol::Appearance;
 use serde_json::json;
 
 use super::{allowance::Kept, themes::ActiveTheme};
@@ -12,6 +13,8 @@ use crate::add_ons::ModuleSource;
 pub(super) const RESERVED: [&str; 4] = ["meow", "settings", "ui", "warning"];
 
 const SCHEME: &str = "meow://";
+/// The attributes for colours in the files of the interface.
+const DEFAULT_ATTRIBUTES: &str = "data-s2g-theme=\"keynote\" data-mode=\"dark\"";
 const DOCTYPE: &str = "<!doctype";
 
 /// Answers requests for `meow://<module>/`, on any thread.
@@ -43,6 +46,18 @@ impl OwnPages {
             modules: RwLock::default(),
             theme,
         }
+    }
+
+    pub(crate) fn without_modules(appearance: &Appearance) -> Self {
+        let pages = Self::default();
+        pages.theme.replace(appearance, "");
+        pages
+    }
+
+    /// Gives a page of the interface its colours. They would otherwise change right after the page appears,
+    /// because it only learns about them once its script runs.
+    pub fn interface_page(&self, page: &str) -> String {
+        page.replacen(DEFAULT_ATTRIBUTES, &self.theme.attributes(), 1)
     }
 
     pub(super) fn replace(&self, modules: Vec<(ModuleSource, Manifest)>) {
@@ -145,6 +160,33 @@ mod tests {
             "a.css" => Some(Resource::new("text/css", &b"p{}"[..])),
             _ => None,
         }
+    }
+
+    #[test]
+    fn pages_of_the_interface_start_with_the_chosen_colours() {
+        let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/src");
+        let colors = json!({ "accent": "#ff8a5b", "background": "#1b2a41" });
+        let start = |mode: &str| {
+            let appearance = json!({ "mode": mode, "pitchBlack": colors, "light": colors });
+            let pages = OwnPages::without_modules(&serde_json::from_value(appearance).unwrap());
+            for file in std::fs::read_dir(folder).unwrap() {
+                let path = file.unwrap().path();
+                if path.extension().is_some_and(|name| name == "html") {
+                    let page = std::fs::read_to_string(&path).unwrap();
+                    assert!(page.contains(DEFAULT_ATTRIBUTES), "{}", path.display());
+                }
+            }
+            pages.interface_page(&format!("<html {DEFAULT_ATTRIBUTES}>"))
+        };
+        assert_eq!(start("dark"), format!("<html {DEFAULT_ATTRIBUTES}>"));
+        assert_eq!(
+            start("pitchBlack"),
+            r##"<html data-s2g-theme="keynote" data-mode="pitchBlack" data-custom-accent="#ff8a5b">"##
+        );
+        assert_eq!(
+            start("light"),
+            r##"<html data-s2g-theme="daylight" data-mode="light" data-custom-accent="#ff8a5b" data-custom-background="#1b2a41">"##
+        );
     }
 
     #[test]

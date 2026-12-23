@@ -5,6 +5,7 @@
 //! ask which one is set. The window therefore starts with the manifest, a page every extension has,
 //! and moves on from there. Only then does it become visible.
 
+mod appear;
 mod place;
 mod window;
 
@@ -12,15 +13,18 @@ use std::cell::{Cell, RefCell};
 
 use cef::{
     Browser, BrowserView, CefString, Frame, ImplBrowser, ImplBrowserHost, ImplBrowserView,
-    ImplFrame, ImplView, ImplWindow, Registration, RuntimeStyle, Size, View, Window,
-    window_create_top_level,
+    ImplFrame, ImplWindow, Registration, RuntimeStyle, Size, View, Window, window_create_top_level,
 };
 use meow_core::{Anchor, ExtensionId, Menu, WindowEvent, WindowId};
 
-pub(crate) use self::place::MIN_SIZE;
 use self::{
-    place::{Alignment, MAX_SIZE, Place, bounds, max_menu_size},
+    appear::show_drawn,
+    place::{Alignment, MAX_SIZE, Place, max_menu_size},
     window::PopupWindow,
+};
+pub(crate) use self::{
+    appear::{resize, show, show_filled},
+    place::MIN_SIZE,
 };
 use crate::{
     client::Role,
@@ -76,6 +80,9 @@ pub(crate) struct Popup {
     /// some systems only later.
     front: RefCell<Option<Window>>,
     is_loaded: Cell<bool>,
+    /// The number of the last picture that it was asked for. It appears with that one.
+    picture: Cell<i32>,
+    is_shown: Cell<bool>,
     size: Cell<Option<(i32, i32)>>,
     /// CEF reports to the observer as long as this exists.
     pub(crate) click_observer: Cell<Option<Registration>>,
@@ -269,11 +276,11 @@ pub(crate) fn continue_loading(window: WindowId, frame: &Frame) {
     let is_first = is_first_page(&CefString::from(&frame.url()).to_string());
     if is_first && frame.is_main() != 0 {
         frame.execute_java_script(Some(&CefString::from(OPEN_POPUP)), None, 0);
-    } else if frame.is_main() != 0 {
-        if let Some(window) = state::with(|state| state.window(window)).flatten() {
-            window.popup.is_loaded.set(true);
-        }
-        post(Job::ShowPopup(window));
+    } else if frame.is_main() != 0
+        && let Some(window) = state::with(|state| state.window(window)).flatten()
+    {
+        window.popup.is_loaded.set(true);
+        show_drawn(&window);
     }
 }
 
@@ -284,43 +291,6 @@ pub(crate) fn is_first_page(address: &str) -> bool {
 /// Whether the script found out that the extension has no popup.
 pub(crate) fn is_missing(address: &str) -> bool {
     address.ends_with(MISSING)
-}
-
-/// Follows the size of the page.
-pub(crate) fn resize(window: &BrowserWindow, size: &Size) {
-    window.popup.size.set(Some((size.width, size.height)));
-    let popup = window.popup.window.borrow().clone();
-    if let (Some(popup), Some(bounds)) = (popup, bounds(window, size)) {
-        popup.set_bounds(Some(&bounds));
-    }
-}
-
-/// Shows a menu or panel as soon as its page has content, so that it never flashes empty.
-pub(crate) fn show_filled(window: &BrowserWindow, size: &Size) {
-    if size.height > MIN_SIZE.height && !window.popup.is_loaded.replace(true) {
-        post(Job::ShowPopup(window.id));
-    }
-}
-
-pub(crate) fn show(window: &BrowserWindow) {
-    let popup = window.popup.window.borrow().clone();
-    if let Some(popup) = popup.filter(|_| window.popup.is_loaded.get()) {
-        let is_quiet = window.popup.kind.get() == Kind::Card { takes_focus: false };
-        let front = focused_window(window).filter(|_| is_quiet);
-        let takes_focus = front.is_none();
-        window.popup.front.replace(front);
-        popup.show();
-        if takes_focus {
-            popup.activate();
-        }
-        report(window, true);
-    }
-}
-
-/// The window of the visible tab or the main one, if the user is there.
-fn focused_window(window: &BrowserWindow) -> Option<Window> {
-    let mut windows = [visible_tab(window), window.native()].into_iter().flatten();
-    windows.find(|window| window.is_active() != 0)
 }
 
 fn visible_tab(window: &BrowserWindow) -> Option<Window> {

@@ -5,6 +5,7 @@
 mod add_ons;
 mod address;
 mod application;
+mod backdrop;
 mod bookmarks;
 mod clock;
 mod closed_tabs;
@@ -35,6 +36,7 @@ mod writer;
 
 pub use add_ons::{AddOnFault, AddOnRunner, ReadComponent};
 pub use application::{Application, Environment, Preparation};
+pub use backdrop::Backdrop;
 pub use clock::{Clock, system_time};
 pub use engine::{
     Arguments, ClickTarget, DownloadReport, DownloadRequest, DownloadStatus, Engine, EngineEvent,

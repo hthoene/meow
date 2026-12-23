@@ -22,7 +22,7 @@ pub(crate) enum Job {
     Layout(WindowId),
     HideBackground,
     ReportWindow(WindowId),
-    ShowPopup(WindowId),
+    ShowPopup(WindowId, i32),
     ClosePopup(WindowId),
     Activate(Window),
     RemoveFindBar(TabId, FindBar),
@@ -74,7 +74,11 @@ impl State {
             Job::Layout(id) => for_window(id, Self::layout),
             Job::HideBackground => self.hide_background(),
             Job::ReportWindow(id) => for_window(id, Self::report_window),
-            Job::ShowPopup(id) => for_window(id, |_, window| popup::show(window)),
+            Job::ShowPopup(id, picture) => {
+                if let Some(window) = self.window(*id) {
+                    popup::show(&window, *picture);
+                }
+            }
             Job::ClosePopup(id) => for_window(id, |_, window| popup::close(window)),
             Job::Activate(window) => window.activate(),
             Job::RemoveFindBar(tab, bar) => self.remove_find_bar(*tab, bar),
