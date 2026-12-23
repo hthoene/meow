@@ -125,6 +125,9 @@
   display: flex;
   align-items: center;
   gap: var(--s2g-space-1);
+
+  /* As far from the address as from its buttons. */
+  padding-inline-start: var(--s2g-space-2);
   color: var(--s2g-text-muted);
   font-size: var(--s2g-font-size-sm);
   white-space: nowrap;
