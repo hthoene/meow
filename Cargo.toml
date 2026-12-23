@@ -148,15 +148,20 @@ debug = "line-tables-only"
 [profile.dev.package."*"]
 debug = false
 
-# `cargo xtask release` compares and compresses hundreds of megabytes, and protected
-# profiles would open very slowly.
+# `cargo xtask release` compares and compresses hundreds of megabytes, and protected profiles would open
+# very slowly. Meow reads the filter lists after its first start, which kept every part of
+# `cargo xtask smoke` busy.
 [profile.dev.package]
+adblock.opt-level = 3
 aes.opt-level = 3
 argon2.opt-level = 3
 bidiff.opt-level = 3
 blake2.opt-level = 3
 cmac.opt-level = 3
 divsufsort.opt-level = 3
+flatbuffers.opt-level = 3
+regex-automata.opt-level = 3
+regex-syntax.opt-level = 3
 sacapart.opt-level = 3
 sha2.opt-level = 3
 zstd-sys.opt-level = 3

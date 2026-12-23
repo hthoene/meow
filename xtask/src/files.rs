@@ -20,6 +20,20 @@ pub(crate) fn copy(from: &Path, to: &Path) -> Result<(), Error> {
     fs::copy(from, to).map(drop).map_err(Error::file(from))
 }
 
+/// Shows the files of a folder in a second place without copying them.
+pub(crate) fn link_folder(from: &Path, to: &Path) -> Result<(), Error> {
+    create_folder(to)?;
+    for name in names(from)? {
+        let (from, to) = (from.join(&name), to.join(&name));
+        if from.is_dir() {
+            link_folder(&from, &to)?;
+        } else {
+            fs::hard_link(&from, &to).map_err(Error::file(&from))?;
+        }
+    }
+    Ok(())
+}
+
 pub(crate) fn rename(from: &Path, to: &Path) -> Result<(), Error> {
     fs::rename(from, to).map_err(Error::file(from))
 }

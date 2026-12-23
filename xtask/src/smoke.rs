@@ -1,11 +1,11 @@
-//! Starts the bundled Meow and checks from outside that it works: the interface, pages, an
-//! extension with a background worker and a content script, an extension from another program, hidden
-//! tabs, and a clean end. Then checks profiles, guests, passwords, tabs, sleeping tabs, downloads, the
-//! colour of pages, what an add-on must not do, and the launcher.
+//! Starts the bundled Meow and checks from outside that it works. Every part stands for itself, with its
+//! own data and its own port for the developer tools. They run one after the other, because Meow closes a
+//! menu once another window gets the focus.
 
 mod add_on;
 mod canvas;
 mod downloads;
+mod extensions;
 mod external;
 mod guest;
 mod installed;
@@ -27,10 +27,26 @@ use std::{
 
 use serde_json::Value;
 
-use crate::{bundle, bundle::Profile, cef, cef::Target, error::Error, files};
+use crate::{bundle, bundle::Profile, cef, cef::Target, error::Error, files, runner::report};
 
 const TIMEOUT: Duration = Duration::from_secs(60);
 const PAUSE: Duration = Duration::from_millis(100);
+
+/// Gets the address of a server with empty pages.
+type Part = fn(&Start<'_>, &str) -> Result<(), Error>;
+
+/// New parts are added here.
+const PARTS: [(&str, Part); 9] = [
+    ("extensions", extensions::check),
+    ("guest", guest::check),
+    ("protected", protected::check),
+    ("tabs", tabs::check),
+    ("downloads", downloads::check),
+    ("sleep", sleep::check),
+    ("canvas", canvas::check),
+    ("add-on", add_on::check),
+    ("installed", installed::check),
+];
 
 /// `args` go to Meow.
 pub(crate) fn check(root: &Path, args: &[&str]) -> Result<(), Error> {
@@ -38,46 +54,48 @@ pub(crate) fn check(root: &Path, args: &[&str]) -> Result<(), Error> {
     cef::imports::check(root, target)?;
     let bundle = bundle::create(root, target, Profile::Debug)?;
     let data = env::temp_dir().join(format!("meow-smoke-{}", std::process::id()));
-    files::create_folder(&data)?;
     let site = listen()?;
     let address = format!("http://127.0.0.1:{}", port(&site)?);
     thread::spawn(move || serve(&site));
-    // The port is free again once the listener is gone.
-    let devtools = port(&listen()?)?;
 
     let program = bundle
         .join("meow")
         .with_extension(env::consts::EXE_EXTENSION);
-    let extension = root.join("xtask/fixtures/extension");
-    let _entry = external::Entry::create(root, &data)?;
-    let start = Start {
-        program: &program,
-        args,
-        data: &data,
-        devtools,
-    };
-    let result = start
-        .meow(&[
-            format!("--load-extension={}", extension.display()),
-            format!("{address}/first"),
-            format!("{address}/start"),
-        ])
-        .and_then(|meow| supervise(meow, |meow| drive(meow, devtools)))
-        .and_then(|()| profiles::check(&start, &address))
-        .and_then(|()| guest::check(&start, &address))
-        .and_then(|()| protected::check(&start, &address))
-        .and_then(|()| tabs::check(&start, &address))
-        .and_then(|()| downloads::check(&start, &address))
-        .and_then(|()| sleep::check(&start, &address))
-        .and_then(|()| canvas::check(&start, &address))
-        .and_then(|()| add_on::check(root, &start, &address))
-        .and_then(|()| installed::check(root, &bundle, &start, &format!("{address}{NO_RELEASES}")));
-    let removed = files::remove_folder(&data);
-    result.and(removed)
+    let mut failed = Vec::new();
+    for (name, check) in PARTS {
+        let is_passed = report(name, || {
+            let data = data.join(name);
+            files::create_folder(&data)?;
+            let start = Start {
+                root,
+                bundle: &bundle,
+                program: &program,
+                args,
+                data: &data,
+                // The port is free again once the listener is gone.
+                devtools: port(&listen()?)?,
+            };
+            check(&start, &address)
+        });
+        if !is_passed {
+            failed.push(name);
+        }
+    }
+    // The last processes of Meow may still write something.
+    wait("the end of all processes", || {
+        files::remove_folder(&data).ok()
+    })?;
+    if failed.is_empty() {
+        Ok(())
+    } else {
+        Err(Error::Checks(failed))
+    }
 }
 
-/// How this test starts Meow.
+/// How a part starts Meow.
 struct Start<'a> {
+    root: &'a Path,
+    bundle: &'a Path,
     program: &'a Path,
     args: &'a [&'a str],
     data: &'a Path,
@@ -111,36 +129,6 @@ fn supervise(
         drop(meow.wait());
     }
     result
-}
-
-fn drive(meow: &mut Child, devtools: u16) -> Result<(), Error> {
-    let expected = [
-        ("the interface", "url", "meow://ui/index.html"),
-        // Only one of the two is ever shown, and the tab of the extension then covers that one.
-        ("the first page", "title", "content script /first hidden"),
-        ("the page", "title", "content script /start hidden"),
-        (
-            "the tab of the extension",
-            "title",
-            "content script /from-extension visible",
-        ),
-    ];
-    wait(
-        "the interface, two hidden pages and the visible tab of the extension",
-        || {
-            let targets = targets(devtools);
-            let found = |(_, key, value): &(_, &str, &str)| {
-                let is_match = |target: &&Value| target[*key] == *value;
-                targets.iter().filter(is_match).count() == 1
-            };
-            expected.iter().all(found).then_some(())
-        },
-    )?;
-    external::check(devtools)?;
-    for (_, key, title) in &expected[1..] {
-        close(devtools, key, title)?;
-    }
-    wait_for_end(meow)
 }
 
 /// Closes the tab with this address or title.

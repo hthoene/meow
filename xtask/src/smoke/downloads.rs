@@ -30,36 +30,31 @@ const IS_DONE: &str = "document.querySelector('#downloads:not([data-attention], 
 const KEEP: &str = "[...document.querySelectorAll('#list > :first-child button')].at(-1)";
 
 pub(super) fn check(start: &Start<'_>, address: &str) -> Result<(), Error> {
-    let data = start.data.join("downloads");
-    let folder = data.join("files");
+    let folder = start.data.join("files");
     files::create_folder(&folder)?;
-    let start = Start {
-        data: &data,
-        ..*start
-    };
     // Chromium asks the user before one page downloads several files on its own.
     let [first, second] = ["first", "second"].map(|name| format!("{address}/{name}"));
     let meow = start.meow(&[first.clone(), second.clone()])?;
     supervise(meow, |meow| {
         for page in [&first, &second] {
-            wait(page, || target(&start, page))?;
+            wait(page, || target(start, page))?;
         }
         let settings = json!({ "folder": folder, "ask": false, "button": "automatic" });
         send(
-            &start,
+            start,
             &json!({ "type": "setDownloadSettings", "settings": settings }),
         )?;
-        download(&start, &first, HARMLESS)?;
+        download(start, &first, HARMLESS)?;
         wait_for_file(&folder, HARMLESS)?;
-        download(&start, &second, DANGEROUS)?;
-        wait_until(&start, "the question about a dangerous file", IS_WAITING)?;
+        download(start, &second, DANGEROUS)?;
+        wait_until(start, "the question about a dangerous file", IS_WAITING)?;
         if folder.join(DANGEROUS).exists() {
             return Err(Error::Smoke("an answer before a dangerous file".to_owned()));
         }
-        keep(&start)?;
+        keep(start)?;
         wait_for_file(&folder, DANGEROUS)?;
-        wait_until(&start, "the end of the downloads", IS_DONE)?;
-        send(&start, &json!({ "type": "closeWindow" }))?;
+        wait_until(start, "the end of the downloads", IS_DONE)?;
+        send(start, &json!({ "type": "closeWindow" }))?;
         wait_for_end(meow)
     })
 }

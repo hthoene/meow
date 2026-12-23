@@ -8,7 +8,7 @@ use meow_updater::{Installation, InstalledFiles, Version};
 use serde_json::{Value, json};
 
 use super::{
-    Start, close,
+    NO_RELEASES, Start, close,
     page::evaluate,
     profiles::{expect, send},
     targets, wait,
@@ -21,24 +21,16 @@ const INTERFACE: &str = "meow://ui/index.html";
 const CARD: &str = "meow://ui/update-card.html";
 const EMPTY: &str = "about:blank";
 
-/// Nothing is released at `address`, so only what is installed already can be new.
-pub(super) fn check(
-    root: &Path,
-    bundle: &Path,
-    start: &Start<'_>,
-    address: &str,
-) -> Result<(), Error> {
+/// Nothing is released, so only what is installed already can be new.
+pub(super) fn check(start: &Start<'_>, address: &str) -> Result<(), Error> {
     let [first, second] = &DAMAGED;
-    let installation = install(root, bundle)?;
+    let installation = install(start.root, start.bundle)?;
     add_damaged(&installation, first)?;
     let program = installation.launcher();
-    let data = start.data.join("installed");
-    files::create_folder(&data)?;
-    let settings = json!({ "updateAddress": address });
-    files::write(&data.join("application.json"), settings.to_string())?;
+    let settings = json!({ "updateAddress": format!("{address}{NO_RELEASES}") });
+    files::write(&start.data.join("application.json"), settings.to_string())?;
     let start = Start {
         program: &program,
-        data: &data,
         ..*start
     };
     let status = start.meow(&[])?.wait().map_err(|source| Error::Start {
@@ -122,7 +114,7 @@ fn restart(devtools: u16) -> Result<(), Error> {
     Ok(())
 }
 
-/// Moves `bundle` into an installation.
+/// Puts `bundle` into an installation.
 fn install(root: &Path, bundle: &Path) -> Result<Installation, Error> {
     let build = ["build", "--package", "meow-updater", "--locked"];
     runner::run(root, "cargo", &build)?;
@@ -133,7 +125,7 @@ fn install(root: &Path, bundle: &Path) -> Result<Installation, Error> {
     let launcher = root.join(format!("target/debug/meow-launcher{EXE_SUFFIX}"));
     files::copy(&launcher, &installation.launcher())?;
     let version = package::version()?;
-    files::rename(bundle, &installation.version_folder(&version))?;
+    files::link_folder(bundle, &installation.version_folder(&version))?;
     installation.complete(&version, &InstalledFiles::new())?;
     installation.activate(&version)?;
     Ok(installation)
