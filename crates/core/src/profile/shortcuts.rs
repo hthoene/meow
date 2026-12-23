@@ -32,6 +32,8 @@ impl<E: Engine> Profile<E> {
                 return self.request_bookmark_menu(id, BookmarkMenuTopic::VisiblePage);
             }
             Shortcut::BookmarkBar => return self.toggle_bookmark_bar(),
+            Shortcut::History => return self.open_history_page(id),
+            Shortcut::ClearBrowsingData => return self.ask_what_to_clear(id),
             Shortcut::CloseWindow => return self.request_close(id),
             Shortcut::CloseTab => return active.map_or((), |tab| self.close_tab(tab)),
             Shortcut::Reload => return self.on_active(active, Engine::reload),

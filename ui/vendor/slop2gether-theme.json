@@ -27,6 +27,7 @@
     "components/popover.d.mts",
     "components/popover.mjs",
     "components/progress.css",
+    "components/search-field.css",
     "components/segmented-control.css",
     "components/select.css",
     "components/select.d.mts",

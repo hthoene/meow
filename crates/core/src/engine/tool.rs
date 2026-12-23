@@ -4,7 +4,5 @@ pub enum EngineTool {
     Print,
     /// Shows the page on the whole screen.
     FullScreen,
-    History,
     Extensions,
-    ClearBrowsingData,
 }

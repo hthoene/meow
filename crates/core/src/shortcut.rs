@@ -60,6 +60,14 @@ impl Key {
     }
 }
 
+// macOS hides the program with Command and H, and its keyboards have no other key to delete.
+const HISTORY: char = if cfg!(target_os = "macos") { 'Y' } else { 'H' };
+const DELETE: &str = if cfg!(target_os = "macos") {
+    "Backspace"
+} else {
+    "Delete"
+};
+
 /// A pressed key together with the modifiers held down.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[expect(
@@ -101,6 +109,8 @@ pub(crate) enum Shortcut {
     DownloadMenu,
     SavePage,
     BookmarkBar,
+    History,
+    ClearBrowsingData,
 }
 
 impl KeyPress {
@@ -121,6 +131,7 @@ impl KeyPress {
                 Key::Character('W') => Some(Shortcut::CloseWindow),
                 Key::Character('M') => Some(Shortcut::ProfileMenu),
                 Key::Character('B') => Some(Shortcut::BookmarkBar),
+                Key::Other(DELETE) => Some(Shortcut::ClearBrowsingData),
                 _ => None,
             },
             (false, false, true) => match self.key {
@@ -147,6 +158,7 @@ impl KeyPress {
             Key::Character('R') => Shortcut::Reload,
             Key::Character('D') => Shortcut::SavePage,
             Key::Character('J') => Shortcut::DownloadMenu,
+            Key::Character(HISTORY) => Shortcut::History,
             Key::Character('9') => Shortcut::LastTab,
             Key::Character(digit @ '1'..='8') => {
                 Shortcut::TabAt(usize::try_from(digit.to_digit(10)?).ok()? - 1)

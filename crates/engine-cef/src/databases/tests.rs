@@ -96,3 +96,16 @@ fn further_starts_of_the_new_version_keep_the_copy() {
     setup.start(OLD);
     assert!(setup.holds("Web Data", &database("160")));
 }
+
+#[test]
+fn a_copy_forgets_the_visited_pages_but_not_what_the_user_saved() {
+    let setup = Setup::new();
+    setup.write("History", &database("160"));
+    setup.start(NEW);
+    let own = setup.files().folder("Meow");
+    let copy = own.folder(COPY);
+    assert!(copy.exists("History") && copy.exists("Network/Cookies"));
+    forget_visited(&own).unwrap();
+    assert!(!copy.exists("History") && !copy.exists("Network/Cookies"));
+    assert!(copy.exists("Web Data"));
+}

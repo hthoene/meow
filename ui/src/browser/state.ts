@@ -36,6 +36,7 @@ export function applyEvent(state: BrowserState, event: UiEvent): BrowserState {
     case 'extensionSettingsChanged':
     case 'appearanceChanged':
     case 'privacyChanged':
+    case 'searchSettingsChanged':
     case 'downloadSettingsChanged':
     case 'updatesChanged':
       return changeSettings(state, event);
@@ -52,6 +53,7 @@ type SettingsEvent = Extract<
       | 'extensionSettingsChanged'
       | 'appearanceChanged'
       | 'privacyChanged'
+      | 'searchSettingsChanged'
       | 'downloadSettingsChanged'
       | 'updatesChanged';
   }
@@ -65,6 +67,8 @@ function changeSettings(state: BrowserState, event: SettingsEvent): BrowserState
       return { ...state, appearance: event.appearance };
     case 'privacyChanged':
       return { ...state, privacy: event.privacy };
+    case 'searchSettingsChanged':
+      return { ...state, search: event.settings };
     case 'downloadSettingsChanged':
       return { ...state, downloadSettings: event.settings, downloadFolder: event.folder };
     case 'updatesChanged':

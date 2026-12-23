@@ -1,0 +1,21 @@
+import type { search as english } from './search-en.ts';
+
+export const search: typeof english = {
+  suggestions: 'Vorschläge',
+  suggestionCount: (count) => (count === 1 ? '1 Vorschlag' : `${String(count)} Vorschläge`),
+  searchWith: (engine) => `Mit ${engine} suchen`,
+  openAddress: 'Adresse öffnen',
+  switchToTab: 'Zum Tab wechseln',
+
+  search: 'Suche',
+  searchEngine: 'Suchmaschine',
+  searchEngineHint: 'Findet, was du in die Adressleiste tippst, wenn es keine Adresse ist',
+  ownSearchEngine: 'Eigene Adresse …',
+  searchAddress: 'Adresse der Suche',
+  searchAddressHint:
+    'Mit %s an der Stelle der Suchbegriffe. Solange nichts eingetragen ist, sucht Google.',
+  searchAddressError: 'Gib eine Adresse wie https://search.example/?q=%s ein.',
+  searchSuggestions: 'Vorschläge der Suchmaschine',
+  searchSuggestionsHint:
+    'Schickt jeden Buchstaben, den du tippst, an die Suchmaschine. Tabs, Lesezeichen und besuchte Seiten werden auch ohne sie vorgeschlagen.',
+};

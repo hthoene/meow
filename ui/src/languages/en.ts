@@ -1,9 +1,11 @@
 import { addOns } from './add-ons-en.ts';
 import { bookmarks } from './bookmarks-en.ts';
 import { downloads } from './downloads-en.ts';
+import { history } from './history-en.ts';
 import { mainMenu } from './main-menu-en.ts';
 import { passwords } from './passwords-en.ts';
 import { questions } from './questions-en.ts';
+import { search } from './search-en.ts';
 import { tabSigns } from './tab-signs-en.ts';
 import { websites } from './websites-en.ts';
 
@@ -235,6 +237,8 @@ export const en = {
   ...tabSigns,
   ...websites,
   ...downloads,
+  ...history,
+  ...search,
   ...addOns,
   ...passwords,
 

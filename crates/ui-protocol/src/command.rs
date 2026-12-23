@@ -3,9 +3,10 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Anchor, Appearance, BookmarkCommand, ClosedTabId, DownloadAction, DownloadId, DownloadSettings,
-    ExtensionId, ExtensionSettings, FindCommand, GroupName, MainMenuEntry, PageAction, Password,
-    Privacy, ProfileId, ProfileLook, ProfileOptions, QuestionId, Rect, SettingValue, TabId,
+    Anchor, Appearance, BookmarkCommand, BrowsingDataCommand, ClosedTabId, DownloadAction,
+    DownloadId, DownloadSettings, ExtensionId, ExtensionSettings, FindCommand, GroupName,
+    HistoryCommand, MainMenuEntry, Menu, PageAction, Password, Privacy, ProfileId, ProfileLook,
+    ProfileOptions, QuestionId, Rect, SearchSettings, SettingValue, SuggestionCommand, TabId,
     TabMenuTopic, TabSettings, UpdateSettings, WarningId, WebsiteCommand, ZoomStep,
 };
 
@@ -32,39 +33,8 @@ pub enum SettingsPlace {
     /// The form for a new profile.
     NewProfile,
     Updates,
-}
-
-/// A menu that opens as a page of its own, above the website.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(test, derive(ts_rs::TS))]
-#[serde(rename_all = "camelCase")]
-pub enum Menu {
-    /// Everything that has no button of its own.
-    Main,
-    /// The size of the visible page.
-    Zoom,
-    /// What a page asks, see [`UiCommand::ShowQuestion`].
-    Question,
-    /// The connection and the permissions of the visible website.
-    Website,
-    /// The windows that the visible page could not open.
-    Popups,
-    Profiles,
-    /// The version that waits for the user.
-    Update,
-    /// The menus of the tab bar, about what [`UiCommand::OpenTabMenu`] says.
-    Tabs,
-    Downloads,
-    /// The downloads with the question whether to cancel them, because the last window closes.
-    CloseWithDownloads,
-    /// The same before a restart into a new version.
-    RestartWithDownloads,
-    /// The menus with bookmarks, about what [`BookmarkCommand::OpenMenu`] says.
-    Bookmarks,
-    /// Bookmarks below their folder in the bookmarks bar.
-    BookmarkFolder,
-    /// What the user can do with an entry of the bookmarks bar.
-    BookmarkActions,
+    /// The question what to clear, on the page about privacy.
+    ClearBrowsingData,
 }
 
 /// What the interface asks the core to do. Commands have no direct answer. Their effect comes
@@ -322,6 +292,19 @@ pub enum UiCommand {
     CancelDownloadsAndRestart,
     Bookmarks {
         command: BookmarkCommand,
+    },
+    History {
+        command: HistoryCommand,
+    },
+    BrowsingData {
+        command: BrowsingDataCommand,
+    },
+    Suggestions {
+        command: SuggestionCommand,
+    },
+    /// Replaces the settings for searches, like [`UiCommand::SetAppearance`].
+    SetSearchSettings {
+        settings: SearchSettings,
     },
     /// Comes from the find bar of this tab.
     Find {

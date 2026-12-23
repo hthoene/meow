@@ -14,13 +14,16 @@ mod engine;
 mod extension;
 mod file_opener;
 mod folders;
+mod history;
 mod icon_table;
 mod launch;
 mod modules;
 mod profile;
 mod programs;
+mod query;
 mod removal;
 mod route;
+mod search;
 mod session;
 mod settings;
 mod shortcut;
@@ -43,18 +46,18 @@ pub use engine::{
     EngineFolders, EngineTool, EventHandler, FindStep, Insets, MediaKind, MenuAction, MenuChoice,
     MenuEntry, ModulePlace, NavigationStep, NewProfile, NewTab, PageCommand, PagePlace,
     PermissionRequest, PermissionRequestId, PermissionSite, ProfileEvent, Reminder, Sites,
-    TabChange, TabEvent, WindowContent, WindowEvent, WindowId,
+    SuggestionWindow, TabChange, TabEvent, WindowContent, WindowEvent, WindowId,
 };
 pub use extension::{Extension, ExtensionSource, ExtensionStatus, ManifestError};
 pub use file_opener::FileOpener;
 pub use folders::{Folders, ProfileFolder};
 pub use launch::{Launch, Protection};
 pub use meow_ui_protocol::{
-    Anchor, BlockedPopup, Certificate, Connection, ConnectionPrivacy, Danger, Decision,
-    DownloadFailure, DownloadId, DownloadSettings, ExtensionId, FindResult, HttpsMode, Menu,
-    PageAction, PageAddress, Password, Permission, Platform, PopupId, ProfileEntry, ProfileId,
-    Rect, SecureDns, Site, SitePermission, TabId, UpdateChannel, UpdateMode, UpdateObstacle,
-    UpdateSettings, UpdateStatus, WebsitePrivacy, WindowState, Zoom, ZoomStep,
+    Anchor, BlockedPopup, BrowsingData, Certificate, Connection, ConnectionPrivacy, Danger,
+    Decision, DownloadFailure, DownloadId, DownloadSettings, ExtensionId, FindResult, HttpsMode,
+    Menu, PageAction, PageAddress, Password, Permission, Platform, PopupId, ProfileEntry,
+    ProfileId, Rect, SecureDns, Site, SitePermission, TabId, TimeSpan, UpdateChannel, UpdateMode,
+    UpdateObstacle, UpdateSettings, UpdateStatus, WebsitePrivacy, WindowState, Zoom, ZoomStep,
 };
 pub use modules::{Additions, IsolatedScript, Kept, OwnFile, OwnPages, WebHooks};
 pub use programs::Programs;

@@ -177,6 +177,11 @@ impl State {
         handler.map_or_default(|handler| handler.page_menu(tab, target))
     }
 
+    pub(crate) fn search_title(&self, tab: TabId, selection: &str) -> Option<String> {
+        let handler = self.handler.try_borrow().ok()?;
+        handler.as_ref()?.search_title(tab, selection)
+    }
+
     pub(crate) fn private_link_title(&self, tab: TabId) -> Option<&'static str> {
         let handler = self.handler.try_borrow().ok()?;
         handler.as_ref()?.private_link_title(tab)
@@ -211,6 +216,7 @@ impl State {
             | Role::ExtensionPopup(_)
             | Role::Menu(_)
             | Role::Panel(_)
+            | Role::Suggestions(_)
             | Role::FindBar(_)
             | Role::HiddenPage(_)
             | Role::BackgroundPage(..) => {}
@@ -253,6 +259,7 @@ impl State {
             | Role::ExtensionPopup(_)
             | Role::Menu(_)
             | Role::Panel(_)
+            | Role::Suggestions(_)
             | Role::FindBar(_)
             | Role::HiddenPage(_)
             | Role::BackgroundPage(..) => {}

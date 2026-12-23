@@ -17,6 +17,7 @@ use meow_module_api::{
     UrlPattern,
     network::{FetchId, FetchRequest},
     pages::{ScriptRun, ScriptRunId, StyleId},
+    tabs::Timestamp,
 };
 
 pub use self::{
@@ -30,9 +31,9 @@ pub use self::{
     tool::EngineTool,
 };
 use crate::{
-    Anchor, Backdrop, Certificate, ConnectionPrivacy, DownloadId, DownloadSettings, ExtensionId,
-    Kept, Menu, OwnPages, PageAction, Permission, PopupId, ProfileId, Rect, SitePermission, TabId,
-    WebHooks, WebsitePrivacy, ZoomStep,
+    Anchor, Backdrop, BrowsingData, Certificate, ConnectionPrivacy, DownloadId, DownloadSettings,
+    ExtensionId, Kept, Menu, OwnPages, PageAction, Permission, PopupId, ProfileId, Rect,
+    SitePermission, TabId, TimeSpan, WebHooks, WebsitePrivacy, ZoomStep,
 };
 
 /// The websites that a module may work on.
@@ -94,6 +95,14 @@ pub trait Engine {
     /// Changes a download. The effect comes back as a [`ProfileEvent::Download`].
     fn control_download(&self, profile: ProfileId, id: DownloadId, request: DownloadRequest);
 
+    /// Clears what Chromium itself remembers of this time in the profile of a window. It ends with a
+    /// [`ProfileEvent::DataCleared`]. Only for stored profiles.
+    fn clear_data(&self, window: WindowId, span: TimeSpan, data: BrowsingData);
+    /// Makes Chromium forget that a page was visited on the day of this time.
+    fn forget_visits(&self, profile: ProfileId, address: &str, day: Timestamp);
+    /// Ends with a [`ProfileEvent::CacheMeasured`] if the profile stores such files.
+    fn measure_cache(&self, profile: ProfileId);
+
     /// Creates a hidden window together with the interface.
     fn open_window(&self, profile: ProfileId, content: WindowContent) -> WindowId;
     /// Shows the window for the first time.
@@ -112,8 +121,12 @@ pub trait Engine {
     fn focus_interface(&self, window: WindowId);
     /// Sends a message to every page of the interface in this window.
     fn send_to_interface(&self, window: WindowId, message: &str);
+    /// Sends a message only to the tabs of this window that show the page of the interface at `address`.
+    fn send_to_page(&self, window: WindowId, address: &str, message: &str);
     /// Sends a message only to the menu that is open in this window.
     fn send_to_menu(&self, window: WindowId, message: &str);
+    /// Controls the window with the suggestions of the address bar. It never gets the keyboard focus.
+    fn control_suggestions(&self, window: WindowId, action: SuggestionWindow);
     /// Opens the popup of an extension below `anchor`, or closes it as [`Anchor::pressed_at`] says.
     fn open_extension_popup(&self, window: WindowId, extension: &ExtensionId, anchor: Anchor);
     /// Opens the page of the interface with this menu in the same way.
@@ -215,6 +228,19 @@ pub enum WindowContent {
     Browser,
     /// Questions about profiles, in a small window without tabs.
     ProfileChoice,
+}
+
+/// What happens to the window with the suggestions, which shows a page of the interface.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum SuggestionWindow {
+    /// Loads the page, so that it can appear at once.
+    Prepare,
+    /// Shows it below `place` with the same width and this height, or adapts it. Loads the page if necessary.
+    Show {
+        place: Rect,
+        height: f64,
+    },
+    Hide,
 }
 
 /// Identifies a window for as long as the browser runs.

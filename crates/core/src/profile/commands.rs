@@ -1,9 +1,9 @@
 //! Does what the user wants in the interface.
 
-use meow_ui_protocol::{BrowserState, Menu, TabId, UiCommand, UiEvent};
+use meow_ui_protocol::{BrowserState, Menu, UiCommand, UiEvent};
 
 use super::Profile;
-use crate::{WindowId, address, engine::Engine, window::MenuTopic};
+use crate::{WindowId, engine::Engine, window::MenuTopic};
 
 impl<E: Engine> Profile<E> {
     #[expect(clippy::too_many_lines, reason = "a flat list of all commands")]
@@ -35,7 +35,12 @@ impl<E: Engine> Profile<E> {
             | UiCommand::SetTabSettings { .. }) => self.bar_command(window, command),
             UiCommand::SetAppearance { appearance } => self.set_appearance(appearance),
             UiCommand::FocusInterface => self.engine().focus_interface(window),
-            UiCommand::Navigate { id, input } => self.open_input(id, &input.0),
+            UiCommand::Navigate { id, input } => {
+                self.end_suggestions(window);
+                self.open_input(id, &input.0);
+            }
+            UiCommand::Suggestions { command } => self.suggestion_command(window, command),
+            UiCommand::SetSearchSettings { settings } => self.set_search_settings(settings),
             UiCommand::Back { id } => self.engine().go_back(id),
             UiCommand::Forward { id } => self.engine().go_forward(id),
             UiCommand::Stop { id } => self.engine().stop(id),
@@ -85,6 +90,8 @@ impl<E: Engine> Profile<E> {
             | UiCommand::ChooseDownloadFolder
             | UiCommand::CancelDownloadsAndClose => self.download_command(window, command),
             UiCommand::Bookmarks { command } => self.bookmark_command(window, command),
+            UiCommand::History { command } => self.history_command(window, command),
+            UiCommand::BrowsingData { command } => self.browsing_data_command(window, command),
             UiCommand::Find { id, command } => self.find_command(id, command),
             // The application handles these, because they concern other profiles as well.
             UiCommand::SetPrivacy { .. }
@@ -105,15 +112,6 @@ impl<E: Engine> Profile<E> {
             | UiCommand::InstallUpdate
             | UiCommand::RestartToUpdate
             | UiCommand::CancelDownloadsAndRestart => {}
-        }
-    }
-
-    /// Opens what the user typed into the address bar.
-    fn open_input(&mut self, tab: TabId, input: &str) {
-        let settings = self.data.settings.get();
-        let address = address::resolve(input, &settings.search_address, self.upgrades());
-        if let Some(address) = address {
-            self.enter(tab, &address);
         }
     }
 
@@ -195,6 +193,7 @@ impl<E: Engine> Profile<E> {
             modules: self.describe_modules(),
             add_ons: self.data.modules.describe_add_ons(),
             add_on_installation: self.describe_installation(),
+            search: settings.search.clone(),
             privacy: self.privacy(),
             profiles: self.shared.profiles(self.stored_id()),
             updates: self.shared.updates(),

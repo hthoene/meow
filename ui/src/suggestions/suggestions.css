@@ -1,0 +1,104 @@
+@import url('../theme/appearance.css');
+@import url('../site-icon.css');
+
+svg {
+  flex: none;
+  inline-size: var(--s2g-icon-size);
+  block-size: var(--s2g-icon-size);
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The page is the list, and the window around it follows its height. */
+.meow-suggestions {
+  box-sizing: border-box;
+  margin: 0;
+  padding: calc(var(--s2g-space-1) - var(--s2g-border-width));
+  border: var(--s2g-border-width) solid var(--s2g-border-strong);
+  background: var(--s2g-surface-raised);
+  list-style: none;
+  user-select: none;
+}
+
+.meow-suggestion {
+  display: flex;
+  align-items: center;
+  gap: var(--s2g-space-2);
+  box-sizing: border-box;
+
+  /* An even number of pixels keeps icon and text of every row at the same height. */
+  block-size: round(up, var(--s2g-control-height), 2px);
+  padding-inline: calc(var(--s2g-space-3) - var(--s2g-space-1));
+  border-radius: var(--s2g-radius-sm);
+  color: var(--s2g-text);
+  white-space: nowrap;
+  cursor: pointer;
+
+  & > .meow-site-icon {
+    color: var(--s2g-text-secondary);
+  }
+
+  &:hover {
+    background: var(--s2g-surface-sunken);
+  }
+
+  &[aria-selected='true'] {
+    background: var(--s2g-accent-soft);
+    color: var(--s2g-accent-text);
+  }
+}
+
+.meow-suggestion-text {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: var(--s2g-space-3);
+  min-inline-size: 0;
+}
+
+/* A long title leaves the address some space. */
+.meow-suggestion-title {
+  flex: 0 1 auto;
+  overflow: hidden;
+  color: var(--s2g-text-secondary);
+  text-overflow: ellipsis;
+
+  & > mark {
+    background: transparent;
+    color: var(--s2g-text);
+    font-weight: var(--s2g-weight-semibold);
+  }
+
+  [aria-selected='true'] &,
+  [aria-selected='true'] & > mark {
+    color: inherit;
+  }
+}
+
+.meow-suggestion-address {
+  flex: 1 9999 0;
+  min-inline-size: min(30%, 12rem);
+  overflow: hidden;
+  color: var(--s2g-text-muted);
+  font-size: var(--s2g-font-size-sm);
+  text-overflow: ellipsis;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.meow-suggestion-star {
+  color: var(--s2g-text-muted);
+}
+
+.meow-suggestion-switch {
+  flex: none;
+  padding-inline-start: var(--s2g-space-3);
+  color: var(--s2g-text-secondary);
+  font-size: var(--s2g-font-size-sm);
+  font-weight: var(--s2g-weight-medium);
+}

@@ -4,7 +4,6 @@ export const mainMenu: typeof english = {
   menu: 'Menü',
   newWindow: 'Neues Fenster',
   newGuestWindow: 'Neues Gastfenster',
-  history: 'Verlauf',
   zoom: 'Zoom',
   zoomIn: 'Vergrößern',
   zoomOut: 'Verkleinern',
@@ -13,6 +12,5 @@ export const mainMenu: typeof english = {
   fullScreen: 'Vollbild',
   findOnPage: 'Auf der Seite suchen',
   print: 'Drucken',
-  clearBrowsingData: 'Browserdaten löschen',
   keys: { control: 'Strg', shift: 'Umschalt', delete: 'Entf' },
 };

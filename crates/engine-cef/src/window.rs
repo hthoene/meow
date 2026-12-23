@@ -17,6 +17,7 @@ use crate::{
     popup::{self, Popup},
     profile::Profile,
     state::{self, Job, State, post},
+    suggestions::{self, Suggestions},
 };
 
 const FIRST_SIZE: Size = Size {
@@ -48,6 +49,7 @@ pub(crate) struct BrowserWindow {
     pub(crate) active: Cell<Option<TabId>>,
     pub(crate) insets: Cell<Insets>,
     pub(crate) popup: Popup,
+    pub(crate) suggestions: Suggestions,
 }
 
 impl BrowserWindow {
@@ -62,6 +64,7 @@ impl BrowserWindow {
             active: Cell::default(),
             insets: Cell::default(),
             popup: Popup::default(),
+            suggestions: Suggestions::default(),
         }
     }
 
@@ -90,6 +93,17 @@ impl BrowserWindow {
         }
     }
 
+    pub(crate) fn toggle_maximized(&self) {
+        if let Some(window) = self.native() {
+            if window.is_maximized() == 0 {
+                window.maximize();
+            } else {
+                window.restore();
+            }
+        }
+    }
+
+    /// Shows the window for the first time.
     pub(crate) fn show(&self) {
         if let Some(window) = self.native() {
             canvas::show_window(&window);
@@ -99,16 +113,6 @@ impl BrowserWindow {
     pub(crate) fn minimize(&self) {
         if let Some(window) = self.native() {
             window.minimize();
-        }
-    }
-
-    pub(crate) fn toggle_maximized(&self) {
-        if let Some(window) = self.native() {
-            if window.is_maximized() == 0 {
-                window.maximize();
-            } else {
-                window.restore();
-            }
         }
     }
 
@@ -230,6 +234,7 @@ wrap_window_delegate! {
                 if let Some(window) = state.window(self.id) {
                     state.layout(&window);
                     popup::follow_window(&window);
+                    suggestions::follow_window(&window);
                 }
             });
             post(Job::ReportWindow(self.id));

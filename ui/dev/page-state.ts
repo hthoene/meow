@@ -1,4 +1,5 @@
 import type { Tab, UiCommand, Zoom, ZoomStep } from '../src/protocol.ts';
+import { aboutPage } from './websites.ts';
 
 type PageState = Pick<Tab, 'media' | 'unresponsive'>;
 
@@ -46,4 +47,10 @@ export function changePage({ media, zoom }: Tab, command: UiCommand): Partial<Ta
   const { action } = command;
   if (action.type !== 'mute') return { unresponsive: false };
   return { media: { ...media, muted: action.muted } };
+}
+
+/** What a tab shows after the user typed something into the address bar. */
+export function pageAt(input: string): Partial<Tab> {
+  const url = URL.canParse(input) ? input : `https://${input}`;
+  return { url, title: '', icon: null, canGoBack: true, ...aboutPage(url) };
 }

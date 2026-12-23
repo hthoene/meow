@@ -204,6 +204,7 @@ wrap_request_handler! {
                 | Role::ExtensionPopup(_)
                 | Role::Menu(_)
                 | Role::Panel(_)
+                | Role::Suggestions(_)
                 | Role::FindBar(_)
                 | Role::HiddenPage(_)
                 | Role::BackgroundPage(..) => false,

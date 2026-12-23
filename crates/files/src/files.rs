@@ -135,6 +135,14 @@ impl Files {
         file.disk.0.sync_all()
     }
 
+    /// Writes to the end of a file, which need not exist.
+    pub fn append(&self, path: impl AsRef<Path>, content: &[u8]) -> io::Result<()> {
+        let mut options = File::options();
+        options.read(true).write(true).create(true).truncate(false);
+        let file = self.prepare(options.open(self.path(path)?)?, true)?;
+        file.write_at(content, file.size()?)
+    }
+
     /// Creates this folder and all above it.
     pub fn create_folder(&self, path: impl AsRef<Path>) -> io::Result<()> {
         fs::create_dir_all(self.path(path)?)

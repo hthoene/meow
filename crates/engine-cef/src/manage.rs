@@ -24,6 +24,12 @@ pub(crate) enum Change {
     },
 }
 
+impl Change {
+    pub(crate) fn to_enabled(enabled: bool) -> Self {
+        if enabled { Self::Enable } else { Self::Disable }
+    }
+}
+
 /// Chromium builds the identifier from the letters a to p.
 fn is_identifier(text: &str) -> bool {
     text.len() == 32 && text.bytes().all(|byte| matches!(byte, b'a'..=b'p'))

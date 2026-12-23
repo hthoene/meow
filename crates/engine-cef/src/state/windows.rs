@@ -2,7 +2,7 @@
 
 use std::{rc::Rc, sync::Arc};
 
-use cef::{Browser, ImplBrowser, ImplView, ImplWindow, Window};
+use cef::{Browser, CefString, ImplBrowser, ImplFrame, ImplView, ImplWindow, Window};
 use meow_core::{
     Kept, ModulePlace, ProfileId, TabEvent, TabId, WindowContent, WindowEvent, WindowId,
     WindowState,
@@ -12,7 +12,7 @@ use super::State;
 use crate::{
     bridge,
     client::Role,
-    deliveries, popup,
+    deliveries, popup, suggestions,
     window::{self, BrowserWindow},
 };
 
@@ -53,7 +53,8 @@ impl State {
             Role::Interface(window)
             | Role::ExtensionPopup(window)
             | Role::Menu(window)
-            | Role::Panel(window) => self.window(window),
+            | Role::Panel(window)
+            | Role::Suggestions(window) => self.window(window),
             Role::Tab(tab) | Role::FindBar(tab) => self.window_of(tab),
             Role::HiddenPage(_) | Role::BackgroundPage(..) | Role::Chrome => None,
         }
@@ -91,7 +92,8 @@ impl State {
     /// once none is left.
     pub(crate) fn close_window(&self, window: &BrowserWindow, force: bool) {
         popup::close(window);
-        self.cancel_questions(window.id);
+        suggestions::close(window);
+        self.cancel_calls(window.id);
         let tabs = self.tabs_of(window.id);
         for tab in &tabs {
             self.close_tab(*tab, force);
@@ -162,6 +164,7 @@ impl State {
         let tabs = self.tabs.borrow();
         let own = tabs.iter().filter(|tab| tab.owner.id == window.id);
         parts.extend(own.filter_map(|tab| tab.window.clone()));
+        parts.extend(window.suggestions.window());
         parts.extend(window.native());
         parts
     }
@@ -204,6 +207,19 @@ impl BrowserWindow {
         let pages = self.interface_pages.borrow().clone();
         for frame in pages.iter().filter_map(ImplBrowser::main_frame) {
             bridge::deliver(&frame, message);
+        }
+    }
+
+    /// Only to the pages of the interface whose address begins like this.
+    pub(crate) fn send_to_page(&self, address: &str, message: &str) {
+        let pages = self.interface_pages.borrow().clone();
+        for frame in pages.iter().filter_map(ImplBrowser::main_frame) {
+            if CefString::from(&frame.url())
+                .to_string()
+                .starts_with(address)
+            {
+                bridge::deliver(&frame, message);
+            }
         }
     }
 }

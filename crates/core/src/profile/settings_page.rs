@@ -14,24 +14,31 @@ pub(crate) const SETTINGS_PAGE: &str = "meow://settings/";
 impl<E: Engine> Profile<E> {
     pub(super) fn open_settings(&mut self, id: WindowId, place: SettingsPlace) {
         self.engine().close_popup(id);
-        let Some(window) = self.window(id) else {
-            return;
-        };
         let category = match place {
             SettingsPlace::Anywhere => "",
             SettingsPlace::Profiles => "#profiles",
             SettingsPlace::NewProfile => "#profiles/new",
             SettingsPlace::Updates => "#updates",
+            SettingsPlace::ClearBrowsingData => "#privacy/clear",
         };
-        let address = format!("{SETTINGS_PAGE}{category}");
+        self.open_own_page(id, SETTINGS_PAGE, category);
+    }
+
+    /// Shows a page of the interface in the tab where it is open, or in a new one. Without a `place` in
+    /// the page, it stays where it is.
+    pub(super) fn open_own_page(&mut self, id: WindowId, page: &str, place: &str) {
+        let Some(window) = self.window(id) else {
+            return;
+        };
+        let address = format!("{page}{place}");
         let mut tabs = window.tabs.all().iter();
-        let open = tabs.find(|tab| tab.shown.url.starts_with(SETTINGS_PAGE));
+        let open = tabs.find(|tab| tab.shown.url.starts_with(page));
         let Some(tab) = open.map(OpenTab::id) else {
             let place = window.tabs.active().map_or(Place::End, Place::After);
             self.open_tab(id, &address, place, true);
             return;
         };
-        if !category.is_empty() {
+        if !place.is_empty() {
             self.navigate(tab, &address);
         }
         self.activate(tab);

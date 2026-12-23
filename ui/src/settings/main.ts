@@ -39,6 +39,7 @@ import { accentPresets } from './palette.ts';
 import { PrivacySection } from './privacy-section.ts';
 import { ProfileSection } from './profile-section.ts';
 import { createRow, createSwitch } from './row.ts';
+import { SearchSection } from './search-section.ts';
 import { TabSection } from './tab-section.ts';
 import { UpdateSection } from './update-section.ts';
 import { WebsiteSection } from './website-section.ts';
@@ -68,6 +69,7 @@ const extensions = new ExtensionSection(send);
 const addOns = new AddOnSection(send);
 const installer = new AddOnInstaller(send);
 const profiles = new ProfileSection(send);
+const search = new SearchSection(send);
 const tabSection = new TabSection(send);
 const updates = new UpdateSection(send);
 const websites = new WebsiteSection(send);
@@ -138,6 +140,11 @@ function receive(event: UiEvent): void {
     case 'updatesChanged':
       updates.show(event.updates);
       return;
+    case 'visitedPagesCounted':
+    case 'cacheMeasured':
+    case 'browsingDataCleared':
+      privacy.receive(event);
+      return;
     default:
       // While someone edits here, this page is ahead of what the browser reports back.
       if (!document.hasFocus()) receiveOwnChange(event);
@@ -147,6 +154,7 @@ function receive(event: UiEvent): void {
 /** Shows what was changed in the settings of another window. */
 function receiveOwnChange(event: UiEvent): void {
   if (event.type === 'tabSettingsChanged') tabSection.show(event.settings);
+  if (event.type === 'searchSettingsChanged') search.show(event.settings);
   if (event.type === 'privacyChanged') privacy.show(event.privacy);
   if (event.type === 'appearanceChanged') {
     appearance = event.appearance;
@@ -158,6 +166,7 @@ function receiveOwnChange(event: UiEvent): void {
 function showState(state: BrowserState): void {
   if (state.profiles.current === null) limitToGuest();
   privacy.showSafeBrowsing(state.hasSafeBrowsing);
+  search.show(state.search);
   privacy.show(state.privacy);
   downloads.show(state.downloadSettings, state.downloadFolder);
   appearance = state.appearance;
@@ -172,12 +181,14 @@ function showState(state: BrowserState): void {
   page.hidden = false;
   profiles.show(state.profiles);
   installer.show(state.addOnInstallation);
+  privacy.openRequested();
 }
 
 /** Leaves out what belongs to stored profiles or to all of Meow. */
 function limitToGuest(): void {
   byId('guest-hint', HTMLElement).hidden = false;
-  privacy.limitToProfile();
+  search.limitToGuest();
+  privacy.limitToGuest();
   for (const id of ['profiles', 'websites', 'extensions', 'updates']) {
     const section = document.getElementById(id);
     if (section) categories.remove(section);
@@ -242,7 +253,9 @@ function showAppearance(current: Appearance): void {
     for (const [name, field] of fields) field.describe(texts().colors[name]);
     extensions.translate();
     addOns.translate();
+    privacy.translate();
     profiles.translate();
+    search.translate();
     tabSection.translate();
     updates.translate();
     websites.translate();

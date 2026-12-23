@@ -4,7 +4,7 @@ use cef::{ImplBrowser, ImplBrowserHost, ImplView, ImplWindow, WindowOpenDisposit
 use meow_core::{EngineTool, TabId};
 
 use crate::{
-    chrome_keys::{CLEAR_BROWSING_DATA, FULLSCREEN, PRINT, SHOW_HISTORY},
+    chrome_keys::{FULLSCREEN, PRINT},
     state::{Job, State, post},
 };
 
@@ -15,9 +15,7 @@ const fn command(tool: EngineTool) -> i32 {
     match tool {
         EngineTool::Print => PRINT,
         EngineTool::FullScreen => FULLSCREEN,
-        EngineTool::History => SHOW_HISTORY,
         EngineTool::Extensions => MANAGE_EXTENSIONS,
-        EngineTool::ClearBrowsingData => CLEAR_BROWSING_DATA,
     }
 }
 

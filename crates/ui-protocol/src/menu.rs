@@ -1,0 +1,36 @@
+//! Menus of the interface.
+
+use serde::{Deserialize, Serialize};
+
+/// A menu that opens as a page of its own, above the website.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub enum Menu {
+    /// Everything that has no button of its own.
+    Main,
+    /// The size of the visible page.
+    Zoom,
+    /// What a page asks, see [`ShowQuestion`](crate::UiCommand::ShowQuestion).
+    Question,
+    /// The connection and the permissions of the visible website.
+    Website,
+    /// The windows that the visible page could not open.
+    Popups,
+    Profiles,
+    /// The version that waits for the user.
+    Update,
+    /// The menus of the tab bar, about what [`OpenTabMenu`](crate::UiCommand::OpenTabMenu) says.
+    Tabs,
+    Downloads,
+    /// The downloads with the question whether to cancel them, because the last window closes.
+    CloseWithDownloads,
+    /// The same before a restart into a new version.
+    RestartWithDownloads,
+    /// The menus with bookmarks, about what [`OpenMenu`](crate::BookmarkCommand::OpenMenu) says.
+    Bookmarks,
+    /// Bookmarks below their folder in the bookmarks bar.
+    BookmarkFolder,
+    /// What the user can do with an entry of the bookmarks bar.
+    BookmarkActions,
+}

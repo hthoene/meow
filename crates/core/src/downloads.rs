@@ -84,6 +84,15 @@ impl Downloads {
         self.removed.insert(id);
     }
 
+    /// Those that ended since then and need nothing more.
+    pub(crate) fn ended_since(&self, since: SystemTime) -> Vec<DownloadId> {
+        let ended = self.all.iter().filter(|known| {
+            let ended = known.ended.is_some_and(|ended| ended >= since);
+            ended && !known.report.status.is_unfinished()
+        });
+        ended.map(|known| known.report.id).collect()
+    }
+
     /// Those that would be lost if the profile closed now.
     pub(crate) fn unfinished(&self) -> Vec<DownloadId> {
         self.ids(true)

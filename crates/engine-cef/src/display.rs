@@ -47,6 +47,7 @@ wrap_display_handler! {
                 Role::ExtensionPopup(_)
                 | Role::HiddenPage(_)
                 | Role::BackgroundPage(..)
+                | Role::Suggestions(_)
                 | Role::FindBar(_)
                 | Role::Interface(_)
                 | Role::Chrome => {}

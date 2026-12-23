@@ -1,7 +1,8 @@
 import { byId } from '../dom.ts';
 import type { SendCommand } from '../host.ts';
 import { setTextName, texts } from '../language.ts';
-import type { HttpsMode, Privacy, SecureDns } from '../protocol.ts';
+import type { HttpsMode, Privacy, SecureDns, UiEvent } from '../protocol.ts';
+import { BrowsingDataRow } from './browsing-data.ts';
 import { CheckedField } from './checked-field.ts';
 import { Choice } from './choice.ts';
 import { createRow, createSegments, createSwitch, type SettingName } from './row.ts';
@@ -33,12 +34,14 @@ export class PrivacySection {
     'secureDns',
     createSegments('secure-dns', { automatic: 'automatic', custom: 'custom', off: 'off' }),
   );
+  readonly #browsingData: BrowsingDataRow;
   readonly #https: Choice<HttpsMode>;
   readonly #secureDns: Choice<SecureDns>;
   #privacy: Privacy | null = null;
 
   constructor(send: SendCommand) {
     this.#send = send;
+    this.#browsingData = new BrowsingDataRow(send);
     byId('protection', HTMLElement).append(
       this.#createSwitchRow('blockThirdPartyCookies'),
       this.#cookieExceptions.element,
@@ -66,9 +69,24 @@ export class PrivacySection {
     });
   }
 
-  /** Leaves out what applies to all profiles. */
-  limitToProfile(): void {
+  /** Leaves out what applies to all profiles, and what a guest does not leave behind anyway. */
+  limitToGuest(): void {
+    this.#browsingData.remove();
     for (const row of [this.#optOut, this.#secureDnsRow, this.#dnsServer.element]) row.remove();
+  }
+
+  receive(event: UiEvent): void {
+    this.#browsingData.receive(event);
+  }
+
+  /** Opens the dialog that the address asks for. */
+  openRequested(): void {
+    this.#browsingData.openRequested();
+  }
+
+  /** Writes the texts again after the language changed. */
+  translate(): void {
+    this.#browsingData.translate();
   }
 
   /** Without a key for it, Google Safe Browsing cannot be turned on. */
