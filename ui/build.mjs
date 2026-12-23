@@ -51,7 +51,17 @@ await Promise.all([
       { in: 'src/history/main.ts', out: 'history' },
       { in: 'src/history/history.css', out: 'history' },
       { in: 'src/warning/main.ts', out: 'warning' },
-      { in: 'src/warning/warning.css', out: 'warning' },
+      { in: 'src/message-page.css', out: 'warning' },
+    ],
+  }),
+  // The document it fills belongs to Chromium and loads no files.
+  build({
+    ...options,
+    format: 'iife',
+    globalName: 'errorPage',
+    entryPoints: [
+      { in: 'src/error-page/main.ts', out: 'error-page' },
+      { in: 'src/message-page.css', out: 'error-page' },
     ],
   }),
   // Modules would otherwise run their scripts first.

@@ -59,6 +59,7 @@ impl<E: Engine> Profile<E> {
             .set_backdrop(self.id(), Backdrop::of(appearance));
         self.data.modules.set_appearance(appearance);
         self.show_appearance_to_modules();
+        self.renew_error_pages();
         if has_other_language {
             self.update_all_module_buttons();
             self.show_add_ons();

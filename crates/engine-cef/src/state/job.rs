@@ -45,6 +45,7 @@ pub(crate) enum Job {
     ExpectDownload(ProfileId, DownloadId),
     /// JSON of the script in a page that never appears.
     ReceiveReport(ProfileId, Subject, Arc<str>),
+    ReplaceCrashed(TabId),
     WatchSound,
     WatchPage,
     EndRelease(Released),
@@ -128,6 +129,7 @@ impl State {
             Job::ReceiveReport(profile, subject, report) => {
                 self.receive_report(*profile, *subject, report);
             }
+            Job::ReplaceCrashed(tab) => self.replace_crashed(*tab),
             Job::WatchSound => self.watch_sound(),
             Job::WatchPage => self.watch_page(),
             Job::EndRelease(released) => self.end_release(released),

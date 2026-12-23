@@ -102,6 +102,8 @@ impl<E: Engine> Profile<E> {
             TabEvent::FellAsleep => self.fall_asleep(tab),
             TabEvent::Changed(change) => self.change_tab(tab, change),
             TabEvent::Navigation(step) => self.follow(tab, step),
+            TabEvent::PageFailed(failure) => self.show_error(tab, failure),
+            TabEvent::ErrorPageLeft => self.leave_page(tab, true),
             TabEvent::PageBlocked { address, warning } => self.warn(tab, address, warning),
             TabEvent::OnlyDownloaded => self.close_unless_last(tab),
             TabEvent::ProgramRequested {

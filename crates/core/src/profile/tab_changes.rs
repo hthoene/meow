@@ -62,6 +62,7 @@ impl<E: Engine> Profile<E> {
             tab.route.follow(&step);
         }
         if let NavigationStep::Committed { address, .. } = &step {
+            self.forget_failure(id);
             self.forget_program(id);
             self.follow_visit(id, Some(address));
             self.forget_popups(id);

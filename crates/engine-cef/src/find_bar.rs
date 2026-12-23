@@ -12,7 +12,7 @@ use meow_core::{FindResult, FindStep, TabEvent, TabId};
 use crate::{
     client::Role,
     state::{self, Job, State, post},
-    tab,
+    tab::{self, pixels},
 };
 
 const PAGE: &str = "meow://ui/find-bar.html";
@@ -66,7 +66,9 @@ impl State {
         }
     }
 
-    pub(crate) fn show_find_bar(&self, id: TabId, size: Size) {
+    pub(crate) fn show_find_bar(&self, id: TabId, width: f64, height: f64) {
+        let (width, height) = (pixels(width), pixels(height));
+        let size = Size { width, height };
         self.change_find_bar(id, |bar| bar.size = Some(size));
         self.place_find_bar(id);
         if let Some(bar) = self.find_bar(id) {

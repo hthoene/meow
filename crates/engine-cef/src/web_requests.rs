@@ -24,7 +24,7 @@ use meow_module_api::{
 };
 use tracing::error;
 
-use crate::{answer::Answer, client::Role, hooks::Hooks, page_scheme, response_filter};
+use crate::{answer::Answer, client::Role, crash, hooks::Hooks, page_scheme, response_filter};
 
 /// Returns none if no module cares about the request, which is then not slowed down at all.
 pub(crate) fn handler(
@@ -44,6 +44,9 @@ pub(crate) fn handler(
             None,
             Arc::new(Mutex::new(Some(answer))),
         ));
+    }
+    if let Some(handler) = crash::handler(role, request) {
+        return Some(handler);
     }
     let shows_websites = matches!(role, Role::Tab(_) | Role::Chrome);
     if !shows_websites {

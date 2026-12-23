@@ -133,6 +133,7 @@ wrap_load_handler! {
                 // The page stays if the attempt only ended, for example in a download. Otherwise an error
                 // or a warning of Google takes its place, and CEF does not mention the new address.
                 if code != Errorcode::ABORTED {
+                    state::with(|state| state.expect_error(tab));
                     report(tab, TabChange::Address(address.clone()));
                 }
                 report_step(tab, NavigationStep::Failed { address, error });
@@ -278,14 +279,18 @@ wrap_request_handler! {
             browser: Option<&mut Browser>,
             status: TerminationStatus,
             code: i32,
-            _description: Option<&CefString>,
+            description: Option<&CefString>,
         ) {
             warn!(role = ?self.role, status = ?status.as_ref(), code, "a page crashed");
             if let Some(browser) = browser.map(|browser| browser.identifier()) {
                 state::with(|state| state.deliveries.borrow_mut().forget(browser));
             }
             if let Role::Tab(tab) = self.role {
-                state::with(|state| state.page_ended(tab));
+                let cause = description.map_or_default(CefString::to_string);
+                state::with(|state| {
+                    state.page_ended(tab);
+                    state.page_crashed(tab, cause);
+                });
             }
         }
     }

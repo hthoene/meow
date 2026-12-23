@@ -16,7 +16,9 @@ use cef::{
     RequestContextSettings, ResourceRequestHandler, Urlrequest, WrapRequestContextHandler,
     rc::Rc as _, request_context_create_context, wrap_request_context_handler,
 };
-use meow_core::{Backdrop, EngineFolders, NewProfile, OwnPages, ProfileEvent, ProfileId};
+use meow_core::{
+    Backdrop, EngineFolders, NewProfile, OwnPages, ProfileEvent, ProfileId, WebsitePrivacy,
+};
 use meow_module_api::network::FetchId;
 use tracing::error;
 
@@ -26,7 +28,7 @@ use crate::{
     downloads::Downloads,
     extensions,
     hooks::Hooks,
-    interface, redirect, sessions,
+    interface, privacy, redirect, sessions,
     state::{Job, State, close_browser, post},
     web_requests,
 };
@@ -140,6 +142,11 @@ impl State {
         }));
     }
 
+    pub(crate) fn protect(&self, profile: &Profile, privacy: &WebsitePrivacy) {
+        let has_google_key = self.google_key.is_some();
+        privacy::protect_profile(&profile.context(), privacy, has_google_key);
+    }
+
     /// Lets Chromium use the files of a profile.
     fn unlock(&self, folders: &EngineFolders) -> io::Result<()> {
         let name = folder_name(&folders.data).ok_or(io::ErrorKind::InvalidFilename)?;
@@ -170,6 +177,8 @@ impl State {
             self.interface_files,
             profile.own_pages.clone(),
         );
+        // Chromium would remember for days which unsafe websites the user opened all the same.
+        profile.context().clear_certificate_exceptions(None);
         if profile.folders.is_some() {
             profile.extensions.set(extensions::watch(&profile));
         }

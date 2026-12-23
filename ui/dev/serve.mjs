@@ -15,13 +15,26 @@ const TYPES = {
   '.svg': 'image/svg+xml',
 };
 const CONNECT = 'window.meow = parent.connectMeow(window);';
-const DEV_FILES = { '/': 'index.html', '/dev.css': 'dev.css', '/page.html': 'page.html' };
+const DEV_FILES = {
+  '/': 'index.html',
+  '/dev.css': 'dev.css',
+  '/error.html': 'error.html',
+  '/page.html': 'page.html',
+};
+/** Built from the TypeScript file of the same name. */
+const DEV_SCRIPTS = ['host', 'errors'];
 
 /** Serves the built interface and adds the stand-in on the way out, so `dist` stays clean. */
 async function load(path) {
   if (path === '/connect.js') return CONNECT;
-  if (path === '/host.js') {
-    const options = { entryPoints: ['dev/host.ts'], bundle: true, format: 'esm', write: false };
+  const script = DEV_SCRIPTS.find((name) => path === `/${name}.js`);
+  if (script) {
+    const options = {
+      entryPoints: [`dev/${script}.ts`],
+      bundle: true,
+      format: 'esm',
+      write: false,
+    };
     return buildSync(options).outputFiles[0].contents;
   }
   if (path in DEV_FILES) return readFile(`dev/${DEV_FILES[path]}`);

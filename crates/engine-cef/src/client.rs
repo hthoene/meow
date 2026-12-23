@@ -155,6 +155,16 @@ wrap_client! {
                 }
                 return 1;
             }
+            let tab = match self.role {
+                Role::Tab(tab) => Some(tab),
+                _ => None,
+            };
+            let is_error = state::with(|state| {
+                state.receive_from_error_page(tab, message.as_deref())
+            });
+            if is_error == Some(true) {
+                return 1;
+            }
             if let Some(number) = first_paint::answered(message.as_deref()) {
                 if let Role::ExtensionPopup(id) | Role::Menu(id) | Role::Panel(id) = self.role {
                     post(Job::ShowPopup(id, number));

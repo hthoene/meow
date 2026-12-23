@@ -6,7 +6,7 @@ use meow_module_api::{
     navigation::Warning, network::FetchResult, pages::ScriptResult, tabs::Transition,
     ui::PageMessage,
 };
-use meow_ui_protocol::{BlockedPopup, Connection, Zoom};
+use meow_ui_protocol::{BlockedPopup, Connection, PageProblem, Zoom};
 
 use super::{
     ClickTarget, DownloadReport, MenuChoice, MenuEntry, PermissionRequest, PermissionRequestId,
@@ -184,6 +184,11 @@ pub enum TabEvent {
     Changed(TabChange),
     /// The page begins to load, changes or ends loading.
     Navigation(NavigationStep),
+    /// An error or a warning took the place of the page. It has no content before
+    /// [`Engine::show_error_page`](crate::Engine::show_error_page).
+    PageFailed(PageFailure),
+    /// The user does not want to open the page that failed.
+    ErrorPageLeft,
     /// [`WebHooks::on_navigation`](crate::WebHooks::on_navigation) kept this page from opening. The
     /// tab still shows the previous one.
     PageBlocked {
@@ -258,6 +263,17 @@ pub enum NavigationStep {
         /// Chromium's name, such as `ERR_NAME_NOT_RESOLVED`.
         error: String,
     },
+}
+
+/// Why a tab shows no page.
+#[derive(Clone, PartialEq)]
+#[expect(missing_debug_implementations, reason = "titles must not be printed")]
+pub struct PageFailure {
+    pub problem: PageProblem,
+    /// What Chromium or the system calls it. Can be empty.
+    pub code: String,
+    /// The one of the page if it was already there, otherwise empty.
+    pub title: String,
 }
 
 /// What changed about the page of a tab.
@@ -363,6 +379,8 @@ impl fmt::Debug for TabEvent {
             Self::PermissionRequested(_) => "PermissionRequested",
             Self::PermissionWithdrawn(_) => "PermissionWithdrawn",
             Self::PopupBlocked(_) => "PopupBlocked",
+            Self::PageFailed(_) => "PageFailed",
+            Self::ErrorPageLeft => "ErrorPageLeft",
             Self::PageBlocked { .. } => "PageBlocked",
             Self::PageMessage { .. } => "PageMessage",
             Self::MenuChosen { .. } => "MenuChosen",

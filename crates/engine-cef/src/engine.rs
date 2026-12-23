@@ -1,6 +1,6 @@
 use std::{path::Path, rc::Rc, sync::Arc, time::Duration};
 
-use cef::{Browser, ImplBrowser, Size};
+use cef::{Browser, ImplBrowser};
 use meow_core::{
     Anchor, Backdrop, BrowsingData, Certificate, ConnectionPrivacy, DownloadId, DownloadRequest,
     DownloadSettings, Engine, EngineEvent, EngineTool, ExtensionId, FindStep, Insets, Kept, Menu,
@@ -91,10 +91,7 @@ impl Engine for CefEngine {
     }
 
     fn set_website_privacy(&self, profile: ProfileId, privacy: &WebsitePrivacy) {
-        self.with_profile(profile, |profile| {
-            let has_google_key = self.state.google_key.is_some();
-            privacy::protect_profile(&profile.context(), privacy, has_google_key);
-        });
+        self.with_profile(profile, |profile| self.state.protect(profile, privacy));
     }
 
     fn set_connection_privacy(&self, privacy: &ConnectionPrivacy) {
@@ -351,8 +348,7 @@ impl Engine for CefEngine {
     }
 
     fn show_find_bar(&self, tab: TabId, width: f64, height: f64) {
-        let (width, height) = (tab::pixels(width), tab::pixels(height));
-        self.state.show_find_bar(tab, Size { width, height });
+        self.state.show_find_bar(tab, width, height);
     }
 
     fn focus_find_bar(&self, tab: TabId) {
@@ -377,6 +373,10 @@ impl Engine for CefEngine {
 
     fn control_page(&self, tab: TabId, action: PageAction) {
         self.state.control_page(tab, action);
+    }
+
+    fn show_error_page(&self, tab: TabId, page: &str) {
+        self.state.show_error_page(tab, page);
     }
 
     fn open_tool(&self, tab: TabId, tool: EngineTool) {

@@ -1,6 +1,7 @@
 import { addOns } from './add-ons-de.ts';
 import { bookmarks } from './bookmarks-de.ts';
 import { downloads } from './downloads-de.ts';
+import { errorPages } from './error-pages-de.ts';
 import { history } from './history-de.ts';
 import { mainMenu } from './main-menu-de.ts';
 import { passwords } from './passwords-de.ts';
@@ -238,6 +239,7 @@ export const de: Texts = {
   ...bookmarks,
   ...mainMenu,
   ...questions,
+  ...errorPages,
   ...tabSigns,
   ...websites,
   ...downloads,
