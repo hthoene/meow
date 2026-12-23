@@ -31,6 +31,7 @@ export class AddressBar {
     this.#input.addEventListener('focus', () => {
       this.#entered = true;
       this.#input.select();
+      this.#suggestions.prepare();
     });
     // Returning from the page, `focus` comes before the press, and pressing on a selection drops it after
     // `click`. Without one, the press sets the caret and the click can select everything again.
@@ -51,6 +52,10 @@ export class AddressBar {
       this.#entered = false;
       if (event.isComposing) return;
       if (event.key === 'Escape' && !this.#suggestions.hide()) this.#reset();
+      // Without a selected suggestion, these keys cut text.
+      if (event.key === 'Delete' && event.shiftKey && this.#suggestions.remove()) {
+        event.preventDefault();
+      }
       if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
       // The caret would jump to one end of the text.
       event.preventDefault();

@@ -6,6 +6,7 @@ export const search: typeof english = {
   searchWith: (engine) => `Mit ${engine} suchen`,
   openAddress: 'Adresse öffnen',
   switchToTab: 'Zum Tab wechseln',
+  earlierSearch: 'Frühere Suche',
 
   search: 'Suche',
   searchEngine: 'Suchmaschine',
@@ -17,5 +18,5 @@ export const search: typeof english = {
   searchAddressError: 'Gib eine Adresse wie https://search.example/?q=%s ein.',
   searchSuggestions: 'Vorschläge der Suchmaschine',
   searchSuggestionsHint:
-    'Schickt jeden Buchstaben, den du tippst, an die Suchmaschine. Tabs, Lesezeichen und besuchte Seiten werden auch ohne sie vorgeschlagen.',
+    'Schickt jeden Buchstaben, den du tippst, an die Suchmaschine. Tabs, Lesezeichen, besuchte Seiten und frühere Suchen werden auch ohne sie vorgeschlagen.',
 };

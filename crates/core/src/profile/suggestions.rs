@@ -1,37 +1,32 @@
-//! What the address bar suggests while someone types: open tabs, bookmarks and visited pages, and searches
-//! if the user wants that.
+//! What the address bar suggests while someone types: open tabs, bookmarks, earlier searches and visited
+//! pages, and new searches if the user wants that.
 
 mod list;
+mod online;
 
 use std::collections::HashMap;
 
-use meow_module_api::network::{FetchId, FetchRequest, FetchResult};
+use meow_module_api::network::FetchId;
 use meow_ui_protocol::{
-    AddressInput, Rect, SearchEngine, SuggestionCommand, SuggestionKind, SuggestionList, TabId,
-    UiEvent,
+    AddressInput, Rect, SuggestionCommand, SuggestionKind, SuggestionList, TabId, UiEvent,
 };
 use tracing::error;
 
-use self::list::{Candidate, MAX_ENTRIES, add, add_searches};
+use self::list::{Candidate, MAX_ENTRIES, add, add_searches, trim};
 use super::Profile;
 use crate::{
-    Kept, WindowId, address,
+    WindowId, address,
     engine::{Engine, SuggestionWindow},
-    history::{KnownPage, Request},
+    history::{Forgotten, KnownPage, Request},
     query::{Once, Query, bare, searched_text},
-    search,
 };
 
 const ADDRESS_BAR: &str = "meow://ui/index.html";
 const LIST: &str = "meow://ui/suggestions.html";
-const MIN_CHARACTERS: usize = 2;
 /// If the search engine gets the rest.
 const MAX_OWN_ENTRIES: usize = 5;
-/// Of the open tabs and of the bookmarks, so that neither hides everything else.
+/// Of everything but visited pages, so that nothing hides all the rest.
 const MAX_OF_A_KIND: usize = 3;
-const MAX_ANSWER_BYTES: u64 = 64 * 1024;
-/// Modules count their requests from zero.
-const FIRST_REQUEST: u64 = 1 << 63;
 
 /// What a window suggests at the moment.
 pub(crate) struct Suggesting {
@@ -74,6 +69,9 @@ impl<E: Engine> Profile<E> {
             SuggestionCommand::Choose { number, index } => {
                 self.choose_suggestion(window, number, index);
             }
+            SuggestionCommand::Remove { number, index } => {
+                self.remove_suggestion(window, number, index);
+            }
             SuggestionCommand::Hide => self.end_suggestions(window),
             SuggestionCommand::Describe => {
                 if let Some(suggesting) = self.suggesting(window)
@@ -108,11 +106,10 @@ impl<E: Engine> Profile<E> {
         text: String,
         place: Rect,
     ) {
-        if text.trim().chars().count() < MIN_CHARACTERS {
+        if text.trim().is_empty() {
             self.end_suggestions(id);
             return;
         }
-        let query = Query::new(&text);
         let request = self.ask_search_engine(id, &text);
         let Some(window) = self.window_mut(id) else {
             return;
@@ -129,19 +126,32 @@ impl<E: Engine> Profile<E> {
             selected: None,
         });
         let is_loaded = self.history.pages.is_loaded();
-        self.history.pages.send(Request::Suggest {
-            window: id,
-            number,
-            query,
-        });
+        self.ask_history(id);
         // Tabs and bookmarks need not wait for a history that is still loading.
         if !is_loaded {
-            self.show_suggestions(id, number, Vec::new());
+            self.show_suggestions(id, number, Vec::new(), Vec::new());
+        }
+    }
+
+    fn ask_history(&mut self, window: WindowId) {
+        if let Some(suggesting) = self.suggesting(window) {
+            let request = Request::Suggest {
+                window,
+                number: suggesting.number,
+                query: Query::new(&suggesting.text),
+            };
+            self.history.pages.send(request);
         }
     }
 
     /// The history has answered.
-    pub(super) fn show_suggestions(&mut self, id: WindowId, number: u32, pages: Vec<KnownPage>) {
+    pub(super) fn show_suggestions(
+        &mut self,
+        id: WindowId,
+        number: u32,
+        pages: Vec<KnownPage>,
+        searches: Vec<String>,
+    ) {
         let suggesting = self
             .window(id)
             .and_then(|window| window.suggesting.as_ref());
@@ -149,7 +159,7 @@ impl<E: Engine> Profile<E> {
             return;
         };
         let text = suggesting.text.clone();
-        let candidates = self.candidates(&text, suggesting.tab, pages);
+        let candidates = self.candidates(&text, suggesting.tab, pages, searches);
         let engine = address::resolve(&text, self.upgrades())
             .is_none()
             .then(|| self.search_engine().name().to_owned());
@@ -179,8 +189,14 @@ impl<E: Engine> Profile<E> {
         self.send_suggestions(id);
     }
 
-    /// Tabs come first, then bookmarks, then visited pages, and every page only once.
-    fn candidates(&self, text: &str, current: TabId, pages: Vec<KnownPage>) -> Vec<Candidate> {
+    /// Tabs come first, then bookmarks, earlier searches and visited pages, and every page only once.
+    fn candidates(
+        &self,
+        text: &str,
+        current: TabId,
+        pages: Vec<KnownPage>,
+        searches: Vec<String>,
+    ) -> Vec<Candidate> {
         let query = Query::new(text);
         let open: Vec<_> = self
             .windows
@@ -204,37 +220,34 @@ impl<E: Engine> Profile<E> {
             // The user sees it already.
             once.is_new(&tab.shown.url);
         }
-        let mut found = Vec::new();
-        let mut add = |limit: usize, candidates: &mut dyn Iterator<Item = Candidate>| {
+        let mut of_a_kind = |limit: usize, candidates: &mut dyn Iterator<Item = Candidate>| {
             let new = candidates.filter(|candidate| once.is_new(&candidate.address));
-            found.extend(new.take(limit));
+            new.take(limit).collect::<Vec<_>>()
         };
-        add(
-            MAX_OF_A_KIND,
-            &mut tabs.into_iter().map(|tab| Candidate::of_tab(tab)),
-        );
+        let mut tabs = tabs.into_iter().map(|tab| Candidate::of_tab(tab));
+        let tabs = of_a_kind(MAX_OF_A_KIND, &mut tabs);
         let bookmarks = self.bookmarks.suggest(&query);
-        let bookmarks = bookmarks.map(|(title, address, icon)| Candidate {
+        let mut bookmarks = bookmarks.map(|(title, address, icon)| Candidate {
             kind: SuggestionKind::Bookmark,
             title: title.to_owned(),
             address: address.to_owned(),
             icon: icon.map(str::to_owned),
             tab: None,
         });
-        add(MAX_OF_A_KIND, &mut { bookmarks });
-        let pages = pages.into_iter().map(|page| Candidate {
-            kind: SuggestionKind::Page,
-            title: page.title,
-            address: page.address,
-            icon: page.icon.map(|icon| icon.to_string()),
-            tab: None,
-        });
-        add(MAX_ENTRIES, &mut { pages });
-        found.truncate(if self.asks_search_engine() {
+        let bookmarks = of_a_kind(MAX_OF_A_KIND, &mut bookmarks);
+        let mut pages = pages.into_iter().map(Candidate::of_page);
+        let pages = of_a_kind(MAX_ENTRIES, &mut pages);
+        // The first row searches for that already.
+        let typed = text.trim().to_lowercase();
+        let searches = searches.into_iter();
+        let searches = searches.filter(|terms| terms.to_lowercase() != typed);
+        let searches = searches.map(Candidate::of_search).take(MAX_OF_A_KIND);
+        let limit = if self.asks_search_engine() {
             MAX_OWN_ENTRIES
         } else {
             MAX_ENTRIES
-        });
+        };
+        let mut found = trim([tabs, bookmarks, searches.collect(), pages], limit);
         // Nothing opens twice, even if the tab has another title by now.
         for candidate in &mut found {
             if let Some(tab) = known_tabs.get(bare(&candidate.address)) {
@@ -242,59 +255,6 @@ impl<E: Engine> Profile<E> {
             }
         }
         found
-    }
-
-    fn asks_search_engine(&self) -> bool {
-        let search = &self.data.settings.get().search;
-        // It is not known how to ask others.
-        search.suggests && search.engine != SearchEngine::Own && !self.is_temporary()
-    }
-
-    /// Sends what the user has typed so far, unless it is an address.
-    fn ask_search_engine(&mut self, window: WindowId, text: &str) -> Option<FetchId> {
-        self.stop_asking(window);
-        if !self.asks_search_engine() || address::resolve(text, self.upgrades()).is_some() {
-            return None;
-        }
-        let address = self.search_engine().suggestions(text)?;
-        self.last_suggestion_request += 1;
-        let id = FetchId::from_raw(FIRST_REQUEST + self.last_suggestion_request);
-        let request = FetchRequest::new(address).max_size(Some(MAX_ANSWER_BYTES));
-        // No website may pass it on to another one.
-        let sites = Vec::new().into();
-        self.engine()
-            .fetch(self.id(), id, request, sites, Kept::default());
-        Some(id)
-    }
-
-    fn stop_asking(&mut self, window: WindowId) {
-        let suggesting = self.suggesting(window);
-        if let Some(request) = suggesting.and_then(|suggesting| suggesting.request.take()) {
-            self.engine().cancel_fetch(self.id(), request);
-        }
-    }
-
-    /// Returns the result if it belongs to a module.
-    pub(super) fn receive_searches(&mut self, result: FetchResult) -> Option<FetchResult> {
-        if result.id.raw() < FIRST_REQUEST {
-            return Some(result);
-        }
-        let mut windows = self.windows.iter_mut();
-        let (window, suggesting) = windows.find_map(|window| {
-            let suggesting = window.suggesting.as_mut()?;
-            (suggesting.request == Some(result.id)).then_some((window.id, suggesting))
-        })?;
-        suggesting.request = None;
-        let response = result
-            .outcome
-            .ok()
-            .filter(|response| response.status == 200)?;
-        suggesting.searches = search::read_suggestions(&response.body);
-        if let Some(list) = &mut suggesting.list {
-            add_searches(list, &suggesting.searches);
-            self.send_suggestions(window);
-        }
-        None
     }
 
     fn send_suggestions(&mut self, window: WindowId) {
@@ -334,13 +294,36 @@ impl<E: Engine> Profile<E> {
         match (open, chosen) {
             (Some(open), _) if self.window_of(open).is_some() => self.switch_to(tab, open),
             (_, Some(Some((terms, address)))) if address.is_empty() => {
-                let address = self.search_engine().address(&terms);
-                self.enter(tab, &address);
+                self.search_for(tab, &terms);
             }
             (_, Some(Some((_, address)))) => self.enter(tab, &address),
             (_, Some(None)) => {}
             (_, None) => self.open_input(tab, &text),
         }
+    }
+
+    fn remove_suggestion(&mut self, window: WindowId, number: u32, index: u32) {
+        let suggesting = self.suggesting(window);
+        let Some(suggesting) = suggesting.filter(|known| known.number == number) else {
+            return;
+        };
+        let position = usize::try_from(index).unwrap_or(usize::MAX);
+        let entries = suggesting.list.iter().flat_map(|list| &list.entries);
+        let forgotten = match entries.into_iter().nth(position) {
+            Some(entry) if entry.kind == SuggestionKind::EarlierSearch => {
+                Forgotten::Search(entry.title.clone())
+            }
+            Some(entry) if entry.kind == SuggestionKind::Page => {
+                Forgotten::Page(entry.url.0.clone())
+            }
+            _ => return,
+        };
+        suggesting.selected = None;
+        let event = UiEvent::SuggestionSelected { index: None };
+        self.send_to(window, ADDRESS_BAR, &event);
+        self.send_to(window, LIST, &event);
+        self.history.pages.send(Request::Forget(forgotten));
+        self.ask_history(window);
     }
 
     pub(super) fn end_suggestions(&mut self, id: WindowId) {

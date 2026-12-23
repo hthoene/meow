@@ -95,6 +95,37 @@ svg {
   color: var(--s2g-text-muted);
 }
 
+/* Visible for the row under the pointer and the selected one, and always where there is no pointer. */
+.meow-suggestion-remove {
+  --remove-padding: calc(var(--s2g-space-3) - var(--s2g-space-1));
+
+  display: grid;
+  flex: none;
+  place-items: center;
+
+  /* The icon lies below the stars of the bookmarks, and the button reaches to the end of the row. */
+  inline-size: calc(var(--s2g-icon-size) + 2 * var(--remove-padding));
+  block-size: 100%;
+  margin-inline: calc(-1 * var(--remove-padding));
+  padding: 0;
+  border: 0;
+  border-radius: var(--s2g-radius-sm);
+  background: transparent;
+  color: var(--s2g-text-muted);
+  cursor: pointer;
+
+  &:hover,
+  [aria-selected='true'] > & {
+    color: inherit;
+  }
+
+  @media (hover: hover) {
+    .meow-suggestion:not(:hover, [aria-selected='true']) > & {
+      opacity: 0;
+    }
+  }
+}
+
 .meow-suggestion-switch {
   flex: none;
   padding-inline-start: var(--s2g-space-3);

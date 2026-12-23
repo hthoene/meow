@@ -1,6 +1,9 @@
 //! The visited pages of a profile, and what the user clears of them and of other data.
 
-use std::time::{Duration, UNIX_EPOCH};
+use std::{
+    sync::Arc,
+    time::{Duration, UNIX_EPOCH},
+};
 
 use meow_module_api::tabs::Timestamp;
 use meow_ui_protocol::{
@@ -84,10 +87,12 @@ impl<E: Engine> Profile<E> {
             Arrival::NewPage => None,
             Arrival::SamePage => title_of(tab),
         };
+        let (address, icon) = (address.clone(), tab.shown.icon.clone());
         let visit = Request::Visit {
-            address: tab.shown.url.clone(),
+            terms: self.search_engine().terms(&address),
+            address,
             title,
-            icon: tab.shown.icon.clone(),
+            icon,
             at: now,
         };
         self.history.pages.send(visit);
@@ -174,6 +179,15 @@ impl<E: Engine> Profile<E> {
         self.emit_to_all(&UiEvent::HistoryChanged);
     }
 
+    /// The user removed a suggestion, and these were its visits.
+    fn forget_visits(&mut self, visits: Vec<(Arc<str>, Timestamp)>) {
+        for (address, at) in visits {
+            self.forget_closed_tabs(Some(&address), Timestamp(0), Timestamp(u64::MAX));
+            self.engine().forget_visits(self.id(), &address, at);
+        }
+        self.emit_to_all(&UiEvent::HistoryChanged);
+    }
+
     pub(super) fn browsing_data_command(&mut self, window: WindowId, command: BrowsingDataCommand) {
         match command {
             BrowsingDataCommand::CountPages { span } => {
@@ -237,7 +251,9 @@ impl<E: Engine> Profile<E> {
                 window,
                 number,
                 pages,
-            } => self.show_suggestions(window, number, pages),
+                searches,
+            } => self.show_suggestions(window, number, pages, searches),
+            Answer::Forgotten { visits } => self.forget_visits(visits),
             Answer::Found { window, list } => self.show_visits(window, list),
             Answer::Counted {
                 window,

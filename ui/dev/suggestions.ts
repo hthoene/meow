@@ -11,6 +11,7 @@ const PAGES: [kind: 'bookmark' | 'page', title: string, url: string][] = [
   ['page', 'Night train tickets', 'https://railguide.example/tickets'],
   ['page', 'Tips for rye bread', 'https://bakehouse.example/recipes/rye'],
 ];
+const EARLIER = ['tide times norderney', 'train to vienna', 'night bus'];
 const SEARCHES = ['times', 'tides today', 'tickets'];
 const GAP = 4;
 
@@ -21,7 +22,9 @@ export class SuggestionStand {
   readonly #frame = document.createElement('iframe');
   #place: Rect | null = null;
   #entries: Suggestion[] = [];
+  #earlier = EARLIER;
   #tab = 0;
+  #text = '';
 
   constructor(state: BrowserState, host: Host) {
     this.#state = state;
@@ -52,6 +55,12 @@ export class SuggestionStand {
       case 'select':
         this.#host.broadcast({ type: 'suggestionSelected', index: order.index });
         return;
+      case 'remove': {
+        const removed = this.#entries[order.index]?.title;
+        this.#earlier = this.#earlier.filter((title) => title !== removed);
+        this.#find(order.number, this.#text);
+        return;
+      }
       case 'hide':
         this.#hide();
         return;
@@ -63,6 +72,7 @@ export class SuggestionStand {
   }
 
   #find(number: number, text: string): void {
+    this.#text = text;
     const typed = text.toLowerCase();
     const matches = (title: string) =>
       title
@@ -74,9 +84,11 @@ export class SuggestionStand {
       .map(({ title, url, icon }) => ({ kind: 'tab' as const, title, url, icon }));
     const icons = tabs.flatMap(({ icon }) => icon ?? []);
     const pages = PAGES.filter(([, title]) => matches(title));
+    const earlier = this.#earlier.filter((title) => matches(title));
     const searches = this.#state.search.suggests ? SEARCHES : [];
     this.#entries = [
       ...tabs.map((tab) => ({ ...tab, icon: tab.icon ? icons.indexOf(tab.icon) : null })),
+      ...earlier.map((title) => ({ kind: 'earlierSearch' as const, title, url: '', icon: null })),
       ...pages.map(([kind, title, url]) => ({ kind, title, url, icon: null })),
       ...searches.map((title) => ({ kind: 'search' as const, title, url: '', icon: null })),
     ];

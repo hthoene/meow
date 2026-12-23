@@ -15,14 +15,10 @@ pub(crate) struct Query {
     outline: Outline,
 }
 
-/// Rules out most texts without reading them. Every word of a text sets some bits by how it begins.
+/// Rules out most texts without reading them. Every word of a text sets some bits by how it begins: the first
+/// 64 by one character, the next 128 by two, and the others by three and four.
 #[derive(Clone, Copy, Default)]
-pub(crate) struct Outline {
-    /// By the first two characters.
-    short: [u64; 2],
-    /// By the first three and four.
-    long: [u64; 2],
-}
+pub(crate) struct Outline([u64; 5]);
 
 /// Lower case, as [`Query`] expects it, and without what is in front of nearly every address.
 pub(crate) fn searched_text(title: &str, address: &str) -> String {
@@ -55,15 +51,8 @@ impl Query {
 
     /// Whether a text with this outline can match.
     pub(crate) fn may_match(&self, outline: &Outline) -> bool {
-        let is_within = |wanted: &[u64; 2], bits: &[u64; 2]| {
-            wanted
-                .iter()
-                .zip(bits)
-                .all(|(wanted, bits)| wanted & bits == *wanted)
-        };
-        !self.words.is_empty()
-            && is_within(&self.outline.short, &outline.short)
-            && is_within(&self.outline.long, &outline.long)
+        let mut parts = self.outline.0.iter().zip(&outline.0);
+        !self.words.is_empty() && parts.all(|(wanted, bits)| wanted & bits == *wanted)
     }
 
     /// Whether every word is at the beginning of one in a [`searched_text`].
@@ -103,23 +92,28 @@ impl Outline {
             hash = (hash ^ u32::from(character))
                 .wrapping_mul(0x9e37_79b1)
                 .rotate_left(15);
-            let bits = match index {
-                0 => continue,
-                1 => &mut self.short,
-                _ => &mut self.long,
+            let bit = match index {
+                0 => hash % 64,
+                1 => 64 + hash % 128,
+                _ => 192 + hash % 128,
             };
-            let bit = hash % 128;
-            if let Some(half) = bits.get_mut(usize::from(bit >= 64)) {
-                *half |= 1 << (bit % 64);
+            let part = usize::try_from(bit / 64).unwrap_or_default();
+            if let Some(part) = self.0.get_mut(part) {
+                *part |= 1 << (bit % 64);
             }
         }
     }
 }
 
+/// The address without its scheme and `www`.
+pub(crate) fn after_www(address: &str) -> &str {
+    let rest = address.split_once("://").map_or(address, |(_, rest)| rest);
+    rest.strip_prefix("www.").unwrap_or(rest)
+}
+
 /// The address without what makes no difference to people.
 pub(crate) fn bare(address: &str) -> &str {
-    let rest = address.split_once("://").map_or(address, |(_, rest)| rest);
-    let rest = rest.strip_prefix("www.").unwrap_or(rest);
+    let rest = after_www(address);
     rest.strip_suffix('/').unwrap_or(rest)
 }
 
@@ -199,6 +193,8 @@ mod tests {
         ));
         assert!(Query::new("ferr").may_match(&outline));
         assert!(!Query::new("bicycle").may_match(&outline));
+        assert!(Query::new("f").may_match(&outline));
+        assert!(!Query::new("b").may_match(&outline));
         assert!(!Query::new("").may_match(&outline));
     }
 

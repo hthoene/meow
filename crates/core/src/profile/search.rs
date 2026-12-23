@@ -3,7 +3,10 @@
 use meow_ui_protocol::{SearchSettings, TabId, UiEvent};
 
 use super::Profile;
-use crate::{address, engine::Engine, search::Search, tabs::Place};
+use crate::{address, engine::Engine, history::Request, search::Search, tabs::Place};
+
+/// Nobody searches for a longer text again.
+const MAX_KEPT_BYTES: usize = 500;
 
 impl<E: Engine> Profile<E> {
     pub(super) fn search_engine(&self) -> Search<'_> {
@@ -15,8 +18,20 @@ impl<E: Engine> Profile<E> {
         if input.trim().is_empty() {
             return;
         }
-        let address = address::resolve(input, self.upgrades());
-        let address = address.unwrap_or_else(|| self.search_engine().address(input));
+        match address::resolve(input, self.upgrades()) {
+            Some(address) => self.enter(tab, &address),
+            None => self.search_for(tab, input),
+        }
+    }
+
+    /// The user searches in the address bar, which suggests the terms again from now on.
+    pub(super) fn search_for(&mut self, tab: TabId, terms: &str) {
+        let terms = terms.split_whitespace().collect::<Vec<_>>().join(" ");
+        let address = self.search_engine().address(&terms);
+        if terms.len() <= MAX_KEPT_BYTES {
+            let at = self.now();
+            self.history.pages.send(Request::Search { terms, at });
+        }
         self.enter(tab, &address);
     }
 

@@ -3,6 +3,9 @@
 use std::fmt::Write;
 
 use meow_ui_protocol::{SearchAddress, SearchEngine, SearchSettings};
+use url::form_urlencoded;
+
+use crate::query::after_www;
 
 /// Longer selections would fill the screen.
 const MAX_TITLE_CHARACTERS: usize = 50;
@@ -69,10 +72,33 @@ impl<'a> Search<'a> {
 
     /// Where the results for these terms are.
     pub(crate) fn address(&self, terms: &str) -> String {
+        fill(self.template(), terms)
+    }
+
+    fn template(&self) -> &str {
         match self {
-            Self::Known(provider) => fill(provider.search, terms),
-            Self::Own(address) => fill(address.as_str(), terms),
+            Self::Known(provider) => provider.search,
+            Self::Own(address) => address.as_str(),
         }
+    }
+
+    /// What the user searched for, if this is a page with results.
+    pub(crate) fn terms(&self, address: &str) -> Option<String> {
+        let (before, _) = self.template().split_once(SearchAddress::TERMS)?;
+        let (before, address) = (after_www(before), after_www(address));
+        let rest = if let Some((page, query)) = before.split_once('?') {
+            let (found, parameters) = address.split_once('?')?;
+            let name = query.rsplit('&').next()?;
+            let mut parameters = parameters.split(['&', '#']);
+            let value = parameters.find_map(|parameter| parameter.strip_prefix(name))?;
+            (found == page).then_some(value)?
+        } else {
+            let rest = address.strip_prefix(before)?;
+            rest.split(['/', '?', '#']).next()?
+        };
+        let encoded = format!("={rest}");
+        let (_, terms) = form_urlencoded::parse(encoded.as_bytes()).next()?;
+        Some(terms.into_owned())
     }
 
     /// Where to ask for suggestions. Nobody knows that about an own address.
@@ -152,6 +178,27 @@ mod tests {
         let path = own("https://wiki.example/find/%s");
         let address = Search::new(&path).address("a/b c");
         assert_eq!(address, "https://wiki.example/find/a%2Fb%20c");
+    }
+
+    #[test]
+    fn a_page_with_results_tells_its_terms() {
+        let own = |address| settings(SearchEngine::Own, Some(address));
+        let google = settings(SearchEngine::Google, None);
+        let terms = |settings, address| Search::new(settings).terms(address);
+        let found = terms(
+            &google,
+            "https://www.google.com/search?hl=de&q=gr%C3%B6%C3%9Fe+a#x",
+        );
+        assert_eq!(found.as_deref(), Some("größe a"));
+        for other in [
+            "https://www.google.com/maps?q=a",
+            "https://www.google.com/search?hl=de",
+        ] {
+            assert_eq!(terms(&google, other), None);
+        }
+        let path = own("https://wiki.example/find/%s");
+        let found = terms(&path, "https://www.wiki.example/find/a%2Fb%20c?page=2");
+        assert_eq!(found.as_deref(), Some("a/b c"));
     }
 
     #[test]
