@@ -1,0 +1,100 @@
+/* Signs at a tab: recording stands out, sound stays quiet. They keep their place while the pointer is over the
+   tab, so that the close button never appears where the sign was. */
+.meow-tab-signs {
+  display: none;
+  flex: none;
+  align-items: center;
+  margin-inline: calc(-1 * var(--s2g-space-1)) calc(var(--s2g-space-6) - var(--s2g-space-1));
+
+  .meow-group-head & {
+    margin-inline-end: calc(-1 * var(--s2g-space-1));
+  }
+
+  .meow-tab[data-signs] & {
+    display: flex;
+  }
+
+  /* The button for the sound lies above. */
+  .meow-tab[data-sound] &::after {
+    content: '';
+    inline-size: var(--s2g-space-6);
+    block-size: var(--s2g-space-6);
+    anchor-name: --tab-sound;
+  }
+}
+
+.meow-tab-recording {
+  padding-inline: calc((var(--s2g-space-6) - var(--s2g-icon-size)) / 2);
+  color: var(--s2g-attention-text);
+}
+
+.meow-tab-sound {
+  position: absolute;
+  inset-block-start: anchor(start);
+  inset-inline-start: anchor(start);
+  display: grid;
+  place-items: center;
+  inline-size: var(--s2g-space-6);
+  block-size: var(--s2g-space-6);
+  border-radius: var(--s2g-radius-sm);
+  color: var(--s2g-text-secondary);
+  position-anchor: --tab-sound;
+
+  .meow-tab[data-sound='muted'] > & {
+    color: var(--s2g-text-muted);
+  }
+
+  .meow-tab > &:hover {
+    background: var(--s2g-surface-sunken);
+    color: var(--s2g-text);
+  }
+}
+
+.meow-tab[data-signs] {
+  anchor-scope: --tab-sound;
+
+  /* Icon and sign always fit. */
+  min-inline-size: var(--folded-group-width);
+}
+
+:root:not([data-side-tabs]) .meow-tab[data-signs][data-pinned] {
+  inline-size: var(--folded-group-width);
+}
+
+/* Less than a letter or two would be left of the title. */
+@container tab (inline-size < 8rem) {
+  .meow-tabs > .meow-tab[data-signs] .meow-tab-title {
+    visibility: hidden;
+  }
+}
+
+@container tab (inline-size < 9.5rem) {
+  .meow-tab[data-recording][data-sound] .meow-tab-title {
+    visibility: hidden;
+  }
+}
+
+/* Without room for a title, only one sign stands beside the icon. Recording matters more. */
+@container tab (inline-size < 5.5rem) {
+  .meow-tab-signs {
+    margin-inline-end: calc(-1 * var(--s2g-space-1));
+  }
+
+  .meow-tabs > .meow-tab[data-signs] {
+    & > [role='tab'] {
+      justify-content: center;
+      padding: 0;
+    }
+
+    & .meow-tab-title {
+      display: none;
+    }
+  }
+
+  .meow-tab[data-recording] {
+    & > .meow-tab-sound,
+    & .meow-tab-signs::after {
+      display: none;
+    }
+  }
+}

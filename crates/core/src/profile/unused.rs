@@ -4,7 +4,7 @@
 use std::mem::take;
 
 use meow_module_api::tabs::Timestamp;
-use meow_ui_protocol::{ClosedTabId, TabId};
+use meow_ui_protocol::{ClosedTabId, TabId, TabMedia};
 
 use super::Profile;
 use crate::{engine::Engine, tabs::OpenTab};
@@ -204,6 +204,11 @@ impl<E: Engine> Profile<E> {
         self.update_tab(tab, |tab| {
             tab.asleep = true;
             tab.loading = false;
+            // It stays muted for the page that comes next.
+            tab.media = TabMedia {
+                muted: tab.media.muted,
+                ..TabMedia::default()
+            };
         });
         self.follow_visit(tab, None);
         // The user was faster.

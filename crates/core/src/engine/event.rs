@@ -266,6 +266,16 @@ pub enum TabChange {
     Connection(Option<Connection>),
     /// The size may have changed, by any means.
     Zoom(Zoom),
+    /// Whether the page plays sound, even if nobody hears it.
+    Audible(bool),
+    Muted(bool),
+    /// Whether the page uses these devices.
+    Recording {
+        camera: bool,
+        microphone: bool,
+    },
+    /// Whether the page reacts. The engine only watches the one that the user looks at.
+    Responding(bool),
 }
 
 /// A tab the engine created on its own, in the window of the tab whose page opened it.

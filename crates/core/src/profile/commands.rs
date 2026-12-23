@@ -40,6 +40,7 @@ impl<E: Engine> Profile<E> {
             UiCommand::Forward { id } => self.engine().go_forward(id),
             UiCommand::Stop { id } => self.engine().stop(id),
             UiCommand::Zoom { id, step } => self.engine().zoom(id, step),
+            UiCommand::ControlPage { id, action } => self.engine().control_page(id, action),
             command @ (UiCommand::ShowQuestion { .. } | UiCommand::AnswerQuestion { .. }) => {
                 self.question_command(window, &command);
             }

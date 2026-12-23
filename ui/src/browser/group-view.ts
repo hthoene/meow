@@ -4,6 +4,7 @@ import { texts } from '../language.ts';
 import type { GroupName } from '../protocol.ts';
 import { SiteIcon } from '../site-icon.ts';
 import type { Group } from './tab-order.ts';
+import { describeSigns, TabSigns } from './tab-signs.ts';
 
 /** The tabs of a website behind a head with its icon. While the group is folded, only the head is there. */
 export class GroupView {
@@ -13,6 +14,7 @@ export class GroupView {
   readonly #icon = new SiteIcon();
   readonly #name = document.createElement('span');
   readonly #count = document.createElement('span');
+  readonly #signs: TabSigns;
 
   constructor(name: GroupName, send: SendCommand) {
     this.name = name;
@@ -35,18 +37,24 @@ export class GroupView {
       }
     });
     head.append(this.#button);
+    this.#signs = new TabSigns(head, this.#name, send);
     this.element.append(head);
   }
 
-  render({ name, icon, count, tabs }: Group): void {
+  render({ name, icon, members, tabs }: Group): void {
     const isFolded = tabs.length === 0;
     this.element.toggleAttribute('data-folded', isFolded);
     this.element.style.setProperty('--shown', String(tabs.length));
-    setText(this.#count, String(count));
-    const label = texts().tabGroup(name, count);
+    setText(this.#count, String(members.length));
+    // In an open group, the tabs have their own signs.
+    const signing = isFolded ? members : [];
+    const signs = describeSigns(signing);
+    const label = texts().tabGroup(name, members.length);
     setAttribute(this.#button, 'aria-label', label);
-    setAttribute(this.#button, 'title', label);
+    setAttribute(this.#button, 'title', signs ? `${label}\n${signs}` : label);
+    setAttribute(this.#button, 'aria-description', signs);
     setAttribute(this.#button, 'aria-expanded', String(!isFolded));
     this.#icon.render(icon, 'globe');
+    this.#signs.render(signing);
   }
 }

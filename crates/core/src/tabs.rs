@@ -3,7 +3,7 @@
 mod groups;
 
 use meow_module_api::tabs::Timestamp;
-use meow_ui_protocol::{FindResult, FindText, GroupName, Tab, TabId, Zoom};
+use meow_ui_protocol::{FindResult, FindText, GroupName, Tab, TabId, TabMedia, Zoom};
 
 use crate::{
     profile::OpenQuestion,
@@ -64,6 +64,8 @@ impl OpenTab {
                 question: None,
                 blocked_popups: Vec::new(),
                 zoom: Zoom::default(),
+                media: TabMedia::default(),
+                unresponsive: false,
             },
             key,
             last_used: now,

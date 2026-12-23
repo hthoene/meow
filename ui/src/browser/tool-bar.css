@@ -116,12 +116,12 @@
 }
 
 /* Always there for screen readers, but without a gap of its own as long as it says nothing. */
-.meow-tidied:has(> [hidden]) {
+.meow-notice:has(> [hidden]) {
   position: absolute;
 }
 
 /* Quiet, because nobody has to do anything about it. */
-.meow-tidied-content {
+.meow-notice-content {
   display: flex;
   align-items: center;
   gap: var(--s2g-space-1);
@@ -145,6 +145,10 @@
 
   &:hover {
     background: var(--s2g-surface);
+  }
+
+  &.meow-plain-button {
+    color: var(--s2g-text);
   }
 }
 

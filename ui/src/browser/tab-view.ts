@@ -4,6 +4,7 @@ import { texts } from '../language.ts';
 import type { Texts } from '../languages/en.ts';
 import type { Anchor, Tab, TabId } from '../protocol.ts';
 import { SiteIcon } from '../site-icon.ts';
+import { describeSigns, TabSigns } from './tab-signs.ts';
 
 /** What a tab is called, also while its page has no title. */
 export function tabTitle({ title, url }: Tab): string {
@@ -30,6 +31,7 @@ export class TabView {
   readonly #title = document.createElement('span');
   readonly #icon = new SiteIcon();
   readonly #close = document.createElement('button');
+  readonly #signs: TabSigns;
   #shown: { tab: Tab; active: boolean; language: Texts } | null = null;
 
   constructor(tab: Tab, send: SendCommand) {
@@ -47,6 +49,7 @@ export class TabView {
     this.#close.tabIndex = -1;
     this.#close.append(createIcon('close'));
     this.element.append(this.button, this.#close);
+    this.#signs = new TabSigns(this.element, this.#title, send);
 
     this.button.addEventListener('pointerdown', (event) => {
       if (event.button === 0) send({ type: 'activateTab', id });
@@ -78,12 +81,15 @@ export class TabView {
     this.#shown = { tab, active, language };
     const title = tabTitle(tab);
     setText(this.#title, title);
-    setAttribute(this.button, 'title', title);
+    const signs = describeSigns([tab]);
+    setAttribute(this.button, 'title', signs ? `${title}\n${signs}` : title);
+    setAttribute(this.button, 'aria-description', signs);
     setAttribute(this.button, 'aria-selected', String(active));
     setAttribute(this.button, 'aria-busy', String(tab.loading));
     this.#showPin(tab.pinned);
     setLabel(this.#close, language.closeTab(title));
     this.#icon.render(tab.icon, symbolOf(tab.url));
+    this.#signs.render([tab]);
   }
 
   /** Pinned tabs have a pin instead of the close button. */

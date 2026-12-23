@@ -115,6 +115,13 @@ impl<E: Engine> Profile<E> {
             }
             TabChange::Connection(connection) => tab.connection = connection,
             TabChange::Zoom(zoom) => tab.zoom = zoom,
+            TabChange::Audible(audible) => tab.media.audible = audible,
+            TabChange::Muted(muted) => tab.media.muted = muted,
+            TabChange::Recording { camera, microphone } => {
+                tab.media.camera = camera;
+                tab.media.microphone = microphone;
+            }
+            TabChange::Responding(responding) => tab.unresponsive = !responding,
         });
         // Until it has a page, a tab stays beside the one that opened it.
         if is_address && !(was_empty && self.is_empty(id)) {

@@ -13,15 +13,15 @@ use crate::{
     DownloadFailure, DownloadId, DownloadSettings, DownloadState, ExtensionAccess, ExtensionAction,
     ExtensionId, ExtensionPermission, ExtensionSettings, ExternalExtension, FindBar, FindCommand,
     FindResult, FindText, FirstProfile, GroupName, HexColor, HttpsMode, Layout, MainMenuEntry,
-    Menu, ModuleButton, ModuleButtonChoice, ModuleSetting, ModuleSettings, PageAddress,
+    Menu, ModuleButton, ModuleButtonChoice, ModuleSetting, ModuleSettings, PageAction, PageAddress,
     PageQuestion, Password, PasswordAction, PasswordProblem, Permission, Platform, PopupId,
     Privacy, ProfileButton, ProfileChoice, ProfileEntry, ProfileId, ProfileLook, ProfileName,
     ProfileOptions, ProfileStep, ProfileSymbol, Profiles, QuestionId, QuestionTopic, Rect,
     ReplacedAddOn, SecureDns, SettingControl, SettingOption, SettingValue, SettingsArea,
-    SettingsPlace, ShownMenu, Site, SitePermission, StartTabs, Tab, TabId, TabMenu, TabMenuContent,
-    TabMenuTopic, TabPlace, TabPlacement, TabSettings, Threat, UiCommand, UiEvent, UpdateChannel,
-    UpdateMode, UpdateObstacle, UpdateSettings, UpdateStatus, Updates, VersionOrder, Warning,
-    WarningId, WebsiteCommand, WebsiteDetails, WebsiteName, WindowState, Zoom, ZoomStep,
+    SettingsPlace, ShownMenu, Site, SitePermission, StartTabs, Tab, TabId, TabMedia, TabMenu,
+    TabMenuContent, TabMenuTopic, TabPlace, TabPlacement, TabSettings, Threat, UiCommand, UiEvent,
+    UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings, UpdateStatus, Updates, VersionOrder,
+    Warning, WarningId, WebsiteCommand, WebsiteDetails, WebsiteName, WindowState, Zoom, ZoomStep,
 };
 
 const HEADER: &str = "// Generated from crates/ui-protocol. Do not edit.\n";
@@ -63,6 +63,8 @@ fn add_on_declarations(config: &Config) -> String {
 fn tab_declarations(config: &Config) -> String {
     [
         declare::<Tab>(config),
+        declare::<TabMedia>(config),
+        declare::<PageAction>(config),
         declare::<Zoom>(config),
         declare::<ZoomStep>(config),
         declare::<MainMenuEntry>(config),

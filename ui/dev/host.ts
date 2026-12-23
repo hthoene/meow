@@ -14,8 +14,9 @@ import type {
   Updates,
 } from '../src/protocol.ts';
 import { Groups } from './groups.ts';
+import { changePage } from './page-state.ts';
 import { usePassword } from './passwords.ts';
-import { changeZoom, createInstallation, createState, createTab, openTab } from './sample.ts';
+import { createInstallation, createState, createTab, openTab } from './sample.ts';
 import { aboutPage, Websites } from './websites.ts';
 import { createWarning, isAboutWarning, pageOf, warningUrl } from './warnings.ts';
 
@@ -26,7 +27,6 @@ declare global {
 }
 
 const options = new URLSearchParams(location.search);
-const loadTime = Number(options.get('load') ?? '1500');
 const bar = document.querySelector<HTMLIFrameElement>('#bar');
 const page = document.querySelector<HTMLIFrameElement>('#page');
 const channels = new Map<Window, HostChannel>();
@@ -198,13 +198,13 @@ function runOnUpdates(command: UiCommand): void {
       changeUpdates({ status: { type: 'checking' } });
       setTimeout(() => {
         changeUpdates({ status: { type: 'upToDate' } });
-      }, loadTime);
+      }, Number(options.get('load') ?? '1500'));
       return;
     case 'installUpdate':
       changeUpdates({ status: { type: 'downloading', version: '0.2.0' } });
       setTimeout(() => {
         changeUpdates({ status: { type: 'ready', version: '0.2.0' } });
-      }, loadTime);
+      }, Number(options.get('load') ?? '1500'));
       return;
   }
 }
@@ -333,9 +333,9 @@ function resize({ height, left, right }: Extract<UiCommand, { type: 'resized' }>
 function runOnTab(id: number, command: UiCommand): void {
   const tab = state.tabs.find((open) => open.id === id);
   if (!tab) return;
-  if (command.type === 'stop') update(tab, { loading: false });
   if (command.type === 'reload') load(tab);
-  if (command.type === 'zoom') update(tab, { zoom: changeZoom(tab.zoom, command.step) });
+  const change = changePage(tab, command);
+  if (change) update(tab, change);
   if (command.type === 'navigate') {
     const url = URL.canParse(command.input) ? command.input : `https://${command.input}`;
     load(Object.assign(tab, { url, title: '', icon: null, canGoBack: true, ...aboutPage(url) }));
@@ -346,7 +346,7 @@ function load(tab: Tab): void {
   update(tab, { loading: true });
   setTimeout(() => {
     update(tab, { loading: false });
-  }, loadTime);
+  }, Number(options.get('load') ?? '1500'));
 }
 
 function update(tab: Tab, change: Partial<Tab>): void {

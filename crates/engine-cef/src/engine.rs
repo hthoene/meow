@@ -1,12 +1,12 @@
 use std::{path::Path, rc::Rc, sync::Arc, time::Duration};
 
-use cef::{Browser, ImplBrowser, ImplWindow, Size};
+use cef::{Browser, ImplBrowser, Size};
 use meow_core::{
     Anchor, Backdrop, Certificate, ConnectionPrivacy, DownloadId, DownloadRequest,
     DownloadSettings, Engine, EngineEvent, EngineTool, ExtensionId, FindStep, Insets, Kept, Menu,
-    ModulePlace, NewProfile, PageCommand, Permission, PermissionRequestId, PermissionSite, PopupId,
-    ProfileEvent, ProfileId, Rect, Reminder, SitePermission, Sites, TabId, WebsitePrivacy,
-    WindowContent, WindowId, ZoomStep,
+    ModulePlace, NewProfile, PageAction, PageCommand, Permission, PermissionRequestId,
+    PermissionSite, PopupId, ProfileEvent, ProfileId, Rect, Reminder, SitePermission, Sites, TabId,
+    WebsitePrivacy, WindowContent, WindowId, ZoomStep,
 };
 use meow_module_api::network::{FetchId, FetchRequest};
 
@@ -173,15 +173,7 @@ impl Engine for CefEngine {
     }
 
     fn toggle_maximize_window(&self, window: WindowId) {
-        self.with_window(window, |window| {
-            if let Some(window) = window.native() {
-                if window.is_maximized() == 0 {
-                    window.maximize();
-                } else {
-                    window.restore();
-                }
-            }
-        });
+        self.with_window(window, BrowserWindow::toggle_maximized);
     }
 
     fn close_window(&self, window: WindowId) {
@@ -372,8 +364,13 @@ impl Engine for CefEngine {
     fn stop_finding(&self, tab: TabId) {
         self.state.stop_finding(tab, true);
     }
+
     fn zoom(&self, tab: TabId, step: ZoomStep) {
         self.with_browser(tab, |browser| zoom::change(browser, step));
+    }
+
+    fn control_page(&self, tab: TabId, action: PageAction) {
+        self.state.control_page(tab, action);
     }
 
     fn open_tool(&self, tab: TabId, tool: EngineTool) {

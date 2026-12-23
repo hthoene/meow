@@ -4,7 +4,7 @@
  * What the interface asks the core to do. Commands have no direct answer. Their effect comes
  * back as a [`UiEvent`](crate::UiEvent).
  */
-export type UiCommand = { "type": "ready" } | { "type": "resized", height: number, left: number, right: number, } | { "type": "newTab" } | { "type": "closeTab", id: TabId, } | { "type": "activateTab", id: TabId, } | { "type": "activateGroup", name: GroupName, } | { "type": "moveTab", id: TabId, before: TabId | null, } | { "type": "moveGroup", name: GroupName, before: TabId | null, } | { "type": "pinTab", id: TabId, pinned: boolean, } | { "type": "duplicateTab", id: TabId, } | { "type": "closeOtherTabs", id: TabId, } | { "type": "closeTabsAfter", id: TabId, } | { "type": "reopenTab", id: ClosedTabId | null, } | { "type": "setTabBarBusy", busy: boolean, } | { "type": "returnTidiedTabs" } | { "type": "openTabMenu", topic: TabMenuTopic, anchor: Anchor, } | { "type": "describeTabMenu", topic: TabMenuTopic | null, } | { "type": "setTabSettings", settings: TabSettings, } | { "type": "focusInterface" } | { "type": "navigate", id: TabId, input: AddressInput, } | { "type": "back", id: TabId, } | { "type": "forward", id: TabId, } | { "type": "reload", id: TabId, } | { "type": "stop", id: TabId, } | { "type": "zoom", id: TabId, step: ZoomStep, } | { "type": "chooseMainMenuEntry", entry: MainMenuEntry, } | { "type": "showQuestion", id: QuestionId, 
+export type UiCommand = { "type": "ready" } | { "type": "resized", height: number, left: number, right: number, } | { "type": "newTab" } | { "type": "closeTab", id: TabId, } | { "type": "activateTab", id: TabId, } | { "type": "activateGroup", name: GroupName, } | { "type": "moveTab", id: TabId, before: TabId | null, } | { "type": "moveGroup", name: GroupName, before: TabId | null, } | { "type": "pinTab", id: TabId, pinned: boolean, } | { "type": "duplicateTab", id: TabId, } | { "type": "closeOtherTabs", id: TabId, } | { "type": "closeTabsAfter", id: TabId, } | { "type": "reopenTab", id: ClosedTabId | null, } | { "type": "setTabBarBusy", busy: boolean, } | { "type": "returnTidiedTabs" } | { "type": "openTabMenu", topic: TabMenuTopic, anchor: Anchor, } | { "type": "describeTabMenu", topic: TabMenuTopic | null, } | { "type": "setTabSettings", settings: TabSettings, } | { "type": "focusInterface" } | { "type": "navigate", id: TabId, input: AddressInput, } | { "type": "back", id: TabId, } | { "type": "forward", id: TabId, } | { "type": "reload", id: TabId, } | { "type": "stop", id: TabId, } | { "type": "zoom", id: TabId, step: ZoomStep, } | { "type": "controlPage", id: TabId, action: PageAction, } | { "type": "chooseMainMenuEntry", entry: MainMenuEntry, } | { "type": "showQuestion", id: QuestionId, 
 /**
  * The part of the interface below which the card appears.
  */
@@ -116,7 +116,29 @@ question: PageQuestion | null,
 /**
  * The windows that the page could not open.
  */
-blockedPopups: Array<BlockedPopup>, zoom: Zoom, };
+blockedPopups: Array<BlockedPopup>, zoom: Zoom, media: TabMedia, 
+/**
+ * The page has not responded for a while.
+ */
+unresponsive: boolean, };
+
+/**
+ * What the page of a tab plays and records.
+ */
+export type TabMedia = { 
+/**
+ * It plays sound, which nobody hears if it is muted.
+ */
+audible: boolean, 
+/**
+ * The user or an extension muted the tab.
+ */
+muted: boolean, camera: boolean, microphone: boolean, };
+
+/**
+ * What the user can do about the page of a tab without opening another one.
+ */
+export type PageAction = { "type": "mute", muted: boolean, } | { "type": "wait" } | { "type": "end" };
 
 /**
  * How large the page of a tab is shown. All pages of a website share it.

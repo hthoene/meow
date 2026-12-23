@@ -55,7 +55,7 @@ impl State {
             | Role::Menu(window)
             | Role::Panel(window) => self.window(window),
             Role::Tab(tab) | Role::FindBar(tab) => self.window_of(tab),
-            Role::HiddenPage(_) | Role::DownloadPage(_) | Role::Chrome => None,
+            Role::HiddenPage(_) | Role::BackgroundPage(..) | Role::Chrome => None,
         }
     }
 
@@ -166,6 +166,17 @@ impl State {
         parts
     }
 
+    /// The visible tab of the window that the user works in.
+    pub(crate) fn focused_tab(&self) -> Option<TabId> {
+        let windows = self.windows.borrow().clone();
+        let is_active = |window: Option<Window>| window.is_some_and(|it| it.is_active() != 0);
+        windows.iter().find_map(|window| {
+            let tab = window.active.get()?;
+            let is_focused = is_active(window.native()) || is_active(self.tab_window(tab));
+            is_focused.then_some(tab)
+        })
+    }
+
     pub(super) fn report_window(&self, window: &BrowserWindow) {
         let Some(main) = window.native() else { return };
         let parts = self.native_windows(window);
@@ -174,6 +185,9 @@ impl State {
             focused: parts.iter().any(|part| part.is_active() != 0),
         };
         self.emit_for_window(window.id, WindowEvent::Changed(state));
+        if state.focused {
+            self.begin_watch();
+        }
     }
 }
 

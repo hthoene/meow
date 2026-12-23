@@ -17,6 +17,7 @@ use crate::{
     canvas::{self, Canvas},
     client::{MeowClient, Role},
     find_bar::FindBar,
+    hang::Pulse,
     permissions::Prompt,
     profile::Profile,
     state::{self, Job, State, post},
@@ -33,7 +34,10 @@ pub(crate) struct Tab {
     /// The page, as long as it takes itself for visible although nobody saw it yet.
     pub(crate) never_shown: Option<String>,
     pub(crate) canvas: Canvas,
-    pub(crate) prompt: Option<Prompt>,
+    pub(crate) prompts: Vec<Prompt>,
+    pub(crate) pulse: Pulse,
+    /// The number by which extensions know its window, once anyone needed it.
+    pub(crate) extension_window: Option<i64>,
     pub(crate) popups: BlockedPopups,
     pub(crate) find_bar: Option<FindBar>,
     /// The user closed it, and it only has to leave its page.
@@ -112,7 +116,9 @@ fn open_window(state: &State, id: TabId, owner: Rc<BrowserWindow>, view: Browser
         title: String::new(),
         never_shown: None,
         canvas: Canvas::default(),
-        prompt: None,
+        prompts: Vec::new(),
+        pulse: Pulse::default(),
+        extension_window: None,
         popups: BlockedPopups::default(),
         find_bar: None,
         is_leaving: false,
