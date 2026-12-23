@@ -51,7 +51,7 @@ impl SavedTab {
             title: shown.title.clone(),
             icon: shown.icon.clone(),
             pinned: shown.pinned,
-            last_used: tab.last_used,
+            last_used: tab.last_used(),
         })
     }
 

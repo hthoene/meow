@@ -118,7 +118,7 @@ fn pinned_tabs_stay_in_front() {
 fn switching_counts_as_use_of_both_tabs() {
     let mut tabs = tabs(&[1, 2, 3], 1);
     tabs.activate(TabId(2), Timestamp(5));
-    let used: Vec<_> = tabs.all().iter().map(|tab| tab.last_used.0).collect();
+    let used: Vec<_> = tabs.all().iter().map(|tab| tab.shown.last_used).collect();
     assert_eq!(used, [5, 5, 1]);
 }
 
