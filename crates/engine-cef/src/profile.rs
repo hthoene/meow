@@ -21,8 +21,9 @@ use meow_module_api::network::FetchId;
 use tracing::error;
 
 use crate::{
+    background_page::{self, Page, Subject},
     databases,
-    downloads::{Downloads, close_download_page},
+    downloads::Downloads,
     extensions,
     hooks::Hooks,
     interface, redirect, sessions,
@@ -53,6 +54,7 @@ pub(crate) struct Profile {
     pub(crate) extensions_expected: Cell<bool>,
     pub(crate) extensions_changed: Cell<Option<Instant>>,
     pub(crate) downloads: RefCell<Downloads>,
+    pub(crate) background_pages: RefCell<Vec<Page>>,
 }
 
 impl Profile {
@@ -134,6 +136,7 @@ impl State {
             extensions_expected: Cell::default(),
             extensions_changed: Cell::default(),
             downloads: RefCell::default(),
+            background_pages: RefCell::default(),
         }));
     }
 
@@ -170,6 +173,9 @@ impl State {
         if profile.folders.is_some() {
             profile.extensions.set(extensions::watch(&profile));
         }
+        if self.has_sound.get() {
+            background_page::open(&profile, Subject::Sound);
+        }
         self.emit_for_profile(id, ProfileEvent::Ready);
     }
 
@@ -185,7 +191,7 @@ impl State {
                 cef::ImplUrlrequest::cancel(fetch);
             }
             self.abandon_calls(&profile);
-            close_download_page(&profile);
+            background_page::close_all(&profile);
             for browser in self.kept_browsers(id) {
                 close_browser(&browser, true);
             }

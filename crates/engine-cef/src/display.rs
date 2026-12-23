@@ -1,0 +1,107 @@
+//! Reports what a page shows about itself: its address, title and icon, its size and whether it records.
+
+use std::mem::take;
+
+use cef::{
+    Browser, CefString, CefStringList, DisplayHandler, Frame, ImplDisplayHandler, ImplFrame, Size,
+    WrapDisplayHandler, rc::Rc, wrap_display_handler,
+};
+use meow_core::TabChange;
+
+use crate::{click, client::Role, icon, navigation::report, popup, state};
+
+wrap_display_handler! {
+    pub(crate) struct Display {
+        role: Role,
+    }
+
+    impl DisplayHandler {
+        fn on_address_change(
+            &self,
+            browser: Option<&mut Browser>,
+            frame: Option<&mut Frame>,
+            address: Option<&CefString>,
+        ) {
+            let (Some(browser), Some(address)) = (browser, address) else {
+                return;
+            };
+            if frame.is_none_or(|frame| frame.is_main() == 0) {
+                return;
+            }
+            let address = address.to_string();
+            match self.role {
+                Role::Tab(tab) => {
+                    state::with(|state| state.leave_closed_tab(tab, &address));
+                    report(tab, TabChange::Address(address));
+                    state::with(|state| state.report_connection(tab));
+                }
+                Role::ExtensionPopup(window) if popup::is_missing(&address) => {
+                    click::dispatch(window, browser);
+                }
+                Role::ExtensionPopup(_) if !popup::is_first_page(&address) => {
+                    popup::follow_page_size(browser);
+                }
+                Role::Menu(window) | Role::Panel(window) => {
+                    popup::follow_menu_size(window, browser);
+                }
+                Role::ExtensionPopup(_)
+                | Role::HiddenPage(_)
+                | Role::BackgroundPage(..)
+                | Role::Suggestions(_)
+                | Role::FindBar(_)
+                | Role::Interface(_)
+                | Role::Chrome => {}
+            }
+        }
+
+        fn on_title_change(&self, _browser: Option<&mut Browser>, title: Option<&CefString>) {
+            if let (Role::Tab(tab), Some(title)) = (self.role, title) {
+                state::with(|state| state.show_title(tab, title));
+                report(tab, TabChange::Title(title.to_string()));
+            }
+        }
+
+        fn on_favicon_urlchange(
+            &self,
+            browser: Option<&mut Browser>,
+            addresses: Option<&mut CefStringList>,
+        ) {
+            let Role::Tab(tab) = self.role else { return };
+            let best = addresses.and_then(|addresses| take(addresses).into_iter().next());
+            match (best, browser) {
+                (Some(address), Some(browser)) => icon::download(browser, tab, &address),
+                _ => report(tab, TabChange::Icon(None)),
+            }
+        }
+
+        fn on_auto_resize(&self, _browser: Option<&mut Browser>, size: Option<&Size>) -> i32 {
+            let (Role::ExtensionPopup(id) | Role::Menu(id) | Role::Panel(id), Some(size)) =
+                (self.role, size)
+            else {
+                return 0;
+            };
+            if let Some(window) = state::with(|state| state.window(id)).flatten() {
+                popup::resize(&window, size);
+                if self.role != Role::ExtensionPopup(id) {
+                    popup::show_filled(&window, size);
+                }
+            }
+            1
+        }
+
+        fn on_media_access_change(
+            &self,
+            _browser: Option<&mut Browser>,
+            has_video: i32,
+            has_audio: i32,
+        ) {
+            if let Role::Tab(tab) = self.role {
+                let change = TabChange::Recording {
+                    camera: has_video != 0,
+                    microphone: has_audio != 0,
+                };
+                report(tab, change);
+            }
+        }
+    }
+}

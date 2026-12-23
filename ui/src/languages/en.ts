@@ -7,6 +7,7 @@ import { passwords } from './passwords-en.ts';
 import { questions } from './questions-en.ts';
 import { search } from './search-en.ts';
 import { system } from './system-en.ts';
+import { tabSigns } from './tab-signs-en.ts';
 import { websites } from './websites-en.ts';
 
 /** The texts every language has to provide. */
@@ -234,6 +235,7 @@ export const en = {
   ...bookmarks,
   ...mainMenu,
   ...questions,
+  ...tabSigns,
   ...websites,
   ...downloads,
   ...history,

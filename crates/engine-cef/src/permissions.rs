@@ -1,8 +1,8 @@
 //! What pages may only do with the consent of the user. Chromium would ask in a window of its own.
 
 use cef::{
-    Browser, CefString, ImplBrowser, ImplBrowserHost, ImplFrame, ImplPermissionHandler,
-    ImplPermissionPromptCallback, PermissionHandler, PermissionPromptCallback,
+    Browser, CefString, Frame, ImplBrowser, ImplBrowserHost, ImplFrame, ImplPermissionHandler,
+    ImplPermissionPromptCallback, MediaAccessCallback, PermissionHandler, PermissionPromptCallback,
     PermissionRequestResult, PermissionRequestTypes as Type, WrapPermissionHandler, rc::Rc,
     wrap_permission_handler,
 };
@@ -12,6 +12,7 @@ use meow_core::{
 
 use crate::{
     client::Role,
+    media_access::MediaPrompt,
     site_permissions,
     state::{self, State},
 };
@@ -52,10 +53,17 @@ const KNOWN: [(Type, Permission); 29] = [
     (Type::SENSORS, Permission::Sensors),
 ];
 
-/// A question of Chromium that waits for an answer.
+/// A question that waits for an answer.
 pub(crate) struct Prompt {
-    id: PermissionRequestId,
-    callback: PermissionPromptCallback,
+    pub(crate) id: PermissionRequestId,
+    pub(crate) asker: Asker,
+}
+
+/// Who wants to know it.
+pub(crate) enum Asker {
+    Chromium(PermissionPromptCallback),
+    /// The page wants to record, which Chromium leaves to Meow.
+    Media(MediaPrompt),
 }
 
 /// The permissions in a request, and whether Chromium keeps the answer. None if there is something that
@@ -81,32 +89,23 @@ fn bits(kind: Type) -> u32 {
 }
 
 impl State {
-    /// Returns whether Meow asks the user.
-    fn ask_for_permission(
+    /// Asks the user, and keeps the question until there is an answer.
+    pub(crate) fn ask_for_permission(
         &self,
         tab: TabId,
         browser: &Browser,
-        site: PermissionSite,
-        request: u32,
-        prompt: Prompt,
-    ) -> bool {
-        let Some((permissions, is_kept)) = read(request) else {
-            return false;
-        };
-        let request = PermissionRequest {
-            id: prompt.id,
-            site,
-            permissions,
-            is_kept,
-        };
-        let previous = {
-            let mut tabs = self.tabs.borrow_mut();
-            let Some(tab) = tabs.iter_mut().find(|known| known.id == tab) else {
-                return false;
-            };
-            tab.prompt.replace(prompt)
-        };
-        drop(previous);
+        request: PermissionRequest,
+        asker: Asker,
+    ) {
+        let id = request.id;
+        if let Some(tab) = self
+            .tabs
+            .borrow_mut()
+            .iter_mut()
+            .find(|known| known.id == tab)
+        {
+            tab.prompts.push(Prompt { id, asker });
+        }
         // The user could not see who asks.
         if let Some(host) = browser.host()
             && host.is_fullscreen() != 0
@@ -114,24 +113,25 @@ impl State {
             host.exit_fullscreen(1);
         }
         self.emit_for_tab(tab, TabEvent::PermissionRequested(request));
-        true
     }
 
-    /// The question of the tab, if it is still this one.
+    /// The question of the tab, if it still waits.
     fn take_prompt(&self, tab: TabId, id: PermissionRequestId) -> Option<Prompt> {
         let mut tabs = self.tabs.borrow_mut();
-        let tab = tabs.iter_mut().find(|known| known.id == tab)?;
-        tab.prompt.take_if(|prompt| prompt.id == id)
+        let prompts = &mut tabs.iter_mut().find(|known| known.id == tab)?.prompts;
+        let position = prompts.iter().position(|prompt| prompt.id == id)?;
+        Some(prompts.remove(position))
     }
 
     pub(crate) fn answer_permission(&self, tab: TabId, id: PermissionRequestId, allow: bool) {
-        let result = if allow {
-            PermissionRequestResult::ACCEPT
-        } else {
-            PermissionRequestResult::DENY
-        };
-        if let Some(prompt) = self.take_prompt(tab, id) {
-            prompt.callback.cont(result);
+        match self.take_prompt(tab, id).map(|prompt| prompt.asker) {
+            Some(Asker::Chromium(callback)) => callback.cont(if allow {
+                PermissionRequestResult::ACCEPT
+            } else {
+                PermissionRequestResult::DENY
+            }),
+            Some(Asker::Media(prompt)) => self.answer_media(tab, &prompt, allow),
+            None => {}
         }
     }
 }
@@ -142,8 +142,25 @@ wrap_permission_handler! {
     }
 
     impl PermissionHandler {
-        /// Requests for the camera and the microphone arrive here as well, after Chromium looked for an
-        /// earlier answer.
+        /// Only if Meow decides about it, CEF tells later whether the page still records.
+        fn on_request_media_access_permission(
+            &self,
+            browser: Option<&mut Browser>,
+            _frame: Option<&mut Frame>,
+            _requesting_origin: Option<&CefString>,
+            requested_permissions: u32,
+            callback: Option<&mut MediaAccessCallback>,
+        ) -> i32 {
+            let (Role::Tab(tab), Some(browser), Some(callback)) = (self.role, browser, callback)
+            else {
+                return 0;
+            };
+            let decides = state::with(|state| {
+                state.request_media(tab, browser, requested_permissions, callback)
+            });
+            (decides == Some(true)).into()
+        }
+
         fn on_show_permission_prompt(
             &self,
             browser: Option<&mut Browser>,
@@ -157,18 +174,21 @@ wrap_permission_handler! {
                 return 0;
             };
             let page = browser.main_frame().map(|frame| CefString::from(&frame.url()));
-            let site = PermissionSite {
-                origin: requesting_origin.map_or_default(CefString::to_string),
-                page: page.map_or_default(|page| page.to_string()),
+            let Some((permissions, is_kept)) = read(requested_permissions) else {
+                return 0;
             };
-            let prompt = Prompt {
+            let request = PermissionRequest {
                 id: PermissionRequestId(prompt_id),
-                callback: callback.clone(),
+                site: PermissionSite {
+                    origin: requesting_origin.map_or_default(CefString::to_string),
+                    page: page.map_or_default(|page| page.to_string()),
+                },
+                permissions,
+                is_kept,
             };
-            let asks = state::with(|state| {
-                state.ask_for_permission(tab, browser, site, requested_permissions, prompt)
-            });
-            (asks == Some(true)).into()
+            let asker = Asker::Chromium(callback.clone());
+            state::with(|state| state.ask_for_permission(tab, browser, request, asker));
+            1
         }
 
         fn on_dismiss_permission_prompt(

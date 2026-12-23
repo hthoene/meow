@@ -11,16 +11,17 @@ import type {
   Tab,
   UiCommand,
   UiEvent,
-  Updates,
 } from '../src/protocol.ts';
 import { Groups } from './groups.ts';
 import { answerHistory, settingsUrl } from './history.ts';
+import { changePage, pageAt } from './page-state.ts';
 import { usePassword } from './passwords.ts';
 import { resize } from './frames.ts';
 import { answerSystem } from './system.ts';
-import { changeZoom, createInstallation, createState, createTab, openTab } from './sample.ts';
+import { createInstallation, createState, createTab, openTab } from './sample.ts';
 import { SuggestionStand } from './suggestions.ts';
-import { aboutPage, Websites } from './websites.ts';
+import { answerUpdates } from './updates.ts';
+import { Websites } from './websites.ts';
 import { createWarning, isAboutWarning, pageOf, warningUrl } from './warnings.ts';
 
 declare global {
@@ -132,7 +133,7 @@ function run(command: UiCommand): void {
 function runForAll(command: UiCommand): void {
   runOnProfiles(command);
   runOnPasswords(command);
-  runOnUpdates(command);
+  answerUpdates(command, state, loadTime, broadcast);
   runOnDownloads(command);
   runOnModules(command);
   runOnAddOns(command);
@@ -193,31 +194,6 @@ function runOnDownloads(command: UiCommand): void {
 function changeDownloads(downloads: Download[]): void {
   state.downloads = downloads;
   broadcast({ type: 'downloadsChanged', downloads });
-}
-
-function runOnUpdates(command: UiCommand): void {
-  switch (command.type) {
-    case 'setUpdateSettings':
-      changeUpdates({ settings: command.settings });
-      return;
-    case 'checkForUpdate':
-      changeUpdates({ status: { type: 'checking' } });
-      setTimeout(() => {
-        changeUpdates({ status: { type: 'upToDate' } });
-      }, loadTime);
-      return;
-    case 'installUpdate':
-      changeUpdates({ status: { type: 'downloading', version: '0.2.0' } });
-      setTimeout(() => {
-        changeUpdates({ status: { type: 'ready', version: '0.2.0' } });
-      }, loadTime);
-      return;
-  }
-}
-
-function changeUpdates(change: Partial<Updates>): void {
-  state.updates = { ...state.updates, ...change };
-  broadcast({ type: 'updatesChanged', updates: state.updates });
 }
 
 function runOnPasswords(command: UiCommand): void {
@@ -329,13 +305,10 @@ function changeModule(id: string, change: (setting: ModuleSetting) => ModuleSett
 function runOnTab(id: number, command: UiCommand): void {
   const tab = state.tabs.find((open) => open.id === id);
   if (!tab) return;
-  if (command.type === 'stop') update(tab, { loading: false });
   if (command.type === 'reload') load(tab);
-  if (command.type === 'zoom') update(tab, { zoom: changeZoom(tab.zoom, command.step) });
-  if (command.type === 'navigate') {
-    const url = URL.canParse(command.input) ? command.input : `https://${command.input}`;
-    load(Object.assign(tab, { url, title: '', icon: null, canGoBack: true, ...aboutPage(url) }));
-  }
+  const change = changePage(tab, command);
+  if (change) update(tab, change);
+  if (command.type === 'navigate') load(Object.assign(tab, pageAt(command.input)));
 }
 
 function load(tab: Tab): void {

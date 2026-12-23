@@ -14,6 +14,7 @@ mod managing;
 mod module_commands;
 mod module_pages;
 mod open_tabs;
+mod page_state;
 mod passwords;
 mod pinned_tabs;
 mod private_windows;

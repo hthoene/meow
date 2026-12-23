@@ -12,8 +12,8 @@ use meow_core::{
 
 use super::{State, with};
 use crate::{
-    downloads::Found, early_typing::EarlyTyping, extensions, find_bar::FindBar, hidden_page, popup,
-    release::Released, suggestions, window::BrowserWindow,
+    background_page::Subject, early_typing::EarlyTyping, extensions, find_bar::FindBar,
+    hidden_page, popup, release::Released, suggestions, window::BrowserWindow,
 };
 
 #[derive(Clone)]
@@ -44,7 +44,10 @@ pub(crate) enum Job {
     },
     ReleaseTabs(ProfileId),
     ExpectDownload(ProfileId, DownloadId),
-    DownloadsFound(ProfileId, Vec<Found>),
+    /// JSON of the script in a page that never appears.
+    ReceiveReport(ProfileId, Subject, Arc<str>),
+    WatchSound,
+    WatchPage,
     EndRelease(Released),
     KeepFirstProfile,
     /// Reports what happened on another thread.
@@ -124,7 +127,11 @@ impl State {
             }
             Job::ReleaseTabs(profile) => self.release_tabs(*profile),
             Job::ExpectDownload(profile, id) => self.expect_download(*profile, *id),
-            Job::DownloadsFound(profile, found) => self.downloads_found(*profile, found),
+            Job::ReceiveReport(profile, subject, report) => {
+                self.receive_report(*profile, *subject, report);
+            }
+            Job::WatchSound => self.watch_sound(),
+            Job::WatchPage => self.watch_page(),
             Job::EndRelease(released) => self.end_release(released),
             Job::KeepFirstProfile => self.first_profile.keep(),
             Job::Emit(event) => self.emit(event()),

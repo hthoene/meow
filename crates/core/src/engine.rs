@@ -32,8 +32,8 @@ pub use self::{
 };
 use crate::{
     Anchor, Backdrop, BrowsingData, Certificate, ConnectionPrivacy, DownloadId, DownloadSettings,
-    ExtensionId, Kept, Menu, OwnPages, Permission, PopupId, ProfileId, Rect, SitePermission, TabId,
-    TimeSpan, WebHooks, WebsitePrivacy, WindowPlace, ZoomStep,
+    ExtensionId, Kept, Menu, OwnPages, PageAction, Permission, PopupId, ProfileId, Rect,
+    SitePermission, TabId, TimeSpan, WebHooks, WebsitePrivacy, WindowPlace, ZoomStep,
 };
 
 /// The websites that a module may work on.
@@ -215,6 +215,8 @@ pub trait Engine {
     fn stop_finding(&self, tab: TabId);
     /// Changes the size of the page. The effect comes back as a [`TabChange::Zoom`].
     fn zoom(&self, tab: TabId, step: ZoomStep);
+    /// The effect comes back as a [`TabChange::Muted`] or a [`TabChange::Responding`].
+    fn control_page(&self, tab: TabId, action: PageAction);
     /// Opens a tool for the page of a visible tab, or beside it.
     fn open_tool(&self, tab: TabId, tool: EngineTool);
     /// Saves an address as a file, with the logins of the profile the tab belongs to.

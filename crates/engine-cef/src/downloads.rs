@@ -1,12 +1,12 @@
 //! Reports downloads and changes them.
 //!
 //! Chromium decides about name, folder and danger of a file on its own. CEF tells the rest, except
-//! what only [`page`] can find out.
+//! what only [`held_back`] can find out.
 
 mod failure;
+mod held_back;
 mod kept_tabs;
 mod known;
-mod page;
 mod settings;
 
 use std::{collections::HashMap, rc::Rc};
@@ -20,11 +20,8 @@ use meow_core::{
     DownloadId, DownloadRequest, DownloadStatus, ProfileEvent, ProfileId, TabEvent, TabId,
 };
 
-pub(crate) use self::page::{Found, close as close_download_page};
-use self::{
-    known::{Known, has_ended, status, text},
-    page::Page,
-};
+pub(crate) use self::held_back::{PAGE, WATCH};
+use self::known::{Known, has_ended, status, text};
 use crate::{
     client::Role,
     profile::Profile,
@@ -40,7 +37,6 @@ const PATIENCE_MILLISECONDS: i64 = 300;
 #[derive(Default)]
 pub(crate) struct Downloads {
     known: HashMap<DownloadId, Known>,
-    page: Option<Page>,
 }
 
 impl Downloads {
@@ -89,7 +85,7 @@ impl State {
             self.report_download(&profile, id);
         } else if is_unwanted {
             let known = profile.downloads.borrow_mut().known.remove(&id);
-            page::update(&profile);
+            held_back::update(&profile);
             self.leave_empty_tab(known.and_then(|known| known.emptied_tab));
         }
     }
@@ -129,7 +125,7 @@ impl State {
             }
             (report, emptied_tab)
         };
-        page::update(profile);
+        held_back::update(profile);
         post(Job::ReleaseTabs(profile.id));
         self.emit_for_profile(profile.id, ProfileEvent::Download(report));
         self.leave_empty_tab(emptied_tab);
@@ -145,7 +141,7 @@ impl State {
             // The user may still choose a place for it.
             known.is_expected = known.is_reported;
         }
-        page::update(&profile);
+        held_back::update(&profile);
     }
 
     /// Whether something ends with this browser.
@@ -196,7 +192,7 @@ impl State {
         match request {
             DownloadRequest::Pause => control.pause(),
             DownloadRequest::Resume => control.resume(),
-            DownloadRequest::Accept => page::accept(&profile, id),
+            DownloadRequest::Accept => held_back::accept(&profile, id),
             DownloadRequest::Cancel => {
                 control.cancel();
                 if let Some(known) = profile.downloads.borrow_mut().known.get_mut(&id) {
