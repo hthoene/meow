@@ -178,6 +178,18 @@ pub(crate) fn may_open_windows(context: &RequestContext, page: &str) -> bool {
         == ContentSettingValues::ALLOW
 }
 
+/// What is decided about one of these permissions for a page and everything in it.
+pub(crate) fn decided(
+    context: &RequestContext,
+    page: &str,
+    permission: Permission,
+) -> Option<Decision> {
+    let mut stored = STORED.iter();
+    let (_, setting, _) = stored.find(|(known, ..)| *known == permission)?;
+    let page = CefString::from(page);
+    decision(context.content_setting(Some(&page), Some(&page), *setting))
+}
+
 fn forget(context: &RequestContext, site: &PermissionSite, setting: Setting) {
     let (origin, page) = (&*site.origin, &*site.page);
     let (origin, page) = (CefString::from(origin), CefString::from(page));

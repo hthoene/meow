@@ -4,7 +4,7 @@ import type { GroupName, Tab, TabId } from '../protocol.ts';
 export interface Group {
   readonly name: GroupName;
   readonly icon: string | null;
-  readonly count: number;
+  readonly members: readonly Tab[];
   /** Those that the bar shows, if the group is open. */
   readonly tabs: Tab[];
 }
@@ -28,7 +28,7 @@ export function arrange(tabs: readonly Tab[], open: ReadonlySet<GroupName>): Ite
       const members = tabs.slice(start, end);
       const icon = members.find((tab) => tab.icon !== null)?.icon ?? null;
       const shown = open.has(group) ? members : [];
-      items.push({ name: group, icon, count: members.length, tabs: shown });
+      items.push({ name: group, icon, members, tabs: shown });
     }
     start = end;
   }
@@ -36,7 +36,7 @@ export function arrange(tabs: readonly Tab[], open: ReadonlySet<GroupName>): Ite
 }
 
 export function isGroup(item: Item): item is Group {
-  return 'count' in item;
+  return 'members' in item;
 }
 
 /** The tabs that have a place of their own in the bar. */

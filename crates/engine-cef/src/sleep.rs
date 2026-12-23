@@ -44,7 +44,7 @@ impl State {
     pub(crate) fn sleep_script(&self, tabs: &[TabId]) -> String {
         let hidden = |tab: &TabId| Some(*tab).filter(|tab| !self.is_shown(*tab));
         let windows = tabs.iter().map(|tab| self.extension_window(hidden(tab)?));
-        let windows: Value = windows.collect();
+        let windows: Value = windows.collect::<Vec<_>>().into();
         format!(
             "Promise.all({windows}.map(async (windowId) => {{
               try {{
@@ -77,10 +77,20 @@ impl State {
     }
 
     /// The number by which extensions know the window of the tab, which holds no other one.
-    fn extension_window(&self, tab: TabId) -> Option<Value> {
-        let browser = self.tab_browser(tab)?;
+    pub(crate) fn extension_window(&self, id: TabId) -> Option<i64> {
+        let known = {
+            let tabs = self.tabs.borrow();
+            tabs.iter().find(|tab| tab.id == id)?.extension_window
+        };
+        if known.is_some() {
+            return known;
+        }
+        let browser = self.tab_browser(id)?;
         let window = "Browser.getWindowForTarget";
-        let mut answer = protocol::request(&browser, window, &json!({}), None)?;
-        Some(answer.get_mut("windowId")?.take())
+        let answer = protocol::request(&browser, window, &json!({}), None)?;
+        let number = answer.get("windowId")?.as_i64()?;
+        let mut tabs = self.tabs.borrow_mut();
+        tabs.iter_mut().find(|tab| tab.id == id)?.extension_window = Some(number);
+        Some(number)
     }
 }

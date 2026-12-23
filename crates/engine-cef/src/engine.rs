@@ -4,9 +4,10 @@ use cef::{Browser, ImplBrowser, Size};
 use meow_core::{
     Anchor, Backdrop, BrowsingData, Certificate, ConnectionPrivacy, DownloadId, DownloadRequest,
     DownloadSettings, Engine, EngineEvent, EngineTool, ExtensionId, FindStep, Insets, Kept, Menu,
-    ModulePlace, NewProfile, PageCommand, Permission, PermissionRequestId, PermissionSite, PopupId,
-    ProfileEvent, ProfileId, Rect, Reminder, SitePermission, Sites, SuggestionWindow, TabId,
-    TimeSpan, WebsitePrivacy, WindowContent, WindowId, WindowPlace, ZoomStep,
+    ModulePlace, NewProfile, PageAction, PageCommand, Permission, PermissionRequestId,
+    PermissionSite, PopupId, ProfileEvent, ProfileId, Rect, Reminder, SitePermission, Sites,
+    SuggestionWindow, TabId, TimeSpan, WebsitePrivacy, WindowContent, WindowId, WindowPlace,
+    ZoomStep,
 };
 use meow_module_api::{
     network::{FetchId, FetchRequest},
@@ -85,16 +86,11 @@ impl Engine for CefEngine {
     }
 
     fn set_backdrop(&self, profile: ProfileId, backdrop: Backdrop) {
-        self.with_profile(profile, |profile| {
-            self.state.set_backdrop(profile, backdrop);
-        });
+        self.with_profile(profile, |known| self.state.set_backdrop(known, backdrop));
     }
 
     fn set_website_privacy(&self, profile: ProfileId, privacy: &WebsitePrivacy) {
-        self.with_profile(profile, |profile| {
-            let has_google_key = self.state.google_key.is_some();
-            privacy::protect_profile(&profile.context(), privacy, has_google_key);
-        });
+        self.state.protect_profile(profile, privacy);
     }
 
     fn set_connection_privacy(&self, privacy: &ConnectionPrivacy) {
@@ -377,6 +373,10 @@ impl Engine for CefEngine {
 
     fn zoom(&self, tab: TabId, step: ZoomStep) {
         self.with_browser(tab, |browser| zoom::change(browser, step));
+    }
+
+    fn control_page(&self, tab: TabId, action: PageAction) {
+        self.state.control_page(tab, action);
     }
 
     fn open_tool(&self, tab: TabId, tool: EngineTool) {

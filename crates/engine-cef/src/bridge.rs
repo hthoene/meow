@@ -14,7 +14,9 @@ use cef::{
     wrap_render_process_handler, wrap_v8_handler,
 };
 
-use crate::{deliveries, documents::Documents, first_paint, interface, page_scheme, page_use};
+use crate::{
+    deliveries, documents::Documents, first_paint, hang, interface, page_scheme, page_use,
+};
 
 const MESSAGE: &str = "meow";
 const SEND: &str = "send";
@@ -67,7 +69,8 @@ wrap_render_process_handler! {
             let (frame, message) = (frame.as_deref(), message.as_deref());
             let is_known = page_use::answer(frame, message)
                 || deliveries::confirm(frame, message)
-                || first_paint::answer(frame, message);
+                || first_paint::answer(frame, message)
+                || hang::answer(frame, message);
             is_known.into()
         }
     }

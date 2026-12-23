@@ -63,7 +63,10 @@
   /* All tabs of the bar shrink alike, whether they are in a group or not. */
   flex: 0 calc(100 * var(--tabs-width) / (var(--group-head-width) + var(--tabs-width)))
     calc(var(--group-head-width) + var(--tabs-width));
-  min-inline-size: calc(var(--group-head-width) + var(--shown) * var(--tab-min-width));
+  min-inline-size: calc(
+    var(--group-head-width) + (var(--shown) - var(--signed)) * var(--tab-min-width) +
+      var(--signed) * var(--folded-group-width)
+  );
   margin-inline-end: var(--s2g-space-1);
 
   & > .meow-group-head {

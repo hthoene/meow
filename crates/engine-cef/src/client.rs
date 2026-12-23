@@ -12,17 +12,19 @@ use cef::{
 use meow_core::{PagePlace, ProfileId, TabId, WindowId};
 
 use crate::{
+    background_page::Subject,
     bridge::{self, Received},
     canvas, chrome_windows,
     commands::{Commands, Keyboard},
     context_menu::ContextMenu,
     deliveries,
+    display::Display,
     downloads::DownloadEvents,
     find_bar::{Focus, Matches},
-    first_paint,
+    first_paint, hang,
     hooks::Hooks,
     interface,
-    navigation::{Display, Load, Requests},
+    navigation::{Load, Requests},
     page_scheme, page_use,
     permissions::Permissions,
     programs,
@@ -47,8 +49,8 @@ pub(crate) enum Role {
     FindBar(TabId),
     /// A page of Chromium that never appears, for the call with this number.
     HiddenPage(u32),
-    /// Tells about downloads and never appears.
-    DownloadPage(ProfileId),
+    /// Tells what CEF does not and never appears.
+    BackgroundPage(ProfileId, Subject),
     /// Chrome opened it in a window of its own.
     Chrome,
 }
@@ -144,6 +146,12 @@ wrap_client! {
             if zoom::is_change(message.as_deref()) {
                 if let Role::Tab(tab) = self.role {
                     state::with(|state| state.report_zoom(tab));
+                }
+                return 1;
+            }
+            if hang::is_answer(message.as_deref()) {
+                if let Role::Tab(tab) = self.role {
+                    state::with(|state| state.page_responds(tab));
                 }
                 return 1;
             }
