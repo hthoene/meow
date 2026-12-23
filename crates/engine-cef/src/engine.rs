@@ -155,6 +155,10 @@ impl Engine for CefEngine {
         self.state.measure_cache(profile);
     }
 
+    fn import_passwords(&self, profile: ProfileId, file: &Path) {
+        self.state.import_passwords(profile, file);
+    }
+
     fn open_window(
         &self,
         profile: ProfileId,
@@ -182,17 +186,13 @@ impl Engine for CefEngine {
 
     fn close_window(&self, window: WindowId) {
         // CEF cancels downloads only after this call as well. Otherwise Chromium would ask about them.
-        post(Job::CloseWindow {
-            id: window,
-            force: false,
-        });
+        let (id, force) = (window, false);
+        post(Job::CloseWindow { id, force });
     }
 
     fn discard_window(&self, window: WindowId) {
-        post(Job::CloseWindow {
-            id: window,
-            force: true,
-        });
+        let (id, force) = (window, true);
+        post(Job::CloseWindow { id, force });
     }
 
     fn set_page_insets(&self, window: WindowId, insets: Insets) {

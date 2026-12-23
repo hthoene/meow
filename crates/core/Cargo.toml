@@ -12,6 +12,7 @@ publish.workspace = true
 meow-addon-file.workspace = true
 meow-files.workspace = true
 meow-module-api.workspace = true
+meow-other-browsers.workspace = true
 meow-ui-protocol.workspace = true
 memchr.workspace = true
 psl.workspace = true

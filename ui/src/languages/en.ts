@@ -2,6 +2,7 @@ import { addOns } from './add-ons-en.ts';
 import { bookmarks } from './bookmarks-en.ts';
 import { downloads } from './downloads-en.ts';
 import { history } from './history-en.ts';
+import { imports } from './import-en.ts';
 import { mainMenu } from './main-menu-en.ts';
 import { passwords } from './passwords-en.ts';
 import { questions } from './questions-en.ts';
@@ -238,6 +239,7 @@ export const en = {
   ...addOns,
   ...passwords,
   ...system,
+  ...imports,
 
   askExternal: 'Ask about extensions from other programs',
   askExternalHint: 'They stay off until you enable them, even if Meow does not ask.',

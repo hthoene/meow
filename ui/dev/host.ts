@@ -17,6 +17,7 @@ import { answerHistory, settingsUrl } from './history.ts';
 import { changePage, pageAt } from './page-state.ts';
 import { usePassword } from './passwords.ts';
 import { resize } from './frames.ts';
+import { answerImport } from './imports.ts';
 import { answerSystem } from './system.ts';
 import { createInstallation, createState, createTab, openTab } from './sample.ts';
 import { SuggestionStand } from './suggestions.ts';
@@ -142,6 +143,7 @@ function runForAll(command: UiCommand): void {
   groups.run(command);
   websites.run(command, state);
   answerSystem(command, options, broadcast);
+  if (command.type === 'import') answerImport(command.command, options, loadTime, broadcast);
   if (command.type === 'pinTab') pin(command.id, command.pinned);
 }
 

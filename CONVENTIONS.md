@@ -41,7 +41,9 @@ made faster, but not weaker.
 | `crates/core`          | `meow-core`          | Profiles, windows, tabs, settings, commands. Knows no CEF           |
 | `crates/engine-cef`    | `meow-engine-cef`    | The only place that uses CEF, which keeps it replaceable            |
 | `crates/files`         | `meow-files`         | Files of profiles, encrypted if these have a password               |
+| `crates/other-browsers` | `meow-other-browsers` | Finds other browsers and reads their bookmarks and history          |
 | `crates/platform`      | `meow-platform`      | Windows, Linux and macOS specifics                                  |
+| `crates/sqlite`        | `meow-sqlite`        | Reads SQLite databases that belong to someone else                  |
 | `crates/updater`       | `meow-updater`       | Installed versions, updates and the launcher. Knows no other crate  |
 | `crates/module-api`    | `meow-module-api`    | Interface for all features                                          |
 | `crates/module-lists`  | `meow-module-lists`  | Loads and stores the public lists that several modules use          |
@@ -61,10 +63,12 @@ flowchart LR
   engine-cef & platform --> core
   core --> addon-file
   core & engine-cef --> files
+  core --> other-browsers
+  other-browsers & engine-cef --> sqlite
   core & modules & addon-file & addon-runtime & module-lists --> module-api
   modules --> module-lists
   xtask --> updater & addon-file
-  core & engine-cef & platform --> ui-protocol
+  core & engine-cef & platform & other-browsers --> ui-protocol
 ```
 
 - `core` defines traits for what it needs from the engine and the system. `engine-cef` and `platform`

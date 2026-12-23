@@ -109,6 +109,7 @@ impl Fixture {
             file_opener: &NoFiles,
             programs: &TestPrograms,
             default_browser: &TestBrowser,
+            other_browsers: super::import::places,
         };
         let arguments = arguments.iter().map(|argument| (*argument).to_owned());
         let mut launch = Launch::from_arguments(Arguments(arguments.collect()));
@@ -168,6 +169,12 @@ impl Fixture {
     pub(super) fn wait_for_history(&mut self) {
         let profile = self.browser.profiles.first_mut().unwrap();
         profile.wait_for_history();
+    }
+
+    /// Until another thread has read something for the first profile.
+    pub(super) fn wait_for_import(&mut self) {
+        let profile = self.browser.profiles.first_mut().unwrap();
+        profile.wait_for_import();
     }
 
     pub(super) fn window(&mut self, window: u32, event: WindowEvent) {

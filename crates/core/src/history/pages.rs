@@ -88,6 +88,21 @@ impl Pages {
         self.sort_visits();
     }
 
+    pub(super) fn apply_all(&mut self, records: &[Record<'_>]) {
+        for record in records {
+            self.add(record);
+        }
+        self.sort_visits();
+    }
+
+    /// The addresses and times of all visits.
+    pub(super) fn known_visits(&self) -> HashSet<(&str, u64)> {
+        let visits = self.visits.iter();
+        let known =
+            visits.filter_map(|visit| Some((&*self.all.get(visit.page)?.address, visit.at)));
+        known.collect()
+    }
+
     /// The clock may have been changed, and a file that was written again is in the order of the pages.
     fn sort_visits(&mut self) {
         // This is quick if nearly everything has its place.

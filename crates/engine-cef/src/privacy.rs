@@ -132,6 +132,11 @@ fn profile_preferences(privacy: &WebsitePrivacy, cookie_exceptions: Value) -> Pr
             "alternate_error_pages.enabled",
             privacy.detect_network_sign_in.into(),
         ),
+        // It still fills in what is already saved.
+        (
+            "credentials_enable_service",
+            privacy.offer_to_save_passwords.into(),
+        ),
         // Chromium has removed the advertising features behind these. They stay off if any returns.
         ("privacy_sandbox.m1.topics_enabled", false.into()),
         ("privacy_sandbox.m1.fledge_enabled", false.into()),

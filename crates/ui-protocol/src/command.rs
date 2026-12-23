@@ -5,9 +5,9 @@ use serde::{Deserialize, Serialize};
 use crate::{
     Anchor, Appearance, BookmarkCommand, BrowsingDataCommand, ClosedTabId, DownloadAction,
     DownloadId, DownloadSettings, ExtensionId, ExtensionSettings, FindCommand, GroupName,
-    HistoryCommand, MainMenuEntry, Menu, PageAction, Password, Privacy, ProfileId, ProfileLook,
-    ProfileOptions, QuestionId, Rect, SearchSettings, SettingValue, SuggestionCommand, TabId,
-    TabMenuTopic, TabSettings, UpdateSettings, WarningId, WebsiteCommand, ZoomStep,
+    HistoryCommand, ImportCommand, MainMenuEntry, Menu, PageAction, Password, Privacy, ProfileId,
+    ProfileLook, ProfileOptions, QuestionId, Rect, SearchSettings, SettingValue, SuggestionCommand,
+    TabId, TabMenuTopic, TabSettings, UpdateSettings, WarningId, WebsiteCommand, ZoomStep,
 };
 
 /// What someone typed into the address bar. `Debug` hides it to keep it out of logs.
@@ -302,6 +302,9 @@ pub enum UiCommand {
     },
     BrowsingData {
         command: BrowsingDataCommand,
+    },
+    Import {
+        command: ImportCommand,
     },
     Suggestions {
         command: SuggestionCommand,

@@ -18,6 +18,7 @@ mod history;
 mod main_menu;
 mod menu;
 mod module;
+mod other_browser;
 mod page;
 mod place;
 mod privacy;
@@ -64,6 +65,9 @@ pub use menu::Menu;
 pub use module::{
     ModuleButton, ModuleButtonChoice, ModuleSetting, ModuleSettings, SettingControl, SettingOption,
     SettingValue, SettingsArea,
+};
+pub use other_browser::{
+    BrowserKind, ImportCommand, ImportProblem, ImportResult, Imported, OtherProfile,
 };
 pub use page::{PageAction, TabMedia};
 pub use place::{Anchor, Rect};

@@ -1,6 +1,7 @@
 //! The bookmarks of a profile and their folders.
 
 mod file;
+mod import;
 #[cfg(test)]
 mod tests;
 

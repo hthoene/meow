@@ -11,16 +11,18 @@ const CHECK_MILLISECONDS = 2000;
 export class SystemSection {
   readonly #send: SendCommand;
   readonly #section = byId('system', HTMLElement);
-  readonly #options = byId('system-options', HTMLElement);
   readonly #status = createBox('s2g-form-field-hint');
   readonly #choose = document.createElement('button');
+  readonly #row = this.#createRow();
   #platform: Platform | null = null;
   #browser: DefaultBrowser | null = null;
   #timer: ReturnType<typeof setInterval> | undefined;
 
   constructor(send: SendCommand) {
     this.#send = send;
-    this.#options.append(this.#createRow());
+    // It is not known yet what to say.
+    this.#row.hidden = true;
+    byId('system-options', HTMLElement).append(this.#row);
     this.#choose.addEventListener('click', () => {
       // The answer replaces the last failure, even if it is the same again.
       this.#browser = null;
@@ -58,7 +60,7 @@ export class SystemSection {
     if (browser === 'another') sentences.push(confirmDefault[this.#platform]);
     setText(this.#status, sentences.join(' ').trim());
     this.#choose.hidden = browser === 'meow' || browser === 'notInstalled';
-    this.#options.hidden = false;
+    this.#row.hidden = false;
   }
 
   #createRow(): HTMLElement {

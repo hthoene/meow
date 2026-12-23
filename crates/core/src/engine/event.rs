@@ -6,7 +6,7 @@ use meow_module_api::{
     navigation::Warning, network::FetchResult, pages::ScriptResult, tabs::Transition,
     ui::PageMessage,
 };
-use meow_ui_protocol::{BlockedPopup, Connection, Zoom};
+use meow_ui_protocol::{BlockedPopup, Connection, Imported, Zoom};
 
 use super::{
     ClickTarget, DownloadReport, MenuChoice, MenuEntry, PermissionRequest, PermissionRequestId,
@@ -115,6 +115,8 @@ pub enum ProfileEvent {
     CacheMeasured {
         size_bytes: u64,
     },
+    /// The answer to [`Engine::import_passwords`](crate::Engine::import_passwords).
+    PasswordsImported(Imported),
     /// Where files are saved from now on.
     DownloadFolder(String),
 }
@@ -335,6 +337,7 @@ impl fmt::Debug for ProfileEvent {
             Self::Download(_) => "Download",
             Self::DataCleared { .. } => "DataCleared",
             Self::CacheMeasured { .. } => "CacheMeasured",
+            Self::PasswordsImported(_) => "PasswordsImported",
             Self::DownloadFolder(_) => "DownloadFolder",
         })
     }

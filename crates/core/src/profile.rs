@@ -10,6 +10,7 @@ mod external_extensions;
 mod find_bar;
 mod groups;
 mod history;
+mod import;
 mod main_menu;
 mod module_buttons;
 mod module_commands;
@@ -47,6 +48,7 @@ use self::{
     downloads::ProfileDownloads,
     external_extensions::ExtensionChanges,
     history::ProfileHistory,
+    import::ProfileImport,
     pinned_tabs::PinnedTabs,
     programs::FoundPrograms,
     questions::Questions,
@@ -150,6 +152,7 @@ pub(crate) struct Profile<E: Engine> {
     downloads: ProfileDownloads,
     bookmarks: Bookmarks,
     history: ProfileHistory,
+    import: ProfileImport,
     add_ons: ProfileAddOns,
     found_programs: FoundPrograms,
     questions: Questions,
@@ -191,6 +194,7 @@ impl<E: Engine> Profile<E> {
             downloads: ProfileDownloads::default(),
             bookmarks: Bookmarks::default(),
             history: ProfileHistory::default(),
+            import: ProfileImport::default(),
             found_programs: FoundPrograms::default(),
             questions: Questions::default(),
             windows: Vec::new(),

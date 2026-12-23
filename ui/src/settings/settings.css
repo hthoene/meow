@@ -15,11 +15,12 @@
 @import url('@slop2gether/theme/components/notice.css');
 @import url('@slop2gether/theme/components/select.css');
 @import url('@slop2gether/theme/components/checkbox.css');
+@import url('@slop2gether/theme/components/description-list.css');
 @import url('../page.css');
 @import url('../profiles/mark.css');
 @import url('./profiles.css');
 @import url('./add-ons.css');
-@import url('./browsing-data.css');
+@import url('./dialogs.css');
 
 .meow-category-links {
   display: flex;

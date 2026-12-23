@@ -1789,6 +1789,7 @@ dependencies = [
  "meow-addon-file",
  "meow-files",
  "meow-module-api",
+ "meow-other-browsers",
  "meow-ui-protocol",
  "psl",
  "semver",
@@ -1811,6 +1812,7 @@ dependencies = [
  "meow-core",
  "meow-files",
  "meow-module-api",
+ "meow-sqlite",
  "serde",
  "serde_json",
  "tempfile",
@@ -1886,17 +1888,39 @@ dependencies = [
 ]
 
 [[package]]
+name = "meow-other-browsers"
+version = "0.1.2"
+dependencies = [
+ "base64 0.23.1",
+ "meow-sqlite",
+ "meow-ui-protocol",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tracing",
+]
+
+[[package]]
 name = "meow-platform"
 version = "0.1.2"
 dependencies = [
  "arboard",
  "libc",
  "meow-module-api",
+ "meow-ui-protocol",
  "objc2-app-kit",
  "objc2-foundation",
  "rfd",
  "sys-locale",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "meow-sqlite"
+version = "0.1.2"
+dependencies = [
+ "thiserror 2.0.21",
 ]
 
 [[package]]
