@@ -2,8 +2,8 @@
   display: flex;
   align-items: stretch;
   gap: var(--s2g-space-1);
-  padding-block-start: var(--s2g-space-2);
-  padding-inline-start: var(--s2g-space-2);
+  padding-block-start: var(--bar-space);
+  padding-inline-start: var(--bar-space);
   -webkit-app-region: drag;
 
   & > .meow-tool {
@@ -228,7 +228,7 @@
 
 .meow-window-controls {
   display: flex;
-  margin-block-start: calc(-1 * var(--s2g-space-2));
+  margin-block-start: calc(-1 * var(--bar-space));
   margin-inline-start: auto;
   padding-inline-start: var(--drag-space);
 

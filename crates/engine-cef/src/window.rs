@@ -1,6 +1,6 @@
 //! A window of Meow. Its main part shows the interface.
 
-mod placement;
+pub(crate) mod placement;
 
 use std::{
     cell::{Cell, RefCell},

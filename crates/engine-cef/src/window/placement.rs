@@ -164,6 +164,15 @@ impl Placement {
     }
 }
 
+/// How many pixels of the screen the system hides at each edge of a window.
+pub(crate) fn hidden_edge(window: &Window) -> u32 {
+    if window.is_fullscreen() == 0 {
+        system::hidden_edge(window)
+    } else {
+        0
+    }
+}
+
 /// What windows can use of each screen, the main one first.
 fn screens() -> Vec<Area> {
     let main = display_get_primary();

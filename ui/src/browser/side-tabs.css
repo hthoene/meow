@@ -24,7 +24,9 @@
   & .meow-bar {
     display: flex;
     flex-direction: column;
+    box-sizing: border-box;
     block-size: 100vh;
+    padding-block-end: var(--window-edge);
     border: 0;
   }
 
@@ -39,17 +41,24 @@
     box-sizing: border-box;
     inline-size: min(var(--side-width), 40vw);
     min-block-size: 0;
-    padding: var(--s2g-space-2);
+    padding: var(--bar-space);
     border: 0 solid var(--s2g-border);
   }
 
   & .meow-tabs {
+    /* Chromium cuts the width of a scrollbar to whole CSS pixels. */
+    --scrollbar-width: round(down, var(--bar-space), 1px);
+
     flex-direction: column;
     gap: var(--side-gap);
-    margin-inline-end: calc(-1 * var(--s2g-space-2));
+    margin-inline-end: calc(-1 * var(--scrollbar-width));
     overflow: hidden auto;
     scrollbar-width: auto;
     scrollbar-gutter: stable;
+
+    &::-webkit-scrollbar {
+      inline-size: var(--scrollbar-width);
+    }
   }
 
   & .meow-tab {
@@ -82,8 +91,8 @@
 
   & .meow-window-controls {
     align-self: stretch;
-    margin-block: calc(-1 * var(--s2g-space-2));
-    margin-inline-end: calc(-1 * var(--s2g-space-2));
+    margin-block: calc(-1 * var(--bar-space));
+    margin-inline-end: calc(-1 * var(--bar-space));
   }
 }
 
