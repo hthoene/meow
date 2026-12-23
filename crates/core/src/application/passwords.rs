@@ -30,10 +30,11 @@ impl<E: Engine + 'static> Application<E> {
         let question = Question {
             profile,
             addresses,
+            is_displaced: false,
             is_checking: false,
             problem: (!is_possible).then_some(PasswordProblem::Unsupported),
         };
-        self.with_chooser(|chooser| chooser.ask_password(question));
+        self.with_chooser(|chooser| chooser.ask(question));
     }
 
     pub(super) fn unlock(&mut self, id: ProfileId, password: Password) {

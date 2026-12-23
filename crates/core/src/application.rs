@@ -7,6 +7,7 @@ mod guest;
 mod passwords;
 mod preparation;
 mod profiles;
+mod recovery;
 mod updates;
 
 use std::{
@@ -64,6 +65,10 @@ impl<E: Engine> Shared<E> {
             current,
             all: settings.profiles.clone(),
             needs_restart: ids.clone().find(|id| self.needs_restart(*id)),
+            exposed: ids
+                .clone()
+                .filter(|id| folders.protected(*id).has_readable_rest())
+                .collect(),
             protected: ids.filter(|id| folders.protected(*id).exists()).collect(),
             can_protect: self.engine.can_protect_profiles(),
             options: settings.profile_options.clone(),
@@ -136,7 +141,9 @@ impl<E: Engine + 'static> Application<E> {
                 let reopens = reopened.contains(&protection.profile);
                 application.begin_with_protection(protection, reopens);
             }
-            First::Locked(id) => application.ask_password(id, launch.addresses),
+            First::Waiting(id) => {
+                application.open(RequestedProfile::Stored(id), launch.addresses);
+            }
             First::Ask => application.ask(launch.addresses),
         }
         for profile in reopened {
@@ -167,6 +174,7 @@ impl<E: Engine + 'static> Application<E> {
             match answer {
                 Some(Answer::Profile(id, addresses)) => self.choose(id, addresses),
                 Some(Answer::Password(id, password)) => self.unlock(id, password),
+                Some(Answer::Recover(id)) => self.recover(id),
                 Some(Answer::Delete(id)) => self.delete_locked(id),
                 None => {}
             }

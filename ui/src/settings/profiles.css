@@ -66,6 +66,11 @@
   }
 }
 
+/* Must not be overlooked. */
+.meow-profile-remains > strong {
+  color: var(--s2g-attention-text);
+}
+
 .meow-profile-title {
   display: flex;
   align-items: center;

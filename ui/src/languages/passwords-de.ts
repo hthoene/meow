@@ -75,4 +75,18 @@ export const passwords: typeof english = {
   conversionStarts: 'Vorbereiten',
   conversionHint: 'Bei einem großen Profil kann das einige Minuten dauern.',
   conversionUndone: 'Das Profil ist so, wie es vorher war.',
+  hasPasswordNow: (name) => `„${name}“ hat jetzt sein Passwort`,
+  readableRest: {
+    title: 'Es gibt noch eine lesbare Kopie',
+    advice:
+      'Meow konnte alte Dateien nicht löschen und versucht es bei jedem Start erneut. Bleibt die Meldung, starte den Computer neu.',
+  },
+  displaced: {
+    title: (name) => `„${name}“ lässt sich noch nicht öffnen`,
+    problem: 'Meow kommt nicht an die Daten heran',
+    stillProblem: 'Meow kommt immer noch nicht an die Daten heran',
+    advice:
+      'Es wurde nichts gelöscht. Vielleicht benutzt ein anderes Programm die Dateien, etwa ein Virenscanner oder eine Datensicherung. Schließe andere Programme und versuche es noch einmal, oder starte den Computer neu.',
+  },
+  tryAgain: 'Erneut versuchen',
 };

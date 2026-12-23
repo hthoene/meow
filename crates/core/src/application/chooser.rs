@@ -3,16 +3,17 @@
 //!
 //! It must not show anything of a profile, so it uses a temporary one of its own in the engine.
 
+mod step;
+
 use std::{mem::take, rc::Rc, sync::Arc, time::Duration};
 
-use meow_files::Progress;
 use meow_ui_protocol::{
-    Password, PasswordAction, PasswordProblem, ProfileChoice, ProfileId, ProfileStep, UiCommand,
-    UiEvent,
+    Password, PasswordProblem, ProfileChoice, ProfileId, ProfileStep, UiCommand, UiEvent,
 };
 use tracing::{error, warn};
 use zeroize::Zeroizing;
 
+pub(super) use self::step::{Outcome, Question, ShownConversion};
 use super::Shared;
 use crate::{
     Settings, WindowId,
@@ -39,27 +40,12 @@ pub(super) struct Chooser<E: Engine> {
     conversion: Option<ShownConversion>,
 }
 
-/// A profile that waits for its password.
-pub(super) struct Question {
-    pub(super) profile: ProfileId,
-    /// What opens in it.
-    pub(super) addresses: Vec<String>,
-    pub(super) is_checking: bool,
-    pub(super) problem: Option<PasswordProblem>,
-}
-
-pub(super) struct ShownConversion {
-    pub(super) profile: ProfileId,
-    pub(super) action: PasswordAction,
-    pub(super) progress: Arc<Progress>,
-    /// Why it failed.
-    pub(super) problem: Option<PasswordProblem>,
-}
-
 /// What the user wants.
 pub(super) enum Answer {
     Profile(ProfileId, Vec<String>),
     Password(ProfileId, Password),
+    /// Tries again to bring the files of the profile to their place.
+    Recover(ProfileId),
     /// The user has confirmed it.
     Delete(ProfileId),
 }
@@ -121,7 +107,7 @@ impl<E: Engine> Chooser<E> {
     }
 
     /// The question comes first, because the user wants this profile now.
-    pub(super) fn ask_password(&mut self, mut question: Question) {
+    pub(super) fn ask(&mut self, mut question: Question) {
         let known = |known: &Question| known.profile == question.profile;
         if let Some(position) = self.questions.iter().position(known) {
             let mut known = self.questions.remove(position);
@@ -133,7 +119,7 @@ impl<E: Engine> Chooser<E> {
         self.focus();
     }
 
-    /// Returns false if nobody asked for this password, or it is being checked.
+    /// Returns false if nobody asked about this profile, or its answer is being checked.
     pub(super) fn begin_check(&mut self, profile: ProfileId) -> bool {
         let Some(question) = self.question(profile).filter(|known| !known.is_checking) else {
             return false;
@@ -166,7 +152,7 @@ impl<E: Engine> Chooser<E> {
         self.questions.retain(|known| known.profile != profile);
     }
 
-    /// The profiles that wait for a password.
+    /// The profiles that wait for the user.
     pub(super) fn waiting(&self) -> impl Iterator<Item = ProfileId> {
         self.questions.iter().map(|question| question.profile)
     }
@@ -176,10 +162,10 @@ impl<E: Engine> Chooser<E> {
         self.show_progress();
     }
 
-    /// Without a problem, there is nothing to tell about it.
-    pub(super) fn end_conversion(&mut self, problem: Option<PasswordProblem>) {
+    /// Without an outcome, there is nothing to tell about it.
+    pub(super) fn end_conversion(&mut self, outcome: Option<Outcome>) {
         match &mut self.conversion {
-            Some(conversion) if problem.is_some() => conversion.problem = problem,
+            Some(conversion) if outcome.is_some() => conversion.outcome = outcome,
             conversion => *conversion = None,
         }
         self.show_choice();
@@ -197,7 +183,7 @@ impl<E: Engine> Chooser<E> {
 
     fn is_converting(&self) -> bool {
         let conversion = self.conversion.as_ref();
-        conversion.is_some_and(|conversion| conversion.problem.is_none())
+        conversion.is_some_and(|conversion| conversion.outcome.is_none())
     }
 
     /// The user started Meow again instead of answering.
@@ -251,6 +237,7 @@ impl<E: Engine> Chooser<E> {
             Ok(UiCommand::UnlockProfile { id, password }) => {
                 return Some(Answer::Password(id, password));
             }
+            Ok(UiCommand::RecoverProfile { id }) => return Some(Answer::Recover(id)),
             Ok(UiCommand::DeleteProfile { id }) if self.list.is_some() => {
                 return Some(Answer::Delete(id));
             }
@@ -262,7 +249,7 @@ impl<E: Engine> Chooser<E> {
         None
     }
 
-    /// The list replaces all questions, because the user may not know any of the passwords.
+    /// The list replaces all questions, because the user may not be able to answer any.
     fn leave_question(&mut self) {
         if self.questions.is_empty() {
             return;
@@ -277,7 +264,7 @@ impl<E: Engine> Chooser<E> {
     /// The user closes the window.
     fn dismiss(&mut self) {
         if !self.is_converting() && self.conversion.take().is_some() && self.has_content() {
-            // They have only read about a failure, and a profile still waits for its password.
+            // They have only read about the end of a conversion, and a profile still waits.
             self.show_choice();
         } else {
             self.give_up();
@@ -321,28 +308,10 @@ impl<E: Engine> Chooser<E> {
 
     fn step(&self) -> ProfileStep {
         if let Some(conversion) = &self.conversion {
-            let (profile, action) = (conversion.profile, conversion.action);
-            return match conversion.problem {
-                Some(problem) => ProfileStep::Failed {
-                    profile,
-                    action,
-                    problem,
-                },
-                None => ProfileStep::Convert {
-                    profile,
-                    action,
-                    percent: conversion.progress.percent(),
-                },
-            };
+            return conversion.step();
         }
-        match self.questions.first() {
-            Some(question) => ProfileStep::Password {
-                profile: question.profile,
-                is_checking: question.is_checking,
-                problem: question.problem,
-            },
-            None => ProfileStep::Choose,
-        }
+        let question = self.questions.first();
+        question.map_or(ProfileStep::Choose, Question::step)
     }
 
     pub(super) fn show_choice(&self) {
@@ -354,6 +323,7 @@ impl<E: Engine> Chooser<E> {
         let choice = ProfileChoice {
             profiles: profiles.all,
             protected: profiles.protected,
+            exposed: profiles.exposed,
             suggested,
             appearance: self.look.appearance.clone(),
             step: self.step(),

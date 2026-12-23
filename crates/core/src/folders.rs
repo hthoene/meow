@@ -94,7 +94,7 @@ impl Folders {
         remove(&self.temporary());
         for id in self.changed_profiles() {
             if let Err(cause) = self.protected(id).recover() {
-                warn!(kind = ?cause.kind(), "a profile with a password cannot be used");
+                warn!(kind = ?cause.kind(), "a profile could not be recovered completely");
             }
         }
     }

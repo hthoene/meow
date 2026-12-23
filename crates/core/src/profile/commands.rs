@@ -75,6 +75,7 @@ impl<E: Engine> Profile<E> {
             | UiCommand::ChangeProfile { .. }
             | UiCommand::DeleteProfile { .. }
             | UiCommand::UnlockProfile { .. }
+            | UiCommand::RecoverProfile { .. }
             | UiCommand::LeaveQuestion
             | UiCommand::ProtectProfile { .. }
             | UiCommand::ChangePassword { .. }

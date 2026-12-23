@@ -303,7 +303,13 @@ pub enum UiCommand {
         id: ProfileId,
         password: Password,
     },
-    /// Returns from the question for a password to the list of profiles.
+    /// Tries again to bring the files of a profile to their place, sent by the window that tells that
+    /// they are not. Then the profile opens, or the result is the next
+    /// [`ProfileStep`](crate::ProfileStep).
+    RecoverProfile {
+        id: ProfileId,
+    },
+    /// Returns from the question about a profile to the list of all.
     LeaveQuestion,
     /// Brings the last guest window to the front, or opens one.
     OpenGuestWindow,

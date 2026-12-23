@@ -1,6 +1,6 @@
 /**
- * The small window: which profile to use or delete, its password, and the progress while it is
- * encrypted.
+ * The small window: which profile to use or delete, its password, the progress while it is encrypted,
+ * and what is wrong with it.
  */
 import { applyAppearance } from '../appearance.ts';
 import { byId, setLabel } from '../dom.ts';
@@ -11,6 +11,7 @@ import { ConversionStep } from './conversion-step.ts';
 import { DeleteStep } from './delete-step.ts';
 import { createDrawing, createLock, createMark, profileName } from './mark.ts';
 import { PasswordStep } from './password-step.ts';
+import { RecoveryStep } from './recovery-step.ts';
 import { TRASH } from './symbols.ts';
 
 const CROSS = 'm7 7 10 10M17 7 7 17';
@@ -22,6 +23,7 @@ const close = byId('close', HTMLButtonElement);
 const send = connectHost(receive);
 const password = new PasswordStep(send);
 const conversion = new ConversionStep(send);
+const recovery = new RecoveryStep(send);
 const deletion = new DeleteStep(send, () => {
   askToDelete(null);
 });
@@ -56,8 +58,11 @@ function show(choice: ProfileChoice): void {
 /** Returns the title of the window. */
 function showStep(choice: ProfileChoice): string {
   const { step, profiles } = choice;
-  password.show(step.type === 'password' ? step : null, profiles);
-  conversion.show(step.type === 'convert' || step.type === 'failed' ? step : null, profiles);
+  const isExposed = step.type !== 'choose' && choice.exposed.includes(step.profile);
+  password.show(step.type === 'password' ? step : null, profiles, isExposed);
+  recovery.show(step.type === 'displaced' ? step : null, profiles);
+  const isConversion = step.type === 'convert' || step.type === 'failed' || step.type === 'exposed';
+  conversion.show(isConversion ? step : null, profiles, isExposed);
   if (step.type !== 'choose') deleted = null;
   const doomed = profiles.find(({ id }) => id === deleted) ?? null;
   const question = deletion.show(doomed);

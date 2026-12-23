@@ -72,4 +72,18 @@ export const passwords = {
   conversionStarts: 'Preparing',
   conversionHint: 'This can take a few minutes if the profile is large.',
   conversionUndone: 'The profile is as it was before.',
+  hasPasswordNow: (name: string) => `“${name}” has its password now`,
+  readableRest: {
+    title: 'A readable copy is still on the disk',
+    advice:
+      'Meow could not delete old files and tries again at every start. If this message stays, restart the computer.',
+  },
+  displaced: {
+    title: (name: string) => `“${name}” cannot be opened yet`,
+    problem: 'Meow cannot get to its data',
+    stillProblem: 'Meow still cannot get to its data',
+    advice:
+      'Nothing was deleted. Another program may be using the files, such as a virus scanner or a backup. Close other programs and try again, or restart the computer.',
+  },
+  tryAgain: 'Try again',
 };

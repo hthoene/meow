@@ -50,6 +50,11 @@ html {
   text-align: start;
 }
 
+.meow-choice-notices {
+  display: grid;
+  gap: var(--s2g-space-2);
+}
+
 .meow-choice-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;

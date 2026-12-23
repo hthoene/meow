@@ -13,6 +13,7 @@ mod open_tabs;
 mod passwords;
 mod pinned_tabs;
 mod profiles;
+mod recovery;
 mod sessions;
 mod tidying;
 mod updates;
