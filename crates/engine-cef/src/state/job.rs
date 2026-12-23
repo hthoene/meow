@@ -12,8 +12,8 @@ use meow_core::{
 
 use super::{State, with};
 use crate::{
-    downloads::Found, extensions, find_bar::FindBar, hidden_page, popup, release::Released,
-    suggestions, window::BrowserWindow,
+    downloads::Found, early_typing::EarlyTyping, extensions, find_bar::FindBar, hidden_page, popup,
+    release::Released, suggestions, window::BrowserWindow,
 };
 
 #[derive(Clone)]
@@ -28,6 +28,7 @@ pub(crate) enum Job {
     ReleaseSuggestions(WindowId, u32),
     Activate(Window),
     RemoveFindBar(TabId, FindBar),
+    EndEarlyTyping(EarlyTyping),
     FindExtensions(ProfileId),
     ReportExtensions(ProfileId, Vec<Extension>),
     TakeOverNewTab(Browser),
@@ -99,6 +100,7 @@ impl State {
             }
             Job::Activate(window) => window.activate(),
             Job::RemoveFindBar(tab, bar) => self.remove_find_bar(*tab, bar),
+            Job::EndEarlyTyping(early) => early.end(),
             Job::FindExtensions(id) => {
                 if let Some(profile) = self.profile(*id) {
                     extensions::find(&profile);

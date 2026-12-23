@@ -54,7 +54,7 @@ pub use extension::{
     ExtensionAccess, ExtensionAction, ExtensionId, ExtensionPermission, ExtensionSettings,
     ExternalExtension,
 };
-pub use find_bar::{FindBar, FindCommand, FindResult, FindText};
+pub use find_bar::{FindBar, FindCommand, FindInput, FindResult, FindText};
 pub use history::{ClosedPage, HistoryCommand, HistoryList, HistorySearch, PageVisit, SearchText};
 pub use main_menu::{MainMenuEntry, ShownMenu};
 pub use menu::Menu;

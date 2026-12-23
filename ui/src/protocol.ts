@@ -890,7 +890,7 @@ export type SuggestionKind = "tab" | "bookmark" | "page" | "search" | "earlierSe
 /**
  * What the find bar of a tab asks for.
  */
-export type FindCommand = { "type": "describe" } | { "type": "show", width: number, height: number, } | { "type": "search", text: FindText, } | { "type": "next" } | { "type": "previous" } | { "type": "close" };
+export type FindCommand = { "type": "describe" } | { "type": "show", width: number, height: number, } | { "type": "focus", input: FindInput, } | { "type": "search", text: FindText, } | { "type": "next" } | { "type": "previous" } | { "type": "close" };
 
 /**
  * What the user looks for on a page. `Debug` hides it to keep it out of logs.
@@ -898,9 +898,18 @@ export type FindCommand = { "type": "describe" } | { "type": "show", width: numb
 export type FindText = string;
 
 /**
+ * The text field of a find bar.
+ */
+export type FindInput = { text: FindText, 
+/**
+ * The next character replaces the text. Otherwise it follows behind.
+ */
+isSelected: boolean, };
+
+/**
  * The small area above the page of a tab that searches it.
  */
-export type FindBar = { id: TabId, appearance: Appearance, text: FindText, 
+export type FindBar = { id: TabId, appearance: Appearance, input: FindInput, 
 /**
  * None before the first answer of the page.
  */

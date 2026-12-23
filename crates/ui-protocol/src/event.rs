@@ -179,7 +179,8 @@ pub enum UiEvent {
     DecidedWebsites {
         websites: Vec<DecidedWebsite>,
     },
-    /// The answer to [`FindCommand::Describe`](crate::FindCommand::Describe).
+    /// The answer to [`FindCommand::Describe`](crate::FindCommand::Describe) and sent whenever
+    /// the user types before the bar has the keyboard focus.
     FindBar {
         bar: Box<FindBar>,
     },

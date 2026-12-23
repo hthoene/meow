@@ -54,10 +54,10 @@ pub use folders::{Folders, ProfileFolder};
 pub use launch::{Launch, Protection};
 pub use meow_ui_protocol::{
     Anchor, BlockedPopup, BrowsingData, Certificate, Connection, ConnectionPrivacy, Danger,
-    Decision, DownloadFailure, DownloadId, DownloadSettings, ExtensionId, FindResult, HttpsMode,
-    Menu, PageAddress, Password, Permission, Platform, PopupId, ProfileEntry, ProfileId, Rect,
-    SecureDns, Site, SitePermission, TabId, TimeSpan, UpdateChannel, UpdateMode, UpdateObstacle,
-    UpdateSettings, UpdateStatus, WebsitePrivacy, WindowState, Zoom, ZoomStep,
+    Decision, DownloadFailure, DownloadId, DownloadSettings, ExtensionId, FindCommand, FindResult,
+    FindText, HttpsMode, Menu, PageAddress, Password, Permission, Platform, PopupId, ProfileEntry,
+    ProfileId, Rect, SecureDns, Site, SitePermission, TabId, TimeSpan, UpdateChannel, UpdateMode,
+    UpdateObstacle, UpdateSettings, UpdateStatus, WebsitePrivacy, WindowState, Zoom, ZoomStep,
 };
 pub use modules::{Additions, IsolatedScript, Kept, OwnFile, OwnPages, WebHooks};
 pub use programs::Programs;

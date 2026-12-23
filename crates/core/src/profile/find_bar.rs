@@ -1,7 +1,7 @@
 //! Searches the page of a tab. Each tab has a find bar of its own.
 
 use meow_module_api::tabs::Transition;
-use meow_ui_protocol::{FindBar, FindCommand, FindResult, TabId, UiEvent};
+use meow_ui_protocol::{FindBar, FindCommand, FindInput, FindResult, TabId, UiEvent};
 
 use super::Profile;
 use crate::engine::{Engine, FindStep, NavigationStep};
@@ -13,41 +13,55 @@ impl<E: Engine> Profile<E> {
         let Some(tab) = self.tab_mut(id) else {
             return;
         };
-        let was_open = tab.search.is_open;
-        tab.search.is_open = true;
-        if tab.search.text.0.is_empty() {
-            tab.search.text = last;
+        let search = &mut tab.search;
+        let was_open = search.is_open;
+        search.is_open = true;
+        if search.input.text.0.is_empty() {
+            search.input.text = last;
         }
-        let has_text = !tab.search.text.0.is_empty();
+        let is_ready = search.is_ready;
+        let has_text = !search.input.text.0.is_empty();
         if !was_open {
-            self.engine().open_find_bar(id);
+            search.input.is_selected = true;
+            let text = search.input.text.0.clone();
+            self.engine().open_find_bar(id, &text);
         } else if step == FindStep::Stay || !has_text {
-            self.engine().focus_find_bar(id);
-            self.emit_find(id, &UiEvent::FindBarFocused { id });
+            if is_ready {
+                self.engine().focus_find_bar(id);
+                self.emit_find(id, &UiEvent::FindBarFocused { id });
+            }
             return;
         }
         self.find(id, step);
     }
 
+    /// The bar has no keyboard focus yet, but shows what the user types.
+    pub(super) fn type_into_find_bar(&mut self, id: TabId, command: FindCommand) {
+        self.find_command(id, command);
+        if self.tab(id).is_some_and(|tab| tab.search.is_open) {
+            self.describe_find_bar(id);
+        }
+    }
+
     pub(super) fn find_command(&mut self, id: TabId, command: FindCommand) {
-        let appearance = self.appearance().clone();
         // A message can be late.
         let Some(tab) = self.tab_mut(id).filter(|tab| tab.search.is_open) else {
             return;
         };
         match command {
-            FindCommand::Describe => {
-                let bar = Box::new(FindBar {
-                    id,
-                    appearance,
-                    text: tab.search.text.clone(),
-                    result: tab.search.result,
-                });
-                self.emit_find(id, &UiEvent::FindBar { bar });
-            }
+            FindCommand::Describe => self.describe_find_bar(id),
             FindCommand::Show { width, height } => self.engine().show_find_bar(id, width, height),
+            FindCommand::Focus { input } => {
+                if !tab.search.is_ready && tab.search.input == input {
+                    tab.search.is_ready = true;
+                    self.engine().focus_find_bar(id);
+                }
+            }
             FindCommand::Search { text } => {
-                tab.search.text = text.clone();
+                tab.search.input = FindInput {
+                    text: text.clone(),
+                    is_selected: false,
+                };
                 if text.0.is_empty() {
                     self.engine().stop_finding(id);
                     self.show_find_result(id, None);
@@ -62,9 +76,24 @@ impl<E: Engine> Profile<E> {
         }
     }
 
+    fn describe_find_bar(&self, id: TabId) {
+        if let Some(tab) = self.tab(id) {
+            let bar = Box::new(FindBar {
+                id,
+                appearance: self.appearance().clone(),
+                input: tab.search.input.clone(),
+                result: tab.search.result,
+            });
+            self.emit_find(id, &UiEvent::FindBar { bar });
+        }
+    }
+
     fn find(&self, id: TabId, step: FindStep) {
-        if let Some(tab) = self.tab(id).filter(|tab| !tab.search.text.0.is_empty()) {
-            self.engine().find(id, &tab.search.text.0, step);
+        if let Some(tab) = self.tab(id)
+            && let text = &tab.search.input.text.0
+            && !text.is_empty()
+        {
+            self.engine().find(id, text, step);
         }
     }
 
@@ -99,6 +128,7 @@ impl<E: Engine> Profile<E> {
     fn close_find_bar(&mut self, id: TabId) {
         if let Some(tab) = self.tab_mut(id) {
             tab.search.is_open = false;
+            tab.search.is_ready = false;
             tab.search.result = None;
         }
         self.engine().close_find_bar(id);
