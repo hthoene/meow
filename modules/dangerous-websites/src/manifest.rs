@@ -13,6 +13,7 @@ pub(crate) const ENABLED: &str = "enabled";
 pub(crate) const ALLOWED_SITES: &str = "allowed-sites";
 pub(crate) const CONTINUE_FOR: &str = "continue-for";
 pub(crate) const HAGEZI: &str = "list-hagezi";
+pub(crate) const DESTROYLIST: &str = "list-destroylist";
 pub(crate) const PHISHING_ARMY: &str = "list-phishing-army";
 pub(crate) const UPDATE_HOURS: &str = "update-hours";
 pub(crate) const CUSTOM_LISTS: &str = "custom-lists";
@@ -24,8 +25,8 @@ const UNTIL_MEOW_CLOSES: &str = "session";
 
 /// Values of [`HAGEZI`].
 pub(crate) const OFF: &str = "off";
-const MEDIUM: &str = "medium";
-pub(crate) const FULL: &str = "full";
+pub(crate) const MEDIUM: &str = "medium";
+const FULL: &str = "full";
 
 /// Phishing websites often exist for less than a day.
 pub(crate) const DEFAULT_UPDATE_HOURS: u64 = 4;
@@ -75,15 +76,18 @@ fn settings() -> Vec<Setting> {
         choice(
             HAGEZI,
             "HaGeZi Threat Intelligence",
-            MEDIUM,
+            FULL,
             &[(OFF, "Off"), (MEDIUM, "Medium"), (FULL, "Full")],
         )
         .description(
-            "Phishing, malware and fraud. The full list is three times as large and finds slightly more.",
+            "Phishing, malware and fraud. The medium list is a third as large and finds much less.",
         )
         .section(LISTS),
-        toggle(PHISHING_ARMY, "Phishing Army")
-            .description("Recently reported phishing. Free for personal use.")
+        toggle(DESTROYLIST, "Destroylist")
+            .description("Phishing on services where everybody can create a website, such as pages.dev or weebly.com.")
+            .section(LISTS),
+        Setting::new(PHISHING_ARMY, "Phishing Army", SettingKind::Toggle { default: false })
+            .description("Finds some more phishing. Some of its sources only allow personal use.")
             .section(LISTS),
         list(CUSTOM_LISTS, "Own lists")
             .description(

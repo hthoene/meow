@@ -174,7 +174,6 @@ function receiveOwnChange(event: UiEvent): void {
 function showState(state: BrowserState): void {
   if (state.profiles.current === null) limitToGuest();
   else system.start(state.platform);
-  privacy.showSafeBrowsing(state.hasSafeBrowsing);
   search.show(state.search);
   privacy.show(state.privacy);
   downloads.show(state.downloadSettings, state.downloadFolder);

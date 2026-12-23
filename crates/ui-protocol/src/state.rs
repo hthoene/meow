@@ -60,6 +60,4 @@ pub struct BrowserState {
     pub page_saved: bool,
     /// Empty while the bookmarks bar is switched off.
     pub bookmark_bar: BookmarkBar,
-    /// Whether this Meow was built with a key for Google Safe Browsing. Without one it stays off.
-    pub has_safe_browsing: bool,
 }

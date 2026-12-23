@@ -8,7 +8,7 @@ use meow_module_api::{
 use meow_module_lists::{Accepted, ListFile, Rejection, check_entries, check_text, hex_digest};
 
 use crate::{
-    catalog::{DomainList, HAGEZI_FULL, HAGEZI_MEDIUM, PHISHING_ARMY},
+    catalog::{DESTROYLIST, DomainList, HAGEZI_FULL, HAGEZI_MEDIUM, PHISHING_ARMY, Selection},
     domains::Domains,
     manifest,
 };
@@ -24,6 +24,7 @@ pub(crate) struct File {
     /// What the warning calls it. Empty for one the user added.
     pub(crate) name: String,
     pub(crate) threat: Threat,
+    selection: Selection,
 }
 
 impl From<&DomainList> for File {
@@ -33,6 +34,7 @@ impl From<&DomainList> for File {
             url: list.url.to_owned(),
             name: list.name.to_owned(),
             threat: list.threat,
+            selection: list.selection,
         }
     }
 }
@@ -61,7 +63,10 @@ impl ListFile for File {
         previous: usize,
     ) -> Result<Accepted<'a>, Rejection> {
         let text = check_text(response)?.to_ascii_lowercase();
-        let domains: Domains = text.lines().filter_map(domain).collect();
+        let domains = text.lines().filter_map(domain);
+        let domains: Domains = domains
+            .filter(|domain| self.selection.includes(domain))
+            .collect();
         Ok(Accepted {
             entries: check_entries(domains.len(), previous)?,
             content: domains.to_bytes().into(),
@@ -114,10 +119,13 @@ fn files(context: &Context) -> Vec<File> {
     if is_on(context, manifest::PHISHING_ARMY) {
         files.push(File::from(&PHISHING_ARMY));
     }
+    if is_on(context, manifest::DESTROYLIST) {
+        files.push(File::from(&DESTROYLIST));
+    }
     match text(context, manifest::HAGEZI).as_str() {
         manifest::OFF => {}
-        manifest::FULL => files.push(File::from(&HAGEZI_FULL)),
-        _ => files.push(File::from(&HAGEZI_MEDIUM)),
+        manifest::MEDIUM => files.push(File::from(&HAGEZI_MEDIUM)),
+        _ => files.push(File::from(&HAGEZI_FULL)),
     }
     let custom = texts(context, manifest::CUSTOM_LISTS);
     files.extend(custom.iter().filter_map(|url| custom_file(url)));
@@ -132,6 +140,7 @@ fn custom_file(url: &str) -> Option<File> {
         url: url.to_owned(),
         name: String::new(),
         threat: Threat::Harmful,
+        selection: Selection::All,
     })
 }
 

@@ -214,11 +214,6 @@ export const en = {
   optOutHint: 'Sends the Global Privacy Control signal. Takes effect after a restart.',
   localAddresses: 'Hide your address in the local network',
   localAddressesHint: 'Websites could otherwise find it out through WebRTC, made for video calls.',
-  safeBrowsing: 'Google Safe Browsing',
-  safeBrowsingHint:
-    'Warns about dangerous websites with lists from Google. Google sees your IP address and, if a website looks suspicious, part of a checksum, but not its address. Behind a proxy, it also learns where you download programs.',
-  safeBrowsingUnavailable:
-    'Not available, because this build of Meow has no key from Google for it. Meow sends nothing to Google for it. The lists under “Dangerous websites” work without it.',
   secureDns: 'Encrypted DNS',
   secureDnsHint:
     'Your network cannot read which websites you look up. Automatic keeps your usual server.',

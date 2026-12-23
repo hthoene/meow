@@ -20,10 +20,6 @@ The command prints the folder with everything that Meow needs to run. Start `meo
 x86_64-pc-windows-msvc` also works on Linux if [cargo-xwin](https://github.com/rust-cross/cargo-xwin),
 clang and lld are installed.
 
-Google Safe Browsing needs a key for Google's service of that name. Put it into the environment variable
-`MEOW_GOOGLE_API_KEY` while you build. Without one, Safe Browsing stays off and the free lists of dangerous
-websites still work.
-
 Linux needs the libraries of Chromium: on Debian and Ubuntu `libnss3 libatk-bridge2.0-0 libcups2
 libxkbcommon0 libxcomposite1 libxdamage1 libxrandr2 libgbm1 libasound2 libpango-1.0-0 libgtk-3-0`.
 

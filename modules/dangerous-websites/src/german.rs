@@ -41,16 +41,21 @@ const TEXTS: &[(&str, &str)] = &[
     ("Lists", "Listen"),
     ("HaGeZi Threat Intelligence", "HaGeZi Threat Intelligence"),
     (
-        "Phishing, malware and fraud. The full list is three times as large and finds slightly more.",
-        "Phishing, Schadsoftware und Betrug. Die vollständige Liste ist dreimal so groß und findet etwas mehr.",
+        "Phishing, malware and fraud. The medium list is a third as large and finds much less.",
+        "Phishing, Schadsoftware und Betrug. Die mittlere Liste ist nur ein Drittel so groß und findet deutlich weniger.",
     ),
     ("Off", "Aus"),
     ("Medium", "Mittel"),
     ("Full", "Vollständig"),
+    ("Destroylist", "Destroylist"),
+    (
+        "Phishing on services where everybody can create a website, such as pages.dev or weebly.com.",
+        "Phishing auf Diensten, bei denen jeder eine Website anlegen kann, zum Beispiel pages.dev oder weebly.com.",
+    ),
     ("Phishing Army", "Phishing Army"),
     (
-        "Recently reported phishing. Free for personal use.",
-        "Kürzlich gemeldetes Phishing. Für private Nutzung kostenlos.",
+        "Finds some more phishing. Some of its sources only allow personal use.",
+        "Findet noch etwas mehr Phishing. Einige ihrer Quellen erlauben nur die private Nutzung.",
     ),
     ("Own lists", "Eigene Listen"),
     (

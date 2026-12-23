@@ -4,8 +4,6 @@ description: Brings back what an earlier job has kept with the action "store"
 inputs:
   name:
     required: true
-  key:
-    required: true
 
 runs:
   using: composite
@@ -16,7 +14,5 @@ runs:
         path: ${{ runner.temp }}/loaded
     - shell: bash
       env:
-        KEY: ${{ inputs.key }}
         NAME: ${{ inputs.name }}
-      run: |
-        openssl enc -d -aes-256-ctr -pbkdf2 -pass env:KEY -in "$RUNNER_TEMP/loaded/$NAME" | tar -xf -
+      run: tar -xf - < "$RUNNER_TEMP/loaded/$NAME"
