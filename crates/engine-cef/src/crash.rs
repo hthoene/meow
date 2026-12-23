@@ -58,8 +58,12 @@ impl State {
                 code: String::new(),
             }
         } else {
-            let problem = PageProblem::Crashed;
-            Crash { problem, code }
+            // Linux only has a number, which explains nothing.
+            let is_name = code.parse::<i64>().is_err();
+            Crash {
+                problem: PageProblem::Crashed,
+                code: if is_name { code } else { String::new() },
+            }
         };
         self.with_tab(tab, |tab| tab.crash = Some(crash));
         // Chromium is still busy with the end of the process.

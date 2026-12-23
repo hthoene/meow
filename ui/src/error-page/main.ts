@@ -7,11 +7,11 @@ import type { ErrorPage } from '../protocol.ts';
 import { describe, type Look } from './look.ts';
 
 declare global {
-  /** From Chromium, for its own buttons. */
-  var errorPageController: { reloadButtonClick: () => void } | undefined;
+  /** From Chromium, for its own button. */
   var certificateErrorPageController: { proceed: () => void } | undefined;
   /** From the browser. */
   var leaveErrorPage: (() => void) | undefined;
+  var reloadErrorPage: (() => void) | undefined;
 }
 
 /** Each drawing starts at the same distance from the edge, where the text below begins. */
@@ -76,8 +76,7 @@ function leave(): void {
 }
 
 function reload(): void {
-  if (globalThis.errorPageController) globalThis.errorPageController.reloadButtonClick();
-  else location.reload();
+  globalThis.reloadErrorPage?.();
 }
 
 function createButton(name: string): HTMLButtonElement {

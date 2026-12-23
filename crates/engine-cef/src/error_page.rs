@@ -24,6 +24,7 @@ use crate::{
 const ADDRESS: &str = "chrome-error://chromewebdata/";
 const FAILED: &str = "page-failed";
 const LEFT: &str = "error-page-left";
+const RELOADED: &str = "error-page-reloaded";
 const SCRIPT: &str = "error-page.js";
 const STYLE: &str = "error-page.css";
 const FONT: &str = "MonaSans.woff2";
@@ -31,7 +32,7 @@ const FONT: &str = "MonaSans.woff2";
 /// Hides the content of Chromium until that of Meow arrives. Its scripts begin with the same event, so
 /// they never run if Meow has a page. While Chromium still looks for the cause, it corrects itself.
 const PREPARE: &str = r"
-((report, leave) => {
+((report, leave, reload) => {
   const cover = new CSSStyleSheet();
   cover.replaceSync(':root { background: none !important } body { display: none !important }');
   document.adoptedStyleSheets = [cover];
@@ -50,6 +51,7 @@ const PREPARE: &str = r"
     event.stopImmediatePropagation();
     globalThis.updateForDnsProbe = tell;
     globalThis.leaveErrorPage = leave;
+    globalThis.reloadErrorPage = reload;
   }, { once: true });
 })";
 
@@ -72,7 +74,8 @@ pub(crate) fn prepare(context: &V8Context) {
         v8_value_create_function(Some(&CefString::from(name)), Some(&mut Report::new(name)))
     };
     if let Some(prepare) = prepare {
-        prepare.execute_function(None, Some(&[function(FAILED), function(LEFT)]));
+        let functions = [FAILED, LEFT, RELOADED].map(function);
+        prepare.execute_function(None, Some(&functions));
     }
 }
 
@@ -181,7 +184,7 @@ wrap_v8_handler! {
                     list.set_string(index, Some(&CefString::from(&value.string_value())));
                 }
             }
-            let is_known = self.name == LEFT || facts(&list).problem().is_some();
+            let is_known = self.name != FAILED || facts(&list).problem().is_some();
             if !is_known {
                 canvas::watch(&context);
             }
@@ -218,6 +221,13 @@ impl State {
         let event = match (&*name, message.argument_list()) {
             (FAILED, Some(list)) => tab.and_then(|tab| self.describe_failure(tab, &facts(&list))),
             (LEFT, _) => Some(TabEvent::ErrorPageLeft),
+            (RELOADED, _) => {
+                // The document itself may not open pages of Meow or files.
+                if let Some(browser) = tab.and_then(|tab| self.tab_browser(tab)) {
+                    browser.reload();
+                }
+                None
+            }
             _ => return false,
         };
         if let (Some(tab), Some(event)) = (tab, event) {
