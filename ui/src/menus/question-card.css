@@ -1,0 +1,56 @@
+@import url('./panel.css');
+@import url('@slop2gether/theme/components/checkbox.css');
+
+:root {
+  --panel-width: 20rem;
+}
+
+.meow-panel {
+  display: grid;
+  gap: var(--s2g-space-3);
+  padding: var(--s2g-space-4);
+}
+
+.meow-question-text {
+  color: var(--s2g-text-secondary);
+  overflow-wrap: anywhere;
+
+  & strong {
+    color: var(--s2g-text);
+    font-weight: var(--s2g-weight-semibold);
+  }
+}
+
+.meow-question-wishes {
+  display: grid;
+  gap: var(--s2g-space-3);
+  list-style: none;
+
+  & > li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--s2g-space-2);
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Links can be longer than any screen, and the buttons have to stay in view. */
+.meow-question-address {
+  grid-column: 2;
+  overflow-y: auto;
+  max-block-size: 7rem;
+  color: var(--s2g-text-secondary);
+  font-size: var(--s2g-font-size-sm);
+}
+
+.meow-question-answers {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--s2g-space-2);
+
+  & > .s2g-button:not(:hover, :active) {
+    background: transparent;
+  }
+}

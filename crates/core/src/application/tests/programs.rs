@@ -25,13 +25,13 @@ impl Fixture {
     /// What the interface shows now, or null if nothing changed.
     fn program_question(&self) -> Value {
         let updated = self.take().1;
-        updated
-            .last()
-            .map_or(Value::Null, |event| event["tab"]["program"].clone())
+        let updated = updated.iter().rfind(|event| event["type"] == "tabUpdated");
+        let question = updated.map_or(Value::Null, |event| event["tab"]["question"].clone());
+        question["topic"].clone()
     }
 
     fn answer_program(&mut self, open: bool) -> Vec<String> {
-        self.send(&json!({"type": "answerProgramQuestion", "id": 1, "open": open}));
+        self.answer_question(open, false);
         OPENED.take()
     }
 
@@ -47,7 +47,7 @@ impl Fixture {
 #[test]
 fn a_program_only_gets_what_the_user_allows() {
     let mut fixture = Fixture::new();
-    let question = json!({"website": "shop.example", "program": "Mail", "address": MAIL});
+    let question = json!({"type": "program", "program": "Mail", "address": MAIL});
     assert_eq!(fixture.ask_for(MAIL, true), question);
     assert!(OPENED.take().is_empty());
     assert!(fixture.answer_program(false).is_empty());

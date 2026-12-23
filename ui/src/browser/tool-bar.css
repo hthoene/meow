@@ -273,6 +273,25 @@
   }
 }
 
+/* In front of the address, which begins closer to it than to the edge. */
+#question {
+  display: grid;
+  place-items: center;
+  padding-inline: var(--s2g-space-3) var(--s2g-space-2);
+
+  &[hidden] {
+    display: none;
+  }
+
+  &:not([hidden]) ~ .meow-address-value > :is(input, .meow-address-display) {
+    padding-inline-start: var(--s2g-space-1);
+  }
+
+  &:not([hidden]) ~ .meow-address-warning {
+    padding-inline-start: var(--s2g-space-1);
+  }
+}
+
 /* The resting address emphasises the site. The input takes over while someone edits it. */
 .meow-address-display {
   position: absolute;

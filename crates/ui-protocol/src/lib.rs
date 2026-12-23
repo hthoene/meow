@@ -14,8 +14,10 @@ mod extension;
 mod find_bar;
 mod main_menu;
 mod module;
+mod place;
 mod privacy;
 mod profile;
+mod question;
 mod state;
 mod tab;
 #[cfg(test)]
@@ -35,7 +37,7 @@ pub use bookmark::{
     Bookmark, BookmarkBar, BookmarkCommand, BookmarkContent, BookmarkId, BookmarkList,
     BookmarkMenu, BookmarkMenuTopic, BookmarkName,
 };
-pub use command::{AddressInput, Anchor, Menu, Rect, SettingsPlace, UiCommand};
+pub use command::{AddressInput, Menu, SettingsPlace, UiCommand};
 pub use download::{
     Danger, Download, DownloadAction, DownloadButton, DownloadFailure, DownloadId,
     DownloadSettings, DownloadState,
@@ -51,6 +53,7 @@ pub use module::{
     ModuleButton, ModuleButtonChoice, ModuleSetting, ModuleSettings, SettingControl, SettingOption,
     SettingValue, SettingsArea,
 };
+pub use place::{Anchor, Rect};
 pub use privacy::{
     ConnectionPrivacy, DnsServer, HttpsMode, InvalidDnsServer, InvalidSite, Privacy, SecureDns,
     Site, WebsitePrivacy,
@@ -60,10 +63,11 @@ pub use profile::{
     ProfileEntry, ProfileId, ProfileLook, ProfileName, ProfileOptions, ProfileStep, ProfileSymbol,
     Profiles,
 };
+pub use question::{PageQuestion, Permission, QuestionId, QuestionTopic, WebsiteName};
 pub use state::{BrowserState, Platform, WindowState};
 pub use tab::{
-    ClosedTab, ClosedTabId, GroupName, ProgramQuestion, StartTabs, Tab, TabId, TabMenu,
-    TabMenuContent, TabMenuTopic, TabPlace, TabSettings,
+    ClosedTab, ClosedTabId, GroupName, StartTabs, Tab, TabId, TabMenu, TabMenuContent,
+    TabMenuTopic, TabPlace, TabSettings,
 };
 pub use update::{
     UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings, UpdateStatus, Updates,

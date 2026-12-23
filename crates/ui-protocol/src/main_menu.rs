@@ -28,5 +28,9 @@ pub enum MainMenuEntry {
 pub enum ShownMenu {
     Main,
     Zoom,
-    Bookmarks { topic: BookmarkMenuTopic },
+    Bookmarks {
+        topic: BookmarkMenuTopic,
+    },
+    /// The card with the question of a page.
+    Question,
 }

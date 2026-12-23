@@ -4,9 +4,10 @@ use cef::{
     Browser, BrowserSettings, CefString, Client, CommandHandler, ContextMenuHandler,
     DictionaryValue, DisplayHandler, DownloadHandler, DragHandler, DraggableRegion, FindHandler,
     FocusHandler, Frame, ImplBrowser, ImplClient, ImplDragHandler, ImplLifeSpanHandler, ImplWindow,
-    JsdialogHandler, KeyboardHandler, LifeSpanHandler, LoadHandler, PopupFeatures, ProcessId,
-    ProcessMessage, RequestHandler, WindowInfo, WindowOpenDisposition, WrapClient, WrapDragHandler,
-    WrapLifeSpanHandler, rc::Rc, wrap_client, wrap_drag_handler, wrap_life_span_handler,
+    JsdialogHandler, KeyboardHandler, LifeSpanHandler, LoadHandler, PermissionHandler,
+    PopupFeatures, ProcessId, ProcessMessage, RequestHandler, WindowInfo, WindowOpenDisposition,
+    WrapClient, WrapDragHandler, WrapLifeSpanHandler, rc::Rc, wrap_client, wrap_drag_handler,
+    wrap_life_span_handler,
 };
 use meow_core::{PagePlace, ProfileId, TabId, WindowId};
 
@@ -21,7 +22,9 @@ use crate::{
     hooks::Hooks,
     interface,
     navigation::{Display, Load, Requests},
-    page_scheme, page_use, programs,
+    page_scheme, page_use,
+    permissions::Permissions,
+    programs,
     quiet::Dialogs,
     state::{self, Link},
     zoom,
@@ -102,6 +105,11 @@ wrap_client! {
 
         fn download_handler(&self) -> Option<DownloadHandler> {
             Some(DownloadEvents::new(self.role))
+        }
+
+        /// All other pages belong to Meow or to windows of Chrome.
+        fn permission_handler(&self) -> Option<PermissionHandler> {
+            matches!(self.role, Role::Tab(_)).then(|| Permissions::new(self.role))
         }
 
         fn drag_handler(&self) -> Option<DragHandler> {

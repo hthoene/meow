@@ -1,0 +1,26 @@
+@import './choice.css';
+
+:where([data-s2g-theme='keynote'], [data-s2g-theme='daylight']) .s2g-checkbox {
+  border-radius: var(--s2g-radius-xs);
+
+  @media (forced-colors: none) {
+    appearance: none;
+
+    &:checked::before {
+      content: '';
+      inline-size: 70%;
+      block-size: 70%;
+      background: currentColor;
+      clip-path: polygon(0 50%, 13% 37%, 38% 62%, 87% 13%, 100% 26%, 38% 88%);
+    }
+
+    &:indeterminate::before {
+      content: '';
+      inline-size: 55%;
+      block-size: var(--s2g-focus-width);
+      border-radius: var(--s2g-radius-pill);
+      background: currentColor;
+      clip-path: none;
+    }
+  }
+}

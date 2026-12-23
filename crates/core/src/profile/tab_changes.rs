@@ -53,8 +53,9 @@ impl<E: Engine> Profile<E> {
         if let Some(tab) = self.tab_mut(id) {
             tab.route.follow(&step);
         }
-        if matches!(step, NavigationStep::Committed { .. }) {
+        if let NavigationStep::Committed { address, .. } = &step {
             self.forget_program(id);
+            self.follow_visit(id, Some(address));
         }
         // Extensions can also load the page of a tab that sleeps.
         if matches!(step, NavigationStep::Started { .. }) {

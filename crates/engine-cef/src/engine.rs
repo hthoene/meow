@@ -6,8 +6,8 @@ use cef::{
 use meow_core::{
     Anchor, ConnectionPrivacy, DownloadId, DownloadRequest, DownloadSettings, Engine, EngineEvent,
     EngineTool, ExtensionId, FindStep, Insets, Kept, Menu, ModulePlace, NewProfile, PageCommand,
-    ProfileEvent, ProfileId, Reminder, Sites, TabId, WebsitePrivacy, WindowContent, WindowId,
-    ZoomStep,
+    Permission, PermissionRequestId, PermissionSite, ProfileEvent, ProfileId, Rect, Reminder,
+    Sites, TabId, WebsitePrivacy, WindowContent, WindowId, ZoomStep,
 };
 use meow_module_api::network::{FetchId, FetchRequest};
 
@@ -244,6 +244,10 @@ impl Engine for CefEngine {
         self.with_window(window, |window| popup::open_menu(window, menu, anchor));
     }
 
+    fn show_card(&self, window: WindowId, card: Menu, place: Rect, focus: bool) {
+        self.with_window(window, |owner| popup::show_card(owner, card, place, focus));
+    }
+
     fn open_panel(&self, window: WindowId, address: &str, anchor: Anchor) {
         self.with_window(window, |window| popup::open_panel(window, address, anchor));
     }
@@ -331,6 +335,19 @@ impl Engine for CefEngine {
 
     fn stop(&self, tab: TabId) {
         self.with_browser(tab, ImplBrowser::stop_load);
+    }
+
+    fn answer_permission(&self, tab: TabId, request: PermissionRequestId, allow: bool) {
+        self.state.answer_permission(tab, request, allow);
+    }
+
+    fn forget_permissions(
+        &self,
+        profile: ProfileId,
+        site: &PermissionSite,
+        permissions: &[Permission],
+    ) {
+        self.state.forget_permissions(profile, site, permissions);
     }
 
     fn open_find_bar(&self, tab: TabId) {

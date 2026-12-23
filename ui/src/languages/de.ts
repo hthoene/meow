@@ -3,6 +3,7 @@ import { bookmarks } from './bookmarks-de.ts';
 import { downloads } from './downloads-de.ts';
 import { mainMenu } from './main-menu-de.ts';
 import { passwords } from './passwords-de.ts';
+import { questions } from './questions-de.ts';
 import type { Texts } from './en.ts';
 
 export const de: Texts = {
@@ -49,10 +50,6 @@ export const de: Texts = {
   nextMatch: 'Nächster Treffer',
   extensions: 'Erweiterungen',
   moduleButtons: 'Funktionen',
-  otherPrograms: 'Andere Programme',
-  thisPage: 'Diese Seite',
-  opensWith: (program) => `möchte einen Link mit ${program} öffnen.`,
-  opensWithNothing: 'möchte einen Link öffnen, aber kein Programm auf diesem Computer kann das.',
   addedByProgram: 'wurde von einem anderen Programm auf diesem Computer hinzugefügt.',
   enable: 'Einschalten',
   keepOff: 'Aus lassen',
@@ -236,6 +233,7 @@ export const de: Texts = {
 
   ...bookmarks,
   ...mainMenu,
+  ...questions,
   ...downloads,
   ...addOns,
   ...passwords,

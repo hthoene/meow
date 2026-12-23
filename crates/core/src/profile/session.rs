@@ -17,6 +17,7 @@ use crate::{
     session::{SavedTab, SavedWindow, Session},
     stored_file::StoredFile,
     tabs::{OpenTab, Place},
+    visits::{VisitAnswer, Visits},
     window::Window,
     writer::Writer,
 };
@@ -26,21 +27,26 @@ const DELAY: Duration = Duration::from_secs(3);
 /// Someone who leaves Meow closes all windows shortly after each other.
 const LEAVING_MILLISECONDS: u64 = 10_000;
 
-/// The tabs of the last run, which are read while the engine starts.
+/// Includes the permissions of visits that did not end.
+type LastTime = (Session, ClosedTabs, Vec<VisitAnswer>);
+
+/// What is left of the last run, which are read while the engine starts.
 pub(super) enum Saved {
-    Loading(JoinHandle<(Session, ClosedTabs)>),
+    Loading(JoinHandle<LastTime>),
     Nothing,
 }
 
 impl Saved {
     pub(super) fn load(folder: &ProfileFolder) -> Self {
         let (session, closed) = (folder.session(), folder.closed_tabs());
+        let visits = folder.visits();
         Self::Loading(thread::spawn(move || {
-            (read(&session), ClosedTabs::open(closed))
+            let visits = Visits::read(&visits);
+            (read(&session), ClosedTabs::open(closed), visits)
         }))
     }
 
-    fn take(&mut self) -> (Session, ClosedTabs) {
+    fn take(&mut self) -> LastTime {
         let Self::Loading(loading) = replace(self, Self::Nothing) else {
             return <_>::default();
         };
@@ -78,7 +84,8 @@ pub(super) struct Memory {
 impl<E: Engine> Profile<E> {
     /// Opens the first window with the tabs of the last time, and these addresses in front of them.
     pub(super) fn open_first_window(&mut self, addresses: &[String]) {
-        let (session, closed) = self.data.saved.take();
+        let (session, closed, visits) = self.data.saved.take();
+        self.end_last_visits(visits);
         self.memory.closed = closed;
         if !self.is_temporary() {
             let file = self.data.folder.session();

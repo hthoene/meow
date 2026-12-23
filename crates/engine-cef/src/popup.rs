@@ -6,28 +6,28 @@
 //! and moves on from there. Only then does it become visible.
 
 mod place;
+mod window;
 
-use std::{
-    cell::{Cell, RefCell},
-    time::{SystemTime, UNIX_EPOCH},
-};
+use std::cell::{Cell, RefCell};
 
 use cef::{
     Browser, BrowserView, CefString, Frame, ImplBrowser, ImplBrowserHost, ImplBrowserView,
-    ImplFrame, ImplPanel, ImplPanelDelegate, ImplView, ImplViewDelegate, ImplWindow,
-    ImplWindowDelegate, Rect, Registration, RuntimeStyle, Size, View, Window, WindowDelegate,
-    WrapWindowDelegate, rc::Rc, window_create_top_level, wrap_window_delegate,
+    ImplFrame, ImplView, ImplWindow, Registration, RuntimeStyle, Size, View, Window,
+    window_create_top_level,
 };
 use meow_core::{Anchor, ExtensionId, Menu, WindowEvent, WindowId};
 
 pub(crate) use self::place::MIN_SIZE;
-use self::place::{Alignment, MAX_SIZE, Place, bounds, max_menu_size};
+use self::{
+    place::{Alignment, MAX_SIZE, Place, bounds, max_menu_size},
+    window::PopupWindow,
+};
 use crate::{
     client::Role,
     interface,
     state::{self, Job, State, post},
     tab,
-    window::{BrowserWindow, set_icon},
+    window::BrowserWindow,
 };
 
 /// How long before the click a popup may close because of it. Windows moves the focus first and tells the
@@ -51,6 +51,16 @@ chrome.tabs.query({ active: true, lastFocusedWindow: true })
     location.replace('#no-popup');
   });";
 
+/// How a popup behaves.
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+enum Kind {
+    /// It has the focus and closes without it.
+    #[default]
+    Menu,
+    /// It stays until something closes it, also while the user goes on with the page.
+    Card { takes_focus: bool },
+}
+
 /// The popup of a window of Meow. There is one at a time.
 #[derive(Default)]
 pub(crate) struct Popup {
@@ -61,6 +71,10 @@ pub(crate) struct Popup {
     address: RefCell<String>,
     /// When the popup closed because it lost the focus, in milliseconds since 1970.
     lost_focus_at: Cell<Option<f64>>,
+    kind: Cell<Kind>,
+    /// Where the user is while a card appears that must not take the focus. Showing it always does, on
+    /// some systems only later.
+    front: RefCell<Option<Window>>,
     is_loaded: Cell<bool>,
     size: Cell<Option<(i32, i32)>>,
     /// CEF reports to the observer as long as this exists.
@@ -118,7 +132,7 @@ pub(crate) fn open_extension(
     }
     let address = format!("chrome-extension://{}{FIRST_PAGE}", extension.0);
     let role = Role::ExtensionPopup(window.id);
-    open(window, role, &address, anchor, Alignment::End);
+    open(window, role, &address, anchor, Alignment::End, Kind::Menu);
 }
 
 pub(crate) fn open_menu(window: &BrowserWindow, menu: Menu, anchor: Anchor) {
@@ -131,11 +145,52 @@ pub(crate) fn open_menu(window: &BrowserWindow, menu: Menu, anchor: Anchor) {
         | Menu::CloseWithDownloads
         | Menu::RestartWithDownloads
         | Menu::Bookmarks => Alignment::End,
-        Menu::BookmarkFolder => Alignment::Start,
+        Menu::Question | Menu::BookmarkFolder => Alignment::Start,
         Menu::Tabs | Menu::BookmarkActions => Alignment::Pointer,
     };
     let address = interface::menu_page(menu);
-    open(window, Role::Menu(window.id), address, anchor, alignment);
+    let role = Role::Menu(window.id);
+    open(window, role, address, anchor, alignment, Kind::Menu);
+}
+
+/// Opens a card at the start of `place`, or moves it there if it is open.
+pub(crate) fn show_card(
+    window: &BrowserWindow,
+    card: Menu,
+    place: meow_core::Rect,
+    takes_focus: bool,
+) {
+    let address = interface::menu_page(card);
+    let (alignment, kind) = (Alignment::Start, Kind::Card { takes_focus });
+    let popup = window.popup.window.borrow().clone();
+    let popup = popup.filter(|popup| popup.is_closed() == 0);
+    let is_same = *window.popup.address.borrow() == address;
+    if let Some(popup) = popup.filter(|_| is_same) {
+        let button = place;
+        window.popup.place.set(Some(Place { button, alignment }));
+        window.popup.kind.set(kind);
+        follow_window(window);
+        if takes_focus && window.popup.is_loaded.get() {
+            window.popup.front.take();
+            popup.activate();
+        }
+    } else {
+        let anchor = Anchor {
+            button: place,
+            pressed_at: None,
+        };
+        let role = Role::Menu(window.id);
+        open(window, role, address, anchor, alignment, kind);
+    }
+}
+
+/// The window has another size or place now.
+pub(crate) fn follow_window(window: &BrowserWindow) {
+    if window.popup.kind.get() == Kind::Menu {
+        post(Job::ClosePopup(window.id));
+    } else if let Some((width, height)) = window.popup.size.get() {
+        resize(window, &Size { width, height });
+    }
 }
 
 pub(crate) fn open_panel(window: &BrowserWindow, address: &str, anchor: Anchor) {
@@ -145,10 +200,18 @@ pub(crate) fn open_panel(window: &BrowserWindow, address: &str, anchor: Anchor) 
         address,
         anchor,
         Alignment::End,
+        Kind::Menu,
     );
 }
 
-fn open(window: &BrowserWindow, role: Role, address: &str, anchor: Anchor, alignment: Alignment) {
+fn open(
+    window: &BrowserWindow,
+    role: Role,
+    address: &str,
+    anchor: Anchor,
+    alignment: Alignment,
+    kind: Kind,
+) {
     let is_dismissed = window.popup.is_dismissed_by(address, &anchor);
     close(window);
     if is_dismissed {
@@ -160,10 +223,11 @@ fn open(window: &BrowserWindow, role: Role, address: &str, anchor: Anchor, align
         window.popup.place.set(Some(Place { button, alignment }));
         window.popup.address.replace(address.to_owned());
         window.popup.lost_focus_at.set(None);
+        window.popup.kind.set(kind);
+        window.popup.front.take();
         let mut popup = PopupWindow::new(window.id, View::from(&view));
         window.popup.view.replace(Some(view));
         window_create_top_level(Some(&mut popup));
-        report(window, true);
     }
 }
 
@@ -241,138 +305,28 @@ pub(crate) fn show_filled(window: &BrowserWindow, size: &Size) {
 pub(crate) fn show(window: &BrowserWindow) {
     let popup = window.popup.window.borrow().clone();
     if let Some(popup) = popup.filter(|_| window.popup.is_loaded.get()) {
+        let is_quiet = window.popup.kind.get() == Kind::Card { takes_focus: false };
+        let front = focused_window(window).filter(|_| is_quiet);
+        let takes_focus = front.is_none();
+        window.popup.front.replace(front);
         popup.show();
-        popup.activate();
+        if takes_focus {
+            popup.activate();
+        }
+        report(window, true);
     }
 }
 
-/// The clock of the interface.
-fn milliseconds_since_1970() -> f64 {
-    let elapsed = SystemTime::now().duration_since(UNIX_EPOCH);
-    elapsed.unwrap_or_default().as_secs_f64() * 1000.0
+/// The window of the visible tab or the main one, if the user is there.
+fn focused_window(window: &BrowserWindow) -> Option<Window> {
+    let mut windows = [visible_tab(window), window.native()].into_iter().flatten();
+    windows.find(|window| window.is_active() != 0)
 }
 
-wrap_window_delegate! {
-    struct PopupWindow {
-        owner: WindowId,
-        view: View,
-    }
-
-    impl ViewDelegate {
-        /// On Linux, windows that the user cannot resize only accept this size.
-        fn preferred_size(&self, _view: Option<&mut View>) -> Size {
-            state::with(|state| state.window(self.owner)?.popup.size.get())
-                .flatten()
-                .map_or(MIN_SIZE, |(width, height)| Size { width, height })
-        }
-    }
-
-    impl PanelDelegate {}
-
-    impl WindowDelegate {
-        fn window_runtime_style(&self) -> RuntimeStyle {
-            RuntimeStyle::ALLOY
-        }
-
-        fn is_frameless(&self, _window: Option<&mut Window>) -> i32 {
-            1
-        }
-
-        fn can_close(&self, _window: Option<&mut Window>) -> i32 {
-            1
-        }
-
-        fn parent_window(
-            &self,
-            _window: Option<&mut Window>,
-            _is_menu: Option<&mut i32>,
-            _can_activate_menu: Option<&mut i32>,
-        ) -> Option<Window> {
-            state::with(|state| state.window(self.owner)?.native()).flatten()
-        }
-
-        fn initial_bounds(&self, _window: Option<&mut Window>) -> Rect {
-            state::with(|state| bounds(&*state.window(self.owner)?, &MIN_SIZE))
-                .flatten()
-                .unwrap_or_default()
-        }
-
-        fn on_window_created(&self, window: Option<&mut Window>) {
-            let Some(window) = window else { return };
-            if let Some(owner) = state::with(|state| state.window(self.owner)).flatten() {
-                owner.popup.is_loaded.set(false);
-                owner.popup.size.set(None);
-                owner.popup.window.replace(Some(window.clone()));
-            }
-            window.set_to_fill_layout();
-            set_icon(window);
-            window.add_child_view(Some(&mut self.view.clone()));
-        }
-
-        fn on_window_activation_changed(&self, window: Option<&mut Window>, active: i32) {
-            // An older popup may still report this while the next one opens.
-            let owner = state::with(|state| state.window(self.owner)).flatten();
-            let current = owner.filter(|owner| {
-                let popup = owner.popup.window.borrow().clone();
-                popup.zip(window).is_some_and(|(popup, window)| {
-                    popup.is_same(Some(&mut View::from(&*window))) != 0
-                })
-            });
-            if let Some(owner) = current.filter(|_| active == 0) {
-                owner.popup.lost_focus_at.set(Some(milliseconds_since_1970()));
-                post(Job::ClosePopup(self.owner));
-            }
-            post(Job::ReportWindow(self.owner));
-        }
-    }
+fn visible_tab(window: &BrowserWindow) -> Option<Window> {
+    let tab = window.active.get()?;
+    state::with(|state| state.tab_window(tab)).flatten()
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn click_that_took_the_focus_from_a_menu_only_closes_it() {
-        let button = |x| meow_core::Rect {
-            x,
-            y: 40.0,
-            width: 30.0,
-            height: 30.0,
-        };
-        let click = |pressed_at| Anchor {
-            button: button(100.0),
-            pressed_at,
-        };
-        let popup = Popup::default();
-        popup.place.set(Some(Place {
-            button: button(100.0),
-            alignment: Alignment::End,
-        }));
-        popup.address.replace("meow://ui/menu.html".to_owned());
-        assert!(!popup.is_dismissed_by("meow://ui/menu.html", &click(Some(1000.0))));
-
-        popup.lost_focus_at.set(Some(1000.4));
-        assert!(popup.is_dismissed_by("meow://ui/menu.html", &click(Some(1000.0))));
-        // On Windows, the focus is gone before the click arrives.
-        assert!(popup.is_dismissed_by("meow://ui/menu.html", &click(Some(1020.0))));
-        // A click beside the menu closed it before, or another button was pressed.
-        assert!(!popup.is_dismissed_by("meow://ui/menu.html", &click(Some(1200.0))));
-        assert!(!popup.is_dismissed_by("meow://ui/other.html", &click(Some(1000.0))));
-        let neighbour = Anchor {
-            button: button(130.0),
-            pressed_at: Some(1000.0),
-        };
-        assert!(!popup.is_dismissed_by("meow://ui/menu.html", &neighbour));
-        // The button can have another width by now.
-        let wider = Anchor {
-            button: meow_core::Rect {
-                width: 40.0,
-                ..button(90.0)
-            },
-            pressed_at: Some(1000.0),
-        };
-        assert!(popup.is_dismissed_by("meow://ui/menu.html", &wider));
-        // The keyboard always opens it.
-        assert!(!popup.is_dismissed_by("meow://ui/menu.html", &click(None)));
-    }
-}
+mod tests;

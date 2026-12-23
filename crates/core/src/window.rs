@@ -1,7 +1,9 @@
 //! One window of a profile.
 
-use meow_module_api::ui::SurfaceId;
-use meow_ui_protocol::{BookmarkMenuTopic, ModuleButton, ShownMenu, TabMenuTopic, WindowState};
+use meow_module_api::{tabs::Timestamp, ui::SurfaceId};
+use meow_ui_protocol::{
+    BookmarkMenuTopic, ModuleButton, QuestionId, ShownMenu, TabMenuTopic, WindowState,
+};
 
 use crate::{TabId, WindowId, session::SavedWindow, tabs::Tabs};
 
@@ -12,6 +14,15 @@ pub(crate) enum MenuTopic {
     Zoom,
     Tabs(TabMenuTopic),
     Bookmarks(BookmarkMenuTopic),
+    Question(QuestionCard),
+}
+
+/// The card with the question of a page.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct QuestionCard {
+    pub(crate) id: QuestionId,
+    /// None until the user can see it.
+    pub(crate) shown_at: Option<Timestamp>,
 }
 
 pub(crate) struct Window {

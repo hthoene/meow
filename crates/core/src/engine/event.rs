@@ -8,7 +8,10 @@ use meow_module_api::{
 };
 use meow_ui_protocol::Zoom;
 
-use super::{ClickTarget, DownloadReport, MenuChoice, MenuEntry, WindowId};
+use super::{
+    ClickTarget, DownloadReport, MenuChoice, MenuEntry, PermissionRequest, PermissionRequestId,
+    WindowId,
+};
 use crate::{Extension, ExtensionId, FindResult, KeyPress, ProfileId, TabId, WindowState, address};
 
 /// Receives the events of an [`Engine`](crate::Engine) on the UI thread.
@@ -133,7 +136,7 @@ pub enum WindowEvent {
     /// A key combination that [`EventHandler::uses_key`] wants.
     Shortcut(KeyPress),
     Changed(WindowState),
-    /// Whether something is open now below a button: a menu, a panel or the popup of an extension.
+    /// Whether something is visible now below a button: a menu, a panel or the popup of an extension.
     PopupChanged {
         is_open: bool,
     },
@@ -186,6 +189,10 @@ pub enum TabEvent {
         /// Whether the user clicked for it.
         is_clicked: bool,
     },
+    /// A page wants to do something that needs the consent of the user.
+    PermissionRequested(PermissionRequest),
+    /// The page does not wait for the answer any more, or already has it.
+    PermissionWithdrawn(PermissionRequestId),
     /// It was opened for an address that turned out to be a download, so it stays empty.
     OnlyDownloaded,
     /// An isolated script sent something to its module.
@@ -323,6 +330,8 @@ impl fmt::Debug for TabEvent {
             Self::Navigation(_) => "Navigation",
             Self::OnlyDownloaded => "OnlyDownloaded",
             Self::ProgramRequested { .. } => "ProgramRequested",
+            Self::PermissionRequested(_) => "PermissionRequested",
+            Self::PermissionWithdrawn(_) => "PermissionWithdrawn",
             Self::PageBlocked { .. } => "PageBlocked",
             Self::PageMessage { .. } => "PageMessage",
             Self::MenuChosen { .. } => "MenuChosen",

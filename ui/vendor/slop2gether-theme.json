@@ -7,6 +7,8 @@
     "components/affix-field.css",
     "components/avatar.css",
     "components/button.css",
+    "components/checkbox.css",
+    "components/choice.css",
     "components/color-field.css",
     "components/dialog.css",
     "components/dialog.d.mts",
