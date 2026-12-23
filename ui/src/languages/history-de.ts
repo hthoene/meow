@@ -10,7 +10,7 @@ export const history: typeof english = {
   removePage: (name) => `${name} entfernen`,
   noHistory: 'Hier erscheinen Seiten, die du besuchst.',
   noPagesFound: 'Keine Seiten gefunden.',
-  noGuestHistory: 'Von Gastfenstern behält Meow keinen Verlauf.',
+  noPrivateHistory: 'Von privaten Fenstern behält Meow keinen Verlauf.',
 
   browsingData: 'Browserdaten',
   browsingDataHint: 'Verlauf, Cookies und Dateien, die Websites auf diesem Computer ablegen',

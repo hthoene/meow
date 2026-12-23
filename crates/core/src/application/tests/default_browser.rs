@@ -28,7 +28,7 @@ fn the_interface_learns_which_browser_opens_links() {
 }
 
 #[test]
-fn a_guest_does_not_change_the_default_browser() {
+fn a_private_window_does_not_change_the_default_browser() {
     let folder = Rc::new(tempfile::tempdir().unwrap());
     let mut fixture = Fixture::start(folder, &["--profile=temporary"]);
     let profile = fixture.engine.0.borrow().profiles[0].id;

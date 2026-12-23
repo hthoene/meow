@@ -12,7 +12,13 @@ test('follows the system unless a known language is configured', () => {
 });
 
 test('pages only name texts that exist', async () => {
-  for (const page of ['index.html', 'settings.html', 'bookmarks-menu.html', 'find-bar.html']) {
+  for (const page of [
+    'index.html',
+    'settings.html',
+    'bookmarks-menu.html',
+    'find-bar.html',
+    'private.html',
+  ]) {
     const html = await readFile(new URL(page, import.meta.url), 'utf8');
     const names = [...html.matchAll(/data-(?:text|label|tooltip|placeholder)="([^"]*)"/g)];
     assert.ok(names.length > 0);

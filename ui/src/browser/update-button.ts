@@ -15,7 +15,7 @@ export class UpdateButton {
   }
 
   render({ profiles, updates }: BrowserState): void {
-    const isGuest = profiles.current === null;
-    this.#button.hidden = isGuest || waitingVersion(updates) === null;
+    const isPrivate = profiles.current === null;
+    this.#button.hidden = isPrivate || waitingVersion(updates) === null;
   }
 }

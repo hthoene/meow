@@ -14,15 +14,12 @@ export const SYMBOLS = {
   cat: 'M5 4.5V13a7 7 0 0 0 14 0V4.5L15 8a9 9 0 0 0-6 0zM9.5 12v.6m5-.6v.6M12 15.5v.1',
 } as const satisfies Record<ProfileSymbol, string>;
 
-/** Stands for a guest, who has no profile. */
-export const PERSON =
-  'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20c.5-3.5 3.5-5.5 7.5-5.5s7 2 7.5 5.5';
-
 /** Marks a profile with a password. */
 export const LOCK = 'M5.5 11h13v9h-13zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11';
 
 export const EYE =
   'M2.5 12c2.2-4.2 5.5-6.3 9.5-6.3s7.3 2.1 9.5 6.3c-2.2 4.2-5.5 6.3-9.5 6.3s-7.3-2.1-9.5-6.3zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z';
+/** Hides a password, and stands for private windows. */
 export const EYE_CROSSED = `${EYE}M4.5 4.5l15 15`;
 
 export const TRASH = 'M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10.2 10.5v5.5M13.8 10.5v5.5';

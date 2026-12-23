@@ -1,7 +1,7 @@
 export const mainMenu = {
   menu: 'Menu',
   newWindow: 'New window',
-  newGuestWindow: 'New guest window',
+  newPrivateWindow: 'New private window',
   zoom: 'Zoom',
   zoomIn: 'Zoom in',
   zoomOut: 'Zoom out',

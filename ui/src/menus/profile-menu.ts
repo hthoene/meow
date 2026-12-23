@@ -1,6 +1,6 @@
 import { texts } from '../language.ts';
 import { createDrawing, createLock, createMark, profileName } from '../profiles/mark.ts';
-import { PERSON, PLUS } from '../profiles/symbols.ts';
+import { EYE_CROSSED, PLUS } from '../profiles/symbols.ts';
 import type { ProfileEntry, Profiles, UiCommand } from '../protocol.ts';
 import { Menu } from './menu.ts';
 
@@ -28,7 +28,9 @@ function show({ current, all, protected: locked }: Profiles): void {
   menu.show(
     profiles,
     divider,
-    createEntry(createDrawing(PERSON), texts().openGuestWindow, { type: 'openGuestWindow' }),
+    createEntry(createDrawing(EYE_CROSSED), texts().openPrivateWindow, {
+      type: 'openPrivateWindow',
+    }),
     createEntry(createDrawing(PLUS), texts().newProfile, {
       type: 'openSettings',
       place: 'newProfile',

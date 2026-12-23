@@ -27,12 +27,12 @@ use tracing::error;
 use self::pages::Pages;
 use crate::{Clock, WindowId, query::Query};
 
-/// What a guest sees, who has no history.
+/// What private windows show, which have no history.
 pub(crate) fn only_closed(search: &HistorySearch, closed: &[FormerTab]) -> HistoryList {
     worker::find(&Pages::default(), search, closed)
 }
 
-/// The history of a profile, or nothing if it belongs to a guest.
+/// The history of a profile, or nothing if that is for private windows.
 #[derive(Default)]
 pub(crate) struct History {
     connection: Option<Connection>,

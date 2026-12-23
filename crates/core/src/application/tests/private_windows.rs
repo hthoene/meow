@@ -1,4 +1,4 @@
-//! Windows for a guest.
+//! Private windows.
 
 use std::{fs, rc::Rc};
 
@@ -13,8 +13,8 @@ use crate::{
     WindowEvent,
 };
 
-/// Window 3 belongs to a guest, whom the second profile let in.
-pub(super) fn with_guest() -> Fixture {
+/// Window 3 is private and was opened from the second profile.
+pub(super) fn with_private_window() -> Fixture {
     let mut fixture = two_open_profiles();
     let appearance = json!({"mode": "pitchBlack", "language": "de"});
     fixture.send_from(
@@ -22,7 +22,7 @@ pub(super) fn with_guest() -> Fixture {
         &json!({"type": "setAppearance", "appearance": appearance}),
     );
     fixture.focus(2);
-    fixture.send_from(2, &json!({"type": "openGuestWindow"}));
+    fixture.send_from(2, &json!({"type": "openPrivateWindow"}));
     fixture.ready(TEMPORARY);
     fixture.draw(3);
     fixture.take();
@@ -36,21 +36,21 @@ fn state_of(fixture: &mut Fixture, window: u32) -> Value {
 }
 
 #[test]
-fn a_guest_sees_the_appearance_but_no_profile() {
-    let mut fixture = with_guest();
+fn a_private_window_has_the_appearance_but_no_profile() {
+    let mut fixture = with_private_window();
     let state = state_of(&mut fixture, 3);
     assert_eq!(state["appearance"]["mode"], "pitchBlack");
     assert_eq!(state["appearance"]["language"], "de");
     assert_eq!(state["profiles"]["current"], Value::Null);
     assert_eq!(state["profiles"]["all"], json!([]));
 
-    fixture.send_from(2, &json!({"type": "openGuestWindow"}));
+    fixture.send_from(2, &json!({"type": "openPrivateWindow"}));
     assert_eq!(fixture.calls(), ["close popup in 2", "focus window 3"]);
 }
 
 #[test]
-fn a_guest_changes_nothing_for_others() {
-    let mut fixture = with_guest();
+fn a_private_window_changes_nothing_for_others() {
+    let mut fixture = with_private_window();
     let before = state_of(&mut fixture, 1);
     for command in [
         json!({"type": "switchProfile", "id": 1}),
@@ -62,6 +62,8 @@ fn a_guest_changes_nothing_for_others() {
         json!({"type": "restartToUpdate"}),
         json!({"type": "chooseAddOn"}),
         json!({"type": "chooseMainMenuEntry", "entry": "history"}),
+        json!({"type": "chooseMainMenuEntry", "entry": "bookmarks"}),
+        json!({"type": "bookmarks", "command": {"type": "saveVisiblePage"}}),
         json!({"type": "removeAddOn", "id": "x"}),
     ] {
         fixture.send_from(3, &command);
@@ -76,9 +78,9 @@ fn a_guest_changes_nothing_for_others() {
     assert_eq!(state["privacy"]["secureDns"], "automatic");
     assert_eq!(state["privacy"]["blockThirdPartyCookies"], false);
 
-    // The next guest starts from the beginning.
+    // The next one starts from the beginning.
     fixture.window(3, WindowEvent::Closed);
-    fixture.send_from(2, &json!({"type": "openGuestWindow"}));
+    fixture.send_from(2, &json!({"type": "openPrivateWindow"}));
     fixture.ready(ProfileId(TEMPORARY.0 - 1));
     let state = state_of(&mut fixture, 4);
     assert_eq!(state["privacy"]["blockThirdPartyCookies"], true);
@@ -86,8 +88,30 @@ fn a_guest_changes_nothing_for_others() {
 }
 
 #[test]
-fn a_start_as_guest_looks_like_the_last_profile() {
-    let mut fixture = with_guest();
+fn private_windows_have_no_bookmarks() {
+    let mut fixture = two_open_profiles();
+    let appearance = json!({"layout": {"bookmarkBar": true}});
+    fixture.send(&json!({"type": "setAppearance", "appearance": appearance}));
+    fixture.send(&json!({"type": "openPrivateWindow"}));
+    fixture.ready(TEMPORARY);
+    fixture.draw(3);
+    let state = state_of(&mut fixture, 3);
+    assert_eq!(state["appearance"]["layout"]["bookmarkBar"], false);
+    for (key, shift) in [('D', false), ('B', true)] {
+        let key = KeyPress {
+            key: Key::Character(key),
+            shift,
+            ..NEW_PRIVATE_WINDOW
+        };
+        fixture.window(3, WindowEvent::Shortcut(key));
+        let (calls, messages) = fixture.take();
+        assert!(calls.is_empty() && messages.is_empty(), "{key:?}");
+    }
+}
+
+#[test]
+fn a_private_start_looks_like_the_last_profile() {
+    let mut fixture = with_private_window();
     fixture.focus(2);
     let folder = Rc::clone(&fixture.folder);
     drop(fixture);
@@ -96,13 +120,13 @@ fn a_start_as_guest_looks_like_the_last_profile() {
     let state = state_of(&mut fixture, 1);
     assert_eq!(state["appearance"]["mode"], "pitchBlack");
     drop(fixture);
-    // A guest is never the last profile.
+    // It is never the last profile.
     let fixture = Fixture::start(folder, &[]);
     assert_eq!(fixture.engine.0.borrow().profiles[0].id, SECOND);
 }
 
 #[test]
-fn what_a_guest_left_in_a_crash_disappears_at_the_next_start() {
+fn what_private_windows_left_in_a_crash_disappears_at_the_next_start() {
     let folder = Rc::new(tempfile::tempdir().unwrap());
     let left = folder.path().join("temporary/4294967295/modules");
     fs::create_dir_all(&left).unwrap();
@@ -120,12 +144,12 @@ const NEW_PRIVATE_WINDOW: KeyPress = KeyPress {
 };
 
 #[test]
-fn what_shall_stay_private_opens_as_a_guest() {
+fn what_shall_stay_private_opens_in_a_private_window() {
     let link = |name: &str| (format!("https://{name}.example/"), PagePlace::PrivateWindow);
     let mut fixture = Fixture::new();
     assert_eq!(
         fixture.browser.private_link_title(TabId(1)),
-        Some("Open link in guest window")
+        Some("Open link in private window")
     );
     let (address, place) = link("a");
     fixture.window(1, WindowEvent::PageRequested { address, place });
@@ -152,8 +176,8 @@ fn what_shall_stay_private_opens_as_a_guest() {
 
     fixture.window(1, WindowEvent::Shortcut(NEW_PRIVATE_WINDOW));
     let window = format!("open window in {}", TEMPORARY.0);
-    assert_eq!(fixture.calls(), [&*window, "open about:blank in 3"]);
-    // A guest needs no other place for it.
+    assert_eq!(fixture.calls(), [&*window, "open meow://private/ in 3"]);
+    // A private window needs no other place for it.
     assert_eq!(fixture.browser.private_link_title(TabId(2)), None);
     assert!(
         fixture

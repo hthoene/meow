@@ -1,0 +1,27 @@
+@import url('../theme/appearance.css');
+@import url('../profiles/mark.css');
+@import url('@slop2gether/theme/components/typography.css');
+
+.meow-private-page {
+  display: grid;
+  gap: var(--s2g-space-3);
+  justify-items: center;
+  box-sizing: border-box;
+  max-inline-size: 24rem;
+  margin-inline: auto;
+
+  /* Slightly above the middle, but never out of a small window. */
+  padding: max(var(--s2g-space-8), 26vh) var(--s2g-space-6) var(--s2g-space-8);
+  text-align: center;
+
+  & > .meow-drawing {
+    inline-size: 2rem;
+    block-size: 2rem;
+    color: var(--s2g-text-secondary);
+  }
+
+  & > p {
+    color: var(--s2g-text-secondary);
+    text-wrap: balance;
+  }
+}

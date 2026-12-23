@@ -67,8 +67,8 @@ export class PrivacySection {
     });
   }
 
-  /** Leaves out what applies to all profiles, and what a guest does not leave behind anyway. */
-  limitToGuest(): void {
+  /** Leaves out what applies to all profiles, and what private windows do not leave behind anyway. */
+  limitToPrivateWindow(): void {
     this.#browsingData.remove();
     for (const row of [this.#optOut, this.#secureDnsRow, this.#dnsServer.element]) row.remove();
   }

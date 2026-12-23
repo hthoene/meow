@@ -200,10 +200,10 @@ pub trait Engine {
     fn certificate(&self, tab: TabId) -> Option<Certificate>;
     /// Opens the window of a [`TabEvent::PopupBlocked`], connected to the page if that is still there.
     fn open_blocked_popup(&self, tab: TabId, popup: PopupId);
-    /// Creates the hidden find bar of a tab, which is a page of the interface.
-    fn open_find_bar(&self, tab: TabId);
-    /// Shows the bar above the page in this size, or smaller if the page is narrow, and gives it the
-    /// keyboard focus.
+    /// Creates the hidden find bar of a tab, which is a page of the interface. Until that has the keyboard
+    /// focus, everything the user types arrives as a [`TabEvent::FindTyped`]. It replaces this text.
+    fn open_find_bar(&self, tab: TabId, text: &str);
+    /// Shows the bar above the page in this size, or smaller if the page is narrow.
     fn show_find_bar(&self, tab: TabId, width: f64, height: f64);
     /// Gives the keyboard focus to the bar if it is visible.
     fn focus_find_bar(&self, tab: TabId);

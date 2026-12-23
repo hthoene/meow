@@ -253,13 +253,16 @@ export const de: Texts = {
   profilesIntroduction:
     'Jedes Profil hat eigene Anmeldungen, Website-Daten, Erweiterungen und Einstellungen, zum Beispiel für die Arbeit.',
   profileNumber: (id: number) => `Profil ${String(id)}`,
-  guest: 'Gast',
-  guestHint:
-    'Für jemand anderen: ohne deine Anmeldungen, deinen Verlauf und deine Erweiterungen. Alles ist weg, sobald das letzte Gastfenster geschlossen ist. Heruntergeladene Dateien bleiben.',
-  openGuestWindow: 'Gastfenster öffnen',
-  guestWindowHint:
-    'Gastfenster: Alles ist weg, sobald das letzte Gastfenster geschlossen ist. Heruntergeladene Dateien bleiben.',
-  guestSettingsHint: 'Deine Änderungen gelten, bis das letzte Gastfenster geschlossen ist.',
+  private: 'Privat',
+  privateWindow: 'Privates Fenster',
+  privatePageHint:
+    'Deine Anmeldungen, dein Verlauf, deine Lesezeichen und deine Erweiterungen fehlen hier. Alles ist weg, sobald das letzte private Fenster geschlossen ist. Heruntergeladene Dateien bleiben.',
+  privateHint:
+    'Ohne deine Anmeldungen, deinen Verlauf, deine Lesezeichen und deine Erweiterungen. Alles ist weg, sobald das letzte private Fenster geschlossen ist. Heruntergeladene Dateien bleiben.',
+  openPrivateWindow: 'Privates Fenster öffnen',
+  privateWindowHint:
+    'Privates Fenster: Alles ist weg, sobald das letzte private Fenster geschlossen ist. Heruntergeladene Dateien bleiben.',
+  privateSettingsHint: 'Deine Änderungen gelten, bis das letzte private Fenster geschlossen ist.',
   currentProfile: (name: string) => `Profil: ${name}`,
   newProfile: 'Neues Profil',
   manageProfiles: 'Profile verwalten',
@@ -322,7 +325,7 @@ export const de: Texts = {
   updateIsReady: (version) => `Meow ${version} ist bereit`,
   updateInBackground: 'Du kannst währenddessen weitersurfen',
   restartKeepsTabs: 'Fenster und Tabs kommen nach dem Neustart wieder',
-  restartClosesGuest: 'Tabs kommen nach dem Neustart wieder, das Gastfenster nicht',
+  restartClosesPrivateWindow: 'Tabs kommen nach dem Neustart wieder, das private Fenster nicht',
   updateNotice: 'Neue Version von Meow',
   updateSteps: {
     checkForUpdate: 'Jetzt suchen',

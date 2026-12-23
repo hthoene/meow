@@ -36,12 +36,31 @@ const SELECT_NEXT_TAB: i32 = 34016;
 pub(crate) const VIEW_SOURCE: i32 = 35002;
 /// The help of Chrome is about Chrome. The first one belongs to F1.
 const HELP: [i32; 2] = [40019, 40020];
-/// Passwords, history, deleting data, settings and extensions, see `Profile::can_show`.
-const ABOUT_STORED_DATA: [i32; 5] = [35041, 40010, 40013, 40015, 40022];
+/// Passwords, history, deleting data, settings and extensions, see `Profile::can_show`. The others save
+/// or show bookmarks, which private windows do not have.
+const ABOUT_STORED_DATA: [i32; 10] = [
+    35041, 40010, 40013, 40015, 40022, 35000, 35001, 40009, 40011, 40274,
+];
 
 /// Whether the browser belongs to a complete Chrome window. The command exists only there.
 pub(crate) fn has_tab_bar(host: &BrowserHost) -> bool {
     host.can_execute_chrome_command(SELECT_NEXT_TAB) != 0
+}
+
+/// Handles the press of a key that Meow uses itself. Returns whether it is one.
+pub(crate) fn use_key(role: Role, event: &KeyEvent) -> bool {
+    let Some(key) = keys::pressed(event) else {
+        return false;
+    };
+    let is_used = state::with(|state| {
+        let window = state.window_of_role(role);
+        window.map_or(key.is_shortcut(), |window| state.uses_key(window.id, key))
+    });
+    if is_used != Some(true) {
+        return false;
+    }
+    press(role, key);
+    true
 }
 
 fn press(role: Role, key: KeyPress) {
@@ -65,18 +84,7 @@ wrap_keyboard_handler! {
             _system_event: SystemEvent<'_>,
             _is_keyboard_shortcut: Option<&mut i32>,
         ) -> i32 {
-            let Some(key) = event.and_then(keys::pressed) else {
-                return 0;
-            };
-            let is_used = state::with(|state| {
-                let window = state.window_of_role(self.role);
-                window.map_or(key.is_shortcut(), |window| state.uses_key(window.id, key))
-            });
-            if is_used != Some(true) {
-                return 0;
-            }
-            press(self.role, key);
-            1
+            event.is_some_and(|event| use_key(self.role, event)).into()
         }
 
         /// The page did not use the key.
@@ -151,11 +159,11 @@ fn find_step(command: i32) -> Option<FindStep> {
 }
 
 fn is_missing(role: Role, command: i32) -> bool {
-    let is_guest = || {
+    let is_private = || {
         let window = state::with(|state| state.window_of_role(role)).flatten();
         window.is_some_and(|window| window.profile.folders.is_none())
     };
-    ABOUT_STORED_DATA.contains(&command) && is_guest()
+    ABOUT_STORED_DATA.contains(&command) && is_private()
 }
 
 /// Chrome would add the source to its own tab bar, which Meow does not show.

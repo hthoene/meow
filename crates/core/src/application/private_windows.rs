@@ -1,45 +1,46 @@
-//! A guest uses a temporary profile. They learn nothing about the stored ones and change nothing that
-//! outlives their last window.
+//! Private windows share a temporary profile. They show nothing of the stored ones and change nothing that
+//! outlives the last of them.
 
 use meow_ui_protocol::{MainMenuEntry, UiCommand};
 
 use super::Application;
 use crate::{
     Settings,
-    engine::Engine,
+    engine::{Engine, WindowEvent},
     launch::RequestedProfile,
     profile::{Profile, addresses},
+    shortcut::Shortcut,
 };
 
 impl<E: Engine + 'static> Application<E> {
-    pub(super) fn is_guest(&self, position: usize) -> bool {
+    pub(super) fn is_private(&self, position: usize) -> bool {
         let profile = self.profiles.get(position);
         profile.is_some_and(Profile::is_temporary)
     }
 
-    /// Remembers whether a guest window is open, because a restart would end it.
-    pub(super) fn notice_guest(&self) {
-        let has_guest = self.profiles.iter().any(Profile::is_temporary);
-        if self.shared.has_guest.replace(has_guest) != has_guest {
+    /// Remembers whether a private window is open, because a restart would end it.
+    pub(super) fn notice_private_window(&self) {
+        let has_private_window = self.profiles.iter().any(Profile::is_temporary);
+        if self.shared.has_private_window.replace(has_private_window) != has_private_window {
             self.show_updates();
         }
     }
 
     /// Opens what must not leave anything in a stored profile. Whoever asks only wants it to be private,
-    /// and this alone decides that a guest window is the place for it. A link joins the open one, and
+    /// and this alone decides which window is the place for it. A link joins the open private one, and
     /// without a link a new one opens.
     pub(super) fn open_private_page(&mut self, address: String) {
-        let mut guests = self.profiles.iter_mut().filter(|open| open.is_temporary());
+        let mut private = self.profiles.iter_mut().filter(|open| open.is_temporary());
         if address.is_empty()
-            && let Some(guest) = guests.next()
+            && let Some(profile) = private.next()
         {
-            guest.open_window(Vec::new());
+            profile.open_window(Vec::new());
         } else {
             self.open(RequestedProfile::Temporary, addresses(address));
         }
     }
 
-    /// The settings of the profile that was used last, from which the user opens a guest window.
+    /// The settings of the profile that was used last, from which the user opens a private window.
     pub(super) fn last_settings(&self) -> Settings {
         let is_stored = |open: &&Profile<E>| !open.is_temporary() && !open.is_deleted();
         if let Some(open) = self.profiles.iter().find(is_stored) {
@@ -53,14 +54,14 @@ impl<E: Engine + 'static> Application<E> {
 /// The entry of the context menu that leads to [`Application::open_private_page`].
 pub(super) fn private_link_title(language: &str) -> &'static str {
     if language.split('-').next() == Some("de") {
-        "Link im Gastfenster öffnen"
+        "Link in privatem Fenster öffnen"
     } else {
-        "Open link in guest window"
+        "Open link in private window"
     }
 }
 
-/// Whether a command concerns stored profiles or the whole installation, or what guests cannot have.
-pub(super) fn is_closed_to_guests(command: &UiCommand) -> bool {
+/// Whether a command concerns stored profiles or the whole installation, or what private windows do not have.
+pub(super) fn is_closed_to_private_windows(command: &UiCommand) -> bool {
     matches!(
         command,
         UiCommand::SwitchProfile { .. }
@@ -77,6 +78,7 @@ pub(super) fn is_closed_to_guests(command: &UiCommand) -> bool {
             | UiCommand::SetAddOnEnabled { .. }
             | UiCommand::RestartAddOn { .. }
             | UiCommand::RemoveAddOn { .. }
+            | UiCommand::Bookmarks { .. }
             | UiCommand::BrowsingData { .. }
             | UiCommand::SetUpdateSettings { .. }
             | UiCommand::CheckForUpdate
@@ -86,9 +88,21 @@ pub(super) fn is_closed_to_guests(command: &UiCommand) -> bool {
             | UiCommand::RestartToUpdate
             | UiCommand::CancelDownloadsAndRestart
             | UiCommand::ChooseMainMenuEntry {
-                entry: MainMenuEntry::History
+                entry: MainMenuEntry::Bookmarks
+                    | MainMenuEntry::History
                     | MainMenuEntry::Extensions
                     | MainMenuEntry::ClearBrowsingData
             }
+    )
+}
+
+/// Whether a shortcut belongs to what private windows do not have. Pages do not get it either.
+pub(super) fn is_shortcut_closed_to_private_windows(event: &WindowEvent) -> bool {
+    let WindowEvent::Shortcut(key) = event else {
+        return false;
+    };
+    matches!(
+        key.shortcut(),
+        Some(Shortcut::SavePage | Shortcut::BookmarkBar | Shortcut::ClearBrowsingData)
     )
 }

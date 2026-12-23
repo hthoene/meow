@@ -20,7 +20,7 @@ use crate::{
 const KIND: &str = "Meow";
 
 pub(super) struct ProfileAddOns {
-    /// None for a guest.
+    /// None for private windows.
     store: Option<AddOnStore>,
     installation: Installation,
     last_offer: u32,

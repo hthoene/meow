@@ -17,7 +17,7 @@ export const passwords = {
     'Everything in the profile gets encrypted. Only its name, mark and colour stay visible.',
   protectCloses: 'Its windows close meanwhile and come back with their tabs.',
   protectRestarts:
-    'Meow has to restart for this. All windows close and come back with their tabs, except guest windows.',
+    'Meow has to restart for this. All windows close and come back with their tabs, except private windows.',
   protectRemnants:
     'Traces of your current data can stay readable on the disk, especially on an SSD. A new profile with a password has none from the start.',
   protect: 'Protect',

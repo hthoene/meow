@@ -10,7 +10,7 @@ use super::{allowance::Kept, themes::ActiveTheme};
 use crate::add_ons::ModuleSource;
 
 /// Module pages have the address `meow://<module>/<path>`, so these names are taken.
-pub(super) const RESERVED: [&str; 4] = ["meow", "settings", "ui", "warning"];
+pub(super) const RESERVED: [&str; 6] = ["history", "meow", "private", "settings", "ui", "warning"];
 
 const SCHEME: &str = "meow://";
 /// The attributes for colours in the files of the interface.

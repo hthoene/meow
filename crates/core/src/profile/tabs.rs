@@ -12,8 +12,6 @@ use crate::{
     tabs::{OpenTab, Place},
 };
 
-pub(super) const EMPTY_PAGE: &str = "about:blank";
-
 impl<E: Engine> Profile<E> {
     /// The first height arrives once the interface is drawn, so the window never flashes empty.
     pub(super) fn resize_bars(&mut self, id: WindowId, height: f64, left: f64, right: f64) {
@@ -85,7 +83,7 @@ impl<E: Engine> Profile<E> {
 
     pub(super) fn describe_new_tab(&mut self, id: TabId, address: &str) -> OpenTab {
         // The interface expects no address for an empty tab.
-        let address = Some(address).filter(|address| *address != EMPTY_PAGE);
+        let address = Some(address).filter(|address| !self.is_empty_page(address));
         OpenTab::new(id, address.unwrap_or_default(), self.next_key(), self.now())
     }
 
@@ -148,12 +146,13 @@ impl<E: Engine> Profile<E> {
         let Some(window) = self.window_of(id) else {
             return;
         };
+        let empty_page = self.empty_page();
         let Some(tab) = self.tab_mut(id) else {
             return;
         };
         tab.is_in_engine = true;
         let address = Some(tab.shown.url.clone()).filter(|address| !address.is_empty());
-        let address = address.as_deref().unwrap_or(EMPTY_PAGE);
+        let address = address.as_deref().unwrap_or(empty_page);
         self.engine().open_tab(id, window, address);
     }
 
