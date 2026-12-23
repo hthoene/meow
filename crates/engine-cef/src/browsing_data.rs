@@ -28,9 +28,6 @@ pub(crate) const TIMEOUT_MILLISECONDS: i64 = 180_000;
 /// Where Chromium keeps the files of websites, and the code it made of their scripts.
 const CACHES: [&str; 2] = ["Cache", "Code Cache"];
 
-/// Where Chromium keeps the tabs of its windows.
-const SESSIONS: &str = "Sessions";
-
 /// A page that Chromium forgets for a day.
 #[derive(Clone)]
 pub(crate) struct ForgottenPage {
@@ -134,11 +131,6 @@ pub(crate) fn report_cleared(profile: &Rc<Profile>, data: BrowsingData, outcome:
                 databases::forget_visited(&folders.own)
             });
         }
-        if data.history {
-            is_complete &= is_done(folders.as_ref(), |folders| {
-                forget_former_sessions(&folders.files)
-            });
-        }
         emit(id, move || ProfileEvent::DataCleared { is_complete });
     });
 }
@@ -164,29 +156,6 @@ fn is_done(
         error!(%cause, "a copy still contains what was cleared");
     }
     result.is_ok()
-}
-
-/// Chromium has just begun new files, which only name the open tabs. It would keep those before until the
-/// next start.
-fn forget_former_sessions(files: &Files) -> io::Result<()> {
-    let sessions = files.folder(SESSIONS);
-    let mut names: Vec<_> = match sessions.entries("") {
-        Err(cause) if cause.kind() == io::ErrorKind::NotFound => return Ok(()),
-        entries => entries?.into_iter().map(|entry| entry.name).collect(),
-    };
-    // The names end with the time.
-    names.sort();
-    for kind in ["Session_", "Tabs_"] {
-        let mut own = names.iter().rev().filter(|name| name.starts_with(kind));
-        let _current = own.next();
-        for name in own {
-            match sessions.remove_file(name) {
-                Err(cause) if cause.kind() != io::ErrorKind::NotFound => return Err(cause),
-                _ => {}
-            }
-        }
-    }
-    Ok(())
 }
 
 fn emit(profile: ProfileId, event: impl Fn() -> ProfileEvent + 'static) {
@@ -215,8 +184,6 @@ fn size(files: &Files, folder: &str) -> u64 {
 
 #[cfg(test)]
 mod tests {
-    use std::path::Path;
-
     use super::*;
 
     #[test]
@@ -241,21 +208,5 @@ mod tests {
         assert!(script.contains(
             r#"["browser.clear_data.browsing_history", "browser.clear_data.download_history"], 4)"#
         ));
-    }
-
-    #[test]
-    fn only_the_current_session_stays() {
-        let folder = tempfile::tempdir().unwrap();
-        let files = Files::readable(folder.path().to_owned());
-        forget_former_sessions(&files).unwrap();
-        files.create_folder(SESSIONS).unwrap();
-        for name in ["Session_134", "Session_135", "Tabs_133", "Tabs_136"] {
-            files.write(Path::new(SESSIONS).join(name), b"").unwrap();
-        }
-        forget_former_sessions(&files).unwrap();
-        let mut left = files.entries(SESSIONS).unwrap();
-        left.sort_by(|one, other| one.name.cmp(&other.name));
-        let left: Vec<_> = left.into_iter().map(|entry| entry.name).collect();
-        assert_eq!(left, ["Session_135", "Tabs_136"]);
     }
 }

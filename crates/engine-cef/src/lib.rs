@@ -62,6 +62,7 @@ mod quiet;
 mod redirect;
 mod release;
 mod response_filter;
+mod sessions;
 mod sleep;
 mod state;
 mod tab;
