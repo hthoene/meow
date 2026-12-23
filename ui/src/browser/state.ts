@@ -21,28 +21,24 @@ export function applyEvent(state: BrowserState, event: UiEvent): BrowserState {
       return { ...state, extensions: event.extensions };
     case 'externalExtensionsChanged':
       return { ...state, externalExtensions: event.extensions };
-    case 'extensionSettingsChanged':
-      return { ...state, extensionSettings: event.settings };
-    case 'appearanceChanged':
-      return { ...state, appearance: event.appearance };
     case 'moduleButtonsChanged':
       return { ...state, moduleButtons: event.buttons };
     case 'modulesChanged':
       return { ...state, modules: event.modules };
-    case 'privacyChanged':
-      return { ...state, privacy: event.privacy };
     case 'profilesChanged':
       return { ...state, profiles: event.profiles };
     case 'downloadsChanged':
       return { ...state, downloads: event.downloads };
-    case 'downloadSettingsChanged':
-      return { ...state, downloadSettings: event.settings, downloadFolder: event.folder };
     case 'pageSavedChanged':
       return { ...state, pageSaved: event.saved };
     case 'bookmarkBarChanged':
       return { ...state, bookmarkBar: event.bar };
+    case 'extensionSettingsChanged':
+    case 'appearanceChanged':
+    case 'privacyChanged':
+    case 'downloadSettingsChanged':
     case 'updatesChanged':
-      return { ...state, updates: event.updates };
+      return changeSettings(state, event);
     // These change nothing, or are for other pages.
     case 'addOnsChanged':
     case 'addOnInstallationChanged':
@@ -53,6 +49,9 @@ export function applyEvent(state: BrowserState, event: UiEvent): BrowserState {
     case 'downloadMenuRequested':
     case 'bookmarkMenu':
     case 'bookmarkMenuRequested':
+    case 'findBar':
+    case 'findBarFocused':
+    case 'findResultChanged':
     case 'menuShown':
     case 'profileChoice':
     case 'passwordAnswered':
@@ -60,6 +59,33 @@ export function applyEvent(state: BrowserState, event: UiEvent): BrowserState {
     case 'warningIgnored':
     case 'focusAddressBar':
       return state;
+  }
+}
+
+type SettingsEvent = Extract<
+  UiEvent,
+  {
+    type:
+      | 'extensionSettingsChanged'
+      | 'appearanceChanged'
+      | 'privacyChanged'
+      | 'downloadSettingsChanged'
+      | 'updatesChanged';
+  }
+>;
+
+function changeSettings(state: BrowserState, event: SettingsEvent): BrowserState {
+  switch (event.type) {
+    case 'extensionSettingsChanged':
+      return { ...state, extensionSettings: event.settings };
+    case 'appearanceChanged':
+      return { ...state, appearance: event.appearance };
+    case 'privacyChanged':
+      return { ...state, privacy: event.privacy };
+    case 'downloadSettingsChanged':
+      return { ...state, downloadSettings: event.settings, downloadFolder: event.folder };
+    case 'updatesChanged':
+      return { ...state, updates: event.updates };
   }
 }
 

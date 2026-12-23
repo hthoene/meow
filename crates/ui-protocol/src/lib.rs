@@ -11,6 +11,7 @@ mod command;
 mod download;
 mod event;
 mod extension;
+mod find_bar;
 mod main_menu;
 mod module;
 mod privacy;
@@ -44,6 +45,7 @@ pub use extension::{
     ExtensionAccess, ExtensionAction, ExtensionId, ExtensionPermission, ExtensionSettings,
     ExternalExtension,
 };
+pub use find_bar::{FindBar, FindCommand, FindResult, FindText};
 pub use main_menu::{MainMenuEntry, ShownMenu};
 pub use module::{
     ModuleButton, ModuleButtonChoice, ModuleSetting, ModuleSettings, SettingControl, SettingOption,

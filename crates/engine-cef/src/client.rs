@@ -2,10 +2,10 @@
 
 use cef::{
     Browser, BrowserSettings, CefString, Client, CommandHandler, ContextMenuHandler,
-    DictionaryValue, DisplayHandler, DownloadHandler, DragHandler, DraggableRegion, Frame,
-    ImplBrowser, ImplClient, ImplDragHandler, ImplLifeSpanHandler, ImplWindow, JsdialogHandler,
-    KeyboardHandler, LifeSpanHandler, LoadHandler, PopupFeatures, ProcessId, ProcessMessage,
-    RequestHandler, WindowInfo, WindowOpenDisposition, WrapClient, WrapDragHandler,
+    DictionaryValue, DisplayHandler, DownloadHandler, DragHandler, DraggableRegion, FindHandler,
+    FocusHandler, Frame, ImplBrowser, ImplClient, ImplDragHandler, ImplLifeSpanHandler, ImplWindow,
+    JsdialogHandler, KeyboardHandler, LifeSpanHandler, LoadHandler, PopupFeatures, ProcessId,
+    ProcessMessage, RequestHandler, WindowInfo, WindowOpenDisposition, WrapClient, WrapDragHandler,
     WrapLifeSpanHandler, rc::Rc, wrap_client, wrap_drag_handler, wrap_life_span_handler,
 };
 use meow_core::{PagePlace, ProfileId, TabId, WindowId};
@@ -17,6 +17,7 @@ use crate::{
     context_menu::ContextMenu,
     deliveries,
     downloads::DownloadEvents,
+    find_bar::{Focus, Matches},
     hooks::Hooks,
     interface,
     navigation::{Display, Load, Requests},
@@ -36,6 +37,8 @@ pub(crate) enum Role {
     Menu(WindowId),
     /// The panel of a module, which is a page in a popup.
     Panel(WindowId),
+    /// The page of the interface that searches this tab.
+    FindBar(TabId),
     /// A page of Chromium that never appears, for the call with this number.
     HiddenPage(u32),
     /// Tells about downloads and never appears.
@@ -78,6 +81,17 @@ wrap_client! {
         fn context_menu_handler(&self) -> Option<ContextMenuHandler> {
             match self.role {
                 Role::Tab(tab) => Some(ContextMenu::new(tab)),
+                _ => None,
+            }
+        }
+
+        fn focus_handler(&self) -> Option<FocusHandler> {
+            matches!(self.role, Role::FindBar(_)).then(Focus::new)
+        }
+
+        fn find_handler(&self) -> Option<FindHandler> {
+            match self.role {
+                Role::Tab(tab) => Some(Matches::new(tab)),
                 _ => None,
             }
         }

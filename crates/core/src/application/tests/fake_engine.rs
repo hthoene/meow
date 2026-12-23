@@ -7,10 +7,10 @@ use meow_ui_protocol::{Anchor, ExtensionId};
 use serde_json::Value;
 
 use crate::{
-    ConnectionPrivacy, DownloadId, DownloadRequest, DownloadSettings, Engine, EngineTool, Insets,
-    Kept, Menu, ModulePlace, NewProfile, PageCommand, ProfileId, Reminder, RestartReason, Sites,
-    TabId, UpdateService, UpdateSettings, UpdateStatus, WebsitePrivacy, WindowContent, WindowId,
-    ZoomStep,
+    ConnectionPrivacy, DownloadId, DownloadRequest, DownloadSettings, Engine, EngineTool, FindStep,
+    Insets, Kept, Menu, ModulePlace, NewProfile, PageCommand, ProfileId, Reminder, RestartReason,
+    Sites, TabId, UpdateService, UpdateSettings, UpdateStatus, WebsitePrivacy, WindowContent,
+    WindowId, ZoomStep,
 };
 
 /// Records what the browser asks for.
@@ -192,6 +192,24 @@ impl Engine for FakeEngine {
     }
     fn stop(&self, tab: TabId) {
         self.log(format!("stop {}", tab.0));
+    }
+    fn open_find_bar(&self, tab: TabId) {
+        self.log(format!("open find bar of {}", tab.0));
+    }
+    fn show_find_bar(&self, tab: TabId, width: f64, height: f64) {
+        self.log(format!("show find bar of {} with {width}x{height}", tab.0));
+    }
+    fn focus_find_bar(&self, tab: TabId) {
+        self.log(format!("focus find bar of {}", tab.0));
+    }
+    fn close_find_bar(&self, tab: TabId) {
+        self.log(format!("close find bar of {}", tab.0));
+    }
+    fn find(&self, tab: TabId, text: &str, step: FindStep) {
+        self.log(format!("find {text} in {}: {step:?}", tab.0));
+    }
+    fn stop_finding(&self, tab: TabId) {
+        self.log(format!("stop finding in {}", tab.0));
     }
     fn zoom(&self, tab: TabId, step: ZoomStep) {
         self.log(format!("{step:?} {}", tab.0));

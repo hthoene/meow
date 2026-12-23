@@ -1,11 +1,11 @@
 use std::{path::Path, rc::Rc, sync::Arc, time::Duration};
 
 use cef::{
-    Browser, CefString, ColorVariant, ImplBrowser, ImplFrame, ImplRequestContext, ImplWindow,
+    Browser, CefString, ColorVariant, ImplBrowser, ImplFrame, ImplRequestContext, ImplWindow, Size,
 };
 use meow_core::{
     Anchor, ConnectionPrivacy, DownloadId, DownloadRequest, DownloadSettings, Engine, EngineEvent,
-    EngineTool, ExtensionId, Insets, Kept, Menu, ModulePlace, NewProfile, PageCommand,
+    EngineTool, ExtensionId, FindStep, Insets, Kept, Menu, ModulePlace, NewProfile, PageCommand,
     ProfileEvent, ProfileId, Reminder, Sites, TabId, WebsitePrivacy, WindowContent, WindowId,
     ZoomStep,
 };
@@ -329,6 +329,30 @@ impl Engine for CefEngine {
         self.with_browser(tab, ImplBrowser::stop_load);
     }
 
+    fn open_find_bar(&self, tab: TabId) {
+        self.state.open_find_bar(tab);
+    }
+
+    fn show_find_bar(&self, tab: TabId, width: f64, height: f64) {
+        let (width, height) = (tab::pixels(width), tab::pixels(height));
+        self.state.show_find_bar(tab, Size { width, height });
+    }
+
+    fn focus_find_bar(&self, tab: TabId) {
+        self.state.focus_find_bar(tab);
+    }
+
+    fn close_find_bar(&self, tab: TabId) {
+        self.state.close_find_bar(tab);
+    }
+
+    fn find(&self, tab: TabId, text: &str, step: FindStep) {
+        self.state.find(tab, text, step);
+    }
+
+    fn stop_finding(&self, tab: TabId) {
+        self.state.stop_finding(tab, true);
+    }
     fn zoom(&self, tab: TabId, step: ZoomStep) {
         self.with_browser(tab, |browser| zoom::change(browser, step));
     }

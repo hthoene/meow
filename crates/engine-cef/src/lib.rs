@@ -7,6 +7,7 @@
 //! - Every tab is a frameless window of its own. It belongs to the main one and lies exactly on
 //!   the area for the page. Only the active one is visible.
 //! - The popup of an extension is a third kind of window that closes when it loses the focus.
+//! - The find bar lies above the page, in the window of its tab.
 //! - A window that never appears lets Meow switch extensions on and off, see `manage`.
 //!
 //! All profiles run in one process. Each one is a request context with a folder of its own. That
@@ -35,6 +36,7 @@ mod engine;
 mod error;
 mod extensions;
 mod fetch;
+mod find_bar;
 mod first_profile;
 mod hidden_page;
 mod hooks;

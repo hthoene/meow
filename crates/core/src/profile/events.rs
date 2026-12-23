@@ -102,6 +102,8 @@ impl<E: Engine> Profile<E> {
             } => self.ask_for_program(tab, address, &page, is_clicked),
             TabEvent::PageMessage { module, message } => self.receive_message(&module, message),
             TabEvent::MenuChosen { choice, target } => self.choose_from_menu(tab, choice, target),
+            TabEvent::FindRequested(step) => self.request_find(tab, step),
+            TabEvent::FindResult(result) => self.show_find_result(tab, Some(result)),
             TabEvent::ModulePageMessage { address, json } => {
                 let place = ModulePlace::Tab(tab);
                 self.data.modules.receive_from_page(place, &address, json);
