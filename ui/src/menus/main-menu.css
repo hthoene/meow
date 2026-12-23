@@ -1,0 +1,61 @@
+@import url('./menu.css');
+
+:root {
+  --menu-width: 19rem;
+
+  /* Whole pixels keep the text sharp. */
+  --row-height: round(up, var(--s2g-control-height), 2px);
+}
+
+svg {
+  inline-size: var(--s2g-icon-size);
+  block-size: var(--s2g-icon-size);
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.meow-menu .meow-main-entry[role] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2g-space-2);
+  min-block-size: var(--row-height);
+  padding-block: 0;
+
+  & > kbd {
+    flex: none;
+    color: var(--s2g-text-muted);
+    font-family: inherit;
+    font-size: var(--s2g-font-size-sm);
+  }
+}
+
+.meow-zoom {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--row-height);
+  padding-inline-start: var(--s2g-space-3);
+
+  & > span {
+    flex: 1;
+  }
+
+  & > output {
+    min-inline-size: 2.75rem;
+    font-family: inherit;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+
+  & > button[role] {
+    display: grid;
+    place-items: center;
+    inline-size: calc(var(--s2g-icon-size) + 2 * var(--s2g-space-3));
+    block-size: var(--row-height);
+    padding: 0;
+    color: var(--s2g-text-secondary);
+  }
+}

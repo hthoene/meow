@@ -1,5 +1,5 @@
 //! Prepares documents in the process that shows the page: adds the styles and scripts of modules and
-//! follows the colour scheme.
+//! follows the colour scheme and the size.
 //!
 //! The document has to wait for them, because its own scripts must not run first. CEF has no message
 //! that waits for an answer, so the document asks with a synchronous request.
@@ -9,7 +9,7 @@ use cef::{
     TransitionType, V8Context, V8Value, WrapLoadHandler, rc::Rc, wrap_load_handler,
 };
 
-use crate::{canvas, interface, page_code::LOAD_ADDITIONS, page_use};
+use crate::{canvas, interface, page_code::LOAD_ADDITIONS, page_use, zoom};
 
 wrap_load_handler! {
     pub(crate) struct Documents;
@@ -25,14 +25,21 @@ wrap_load_handler! {
             let Some(frame) = frame else { return };
             let address = CefString::from(&frame.url()).to_string();
             let is_website = address.starts_with("https://") || address.starts_with("http://");
-            if interface::is_own_address(&address) {
+            let is_own = interface::is_own_address(&address);
+            let is_main = frame.is_main() != 0;
+            if is_own && !is_main {
                 return;
             }
             if let Some(context) = frame.v8_context().filter(|context| context.enter() != 0) {
-                if frame.is_main() != 0 {
+                if is_main {
+                    zoom::watch(&context);
+                }
+                if is_main && !is_own {
                     canvas::watch(&context);
                 }
-                page_use::watch(frame, &context);
+                if !is_own {
+                    page_use::watch(frame, &context);
+                }
                 if is_website {
                     add(&context);
                 }

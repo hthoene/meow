@@ -53,7 +53,7 @@ export function applyEvent(state: BrowserState, event: UiEvent): BrowserState {
     case 'downloadMenuRequested':
     case 'bookmarkMenu':
     case 'bookmarkMenuRequested':
-    case 'bookmarkMenuShown':
+    case 'menuShown':
     case 'profileChoice':
     case 'passwordAnswered':
     case 'warning':

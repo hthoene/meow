@@ -5,8 +5,9 @@ use cef::{
 };
 use meow_core::{
     Anchor, ConnectionPrivacy, DownloadId, DownloadRequest, DownloadSettings, Engine, EngineEvent,
-    ExtensionId, Insets, Kept, Menu, ModulePlace, NewProfile, PageCommand, ProfileEvent, ProfileId,
-    Reminder, Sites, TabId, WebsitePrivacy, WindowContent, WindowId,
+    EngineTool, ExtensionId, Insets, Kept, Menu, ModulePlace, NewProfile, PageCommand,
+    ProfileEvent, ProfileId, Reminder, Sites, TabId, WebsitePrivacy, WindowContent, WindowId,
+    ZoomStep,
 };
 use meow_module_api::network::{FetchId, FetchRequest};
 
@@ -20,6 +21,7 @@ use crate::{
     state::{Job, State, post, post_delayed},
     tab::{self, EMPTY_PAGE},
     window::BrowserWindow,
+    zoom,
 };
 
 /// Chromium, controlled through CEF.
@@ -325,6 +327,14 @@ impl Engine for CefEngine {
 
     fn stop(&self, tab: TabId) {
         self.with_browser(tab, ImplBrowser::stop_load);
+    }
+
+    fn zoom(&self, tab: TabId, step: ZoomStep) {
+        self.with_browser(tab, |browser| zoom::change(browser, step));
+    }
+
+    fn open_tool(&self, tab: TabId, tool: EngineTool) {
+        self.state.open_tool(tab, tool);
     }
 
     fn download(&self, tab: TabId, address: &str) {

@@ -7,9 +7,10 @@ use meow_ui_protocol::{Anchor, ExtensionId};
 use serde_json::Value;
 
 use crate::{
-    ConnectionPrivacy, DownloadId, DownloadRequest, DownloadSettings, Engine, Insets, Kept, Menu,
-    ModulePlace, NewProfile, PageCommand, ProfileId, Reminder, RestartReason, Sites, TabId,
-    UpdateService, UpdateSettings, UpdateStatus, WebsitePrivacy, WindowContent, WindowId,
+    ConnectionPrivacy, DownloadId, DownloadRequest, DownloadSettings, Engine, EngineTool, Insets,
+    Kept, Menu, ModulePlace, NewProfile, PageCommand, ProfileId, Reminder, RestartReason, Sites,
+    TabId, UpdateService, UpdateSettings, UpdateStatus, WebsitePrivacy, WindowContent, WindowId,
+    ZoomStep,
 };
 
 /// Records what the browser asks for.
@@ -191,6 +192,12 @@ impl Engine for FakeEngine {
     }
     fn stop(&self, tab: TabId) {
         self.log(format!("stop {}", tab.0));
+    }
+    fn zoom(&self, tab: TabId, step: ZoomStep) {
+        self.log(format!("{step:?} {}", tab.0));
+    }
+    fn open_tool(&self, tab: TabId, tool: EngineTool) {
+        self.log(format!("{tool:?} for {}", tab.0));
     }
     fn download(&self, tab: TabId, address: &str) {
         self.log(format!("download {address} in {}", tab.0));

@@ -4,8 +4,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     Appearance, BookmarkCommand, ClosedTabId, DownloadAction, DownloadId, DownloadSettings,
-    ExtensionId, ExtensionSettings, GroupName, Password, Privacy, ProfileId, ProfileLook,
-    ProfileOptions, SettingValue, TabId, TabMenuTopic, TabSettings, UpdateSettings, WarningId,
+    ExtensionId, ExtensionSettings, GroupName, MainMenuEntry, Password, Privacy, ProfileId,
+    ProfileLook, ProfileOptions, SettingValue, TabId, TabMenuTopic, TabSettings, UpdateSettings,
+    WarningId, ZoomStep,
 };
 
 /// What someone typed into the address bar. `Debug` hides it to keep it out of logs.
@@ -59,6 +60,8 @@ pub enum SettingsPlace {
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub enum Menu {
+    /// Everything that has no button of its own.
+    Main,
     Profiles,
     /// The version that waits for the user.
     Update,
@@ -184,6 +187,15 @@ pub enum UiCommand {
     },
     Stop {
         id: TabId,
+    },
+    /// Changes the size of the page. An open menu stays open.
+    Zoom {
+        id: TabId,
+        step: ZoomStep,
+    },
+    /// The user chose an entry of the main menu, which closes.
+    ChooseMainMenuEntry {
+        entry: MainMenuEntry,
     },
     /// Answers [`Tab::program`](crate::Tab::program).
     AnswerProgramQuestion {

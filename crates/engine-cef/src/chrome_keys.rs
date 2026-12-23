@@ -47,22 +47,22 @@ const fn letter(letter: char) -> i32 {
 }
 
 // From `cef_command_ids.h`, which the crate does not contain.
-const FIND: i32 = 37000;
+pub(crate) const FIND: i32 = 37000;
 const FIND_NEXT: i32 = 37001;
 const FIND_PREVIOUS: i32 = 37002;
 const OPEN_FILE: i32 = 40000;
-const PRINT: i32 = 35003;
+pub(crate) const PRINT: i32 = 35003;
 const SAVE_PAGE: i32 = 35004;
 const RELOAD_BYPASSING_CACHE: i32 = 33007;
 const ZOOM_PLUS: i32 = 38001;
 const ZOOM_MINUS: i32 = 38003;
 const ZOOM_NORMAL: i32 = 38002;
-const CLEAR_BROWSING_DATA: i32 = 40013;
-const SHOW_HISTORY: i32 = 40010;
+pub(crate) const CLEAR_BROWSING_DATA: i32 = 40013;
+pub(crate) const SHOW_HISTORY: i32 = 40010;
 const DEV_TOOLS: i32 = 40004;
 const DEV_TOOLS_CONSOLE: i32 = 40005;
 const DEV_TOOLS_INSPECT: i32 = 40023;
-const FULLSCREEN: i32 = 34030;
+pub(crate) const FULLSCREEN: i32 = 34030;
 const DEV_TOOLS_TOGGLE: i32 = 40237;
 const TASK_MANAGER: i32 = 40286;
 

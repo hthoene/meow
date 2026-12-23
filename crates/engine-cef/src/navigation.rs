@@ -60,7 +60,9 @@ wrap_display_handler! {
                 Role::ExtensionPopup(_) if !popup::is_first_page(&address) => {
                     popup::follow_page_size(browser);
                 }
-                Role::Menu(_) | Role::Panel(_) => popup::follow_page_size(browser),
+                Role::Menu(window) | Role::Panel(window) => {
+                    popup::follow_menu_size(window, browser);
+                }
                 Role::ExtensionPopup(_)
                 | Role::HiddenPage(_)
                 | Role::DownloadPage(_)
@@ -144,6 +146,8 @@ wrap_load_handler! {
                 let address = CefString::from(&frame.url()).to_string();
                 let transition = kind_of(transition);
                 report_step(tab, NavigationStep::Committed { address, transition });
+                // Every website has its own size.
+                state::with(|state| state.report_zoom(tab));
             }
         }
 

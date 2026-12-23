@@ -3,7 +3,7 @@
 use std::sync::{Arc, mpsc::Sender};
 
 use meow_module_api::ui::SurfaceId;
-use meow_ui_protocol::{Anchor, TabId, UiCommand, UiEvent};
+use meow_ui_protocol::{Anchor, TabId, UiEvent};
 use serde_json::json;
 
 use super::Profile;
@@ -119,26 +119,15 @@ impl<E: Engine> Profile<E> {
         let Some((panel, address)) = self.data.modules.panel_of(module, command) else {
             return false;
         };
-        let requested = self
-            .window_mut(id)
-            .and_then(|window| window.requested_panel.take());
+        let requested = self.window_mut(id).and_then(|window| {
+            window.menu = None;
+            window.requested_panel.take()
+        });
         self.data
             .modules
             .open_surface(ModulePlace::Panel(id), module, &panel, requested);
         self.engine().open_panel(id, &address, anchor);
         true
-    }
-
-    /// A menu or the popup of an extension takes the place of the panel.
-    pub(super) fn open_popup(&self, window: WindowId, command: UiCommand) {
-        self.data.modules.forget_surface(ModulePlace::Panel(window));
-        match command {
-            UiCommand::OpenMenu { menu, anchor } => self.engine().open_menu(window, menu, anchor),
-            UiCommand::ActivateExtension { id, anchor } => {
-                self.engine().open_extension_popup(window, &id, anchor);
-            }
-            _ => {}
-        }
     }
 
     pub(super) fn show_appearance_to_modules(&self) {

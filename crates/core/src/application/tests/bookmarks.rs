@@ -117,10 +117,10 @@ fn the_interface_knows_whose_menu_is_open() {
     let mut fixture = Fixture::new();
     let all = json!({"type": "all"});
     open_menu(&mut fixture, &all);
-    assert_eq!(last(&fixture, "bookmarkMenuShown")["topic"], all);
+    assert_eq!(last(&fixture, "menuShown")["menu"]["topic"], all);
     send(&mut fixture, 1, &json!({"type": "closeMenu"}));
     fixture.window(1, crate::WindowEvent::PopupChanged { is_open: false });
-    assert_eq!(last(&fixture, "bookmarkMenuShown")["topic"], Value::Null);
+    assert_eq!(last(&fixture, "menuShown")["menu"], Value::Null);
 }
 
 #[test]

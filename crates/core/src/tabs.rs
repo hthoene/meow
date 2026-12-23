@@ -3,7 +3,7 @@
 mod groups;
 
 use meow_module_api::tabs::Timestamp;
-use meow_ui_protocol::{GroupName, Tab, TabId};
+use meow_ui_protocol::{GroupName, Tab, TabId, Zoom};
 
 use crate::{route::Route, website::website};
 
@@ -43,6 +43,7 @@ impl OpenTab {
                 asleep: false,
                 group: None,
                 program: None,
+                zoom: Zoom::default(),
             },
             key,
             last_used: now,

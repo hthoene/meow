@@ -1,7 +1,7 @@
 //! A guest uses a temporary profile. They learn nothing about the stored ones and change nothing that
 //! outlives their last window.
 
-use meow_ui_protocol::{Appearance, UiCommand};
+use meow_ui_protocol::{Appearance, MainMenuEntry, UiCommand};
 
 use super::Application;
 use crate::{
@@ -82,5 +82,10 @@ pub(super) fn is_closed_to_guests(command: &UiCommand) -> bool {
             | UiCommand::InstallUpdate
             | UiCommand::RestartToUpdate
             | UiCommand::CancelDownloadsAndRestart
+            | UiCommand::ChooseMainMenuEntry {
+                entry: MainMenuEntry::History
+                    | MainMenuEntry::Extensions
+                    | MainMenuEntry::ClearBrowsingData
+            }
     )
 }

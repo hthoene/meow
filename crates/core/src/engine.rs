@@ -3,6 +3,7 @@
 mod download;
 mod event;
 mod menu;
+mod tool;
 
 use std::{
     path::{Path, PathBuf},
@@ -24,10 +25,11 @@ pub use self::{
         Reminder, TabChange, TabEvent, WindowEvent,
     },
     menu::{ClickTarget, MediaKind, MenuAction, MenuChoice, MenuEntry},
+    tool::EngineTool,
 };
 use crate::{
     Anchor, ConnectionPrivacy, DownloadId, DownloadSettings, ExtensionId, Kept, Menu, OwnPages,
-    ProfileId, TabId, WebHooks, WebsitePrivacy,
+    ProfileId, TabId, WebHooks, WebsitePrivacy, ZoomStep,
 };
 
 /// The websites that a module may work on.
@@ -146,6 +148,10 @@ pub trait Engine {
     /// a [`TabEvent::FellAsleep`] if that worked.
     fn sleep_tab(&self, tab: TabId);
     fn stop(&self, tab: TabId);
+    /// Changes the size of the page. The effect comes back as a [`TabChange::Zoom`].
+    fn zoom(&self, tab: TabId, step: ZoomStep);
+    /// Opens a tool for the page of a visible tab, or beside it.
+    fn open_tool(&self, tab: TabId, tool: EngineTool);
     /// Saves an address as a file, with the logins of the profile the tab belongs to.
     fn download(&self, tab: TabId, address: &str);
     /// Does something for a module in the page of a tab, unless the tab shows none of these websites by then.

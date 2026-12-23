@@ -11,15 +11,15 @@ use crate::{
     BrowserState, ClosedTab, ClosedTabId, ColorMode, Colors, Danger, DnsServer, Download,
     DownloadAction, DownloadButton, DownloadFailure, DownloadId, DownloadSettings, DownloadState,
     ExtensionAccess, ExtensionAction, ExtensionId, ExtensionPermission, ExtensionSettings,
-    ExternalExtension, FirstProfile, GroupName, HexColor, HttpsMode, Layout, Menu, ModuleButton,
-    ModuleButtonChoice, ModuleSetting, ModuleSettings, PageAddress, Password, PasswordAction,
-    PasswordProblem, Platform, Privacy, ProfileButton, ProfileChoice, ProfileEntry, ProfileId,
-    ProfileLook, ProfileName, ProfileOptions, ProfileStep, ProfileSymbol, Profiles,
+    ExternalExtension, FirstProfile, GroupName, HexColor, HttpsMode, Layout, MainMenuEntry, Menu,
+    ModuleButton, ModuleButtonChoice, ModuleSetting, ModuleSettings, PageAddress, Password,
+    PasswordAction, PasswordProblem, Platform, Privacy, ProfileButton, ProfileChoice, ProfileEntry,
+    ProfileId, ProfileLook, ProfileName, ProfileOptions, ProfileStep, ProfileSymbol, Profiles,
     ProgramQuestion, Rect, ReplacedAddOn, SecureDns, SettingControl, SettingOption, SettingValue,
-    SettingsArea, SettingsPlace, Site, StartTabs, Tab, TabId, TabMenu, TabMenuContent,
+    SettingsArea, SettingsPlace, ShownMenu, Site, StartTabs, Tab, TabId, TabMenu, TabMenuContent,
     TabMenuTopic, TabPlace, TabPlacement, TabSettings, Threat, UiCommand, UiEvent, UpdateChannel,
     UpdateMode, UpdateObstacle, UpdateSettings, UpdateStatus, Updates, VersionOrder, Warning,
-    WarningId, WindowState,
+    WarningId, WindowState, Zoom, ZoomStep,
 };
 
 const HEADER: &str = "// Generated from crates/ui-protocol. Do not edit.\n";
@@ -61,6 +61,10 @@ fn add_on_declarations(config: &Config) -> String {
 fn tab_declarations(config: &Config) -> String {
     [
         declare::<Tab>(config),
+        declare::<Zoom>(config),
+        declare::<ZoomStep>(config),
+        declare::<MainMenuEntry>(config),
+        declare::<ShownMenu>(config),
         declare::<ProgramQuestion>(config),
         declare::<TabSettings>(config),
         declare::<StartTabs>(config),

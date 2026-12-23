@@ -126,5 +126,6 @@ pub(super) fn command_abandons_restart(command: &UiCommand) -> bool {
             | UiCommand::NewTab
             | UiCommand::Navigate { .. }
             | UiCommand::OpenSettings { .. }
+            | UiCommand::ChooseMainMenuEntry { .. }
     )
 }
