@@ -4,3 +4,8 @@ use cef::{ImplWindow, Rect, Window};
 pub(super) fn maximize(window: &Window, _normal: &Rect) {
     window.maximize();
 }
+
+/// Other systems draw around the window, not over it.
+pub(super) fn hidden_edge(_window: &Window) -> u32 {
+    0
+}

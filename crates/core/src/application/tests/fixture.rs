@@ -156,6 +156,7 @@ impl Fixture {
         let state = WindowState {
             maximized: false,
             focused: true,
+            hidden_edge: 0,
         };
         self.window(window, WindowEvent::Changed(state));
     }

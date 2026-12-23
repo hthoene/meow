@@ -15,7 +15,7 @@
 
 .meow-bookmark-bar {
   display: flex;
-  padding: 0 var(--s2g-space-2) var(--s2g-space-2);
+  padding: 0 var(--bar-space) var(--bar-space);
   -webkit-app-region: drag;
 
   :root[data-side-tabs] & {

@@ -70,7 +70,11 @@ hasSafeBrowsing: boolean, };
 
 export type Platform = "windows" | "linux" | "macOs";
 
-export type WindowState = { maximized: boolean, focused: boolean, };
+export type WindowState = { maximized: boolean, focused: boolean, 
+/**
+ * How many pixels of the screen the system hides at each edge of the window.
+ */
+hiddenEdge: number, };
 
 /**
  * Identifies a tab for as long as the browser runs.
