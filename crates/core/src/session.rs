@@ -4,7 +4,7 @@ use meow_module_api::tabs::Timestamp;
 use meow_ui_protocol::TabId;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-use crate::{icon_table::IconTable, route::Wanted, tabs::OpenTab};
+use crate::{WindowPlace, icon_table::IconTable, route::Wanted, tabs::OpenTab};
 
 /// Pages can put their whole content into an address. Those are not worth keeping.
 const MAX_ADDRESS_BYTES: usize = 32 * 1024;
@@ -22,6 +22,7 @@ pub(crate) struct SavedWindow {
     pub(crate) tabs: Vec<SavedTab>,
     /// Position of the visible tab.
     pub(crate) active: usize,
+    pub(crate) place: Option<WindowPlace>,
 }
 
 #[derive(Clone)]
@@ -88,6 +89,8 @@ struct SessionFile {
 struct WindowEntry {
     active: usize,
     tabs: Vec<TabEntry>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    place: Option<WindowPlace>,
 }
 
 #[derive(Default, Serialize, Deserialize)]
@@ -130,6 +133,7 @@ impl Serialize for Session {
                 .iter()
                 .map(|tab| TabEntry::new(tab, &mut icons))
                 .collect(),
+            place: window.place.clone(),
         });
         let windows = windows.collect();
         SessionFile {
@@ -157,6 +161,7 @@ impl<'de> Deserialize<'de> for Session {
         let windows = file.windows.into_iter().map(|window| SavedWindow {
             active: window.active,
             tabs: window.tabs.into_iter().map(tab).collect(),
+            place: window.place,
         });
         Ok(Self {
             is_restarting: file.is_restarting,
@@ -183,6 +188,7 @@ mod tests {
         let window = SavedWindow {
             tabs: vec![tab(1, Some("data:a")), tab(2, Some("data:a")), tab(3, None)],
             active: 1,
+            place: None,
         };
         let session = Session {
             is_restarting: true,

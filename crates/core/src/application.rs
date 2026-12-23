@@ -3,6 +3,7 @@
 mod background;
 mod chooser;
 mod conversion;
+mod default_browser;
 mod guest;
 mod passwords;
 mod preparation;
@@ -270,22 +271,18 @@ impl<E: Engine + 'static> Application<E> {
             UiCommand::ChangeProfile { id, look } => self.change_profile(id, look),
             UiCommand::DeleteProfile { id } => self.delete_profile(id),
             UiCommand::SetProfileOptions { options } => self.set_profile_options(options),
-            UiCommand::SetUpdateSettings { settings } => self.set_update_settings(settings),
-            UiCommand::CheckForUpdate => self.shared.update_service.borrow().check(),
-            UiCommand::InstallUpdate => {
-                self.shared.engine.close_popup(window);
-                self.shared.update_service.borrow().install();
+            command @ (UiCommand::SetUpdateSettings { .. }
+            | UiCommand::CheckForUpdate
+            | UiCommand::InstallUpdate
+            | UiCommand::RestartToUpdate
+            | UiCommand::CancelDownloadsAndRestart) => {
+                self.update_command(position, window, command);
             }
-            UiCommand::RestartToUpdate => {
-                self.shared.engine.close_popup(window);
-                self.restart_to_update(position, window);
+            UiCommand::CheckDefaultBrowser => {
+                self.ask_for_default_browser(|system| system.status());
             }
-            UiCommand::CancelDownloadsAndRestart => {
-                self.shared.engine.close_popup(window);
-                for profile in &self.profiles {
-                    profile.cancel_downloads();
-                }
-                self.close_to_update();
+            UiCommand::BecomeDefaultBrowser => {
+                self.ask_for_default_browser(|system| system.choose());
             }
             command => {
                 if let Some(profile) = self.profiles.get_mut(position) {

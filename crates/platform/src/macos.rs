@@ -4,7 +4,7 @@ use std::{
 };
 
 use objc2_app_kit::NSWorkspace;
-use objc2_foundation::{NSString, NSURL};
+use objc2_foundation::{NSBundle, NSString, NSURL};
 
 use crate::folder;
 
@@ -59,3 +59,37 @@ pub(crate) fn open_address(address: &str) -> bool {
     let status = Command::new("/usr/bin/open").arg(address).status();
     status.is_ok_and(|status| status.success())
 }
+
+/// Only a bundle can open links. Its description has to name `http` and `https`.
+pub(crate) fn is_default_browser() -> Option<bool> {
+    let own = NSBundle::mainBundle();
+    own.bundleIdentifier()?;
+    let own = own.bundleURL().path()?;
+    let is_used = |scheme| {
+        let address = NSURL::URLWithString(&NSString::from_str(&format!("{scheme}://x")));
+        let program = address.and_then(|address| {
+            NSWorkspace::sharedWorkspace().URLForApplicationToOpenURL(&address)
+        });
+        program.and_then(|program| program.path()).as_ref() == Some(&own)
+    };
+    Some(["http", "https"].into_iter().all(is_used))
+}
+
+/// macOS asks the user once for all addresses of websites.
+pub(crate) fn choose_default_browser(_program: &Path, _icon: &[u8]) -> bool {
+    let own = NSBundle::mainBundle();
+    if own.bundleIdentifier().is_none() {
+        return false;
+    }
+    let scheme = NSString::from_str("http");
+    NSWorkspace::sharedWorkspace()
+        .setDefaultApplicationAtURL_toOpenURLsWithScheme_completionHandler(
+            &own.bundleURL(),
+            &scheme,
+            None,
+        );
+    true
+}
+
+/// Nothing to do: macOS finds bundles on its own.
+pub(crate) fn announce_programs() {}

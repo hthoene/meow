@@ -16,6 +16,8 @@ pub(super) struct Background<E: Engine> {
     finished: Receiver<Then<E>>,
     /// Profiles with running work.
     busy: Vec<ProfileId>,
+    #[cfg(test)]
+    running: usize,
 }
 
 impl<E: Engine> Default for Background<E> {
@@ -25,6 +27,8 @@ impl<E: Engine> Default for Background<E> {
             finish,
             finished,
             busy: Vec::new(),
+            #[cfg(test)]
+            running: 0,
         }
     }
 }
@@ -45,12 +49,31 @@ impl<E: Engine + 'static> Application<E> {
         then: impl FnOnce(&mut Self, T) + Send + 'static,
     ) {
         self.background.busy.push(profile);
+        self.run_in_background(work, move |application, result| {
+            application.background.busy.retain(|busy| *busy != profile);
+            then(application, result);
+        });
+    }
+
+    /// Does `work` that concerns no profile on another thread and goes on with its result.
+    pub(super) fn run_in_background<T: Send + 'static>(
+        &mut self,
+        work: impl FnOnce() -> T + Send + 'static,
+        then: impl FnOnce(&mut Self, T) + Send + 'static,
+    ) {
+        #[cfg(test)]
+        {
+            self.background.running += 1;
+        }
         let finish = self.background.finish.clone();
         let wake = self.shared.engine.application_waker();
         thread::spawn(move || {
             let result = work();
             let then = move |application: &mut Self| {
-                application.background.busy.retain(|busy| *busy != profile);
+                #[cfg(test)]
+                {
+                    application.background.running -= 1;
+                }
                 then(application, result);
             };
             // Nobody waits any more while Meow ends.
@@ -70,7 +93,7 @@ impl<E: Engine + 'static> Application<E> {
     /// Waits for everything that runs.
     #[cfg(test)]
     pub(crate) fn wait_for_background(&mut self) {
-        while !self.background.busy.is_empty() {
+        while self.background.running > 0 {
             let then = self.background.finished.recv().unwrap();
             then(self);
         }
