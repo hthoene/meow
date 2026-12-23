@@ -29,6 +29,9 @@ pub(super) fn check(start: &Start<'_>, address: &str) -> Result<(), Error> {
         let without_cookie = format!("{shows}#none");
         open_as_guest(start, &shows)?;
         expect(start, &without_cookie)?;
+        // Chromium would crash.
+        open_as_guest(start, "chrome://history")?;
+        close(start.devtools, "url", EMPTY)?;
         open_as_guest(start, &sets)?;
         close(start.devtools, "url", &format!("{sets}#meow=1"))?;
         close(start.devtools, "url", &without_cookie)?;

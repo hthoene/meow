@@ -13,9 +13,10 @@ use tempfile::TempDir;
 
 use super::fake_engine::FakeEngine;
 use crate::{
-    Application, EngineEvent, Environment, EventHandler, Folders, Key, KeyPress, Launch, Platform,
-    Preparation, ProfileEvent, ProfileId, TabEvent, TabId, WindowEvent, WindowId, WindowState,
-    add_ons::testing::TestRunner, file_opener::NoFiles, modules::NoClipboard,
+    Application, Arguments, EngineEvent, Environment, EventHandler, Folders, Key, KeyPress, Launch,
+    Platform, Preparation, ProfileEvent, ProfileId, TabEvent, TabId, WindowEvent, WindowId,
+    WindowState, add_ons::testing::TestRunner, file_opener::NoFiles, modules::NoClipboard,
+    programs::TestPrograms,
 };
 
 thread_local! {
@@ -107,9 +108,10 @@ impl Fixture {
             has_safe_browsing: false,
             clock: || Timestamp(NOW.get()),
             file_opener: &NoFiles,
+            programs: &TestPrograms,
         };
         let arguments = arguments.iter().map(|argument| (*argument).to_owned());
-        let mut launch = Launch::from_arguments(arguments);
+        let mut launch = Launch::from_arguments(Arguments(arguments.collect()));
         launch.receive_password(|| Ok(PASSWORD.to_owned()));
         let preparation = Preparation::new(environment, launch);
         let engine = FakeEngine::default();

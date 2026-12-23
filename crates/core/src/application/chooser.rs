@@ -211,7 +211,7 @@ impl<E: Engine> Chooser<E> {
             // Something new may have arrived while the window closed.
             WindowEvent::Closed if self.has_content() => self.ready(),
             WindowEvent::Closed => self.is_closed = true,
-            WindowEvent::TabRequested { .. }
+            WindowEvent::PageRequested { .. }
             | WindowEvent::PanelMessage { .. }
             | WindowEvent::Shortcut(_)
             | WindowEvent::Changed(_)

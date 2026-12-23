@@ -4,7 +4,11 @@
 use meow_ui_protocol::{Appearance, UiCommand};
 
 use super::Application;
-use crate::{engine::Engine, profile::Profile};
+use crate::{
+    engine::Engine,
+    launch::RequestedProfile,
+    profile::{Profile, addresses},
+};
 
 impl<E: Engine + 'static> Application<E> {
     pub(super) fn is_guest(&self, position: usize) -> bool {
@@ -20,6 +24,20 @@ impl<E: Engine + 'static> Application<E> {
         }
     }
 
+    /// Opens what must not leave anything in a stored profile. Whoever asks only wants it to be private,
+    /// and this alone decides that a guest window is the place for it. A link joins the open one, and
+    /// without a link a new one opens.
+    pub(super) fn open_private_page(&mut self, address: String) {
+        let mut guests = self.profiles.iter_mut().filter(|open| open.is_temporary());
+        if address.is_empty()
+            && let Some(guest) = guests.next()
+        {
+            guest.open_window(Vec::new());
+        } else {
+            self.open(RequestedProfile::Temporary, addresses(address));
+        }
+    }
+
     /// The appearance of the profile that was used last, from which the user opens a guest window.
     pub(super) fn last_appearance(&self) -> Appearance {
         let is_stored = |open: &&Profile<E>| !open.is_temporary() && !open.is_deleted();
@@ -29,6 +47,15 @@ impl<E: Engine + 'static> Application<E> {
         let settings = self.shared.settings.borrow();
         let last = self.shared.environment.last_settings(settings.get());
         last.appearance
+    }
+}
+
+/// The entry of the context menu that leads to [`Application::open_private_page`].
+pub(super) fn private_link_title(language: &str) -> &'static str {
+    if language.split('-').next() == Some("de") {
+        "Link im Gastfenster öffnen"
+    } else {
+        "Open link in guest window"
     }
 }
 

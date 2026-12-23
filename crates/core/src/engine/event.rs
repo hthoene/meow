@@ -1,6 +1,6 @@
 //! What the engine reports to the core.
 
-use std::fmt;
+use std::{fmt, path::Path};
 
 use meow_module_api::{
     navigation::Warning, network::FetchResult, pages::ScriptResult, tabs::Transition,
@@ -8,7 +8,7 @@ use meow_module_api::{
 };
 
 use super::{ClickTarget, DownloadReport, MenuChoice, MenuEntry, WindowId};
-use crate::{Extension, ExtensionId, KeyPress, ProfileId, TabId, WindowState};
+use crate::{Extension, ExtensionId, KeyPress, ProfileId, TabId, WindowState, address};
 
 /// Receives the events of an [`Engine`](crate::Engine) on the UI thread.
 pub trait EventHandler {
@@ -18,6 +18,8 @@ pub trait EventHandler {
     fn uses_key(&self, window: WindowId, key: KeyPress) -> bool;
     /// What modules add to the context menu that opens in a tab.
     fn page_menu(&self, tab: TabId, target: &ClickTarget) -> Vec<MenuEntry>;
+    /// What the entry for a [`PagePlace::PrivateWindow`] in this menu is called. None hides it.
+    fn private_link_title(&self, tab: TabId) -> Option<&'static str>;
 }
 
 /// Something that happened in the engine.
@@ -41,20 +43,44 @@ pub enum EngineEvent {
     Woken,
 }
 
-/// The arguments of a start, without the program itself.
-#[derive(PartialEq, Eq)]
-pub struct Arguments(pub Vec<String>);
+/// The arguments of a start, without the program itself. Files among them have become addresses.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Arguments(pub(crate) Vec<String>);
+
+impl Arguments {
+    /// `folder` is where the program was started. Looks for files there, so a running Meow must not
+    /// call it on the UI thread.
+    pub fn new(arguments: impl IntoIterator<Item = String>, folder: &Path) -> Self {
+        let arguments = arguments.into_iter();
+        Self(
+            arguments
+                .map(|argument| address::of_argument(&argument, folder).unwrap_or(argument))
+                .collect(),
+        )
+    }
+}
+
+/// Where a page opens that does not replace the one before.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PagePlace {
+    Tab {
+        foreground: bool,
+    },
+    Window,
+    /// A window whose pages leave nothing in the profile.
+    PrivateWindow,
+}
 
 /// Something that concerns a whole profile.
 #[derive(PartialEq)]
 pub enum ProfileEvent {
     /// Windows and tabs can be opened now.
     Ready,
-    /// Something without a window of Meow, such as an extension, wants an address in a new tab, or
-    /// the new tab page if it names none.
-    TabRequested {
+    /// Something without a window of Meow, such as an extension, wants to open an address, or the new
+    /// tab page if it names none.
+    PageRequested {
         address: String,
-        foreground: bool,
+        place: PagePlace,
     },
     /// All installed extensions, whenever something about them changed.
     ExtensionsChanged(Vec<Extension>),
@@ -92,10 +118,11 @@ pub enum Reminder {
 pub enum WindowEvent {
     /// A page of the interface sent this message.
     InterfaceMessage(String),
-    /// A page wants an address in a new tab that it has no connection to.
-    TabRequested {
+    /// Opens an address without a connection to the page that wants it, or the new tab page if there is
+    /// none.
+    PageRequested {
         address: String,
-        foreground: bool,
+        place: PagePlace,
     },
     /// The panel of a module sent something to it.
     PanelMessage {
@@ -139,6 +166,15 @@ pub enum TabEvent {
     PageBlocked {
         address: String,
         warning: Warning,
+    },
+    /// A page wants to open an address that belongs to another program, for example to write a mail. It
+    /// stays as it is.
+    ProgramRequested {
+        address: String,
+        /// The page or the frame that wants it.
+        page: String,
+        /// Whether the user clicked for it.
+        is_clicked: bool,
     },
     /// It was opened for an address that turned out to be a download, so it stays empty.
     OnlyDownloaded,
@@ -230,7 +266,7 @@ impl fmt::Debug for ProfileEvent {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str(match self {
             Self::Ready => "Ready",
-            Self::TabRequested { .. } => "TabRequested",
+            Self::PageRequested { .. } => "PageRequested",
             Self::ExtensionsChanged(_) => "ExtensionsChanged",
             Self::ExtensionChangeFailed(_) => "ExtensionChangeFailed",
             Self::Woken => "Woken",
@@ -248,7 +284,7 @@ impl fmt::Debug for WindowEvent {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str(match self {
             Self::InterfaceMessage(_) => "InterfaceMessage",
-            Self::TabRequested { .. } => "TabRequested",
+            Self::PageRequested { .. } => "PageRequested",
             Self::PanelMessage { .. } => "PanelMessage",
             Self::Shortcut(_) => "Shortcut",
             Self::Changed(_) => "Changed",
@@ -270,6 +306,7 @@ impl fmt::Debug for TabEvent {
             Self::Changed(_) => "Changed",
             Self::Navigation(_) => "Navigation",
             Self::OnlyDownloaded => "OnlyDownloaded",
+            Self::ProgramRequested { .. } => "ProgramRequested",
             Self::PageBlocked { .. } => "PageBlocked",
             Self::PageMessage { .. } => "PageMessage",
             Self::MenuChosen { .. } => "MenuChosen",

@@ -8,7 +8,10 @@ use super::{
     fixture::Fixture,
     profiles::{SECOND, TEMPORARY, two_open_profiles},
 };
-use crate::{ProfileId, WindowEvent};
+use crate::{
+    ClickTarget, EventHandler, Key, KeyPress, PagePlace, ProfileEvent, ProfileId, TabId,
+    WindowEvent,
+};
 
 /// Window 3 belongs to a guest, whom the second profile let in.
 fn with_guest() -> Fixture {
@@ -104,4 +107,71 @@ fn what_a_guest_left_in_a_crash_disappears_at_the_next_start() {
     fs::create_dir_all(&left).unwrap();
     let _fixture = Fixture::start(Rc::clone(&folder), &[]);
     assert!(!folder.path().join("temporary").exists());
+}
+
+const NEW_PRIVATE_WINDOW: KeyPress = KeyPress {
+    key: Key::Character('N'),
+    command: true,
+    control: false,
+    shift: true,
+    alt: false,
+    alt_graph: false,
+};
+
+#[test]
+fn what_shall_stay_private_opens_as_a_guest() {
+    let link = |name: &str| (format!("https://{name}.example/"), PagePlace::PrivateWindow);
+    let mut fixture = Fixture::new();
+    assert_eq!(
+        fixture.browser.private_link_title(TabId(1)),
+        Some("Open link in guest window")
+    );
+    let (address, place) = link("a");
+    fixture.window(1, WindowEvent::PageRequested { address, place });
+    assert_eq!(fixture.engine.0.borrow().profiles[1].id, TEMPORARY);
+    assert!(fixture.calls().is_empty());
+    fixture.ready(TEMPORARY);
+    assert!(
+        fixture
+            .calls()
+            .contains(&"open https://a.example/ in 2".to_owned())
+    );
+    fixture.draw(2);
+    fixture.take();
+
+    // An extension can ask for it as well.
+    let (address, place) = link("b");
+    let request = ProfileEvent::PageRequested { address, place };
+    fixture.profile(ProfileId::FIRST, request);
+    let calls = fixture.calls();
+    assert_eq!(
+        calls[..2],
+        ["focus window 2", "open https://b.example/ in 2"]
+    );
+
+    fixture.window(1, WindowEvent::Shortcut(NEW_PRIVATE_WINDOW));
+    let window = format!("open window in {}", TEMPORARY.0);
+    assert_eq!(fixture.calls(), [&*window, "open about:blank in 3"]);
+    // A guest needs no other place for it.
+    assert_eq!(fixture.browser.private_link_title(TabId(2)), None);
+    assert!(
+        fixture
+            .browser
+            .page_menu(TabId(2), &ClickTarget::default())
+            .is_empty()
+    );
+}
+
+#[test]
+fn a_page_can_open_in_a_new_window() {
+    let mut fixture = Fixture::new();
+    let request = WindowEvent::PageRequested {
+        address: "https://a.example/".to_owned(),
+        place: PagePlace::Window,
+    };
+    fixture.window(1, request);
+    assert_eq!(
+        fixture.calls(),
+        ["open window in 1", "open https://a.example/ in 2"]
+    );
 }

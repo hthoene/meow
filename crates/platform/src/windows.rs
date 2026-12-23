@@ -13,7 +13,8 @@ use windows_sys::{
         },
         UI::{
             Shell::{
-                ILCreateFromPathW, ILFree, SE_ERR_NOASSOC, SHOpenFolderAndSelectItems,
+                ASSOCF_IS_PROTOCOL, ASSOCSTR_FRIENDLYAPPNAME, AssocQueryStringW, ILCreateFromPathW,
+                ILFree, SE_ERR_NOASSOC, SHOpenFolderAndSelectItems,
                 SetCurrentProcessExplicitAppUserModelID, ShellExecuteW,
             },
             WindowsAndMessaging::{ASFW_ANY, AllowSetForegroundWindow, SW_SHOWNORMAL},
@@ -105,6 +106,35 @@ pub(crate) fn reveal_file(file: &Path) -> bool {
         unsafe { ILFree(item) };
         result >= 0
     })
+}
+
+#[expect(unsafe_code, reason = "the standard library knows no programs")]
+pub(crate) fn program_for(scheme: &str) -> Option<String> {
+    const LENGTH: u32 = 260;
+    let scheme: Vec<_> = scheme.encode_utf16().chain(once(0)).collect();
+    let mut name = [0; LENGTH as usize];
+    let mut length = LENGTH;
+    // SAFETY: The scheme ends with a zero, and `length` says how much fits into the name. The call may do
+    // without the other text.
+    let result = unsafe {
+        AssocQueryStringW(
+            ASSOCF_IS_PROTOCOL,
+            ASSOCSTR_FRIENDLYAPPNAME,
+            scheme.as_ptr(),
+            null(),
+            name.as_mut_ptr(),
+            &raw mut length,
+        )
+    };
+    // The length includes the zero at the end.
+    let end = usize::try_from(length).ok()?.checked_sub(1)?;
+    let name = String::from_utf16_lossy(name.get(..end)?);
+    (result == 0 && !name.is_empty()).then_some(name)
+}
+
+pub(crate) fn open_address(address: &str) -> bool {
+    let address: Vec<_> = address.encode_utf16().chain(once(0)).collect();
+    with_com(|| execute(w!("open"), &address) > 32)
 }
 
 /// Extensions of the shell need COM on the calling thread.

@@ -1,18 +1,21 @@
 //! The settings every process of Chromium starts with.
 
+use std::{path::PathBuf, sync::Arc, thread};
+
 use cef::{
     App, BrowserProcessHandler, CefString, Client, CommandLine, ImplApp, ImplBrowserProcessHandler,
     ImplCommandLine, ImplSchemeRegistrar, RenderProcessHandler, SchemeRegistrar, WrapApp,
     WrapBrowserProcessHandler, rc::Rc, wrap_app, wrap_browser_process_handler,
 };
 use meow_core::{Arguments, EngineEvent};
+use tracing::warn;
 
 use crate::{
     bridge::Bridge,
     client::{MeowClient, Role},
     hooks::Hooks,
     interface, page_scheme, privacy, redirect, sleep,
-    state::{self, State},
+    state::{self, Job, State, post},
 };
 
 wrap_app! {
@@ -95,15 +98,25 @@ wrap_browser_process_handler! {
         fn on_already_running_app_relaunch(
             &self,
             command_line: Option<&mut CommandLine>,
-            _current_directory: Option<&CefString>,
+            current_directory: Option<&CefString>,
         ) -> i32 {
             let mut arguments = cef::CefStringList::new();
             if let Some(command_line) = command_line {
                 command_line.argv(Some(&mut arguments));
             }
             // The first one is the program.
-            let arguments = Arguments(arguments.into_iter().skip(1).collect());
-            state::with(|state| state.emit(EngineEvent::Relaunched(arguments)));
+            let arguments: Vec<_> = arguments.into_iter().skip(1).collect();
+            let folder = PathBuf::from(current_directory.map_or_default(CefString::to_string));
+            // Looking for files can take a while, for example on another computer.
+            let started = thread::Builder::new().spawn(move || {
+                let arguments = Arguments::new(arguments, &folder);
+                post(Job::Emit(Arc::new(move || {
+                    EngineEvent::Relaunched(arguments.clone())
+                })));
+            });
+            if let Err(cause) = started {
+                warn!(kind = ?cause.kind(), "cannot start a thread");
+            }
             1
         }
     }

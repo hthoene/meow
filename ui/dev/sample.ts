@@ -50,6 +50,7 @@ export function createTab(title: string, url: string, icon: string | null = null
     pinned: false,
     asleep: false,
     group: null,
+    program: null,
   };
 }
 
@@ -112,7 +113,7 @@ export function createState(options: URLSearchParams): BrowserState {
     return createTab(title, url, letterIcon(letter, hue));
   });
   const first = tabs[0];
-  if (first) first.canGoBack = true;
+  if (first) Object.assign(first, { canGoBack: true, program: createProgramQuestion(options) });
   return {
     platform: (options.get('platform') ?? 'windows') as BrowserState['platform'],
     window: { maximized: false, focused: true },
@@ -170,6 +171,13 @@ function createAppearance(options: URLSearchParams): Appearance {
       bookmarkBar: false,
     },
   };
+}
+
+function createProgramQuestion(options: URLSearchParams): Tab['program'] {
+  const program = options.get('program');
+  if (program === null) return null;
+  const address = 'mailto:tickets@railguide.example?subject=Question';
+  return { website: 'railguide.example', program: program || null, address };
 }
 
 function createPrivacy(options: URLSearchParams): BrowserState['privacy'] {

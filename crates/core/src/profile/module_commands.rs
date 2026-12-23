@@ -27,6 +27,11 @@ impl<E: Engine> Profile<E> {
         }
     }
 
+    /// The language of the interface.
+    pub(crate) fn language(&self) -> String {
+        self.data.modules.language()
+    }
+
     /// None if the tab belongs to another profile.
     pub(crate) fn page_menu(&self, tab: TabId, target: &ClickTarget) -> Option<Vec<MenuEntry>> {
         let page = &self.tab(tab)?.shown.url;

@@ -13,6 +13,7 @@ mod module_pages;
 mod modules;
 mod open_tabs;
 mod pinned_tabs;
+mod programs;
 mod reopening;
 mod session;
 mod settings_page;
@@ -31,12 +32,14 @@ use meow_module_api::tabs::Timestamp;
 use meow_ui_protocol::{Appearance, Privacy, TabId, UiEvent, WebsitePrivacy};
 use tracing::error;
 
+pub(crate) use self::events::addresses;
 use self::{
     add_ons::ProfileAddOns,
     bookmarks::SavedBookmarks,
     downloads::ProfileDownloads,
     external_extensions::ExtensionChanges,
     pinned_tabs::PinnedTabs,
+    programs::FoundPrograms,
     session::{Memory, Saved},
     tidying::Tidying,
     warnings::Warnings,
@@ -138,6 +141,7 @@ pub(crate) struct Profile<E: Engine> {
     downloads: ProfileDownloads,
     bookmarks: Bookmarks,
     add_ons: ProfileAddOns,
+    found_programs: FoundPrograms,
     /// The one that was used last comes first.
     windows: Vec<Window>,
     memory: Memory,
@@ -171,6 +175,7 @@ impl<E: Engine> Profile<E> {
             warnings: Warnings::default(),
             downloads: ProfileDownloads::default(),
             bookmarks: Bookmarks::default(),
+            found_programs: FoundPrograms::default(),
             windows: Vec::new(),
             memory: Memory::default(),
             pinned_tabs: PinnedTabs::default(),

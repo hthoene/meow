@@ -8,19 +8,19 @@ use cef::{
     RequestHandler, WindowInfo, WindowOpenDisposition, WrapClient, WrapDragHandler,
     WrapLifeSpanHandler, rc::Rc, wrap_client, wrap_drag_handler, wrap_life_span_handler,
 };
-use meow_core::{ProfileId, TabId, WindowId};
+use meow_core::{PagePlace, ProfileId, TabId, WindowId};
 
 use crate::{
     bridge::{self, Received},
-    canvas,
+    canvas, chrome_windows,
     commands::{Commands, Keyboard},
     context_menu::ContextMenu,
     deliveries,
     downloads::DownloadEvents,
     hooks::Hooks,
     interface,
-    navigation::{Display, Load, Requests, is_foreground},
-    page_scheme, page_use,
+    navigation::{Display, Load, Requests},
+    page_scheme, page_use, programs,
     quiet::Dialogs,
     state::{self, Link},
 };
@@ -172,16 +172,23 @@ wrap_life_span_handler! {
             if is_module_page && !interface::may_follow(&address, user_gesture != 0) {
                 return 1;
             }
-            let foreground = is_foreground(disposition);
+            let is_clicked = user_gesture != 0;
+            if let Some(browser) = browser.as_deref()
+                && programs::ask(self.role, browser, frame.as_deref(), &address, is_clicked)
+            {
+                return 1;
+            }
+            let place = chrome_windows::place_of(disposition);
             // With a connection to the website, the page of a module could send it anything from then on.
-            let is_connected = !is_module_page || interface::is_own_address(&address);
+            let is_connected = (!is_module_page || interface::is_own_address(&address))
+                && place != PagePlace::PrivateWindow;
             let (Role::Tab(opener), true) = (self.role, is_connected) else {
                 if self.role == Role::Chrome {
                     return 0;
                 }
                 if let Some(browser) = browser {
                     state::with(|state| {
-                        state.request_tab(self.role, browser, address, foreground);
+                        state.request_page(self.role, browser, address, place);
                     });
                 }
                 return 1;
@@ -189,11 +196,28 @@ wrap_life_span_handler! {
             // The page keeps the connection to the window it opens, which many logins need.
             if let Some(client) = client {
                 let link = Link::new(target, disposition, frame.as_deref());
+                // In a window of its own, the page would lose the connection.
+                let foreground = place != PagePlace::Tab { foreground: false };
                 let id = state::with(|state| state.expect_tab(popup_id, opener, foreground, link));
                 let id = id.flatten();
                 *client = id.map(|id| MeowClient::new(Role::Tab(id), self.hooks.clone()));
             }
             0
+        }
+
+        /// Otherwise they would use the client of the page, and take its place.
+        fn on_before_dev_tools_popup(
+            &self,
+            _browser: Option<&mut Browser>,
+            _window_info: Option<&mut WindowInfo>,
+            client: Option<&mut Option<Client>>,
+            _settings: Option<&mut BrowserSettings>,
+            _extra_info: Option<&mut Option<DictionaryValue>>,
+            _use_default_window: Option<&mut i32>,
+        ) {
+            if let Some(client) = client {
+                *client = Some(MeowClient::new(Role::Chrome, Hooks::default()));
+            }
         }
 
         fn on_before_popup_aborted(&self, _browser: Option<&mut Browser>, popup_id: i32) {

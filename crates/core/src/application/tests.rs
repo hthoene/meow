@@ -14,6 +14,7 @@ mod open_tabs;
 mod passwords;
 mod pinned_tabs;
 mod profiles;
+mod programs;
 mod recovery;
 mod sessions;
 mod tidying;
@@ -25,8 +26,8 @@ use serde_json::json;
 
 use self::fixture::Fixture;
 use crate::{
-    Arguments, EngineEvent, Key, NewTab, ProfileEvent, ProfileId, TabChange, TabEvent, TabId,
-    WindowEvent, WindowId,
+    Arguments, EngineEvent, Key, NewTab, PagePlace, ProfileEvent, ProfileId, TabChange, TabEvent,
+    TabId, WindowEvent, WindowId,
 };
 
 #[test]
@@ -165,9 +166,9 @@ fn every_move_is_answered_with_the_place_of_the_tab() {
 #[test]
 fn an_extension_opens_a_real_tab() {
     let mut fixture = Fixture::new();
-    let request = ProfileEvent::TabRequested {
+    let request = ProfileEvent::PageRequested {
         address: "https://example.org".to_owned(),
-        foreground: true,
+        place: PagePlace::Tab { foreground: true },
     };
     fixture.profile(ProfileId::FIRST, request);
     assert_eq!(fixture.calls(), ["open https://example.org in 1", "show 2"]);
@@ -225,9 +226,9 @@ fn an_unknown_message_is_ignored() {
 fn events_do_not_reveal_addresses_in_logs() {
     let secret = || "https://secret.example".to_owned();
     let (window, tab, profile) = (WindowId(1), TabId(1), ProfileId::FIRST);
-    let request = ProfileEvent::TabRequested {
+    let request = ProfileEvent::PageRequested {
         address: secret(),
-        foreground: true,
+        place: PagePlace::Tab { foreground: true },
     };
     for event in [
         EngineEvent::Window {

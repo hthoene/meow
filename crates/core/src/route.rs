@@ -102,6 +102,11 @@ impl Route {
         }
     }
 
+    /// The last address that was meant to load.
+    pub(crate) fn last(&self) -> Option<&str> {
+        self.requested.as_deref().or(self.asked.as_deref())
+    }
+
     /// The page shows something else without loading.
     pub(crate) fn leave(&mut self) {
         if self.is_finished {

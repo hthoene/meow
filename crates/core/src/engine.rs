@@ -20,8 +20,8 @@ use meow_module_api::{
 pub use self::{
     download::{DownloadReport, DownloadRequest, DownloadStatus},
     event::{
-        Arguments, EngineEvent, EventHandler, NavigationStep, NewTab, ProfileEvent, Reminder,
-        TabChange, TabEvent, WindowEvent,
+        Arguments, EngineEvent, EventHandler, NavigationStep, NewTab, PagePlace, ProfileEvent,
+        Reminder, TabChange, TabEvent, WindowEvent,
     },
     menu::{ClickTarget, MediaKind, MenuAction, MenuChoice, MenuEntry},
 };

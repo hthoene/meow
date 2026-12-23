@@ -1891,6 +1891,8 @@ dependencies = [
  "arboard",
  "libc",
  "meow-module-api",
+ "objc2-app-kit",
+ "objc2-foundation",
  "rfd",
  "sys-locale",
  "windows-sys 0.61.2",

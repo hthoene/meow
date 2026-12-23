@@ -39,6 +39,7 @@ impl<E: Engine> Profile<E> {
             UiCommand::Back { id } => self.engine().go_back(id),
             UiCommand::Forward { id } => self.engine().go_forward(id),
             UiCommand::Stop { id } => self.engine().stop(id),
+            UiCommand::AnswerProgramQuestion { id, open } => self.answer_program(id, open),
             UiCommand::OpenSettings { place } => self.open_settings(window, place),
             UiCommand::OpenMenu { .. } | UiCommand::ActivateExtension { .. } => {
                 self.open_popup(window, command);

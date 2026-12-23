@@ -8,6 +8,7 @@ mod downloads;
 mod extensions;
 mod external;
 mod guest;
+mod inspected;
 mod installed;
 mod page;
 mod profiles;
@@ -36,11 +37,12 @@ const PAUSE: Duration = Duration::from_millis(100);
 type Part = fn(&Start<'_>, &str) -> Result<(), Error>;
 
 /// New parts are added here.
-const PARTS: [(&str, Part); 9] = [
+const PARTS: [(&str, Part); 10] = [
     ("extensions", extensions::check),
     ("guest", guest::check),
     ("protected", protected::check),
     ("tabs", tabs::check),
+    ("inspected", inspected::check),
     ("downloads", downloads::check),
     ("sleep", sleep::check),
     ("canvas", canvas::check),

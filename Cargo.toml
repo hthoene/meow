@@ -49,6 +49,9 @@ psl = "2.1.282"
 libc = { version = "0.2.192", default-features = false }
 minisign = "0.11.0"
 minisign-verify = "0.3.2"
+# Knows the programs of macOS. `rfd` contains both as well.
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSWorkspace"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSString", "NSURL"] }
 # Reads the tables of programs. `wasmtime` contains it as well.
 object = { version = "0.40.0", default-features = false, features = ["elf", "pe", "read_core", "std"] }
 # Renders the drawings of the icon.

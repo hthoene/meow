@@ -16,6 +16,7 @@ function tab(id: number, group: string | null = null, icon: string | null = null
     canGoForward: false,
     pinned: false,
     group,
+    program: null,
   };
 }
 

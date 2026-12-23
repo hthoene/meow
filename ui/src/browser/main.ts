@@ -11,6 +11,7 @@ import { ExtensionQuestions } from './extension-questions.ts';
 import { BarLayout } from './layout.ts';
 import { ModuleButtons } from './module-buttons.ts';
 import { ProfileButton } from './profile-button.ts';
+import { ProgramQuestion } from './program-question.ts';
 import { SideEdge } from './side-edge.ts';
 import { applyEvent } from './state.ts';
 import { TabBar } from './tab-bar.ts';
@@ -38,6 +39,7 @@ const parts = [
   new DownloadButton(send),
   new UpdateButton(send),
   new ProfileButton(send),
+  new ProgramQuestion(send),
   new ExtensionQuestions(send),
   new WindowControls(send),
 ];

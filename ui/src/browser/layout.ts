@@ -12,7 +12,7 @@ export class BarLayout {
   readonly #tabRow = byId('tab-row', HTMLElement);
   readonly #toolRow = byId('tool-row', HTMLElement);
   readonly #bookmarks = byId('bookmark-bar', HTMLElement);
-  readonly #questions = byId('extension-questions', HTMLElement);
+  readonly #questions = byId('questions', HTMLElement);
   readonly #toolEnd = byId('tool-end', HTMLElement);
   readonly #controls = byId('window-controls', HTMLElement);
   readonly #send: SendCommand;

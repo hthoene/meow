@@ -5,7 +5,7 @@ use std::io;
 use meow_ui_protocol::Password;
 use tracing::warn;
 
-use crate::{ApplicationSettings, Folders, ProfileId};
+use crate::{ApplicationSettings, Arguments, Folders, ProfileId};
 
 const PROFILE: &str = "--profile=";
 const TEMPORARY: &str = "temporary";
@@ -74,8 +74,8 @@ impl RequestedProfile {
 
 impl Launch {
     /// Understands `--profile=<number>`, `--profile=temporary` and addresses. Chromium handles
-    /// everything else. `arguments` do not contain the program itself.
-    pub fn from_arguments(arguments: impl IntoIterator<Item = String>) -> Self {
+    /// everything else.
+    pub fn from_arguments(Arguments(arguments): Arguments) -> Self {
         let mut launch = Self::default();
         for argument in arguments {
             if let Some(profile) = argument.strip_prefix(PROFILE) {
@@ -126,7 +126,8 @@ mod tests {
     #[test]
     fn a_handed_over_password_is_never_cut() {
         let received = |password: String| {
-            let mut launch = Launch::from_arguments(["--protect-profile=1".to_owned()]);
+            let mut launch =
+                Launch::from_arguments(Arguments(vec!["--protect-profile=1".to_owned()]));
             launch.receive_password(|| Ok(password));
             launch.take_protection().is_some()
         };
@@ -138,7 +139,8 @@ mod tests {
     #[test]
     fn arguments_name_a_profile_and_addresses() {
         let parse = |arguments: &[&str]| {
-            let launch = Launch::from_arguments(arguments.iter().map(|text| (*text).to_owned()));
+            let arguments = arguments.iter().map(|text| (*text).to_owned());
+            let launch = Launch::from_arguments(Arguments(arguments.collect()));
             (launch.profile, launch.addresses)
         };
         let stored = RequestedProfile::Stored(ProfileId(2));

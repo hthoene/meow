@@ -5,15 +5,16 @@ use cef::sys::MSG;
 #[cfg(target_os = "linux")]
 use cef::sys::XEvent;
 use cef::{
-    Browser, BrowserHost, CommandHandler, ImplBrowserHost, ImplCommandHandler, ImplKeyboardHandler,
-    KeyEvent, KeyboardHandler, WindowOpenDisposition, WrapCommandHandler, WrapKeyboardHandler,
-    rc::Rc, wrap_command_handler, wrap_keyboard_handler,
+    Browser, BrowserHost, CommandHandler, ImplBrowser, ImplBrowserHost, ImplCommandHandler,
+    ImplKeyboardHandler, KeyEvent, KeyboardHandler, WindowOpenDisposition, WrapCommandHandler,
+    WrapKeyboardHandler, rc::Rc, wrap_command_handler, wrap_keyboard_handler,
 };
-use meow_core::{Key, KeyPress, WindowEvent};
+use meow_core::{KeyPress, PagePlace, WindowEvent};
 
 use crate::{
+    chrome_keys,
     client::Role,
-    keys,
+    keys, page_scheme,
     state::{self, Job, post},
 };
 
@@ -32,6 +33,11 @@ const NEW_WINDOW: i32 = 34000;
 const NEW_INCOGNITO_WINDOW: i32 = 34001;
 const NEW_TAB: i32 = 34014;
 const SELECT_NEXT_TAB: i32 = 34016;
+pub(crate) const VIEW_SOURCE: i32 = 35002;
+/// The help of Chrome is about Chrome. The first one belongs to F1.
+const HELP: [i32; 2] = [40019, 40020];
+/// Passwords, history, deleting data, settings and extensions, see `Profile::can_show`.
+const ABOUT_STORED_DATA: [i32; 5] = [35041, 40010, 40013, 40015, 40022];
 
 /// Whether the browser belongs to a complete Chrome window. The command exists only there.
 pub(crate) fn has_tab_bar(host: &BrowserHost) -> bool {
@@ -80,6 +86,9 @@ wrap_keyboard_handler! {
             event: Option<&KeyEvent>,
             _system_event: SystemEvent<'_>,
         ) -> i32 {
+            if let Role::Interface(window) = self.role {
+                return event.is_some_and(|event| chrome_keys::pass_on(window, event)).into();
+            }
             let closes = event.is_some_and(keys::is_escape);
             let (Role::ExtensionPopup(popup) | Role::Menu(popup) | Role::Panel(popup)) = self.role
             else {
@@ -107,25 +116,38 @@ wrap_command_handler! {
             command: i32,
             _disposition: WindowOpenDisposition,
         ) -> i32 {
-            let key = match command {
-                NEW_WINDOW => 'N',
-                NEW_TAB | NEW_INCOGNITO_WINDOW => 'T',
-                _ => return 0,
+            let new_tab = PagePlace::Tab { foreground: true };
+            let (address, place) = match command {
+                NEW_TAB => (Some(String::new()), new_tab),
+                NEW_WINDOW => (Some(String::new()), PagePlace::Window),
+                NEW_INCOGNITO_WINDOW => (Some(String::new()), PagePlace::PrivateWindow),
+                VIEW_SOURCE => (browser.as_deref().and_then(source_of), new_tab),
+                _ => return (HELP.contains(&command) || is_missing(self.role, command)).into(),
             };
-            if self.role != Role::Chrome {
-                press(self.role, KeyPress {
-                    key: Key::Character(key),
-                    command: true,
-                    control: false,
-                    shift: false,
-                    alt: false,
-                    alt_graph: false,
-                });
-            } else if let Some(browser) = browser {
-                // The profile knows which window of Meow gets the tab.
-                state::with(|state| state.request_tab(self.role, browser, String::new(), true));
+            if let (Some(browser), Some(address)) = (browser, address) {
+                state::with(|state| state.request_page(self.role, browser, address, place));
             }
             1
         }
     }
+}
+
+fn is_missing(role: Role, command: i32) -> bool {
+    let is_guest = || {
+        let window = state::with(|state| state.window_of_role(role)).flatten();
+        window.is_some_and(|window| window.profile.folders.is_none())
+    };
+    ABOUT_STORED_DATA.contains(&command) && is_guest()
+}
+
+/// Chrome would add the source to its own tab bar, which Meow does not show.
+fn source_of(browser: &Browser) -> Option<String> {
+    let address = page_scheme::main_frame_address(&browser.main_frame()?);
+    source_address(&address)
+}
+
+/// None if there is nothing to see.
+pub(crate) fn source_address(address: &str) -> Option<String> {
+    let has_source = !address.is_empty() && !address.starts_with("about:");
+    has_source.then(|| format!("view-source:{address}"))
 }

@@ -113,6 +113,7 @@ mod tests {
                 has_safe_browsing: false,
                 clock: meow_core::system_time,
                 file_opener: &crate::files::Files,
+                programs: &crate::programs::SystemPrograms,
             };
             Instance::new(data.path(), environment, Launch::default())
         };

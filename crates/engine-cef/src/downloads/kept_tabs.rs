@@ -11,11 +11,9 @@ use meow_core::{ProfileId, TabEvent, TabId, WindowId};
 use super::text;
 use crate::{
     state::{Job, State, close_browser, post},
-    tab::Tab,
+    tab::{EMPTY_PAGE, Tab},
     window::BrowserWindow,
 };
-
-const EMPTY_PAGE: &str = "about:blank";
 
 impl State {
     /// Called when a tab should close. Returns whether its browser has to stay for now.

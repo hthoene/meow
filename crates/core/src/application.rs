@@ -24,18 +24,20 @@ use self::{
     background::Background,
     chooser::{Answer, Chooser},
     conversion::Conversion,
-    guest::is_closed_to_guests,
+    guest::{is_closed_to_guests, private_link_title},
     preparation::{FIRST_TEMPORARY, First},
     updates::{abandons_restart, command_abandons_restart},
 };
 use crate::{
     ApplicationSettings, KeyPress, Launch, ProfileId, Store, TabId, UpdateService, WindowId,
     engine::{
-        ClickTarget, Engine, EngineEvent, EventHandler, MenuEntry, ProfileEvent, WindowEvent,
+        ClickTarget, Engine, EngineEvent, EventHandler, MenuEntry, PagePlace, ProfileEvent,
+        WindowEvent,
     },
     launch::RequestedProfile,
     profile::{Profile, ProfileData},
     removal::Removal,
+    shortcut::Shortcut,
 };
 
 /// What all profiles use together.
@@ -199,6 +201,8 @@ impl<E: Engine + 'static> Application<E> {
             } else {
                 warn!("ignored an unknown message of the interface");
             }
+        } else if let Some(address) = private_page(&event) {
+            self.open_private_page(address);
         } else if let Some(profile) = self.profiles.get_mut(position) {
             profile.window_event(window, event);
         }
@@ -217,6 +221,12 @@ impl<E: Engine + 'static> Application<E> {
             self.chooser.take_if(|chooser| chooser.is_closed());
         } else if let ProfileEvent::Released { is_in_use } = event {
             self.convert(id, !is_in_use);
+        } else if let ProfileEvent::PageRequested {
+            address,
+            place: PagePlace::PrivateWindow,
+        } = event
+        {
+            self.open_private_page(address);
         } else if let Some(profile) = self.profiles.iter_mut().find(|known| known.id() == id) {
             profile.profile_event(event);
         }
@@ -311,6 +321,20 @@ impl<E: Engine + 'static> Application<E> {
     }
 }
 
+/// The address that this event wants to open without leaving a trace, empty for none in particular.
+fn private_page(event: &WindowEvent) -> Option<String> {
+    match event {
+        WindowEvent::PageRequested {
+            address,
+            place: PagePlace::PrivateWindow,
+        } => Some(address.clone()),
+        WindowEvent::Shortcut(key) if key.shortcut() == Some(Shortcut::PrivateWindow) => {
+            Some(String::new())
+        }
+        _ => None,
+    }
+}
+
 impl<E: Engine + 'static> EventHandler for Application<E> {
     fn handle(&mut self, event: EngineEvent) {
         debug!(?event);
@@ -331,7 +355,7 @@ impl<E: Engine + 'static> EventHandler for Application<E> {
             }
             EngineEvent::Relaunched(arguments) => {
                 self.set_restart(None);
-                self.launch(Launch::from_arguments(arguments.0));
+                self.launch(Launch::from_arguments(arguments));
             }
         }
     }
@@ -347,6 +371,13 @@ impl<E: Engine + 'static> EventHandler for Application<E> {
             .iter()
             .filter_map(|profile| profile.page_menu(tab, target));
         menus.next().unwrap_or_default()
+    }
+
+    /// A guest has nothing to hide from their own profile.
+    fn private_link_title(&self, tab: TabId) -> Option<&'static str> {
+        let mut profiles = self.profiles.iter();
+        let profile = profiles.find(|profile| profile.window_of(tab).is_some())?;
+        (!profile.is_temporary()).then(|| private_link_title(&profile.language()))
     }
 }
 

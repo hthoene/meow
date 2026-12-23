@@ -7,8 +7,8 @@ use serde_json::{Value, json};
 
 use super::fixture::Fixture;
 use crate::{
-    Arguments, EngineEvent, EventHandler, Folders, Key, ProfileEntry, ProfileEvent, ProfileId,
-    TabChange, TabEvent, TabId, WindowEvent, store::Store,
+    Arguments, EngineEvent, EventHandler, Folders, Key, PagePlace, ProfileEntry, ProfileEvent,
+    ProfileId, TabChange, TabEvent, TabId, WindowEvent, store::Store,
 };
 
 pub(super) const SECOND: ProfileId = ProfileId(2);
@@ -188,9 +188,9 @@ fn links_from_other_programs_open_where_the_user_was_last() {
     fixture.relaunch(&[]);
     assert_eq!(fixture.calls(), ["focus window 2"]);
     // An extension without a window means its own profile.
-    let request = ProfileEvent::TabRequested {
+    let request = ProfileEvent::PageRequested {
         address: "https://b.example/".to_owned(),
-        foreground: false,
+        place: PagePlace::Tab { foreground: false },
     };
     fixture.profile(ProfileId::FIRST, request);
     assert_eq!(fixture.calls(), ["open https://b.example/ in 1"]);

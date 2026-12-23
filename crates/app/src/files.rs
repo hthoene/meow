@@ -50,7 +50,8 @@ fn start(file: PathBuf, missing: Box<dyn FnOnce() + Send>, action: fn(&Path) -> 
     });
 }
 
-fn run(name: &str, action: impl FnOnce() + Send + 'static) {
+/// Runs something that waits for the system.
+pub(crate) fn run(name: &str, action: impl FnOnce() + Send + 'static) {
     let started = thread::Builder::new().name(name.to_owned()).spawn(action);
     if let Err(cause) = started {
         warn!(kind = ?cause.kind(), name, "cannot start a thread");

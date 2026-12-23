@@ -58,6 +58,31 @@ impl Profile {
     pub(crate) fn context(&self) -> RequestContext {
         self.context.clone()
     }
+
+    /// Chromium crashes if a guest opens its pages about what a profile stores.
+    pub(crate) fn can_show(&self, address: &str) -> bool {
+        self.folders.is_some() || !is_about_stored_data(address)
+    }
+}
+
+/// Chromium opens its pages under several names.
+fn is_about_stored_data(address: &str) -> bool {
+    // The first two list all pages with links to them.
+    const PAGES: [&str; 7] = [
+        "about",
+        "chrome-urls",
+        "extensions",
+        "help",
+        "history",
+        "password-manager",
+        "settings",
+    ];
+    let address = address.to_ascii_lowercase();
+    let mut schemes = ["chrome:", "about:"].into_iter();
+    let page = schemes.find_map(|scheme| address.strip_prefix(scheme));
+    let mut parts = page.unwrap_or_default().split(['/', '?', '#']);
+    let name = parts.find(|part| !part.is_empty() && *part != "chrome");
+    name.is_some_and(|name| PAGES.contains(&name))
 }
 
 impl State {
@@ -208,6 +233,34 @@ wrap_request_context_handler! {
             // Requests with a browser are already handled by its client.
             let request = request.filter(|_| browser.is_none())?;
             web_requests::worker_handler(&self.hooks, frame.as_deref(), request, initiator)
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn guests_have_no_pages_about_stored_data() {
+        for address in [
+            "chrome://history",
+            "chrome://settings/clearBrowserData",
+            "about:settings?x",
+            "Chrome://Extensions/#a",
+            "chrome://chrome/history",
+            "chrome://about",
+        ] {
+            assert!(is_about_stored_data(address), "{address}");
+        }
+        for address in [
+            "about:blank",
+            "chrome://version/settings",
+            "https://history/",
+            "meow://settings/",
+            "view-source:chrome://settings",
+        ] {
+            assert!(!is_about_stored_data(address), "{address}");
         }
     }
 }
