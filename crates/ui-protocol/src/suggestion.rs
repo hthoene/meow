@@ -37,6 +37,11 @@ pub enum SuggestionCommand {
         number: u32,
         index: Option<u32>,
     },
+    /// Forgets an earlier search or a visited page, also in the history. The rest comes as a new list.
+    Remove {
+        number: u32,
+        index: u32,
+    },
     Hide,
     /// The page with the list is ready for the first one.
     Describe,
@@ -99,4 +104,6 @@ pub enum SuggestionKind {
     Page,
     /// From the search engine.
     Search,
+    /// What the user searched for in the address bar before.
+    EarlierSearch,
 }

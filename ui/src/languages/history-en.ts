@@ -21,9 +21,9 @@ export const history = {
   all: 'All',
   /** `count` is null until it is known. */
   historyData: (count: number | null) => {
-    if (count === null) return 'Also closed tabs and suggestions';
+    if (count === null) return 'Also closed tabs, searches and suggestions';
     const pages = count === 1 ? '1 page' : `${count ? String(count) : 'No'} pages`;
-    return `${pages}, also closed tabs and suggestions`;
+    return `${pages}, also closed tabs, searches and suggestions`;
   },
   cookies: 'Cookies and website data',
   cookiesHint: 'Signs you out of most websites',

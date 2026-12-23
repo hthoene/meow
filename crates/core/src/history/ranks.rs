@@ -43,17 +43,22 @@ impl Rank {
     }
 
     fn score(&self, now: u32) -> u32 {
-        let weight = match now.saturating_sub(self.last_visit) / 24 {
-            0 => 100,
-            1..=6 => 70,
-            7..=29 => 40,
-            _ => 20,
-        };
-        weight * self.visit_count.min(MAX_COUNTED_VISITS)
+        score(self.last_visit, self.visit_count, now)
     }
 }
 
-fn hours(milliseconds: u64) -> u32 {
+/// Prefers what is used often and was used lately. The times are in hours since 1970.
+pub(super) fn score(last: u32, count: u32, now: u32) -> u32 {
+    let weight = match now.saturating_sub(last) / 24 {
+        0 => 100,
+        1..=6 => 70,
+        7..=29 => 40,
+        _ => 20,
+    };
+    weight * count.min(MAX_COUNTED_VISITS)
+}
+
+pub(super) fn hours(milliseconds: u64) -> u32 {
     u32::try_from(milliseconds / MILLISECONDS_PER_HOUR).unwrap_or(u32::MAX)
 }
 
@@ -68,7 +73,7 @@ impl Pages {
         let mut possible: BinaryHeap<_> = possible.collect();
         let matching = |place: &Place| {
             let page = self.at(place.2);
-            page.filter(|page| query.matches(page.text()))
+            page.filter(|page| query.matches(page.text()) && !self.is_known_search(page))
         };
         let mut found = Vec::new();
         for _ in 0..READ_BY_RANK {

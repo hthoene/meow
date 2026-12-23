@@ -875,7 +875,7 @@ tab: TabId, number: number, text: AddressInput,
 /**
  * The address bar, below which the list appears with the same width.
  */
-place: Rect, } | { "type": "select", index: number | null, } | { "type": "choose", number: number, index: number | null, } | { "type": "hide" } | { "type": "describe" } | { "type": "drawn", number: number, height: number, };
+place: Rect, } | { "type": "select", index: number | null, } | { "type": "choose", number: number, index: number | null, } | { "type": "remove", number: number, index: number, } | { "type": "hide" } | { "type": "describe" } | { "type": "drawn", number: number, height: number, };
 
 /**
  * The suggestions for a text. `Debug` hides them to keep them out of logs.
@@ -907,7 +907,7 @@ url: PageAddress,
  */
 icon: number | null, };
 
-export type SuggestionKind = "tab" | "bookmark" | "page" | "search";
+export type SuggestionKind = "tab" | "bookmark" | "page" | "search" | "earlierSearch";
 
 /**
  * What the find bar of a tab asks for.

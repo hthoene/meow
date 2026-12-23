@@ -28,12 +28,13 @@ impl Fixture {
     }
 
     fn visit(&self, address: &str, title: &str, at: u64) {
-        self.history.send(Request::Visit {
+        self.history.send(Request::Learn(News::Visit {
             address: address.to_owned(),
             title: Some(title.to_owned()),
             icon: Some(format!("data:{title}")),
+            terms: address.split_once("?q=").map(|(_, terms)| terms.to_owned()),
             at: Timestamp(at),
-        });
+        }));
     }
 
     fn list(&self, text: &str, before: Option<u64>, limit: u32) -> HistoryList {
@@ -58,16 +59,47 @@ impl Fixture {
         visits.iter().map(|visit| visit.at).collect()
     }
 
-    fn suggestions(&self, text: &str) -> Vec<String> {
+    fn search(&self, terms: &str, at: u64) {
+        let (terms, at) = (terms.to_owned(), Timestamp(at));
+        let news = News::Search { terms, at };
+        self.history.send(Request::Learn(news));
+    }
+
+    fn forget(&self, suggestion: Forgotten) -> Vec<(String, u64)> {
+        self.history.send(Request::Forget(suggestion));
+        match self.history.wait() {
+            Answer::Forgotten { visits } => {
+                let visits = visits.into_iter();
+                visits.map(|(page, at)| (page.to_string(), at.0)).collect()
+            }
+            _ => panic!("another answer"),
+        }
+    }
+
+    /// The visited pages and the earlier searches.
+    fn all_suggestions(&self, text: &str) -> (Vec<String>, Vec<String>) {
         self.history.send(Request::Suggest {
             window: WINDOW,
             number: 1,
             query: Query::new(text),
         });
         match self.history.wait() {
-            Answer::Suggested { pages, .. } => pages.into_iter().map(|page| page.address).collect(),
+            Answer::Suggested {
+                pages, searches, ..
+            } => {
+                let pages = pages.into_iter().map(|page| page.address);
+                (pages.collect(), searches)
+            }
             _ => panic!("another answer"),
         }
+    }
+
+    fn suggestions(&self, text: &str) -> Vec<String> {
+        self.all_suggestions(text).0
+    }
+
+    fn searches(&self, text: &str) -> Vec<String> {
+        self.all_suggestions(text).1
     }
 
     fn clear(&self, since: u64) -> bool {
@@ -120,11 +152,11 @@ fn a_page_can_be_described_until_it_is_removed() {
     let mut fixture = Fixture::new();
     let address = "https://a.example/";
     let describe = |fixture: &Fixture, title: &str| {
-        fixture.history.send(Request::Describe {
+        fixture.history.send(Request::Learn(News::Describe {
             address: address.to_owned(),
             title: Some(title.to_owned()),
             icon: None,
-        });
+        }));
     };
     fixture.visit(address, "A", NOW - 5);
     describe(&fixture, "Better");
@@ -202,4 +234,55 @@ fn the_pages_someone_visits_most_are_suggested_until_they_are_gone() {
     assert_eq!(fixture.suggestions("lam"), expected[3..]);
     fixture.visit("https://shop.example/a", "Lamps", NOW);
     assert_eq!(fixture.suggestions("lam"), [expected[2], expected[3]]);
+}
+
+#[test]
+fn earlier_searches_stand_for_their_results_until_they_are_gone() {
+    let mut fixture = Fixture::new();
+    let results = "https://search.example/?q=lamp";
+    fixture.search("lamps", NOW - 9);
+    fixture.search("night lamp", NOW - 8);
+    fixture.search("Night  Lamp", NOW - 7);
+    fixture.search("lamp", NOW - 6);
+    fixture.visit(results, "lamp - Search", NOW - 6);
+    fixture.visit("https://search.example/?q=lampion", "lampion", NOW - 5);
+    for _ in 0..2 {
+        let (pages, searches) = fixture.all_suggestions("l");
+        assert_eq!(pages, ["https://search.example/?q=lampion"]);
+        assert_eq!(searches, ["lamp", "lamps", "Night  Lamp"]);
+        assert_eq!(fixture.times("").len(), 2);
+        fixture.restart();
+    }
+    let gone = fixture.forget(Forgotten::Search("Lamp".to_owned()));
+    assert_eq!(gone, [(results.to_owned(), NOW - 6)]);
+    assert_eq!(fixture.searches("lamp"), ["lamps", "Night  Lamp"]);
+    assert!(!fixture.stored().contains("lamp - Search"));
+
+    assert!(fixture.clear(NOW - 8));
+    assert_eq!(
+        fixture.all_suggestions("l"),
+        (vec![], vec!["lamps".to_owned()])
+    );
+    fixture.search("night lamp", 5);
+    fixture.restart();
+    assert_eq!(fixture.searches("night"), [""; 0]);
+}
+
+#[test]
+fn a_search_goes_with_its_page_in_the_history() {
+    let fixture = Fixture::new();
+    let results = "https://search.example/?q=lamp";
+    fixture.search("lamp", NOW - 6);
+    fixture.visit(results, "lamp - Search", NOW - 5);
+    fixture.visit("http://www.a.example/", "Lamps", NOW - 4);
+    fixture.visit("https://a.example", "Lamps", NOW - 3);
+    fixture.history.send(Request::Remove {
+        address: results.to_owned(),
+        since: Timestamp(NOW - 5),
+        until: Timestamp(NOW),
+    });
+    assert_eq!(fixture.searches("lamp"), [""; 0]);
+    let gone = fixture.forget(Forgotten::Page("https://a.example".to_owned()));
+    assert_eq!(gone.len(), 2);
+    assert_eq!(fixture.suggestions("lamp"), [""; 0]);
 }

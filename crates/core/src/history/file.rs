@@ -20,7 +20,7 @@ const NEW_NAME: &str = "history.jsonl.tmp";
 #[derive(Default, Serialize, Deserialize)]
 #[serde(default)]
 pub(super) struct Record<'a> {
-    /// Empty if the line is about an icon.
+    /// Empty if the line is about an icon or a search.
     #[serde(borrow, skip_serializing_if = "str::is_empty")]
     pub(super) url: Cow<'a, str>,
     /// None if it stays as it was.
@@ -35,6 +35,10 @@ pub(super) struct Record<'a> {
     /// What the icon with this number looks like, as a `data:` address.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) image: Option<Cow<'a, str>>,
+    /// What the user searched for, with the times in `visits`. If there is an address, the page has the
+    /// results of such a search.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) search: Option<Cow<'a, str>>,
 }
 
 impl<'a> Record<'a> {
