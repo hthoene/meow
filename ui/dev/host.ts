@@ -333,6 +333,7 @@ function runOnTab(id: number, command: UiCommand): void {
   if (!tab) return;
   if (command.type === 'stop') update(tab, { loading: false });
   if (command.type === 'reload') load(tab);
+  if (command.type === 'answerProgramQuestion') update(tab, { program: null });
   if (command.type === 'navigate') {
     const url = URL.canParse(command.input) ? command.input : `https://${command.input}`;
     load(Object.assign(tab, { url, title: '', icon: null, canGoBack: true }));

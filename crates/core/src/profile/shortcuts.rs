@@ -22,6 +22,8 @@ impl<E: Engine> Profile<E> {
             Shortcut::MoveTabBack => return self.move_active(id, -1),
             Shortcut::NewTab => return self.open_empty_tab(id),
             Shortcut::NewWindow => return self.open_window(Vec::new()),
+            // The application opens it, because it belongs to another profile.
+            Shortcut::PrivateWindow => return,
             Shortcut::ReopenTab => return self.reopen_tab(id, None),
             Shortcut::FocusAddressBar => return self.focus_address_bar(id),
             Shortcut::ProfileMenu => return self.emit(id, &UiEvent::ProfileMenuRequested),

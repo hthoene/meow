@@ -3,6 +3,7 @@ import { describeAccess } from '../extension-access.ts';
 import type { SendCommand } from '../host.ts';
 import { texts } from '../language.ts';
 import type { BrowserState, ExternalExtension } from '../protocol.ts';
+import { createAction, createQuestion, showQuestions } from './question.ts';
 
 /** Asks below the toolbar about each extension that another program on the computer added. */
 export class ExtensionQuestions {
@@ -21,62 +22,47 @@ export class ExtensionQuestions {
     const shown = JSON.stringify([texts().languageName, questions]);
     if (shown === this.#shown) return;
     this.#shown = shown;
-    const focused = document.activeElement?.id;
-    this.#element.hidden = questions.length === 0;
-    this.#element.replaceChildren(...questions.map((question) => this.#createQuestion(question)));
-    if (focused) document.getElementById(focused)?.focus();
+    showQuestions(
+      this.#element,
+      questions.map((question) => this.#createQuestion(question)),
+    );
   }
 
-  #createQuestion(extension: ExternalExtension): HTMLElement {
-    const { id, name, icon, access, hasFailed } = extension;
+  #createQuestion({ id, name, icon, access, hasFailed }: ExternalExtension): HTMLElement {
     const all = texts();
-    const title = document.createElement('p');
-    const strong = document.createElement('strong');
-    strong.textContent = name;
-    title.append(strong, ` ${all.addedByProgram}`);
-    const details = document.createElement('p');
-    details.className = hasFailed ? 'meow-question-error' : 'meow-question-access';
-    details.textContent = hasFailed ? all.extensionFailed : describeAccess(access);
-    const text = document.createElement('div');
-    text.className = 'meow-question-text';
-    text.append(title, details);
-
     const setEnabled = (enabled: boolean) => () => {
       this.#send({ type: 'setExtensionEnabled', id, enabled });
     };
-    const actions = document.createElement('div');
-    actions.className = 'meow-question-actions';
-    actions.append(
-      createButton(`${id}-remove`, all.remove, all.removeExtension(name), () => {
-        this.#send({ type: 'removeExtension', id });
-      }),
-      createButton(`${id}-off`, all.keepOff, all.keepExtensionOff(name), setEnabled(false)),
-      createButton(`${id}-on`, all.enable, all.enableExtension(name), setEnabled(true), 'primary'),
-    );
-
-    const element = document.createElement('div');
-    element.className = 'meow-question';
-    element.append(createQuestionIcon(icon), text, actions);
-    return element;
+    return createQuestion({
+      icon: createQuestionIcon(icon),
+      title: [name, all.addedByProgram],
+      details: hasFailed ? all.extensionFailed : describeAccess(access),
+      hasFailed,
+      actions: [
+        createAction({
+          id: `${id}-remove`,
+          text: all.remove,
+          label: all.removeExtension(name),
+          onClick: () => {
+            this.#send({ type: 'removeExtension', id });
+          },
+        }),
+        createAction({
+          id: `${id}-off`,
+          text: all.keepOff,
+          label: all.keepExtensionOff(name),
+          onClick: setEnabled(false),
+        }),
+        createAction({
+          id: `${id}-on`,
+          text: all.enable,
+          label: all.enableExtension(name),
+          variant: 'primary',
+          onClick: setEnabled(true),
+        }),
+      ],
+    });
   }
-}
-
-function createButton(
-  id: string,
-  text: string,
-  label: string,
-  onClick: () => void,
-  variant = 'secondary',
-): HTMLButtonElement {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.id = id;
-  button.className = 's2g-button';
-  button.dataset['variant'] = variant;
-  button.textContent = text;
-  button.setAttribute('aria-label', label);
-  button.addEventListener('click', onClick);
-  return button;
 }
 
 function createQuestionIcon(address: string | null): Element {

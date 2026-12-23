@@ -17,6 +17,8 @@ pub(crate) struct OpenTab {
     /// When it was last visible.
     pub(crate) last_used: Timestamp,
     pub(crate) route: Route,
+    /// The last question of the current page about another program.
+    pub(crate) program_question: Option<u32>,
     /// False until a tab of an earlier time is shown. The engine does not know it before that.
     pub(crate) is_in_engine: bool,
     /// Tabs with the same one belong together.
@@ -40,10 +42,12 @@ impl OpenTab {
                 pinned: false,
                 asleep: false,
                 group: None,
+                program: None,
             },
             key,
             last_used: now,
             route: Route::new(address),
+            program_question: None,
             is_in_engine: true,
             website: website(address),
             is_new_there: true,

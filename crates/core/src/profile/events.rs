@@ -5,7 +5,7 @@ use meow_ui_protocol::{TabId, UiEvent};
 use super::Profile;
 use crate::{
     ModulePlace, WindowId,
-    engine::{Engine, ProfileEvent, Reminder, TabEvent, WindowEvent},
+    engine::{Engine, PagePlace, ProfileEvent, Reminder, TabEvent, WindowEvent},
     tabs::Place,
 };
 
@@ -13,20 +13,17 @@ impl<E: Engine> Profile<E> {
     pub(crate) fn profile_event(&mut self, event: ProfileEvent) {
         match event {
             ProfileEvent::Ready => self.begin(),
-            ProfileEvent::TabRequested {
-                address,
-                foreground,
-            } => match self.windows.first().map(|window| window.id) {
-                Some(window) => self.open_requested(window, &address, foreground),
-                None if address.is_empty() => self.open_window(Vec::new()),
-                None => self.open_window(vec![address]),
-            },
+            ProfileEvent::PageRequested { address, place } => {
+                let window = self.windows.first().map(|window| window.id);
+                self.open_requested(window, address, place);
+            }
             ProfileEvent::ExtensionsChanged(extensions) => self.change_extensions(extensions),
             ProfileEvent::ExtensionChangeFailed(id) => self.report_failed_extension(id),
             ProfileEvent::Woken => {
                 self.run_module_tasks();
                 self.find_missing_downloads();
                 self.use_chosen_folder();
+                self.show_found_programs();
                 self.continue_installation();
             }
             ProfileEvent::Reminded(Reminder::SaveTabs) => self.save_tabs(),
@@ -45,10 +42,9 @@ impl<E: Engine> Profile<E> {
         match event {
             // The application decodes them, because some do not concern this profile alone.
             WindowEvent::InterfaceMessage(_) => {}
-            WindowEvent::TabRequested {
-                address,
-                foreground,
-            } => self.open_requested(window, &address, foreground),
+            WindowEvent::PageRequested { address, place } => {
+                self.open_requested(Some(window), address, place);
+            }
             WindowEvent::PanelMessage { address, json } => {
                 let place = ModulePlace::Panel(window);
                 self.data.modules.receive_from_page(place, &address, json);
@@ -99,6 +95,11 @@ impl<E: Engine> Profile<E> {
             TabEvent::Navigation(step) => self.follow(tab, step),
             TabEvent::PageBlocked { address, warning } => self.warn(tab, address, warning),
             TabEvent::OnlyDownloaded => self.close_unless_last(tab),
+            TabEvent::ProgramRequested {
+                address,
+                page,
+                is_clicked,
+            } => self.ask_for_program(tab, address, &page, is_clicked),
             TabEvent::PageMessage { module, message } => self.receive_message(&module, message),
             TabEvent::MenuChosen { choice, target } => self.choose_from_menu(tab, choice, target),
             TabEvent::ModulePageMessage { address, json } => {
@@ -108,13 +109,30 @@ impl<E: Engine> Profile<E> {
         }
     }
 
-    fn open_requested(&mut self, window: WindowId, address: &str, foreground: bool) {
+    fn open_requested(&mut self, window: Option<WindowId>, address: String, place: PagePlace) {
+        let foreground = match place {
+            PagePlace::Tab { foreground } => foreground,
+            PagePlace::Window => return self.open_window(addresses(address)),
+            // The application opens it, because it belongs to another profile.
+            PagePlace::PrivateWindow => return,
+        };
+        let Some(window) = window else {
+            return self.open_window(addresses(address));
+        };
         if address.is_empty() {
             self.open_new_tab_page(window);
         } else {
             let active = self.window(window).and_then(|window| window.tabs.active());
             let place = active.map_or(Place::End, Place::After);
-            self.open_tab(window, address, place, foreground);
+            self.open_tab(window, &address, place, foreground);
         }
     }
+}
+
+/// What a window opens for a requested address, which is empty for the new tab page.
+pub(crate) fn addresses(address: String) -> Vec<String> {
+    Some(address)
+        .filter(|address| !address.is_empty())
+        .into_iter()
+        .collect()
 }

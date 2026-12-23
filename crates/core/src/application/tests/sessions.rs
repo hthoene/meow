@@ -8,15 +8,15 @@ use super::{
     fixture::{Fixture, wait},
     profiles::{SECOND, two_open_profiles},
 };
-use crate::{ProfileEvent, ProfileId, Reminder, TabChange, TabEvent, WindowEvent};
+use crate::{PagePlace, ProfileEvent, ProfileId, Reminder, TabChange, TabEvent, WindowEvent};
 
 const DAY: u64 = 24 * 60 * 60 * 1000;
 
 impl Fixture {
     pub(super) fn open(&mut self, window: u32, address: &str) {
-        let event = WindowEvent::TabRequested {
+        let event = WindowEvent::PageRequested {
             address: address.to_owned(),
-            foreground: true,
+            place: PagePlace::Tab { foreground: true },
         };
         self.window(window, event);
     }

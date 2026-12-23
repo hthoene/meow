@@ -89,6 +89,7 @@ fn a_module_runs_until_it_panics_and_then_leaves_nothing_behind() {
         has_safe_browsing: false,
         clock: crate::system_time,
         file_opener: &crate::file_opener::NoFiles,
+        programs: &crate::programs::TestPrograms,
         modules: &[ENTRY],
         add_ons: &crate::add_ons::testing::TestRunner,
         clipboard: Arc::new(NoClipboard),

@@ -1,13 +1,19 @@
-//! Entries of modules in the context menu of pages, below those of Chrome.
+//! The context menu of pages: Chrome's own entries, and those of modules below.
 
 use cef::{
     Browser, CefString, ContextMenuHandler, ContextMenuMediaType, ContextMenuParams, EventFlags,
-    Frame, ImplContextMenuHandler, ImplContextMenuParams, ImplMenuModel, MenuModel,
+    Frame, ImplContextMenuHandler, ImplContextMenuParams, ImplFrame, ImplMenuModel, MenuModel,
     WrapContextMenuHandler, rc::Rc, sys::cef_menu_id_t, wrap_context_menu_handler,
 };
-use meow_core::{ClickTarget, MediaKind, MenuAction, MenuChoice, MenuEntry, TabEvent, TabId};
+use meow_core::{
+    ClickTarget, MediaKind, MenuAction, MenuChoice, MenuEntry, PagePlace, TabEvent, TabId,
+};
 
-use crate::state;
+use crate::{client::Role, commands::source_address, state};
+
+// From `cef_command_ids.h`, which the crate does not contain.
+const OPEN_LINK_PRIVATELY: i32 = 50102;
+const VIEW_FRAME_SOURCE: i32 = 50181;
 
 const FIRST_ID: i32 = cef_menu_id_t::MENU_ID_USER_FIRST as i32;
 const LAST_ID: i32 = cef_menu_id_t::MENU_ID_USER_LAST as i32;
@@ -35,6 +41,16 @@ wrap_context_menu_handler! {
             let (Some(params), Some(model)) = (params, model) else {
                 return;
             };
+            // Chrome's title promises a window that Meow does not have.
+            let title = state::with(|state| state.private_link_title(self.tab)).flatten();
+            match title {
+                Some(title) => {
+                    model.set_label(OPEN_LINK_PRIVATELY, Some(&CefString::from(title)));
+                }
+                None => {
+                    model.remove(OPEN_LINK_PRIVATELY);
+                }
+            }
             let target = describe(params);
             let entries = state::with(|state| state.page_menu(self.tab, &target));
             let mut choices = Vec::new();
@@ -45,12 +61,20 @@ wrap_context_menu_handler! {
 
         fn on_context_menu_command(
             &self,
-            _browser: Option<&mut Browser>,
-            _frame: Option<&mut Frame>,
+            browser: Option<&mut Browser>,
+            frame: Option<&mut Frame>,
             _params: Option<&mut ContextMenuParams>,
             command_id: i32,
             _event_flags: EventFlags,
         ) -> i32 {
+            if command_id == VIEW_FRAME_SOURCE {
+                let address = frame.map_or_default(|frame| CefString::from(&frame.url()).to_string());
+                if let (Some(browser), Some(address)) = (browser, source_address(&address)) {
+                    let (role, place) = (Role::Tab(self.tab), PagePlace::Tab { foreground: true });
+                    state::with(|state| state.request_page(role, browser, address, place));
+                }
+                return 1;
+            }
             let Ok(index) = usize::try_from(command_id - FIRST_ID) else {
                 return 0;
             };

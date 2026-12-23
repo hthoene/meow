@@ -57,8 +57,8 @@ pub use profile::{
 };
 pub use state::{BrowserState, Platform, WindowState};
 pub use tab::{
-    ClosedTab, ClosedTabId, GroupName, StartTabs, Tab, TabId, TabMenu, TabMenuContent,
-    TabMenuTopic, TabPlace, TabSettings,
+    ClosedTab, ClosedTabId, GroupName, ProgramQuestion, StartTabs, Tab, TabId, TabMenu,
+    TabMenuContent, TabMenuTopic, TabPlace, TabSettings,
 };
 pub use update::{
     UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings, UpdateStatus, Updates,

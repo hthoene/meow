@@ -1,3 +1,7 @@
+.meow-questions-area {
+  flex: none;
+}
+
 /* The page below moves down while there is a question. A list with many of them scrolls, because the
    window can be small. Its size cannot depend on the window, whose height follows from it. */
 .meow-questions {
@@ -7,7 +11,6 @@
   background: var(--s2g-surface);
 
   :root[data-side-tabs] & {
-    flex: none;
     border-block-start: 0;
     border-block-end: var(--s2g-border-width) solid var(--s2g-border);
   }
@@ -41,7 +44,7 @@
   }
 }
 
-.meow-question-access {
+.meow-question-details {
   color: var(--s2g-text-secondary);
   font-size: var(--s2g-font-size-sm);
 }

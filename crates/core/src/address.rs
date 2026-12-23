@@ -1,6 +1,8 @@
 //! Turns what the user typed into an address.
 
-use std::{fmt::Write, net::IpAddr};
+use std::{env, fmt::Write, net::IpAddr, path::Path};
+
+use url::Url;
 
 /// Schemes that work without `//` or that the user may open on purpose. `javascript:` is missing,
 /// because pasted scripts would run inside the current page.
@@ -17,7 +19,7 @@ const SCHEMES: [&str; 10] = [
     "view-source",
 ];
 
-/// The address for an input of the address bar: the input itself, a completed host or a search.
+/// The address for an input of the address bar: the input itself, a file, a completed host or a search.
 /// None if there is nothing to load. Search terms are appended to `search_address`.
 ///
 /// Hosts get `https`, or `http` if the engine `upgrades` that. Its way also reaches sites without HTTPS.
@@ -28,6 +30,9 @@ pub(crate) fn resolve(input: &str, search_address: &str, upgrades: bool) -> Opti
     }
     if has_known_scheme(input) {
         return Some(input.to_owned());
+    }
+    if let Some(file) = of_typed_path(input) {
+        return Some(file);
     }
     if input.contains(char::is_whitespace) {
         return Some(search(input, search_address));
@@ -40,6 +45,30 @@ pub(crate) fn resolve(input: &str, search_address: &str, upgrades: bool) -> Opti
         Host::Public => format!("https://{input}"),
         Host::None => search(input, search_address),
     })
+}
+
+/// Only complete paths are files, because anything else can as well be a website or a search.
+fn of_typed_path(input: &str) -> Option<String> {
+    let in_home = input.strip_prefix("~/");
+    let in_home = in_home.and_then(|path| Some(env::home_dir()?.join(path)));
+    of_file(&in_home.unwrap_or_else(|| input.into()))
+}
+
+/// The address of the file that an argument of a start in `folder` names, or none if it is something
+/// else. A complete path is certain, others count if there is such a file.
+pub(crate) fn of_argument(argument: &str, folder: &Path) -> Option<String> {
+    if argument.is_empty() || argument.starts_with('-') || argument.contains("://") {
+        return None;
+    }
+    // A complete path replaces the folder.
+    let file = folder.join(argument);
+    let is_file = Path::new(argument).is_absolute() || file.exists();
+    of_file(&file).filter(|_| is_file)
+}
+
+/// None if the path is not complete on this system.
+fn of_file(path: &Path) -> Option<String> {
+    Some(Url::from_file_path(path).ok()?.into())
 }
 
 /// The start of an address up to and including the host.
@@ -113,7 +142,9 @@ fn search(terms: &str, search_address: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::resolve;
+    use std::{env, fs, path::Path};
+
+    use super::{of_argument, resolve};
 
     fn resolved(input: &str) -> String {
         resolve(input, "https://search.example/?q=", false).unwrap()
@@ -130,6 +161,36 @@ mod tests {
         ] {
             assert_eq!(resolved(address), address);
         }
+    }
+
+    #[test]
+    fn a_complete_path_is_a_file() {
+        let file = env::temp_dir().join("my page.html");
+        let address = resolved(file.to_str().unwrap());
+        assert!(address.starts_with("file:///"));
+        assert!(address.ends_with("/my%20page.html"));
+        assert!(resolved("~/page.html").starts_with("file:///"));
+        assert!(!resolved("folder/page").starts_with("file:"));
+    }
+
+    #[test]
+    fn an_argument_is_a_file_if_there_is_one() {
+        let folder = tempfile::tempdir().unwrap();
+        fs::write(folder.path().join("page.html"), "").unwrap();
+        let address = |argument: &str| of_argument(argument, folder.path());
+        assert!(address("page.html").unwrap().ends_with("/page.html"));
+        let missing = folder.path().join("missing.html");
+        assert!(address(missing.to_str().unwrap()).is_some());
+        for other in [
+            "missing.html",
+            "example.org",
+            "https://example.org",
+            "",
+            "-x",
+        ] {
+            assert_eq!(address(other), None, "{other}");
+        }
+        assert_eq!(of_argument("page.html", Path::new("")), None);
     }
 
     #[test]

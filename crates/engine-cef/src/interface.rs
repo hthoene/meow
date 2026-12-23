@@ -5,7 +5,7 @@ use std::{path::Path, sync::Arc};
 
 use cef::{
     Browser, BrowserView, CefString, Frame, ImplRequest, ImplRequestContext,
-    ImplSchemeHandlerFactory, Request, RequestContext, ResourceHandler, RuntimeStyle,
+    ImplSchemeHandlerFactory, Request, RequestContext, ResourceHandler, ResourceType, RuntimeStyle,
     SchemeHandlerFactory, WrapSchemeHandlerFactory, rc::Rc, stream_reader_create_for_data,
     sys::cef_scheme_options_t, wrap_scheme_handler_factory,
     wrapper::stream_resource_handler::StreamResourceHandler,
@@ -29,6 +29,9 @@ const HOSTS: [&str; 3] = ["settings", "ui", "warning"];
 /// Pages of modules find the files of the interface here, because fonts have to come from the same
 /// place as the page.
 const SHARED_FOLDER: &str = "meow/";
+
+/// Chromium leaves pages with this status out of its history, and shows them all the same.
+const NOT_IN_HISTORY: i32 = 404;
 
 /// Works like `https` for the pages themselves, but web pages cannot link to them or embed them.
 pub(crate) const SCHEME_OPTIONS: i32 = cef_scheme_options_t::CEF_SCHEME_OPTION_STANDARD as i32
@@ -120,18 +123,24 @@ wrap_scheme_handler_factory! {
             _scheme: Option<&CefString>,
             request: Option<&mut Request>,
         ) -> Option<ResourceHandler> {
-            let address = CefString::from(&request?.url()).to_string();
+            let request = request?;
+            let is_page = request.resource_type() == ResourceType::MAIN_FRAME;
+            let status = if is_page { NOT_IN_HISTORY } else { 200 };
+            let address = CefString::from(&request.url()).to_string();
             let Some((path, content)) = find(self.files, &address) else {
                 let file = self.own_pages.answer(&address)?;
                 // The toolbar shows icons of modules.
                 let resource = Arc::new(file.resource);
                 let kept = Arc::new(file.kept);
-                return Some(Answer::create(resource, Some(MAIN_PAGE), file.policy, kept));
+                let answer = Answer::create(status, resource, Some(MAIN_PAGE), file.policy, kept);
+                return Some(answer);
             };
             // CEF copies the data.
             let stream = stream_reader_create_for_data(content.as_ptr().cast_mut(), content.len())?;
             let mime_type = mime_type(path).to_owned();
-            Some(StreamResourceHandler::new_with_stream(mime_type, stream))
+            let handler =
+                StreamResourceHandler::new(status, "OK".to_owned(), mime_type, None, Some(stream));
+            Some(handler)
         }
     }
 }

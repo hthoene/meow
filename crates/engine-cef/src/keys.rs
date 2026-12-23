@@ -9,20 +9,50 @@ const COMMAND: cef_event_flags_t = if cfg!(target_os = "macos") {
     cef_event_flags_t::EVENTFLAG_CONTROL_DOWN
 };
 
+/// A key with its modifiers, by the key code of Windows.
+#[expect(clippy::struct_excessive_bools, reason = "each modifier is a key")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Combination {
+    pub(crate) code: i32,
+    /// Ctrl, or Command on macOS.
+    pub(crate) command: bool,
+    /// Only on macOS.
+    pub(crate) control: bool,
+    pub(crate) shift: bool,
+    pub(crate) alt: bool,
+}
+
+impl Combination {
+    pub(crate) fn pressed(event: &KeyEvent) -> Option<Self> {
+        if event.type_ != KeyEventType::RAWKEYDOWN {
+            return None;
+        }
+        Some(Self {
+            code: event.windows_key_code,
+            command: has(event, COMMAND),
+            control: cfg!(target_os = "macos")
+                && has(event, cef_event_flags_t::EVENTFLAG_CONTROL_DOWN),
+            shift: has(event, cef_event_flags_t::EVENTFLAG_SHIFT_DOWN),
+            alt: has(event, cef_event_flags_t::EVENTFLAG_ALT_DOWN)
+                || has(event, cef_event_flags_t::EVENTFLAG_ALTGR_DOWN),
+        })
+    }
+}
+
+fn has(event: &KeyEvent, flag: cef_event_flags_t) -> bool {
+    event.modifiers & flag_bits(flag) != 0
+}
+
 /// The key and its modifiers, if the event is the press of a key that shortcuts can use.
 pub(crate) fn pressed(event: &KeyEvent) -> Option<KeyPress> {
-    if event.type_ != KeyEventType::RAWKEYDOWN {
-        return None;
-    }
-    let has = |flag: cef_event_flags_t| event.modifiers & flag_bits(flag) != 0;
+    let pressed = Combination::pressed(event)?;
     Some(KeyPress {
-        key: key(event.windows_key_code)?,
-        command: has(COMMAND),
-        control: cfg!(target_os = "macos") && has(cef_event_flags_t::EVENTFLAG_CONTROL_DOWN),
-        shift: has(cef_event_flags_t::EVENTFLAG_SHIFT_DOWN),
-        alt: has(cef_event_flags_t::EVENTFLAG_ALT_DOWN)
-            || has(cef_event_flags_t::EVENTFLAG_ALTGR_DOWN),
-        alt_graph: has(cef_event_flags_t::EVENTFLAG_ALTGR_DOWN),
+        key: key(pressed.code)?,
+        command: pressed.command,
+        control: pressed.control,
+        shift: pressed.shift,
+        alt: pressed.alt,
+        alt_graph: has(event, cef_event_flags_t::EVENTFLAG_ALTGR_DOWN),
     })
 }
 

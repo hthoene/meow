@@ -87,8 +87,29 @@ pub fn reveal_file(file: &Path) -> bool {
     system::reveal_file(file)
 }
 
+/// The name of the program that opens addresses with this scheme. Waits for the system, like
+/// [`open_file`].
+pub fn program_for(scheme: &str) -> Option<String> {
+    system::program_for(scheme)
+}
+
+/// Opens an address with the program for its scheme, like [`open_file`].
+pub fn open_address(address: &str) -> bool {
+    system::open_address(address)
+}
+
 /// The path in an environment variable. Relative ones would depend on where Meow was started.
 fn folder(variable: &str) -> Option<PathBuf> {
     let path = PathBuf::from(std::env::var_os(variable)?);
     path.is_absolute().then_some(path)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn nothing_opens_unknown_addresses() {
+        assert_eq!(program_for("meow-unknown-scheme"), None);
+    }
 }

@@ -4,33 +4,23 @@ use std::{mem::take, sync::Arc};
 
 use cef::{
     Browser, CefString, CefStringList, DisplayHandler, Errorcode, Frame, ImplBrowser,
-    ImplBrowserHost, ImplDisplayHandler, ImplFrame, ImplLoadHandler, ImplRequest,
-    ImplRequestHandler, LoadHandler, Request, RequestHandler, ResourceRequestHandler, Size,
-    TerminationStatus, TransitionType, WindowOpenDisposition, WrapDisplayHandler, WrapLoadHandler,
-    WrapRequestHandler, rc::Rc, wrap_display_handler, wrap_load_handler, wrap_request_handler,
+    ImplDisplayHandler, ImplFrame, ImplLoadHandler, ImplRequest, ImplRequestHandler, LoadHandler,
+    Request, RequestHandler, ResourceRequestHandler, Size, TerminationStatus, TransitionType,
+    WindowOpenDisposition, WrapDisplayHandler, WrapLoadHandler, WrapRequestHandler, rc::Rc,
+    wrap_display_handler, wrap_load_handler, wrap_request_handler,
 };
 use meow_core::{EngineEvent, NavigationStep, TabChange, TabEvent, TabId};
 use meow_module_api::tabs::Transition;
 use tracing::warn;
 
 use crate::{
-    click,
+    chrome_windows, click,
     client::Role,
-    commands,
     hooks::Hooks,
-    icon, interface, page_scheme, popup,
-    state::{self, Job, post, post_delayed},
+    icon, interface, page_scheme, popup, programs,
+    state::{self, Job, post},
     web_requests,
 };
-
-const NEW_TAB_PAGES: [&str; 2] = ["chrome://newtab/", "chrome://new-tab-page/"];
-/// Chrome opens a window with a new tab for its notice about an installed extension, and it crashes
-/// if that window is gone before the notice appears.
-const NOTICE_MILLISECONDS: i64 = 1000;
-
-pub(crate) fn is_foreground(disposition: WindowOpenDisposition) -> bool {
-    disposition != WindowOpenDisposition::NEW_BACKGROUND_TAB
-}
 
 fn report(tab: TabId, change: TabChange) {
     state::with(|state| state.emit_for_tab(tab, TabEvent::Changed(change)));
@@ -178,6 +168,9 @@ wrap_load_handler! {
                     }
                 }
                 (Role::Tab(tab), Some(frame)) if frame.is_main() != 0 => {
+                    let is_own = interface::is_own_address(&CefString::from(&frame.url()).to_string());
+                    // The status of Meow's own pages only keeps them out of the history.
+                    let status = if is_own { 200 } else { status };
                     let status = u16::try_from(status).ok().filter(|status| *status > 0);
                     report_step(tab, NavigationStep::Finished { status });
                 }
@@ -243,6 +236,10 @@ wrap_request_handler! {
             {
                 return 1;
             }
+            let is_clicked = user_gesture != 0;
+            if programs::ask(self.role, browser, Some(frame), &address, is_clicked) {
+                return 1;
+            }
             if let (Role::Tab(tab), true) = (self.role, is_main) {
                 let is_get = CefString::from(&request.method()).to_string() == "GET";
                 let is_plain = is_get && kind_of(request.transition_type()) == Transition::Link;
@@ -257,7 +254,7 @@ wrap_request_handler! {
                 return 0;
             }
             let cancel = match self.role {
-                Role::Chrome => take_over(browser, address),
+                Role::Chrome => chrome_windows::take_over(browser, address),
                 Role::Tab(tab) => {
                     let is_redirect = is_redirect != 0;
                     report_step(tab, NavigationStep::Started { address, is_redirect });
@@ -300,15 +297,18 @@ wrap_request_handler! {
                 return 0;
             }
             let address = target.map_or_default(CefString::to_string);
-            let is_module_page = frame.is_some_and(|frame| {
+            let is_module_page = frame.as_deref().is_some_and(|frame| {
                 interface::is_module_page(&page_scheme::main_frame_address(frame))
             });
             if is_module_page && !interface::may_follow(&address, user_gesture != 0) {
                 return 1;
             }
-            let foreground = is_foreground(disposition);
-            if let Some(browser) = browser {
-                state::with(|state| state.request_tab(self.role, browser, address, foreground));
+            let frame = frame.as_deref();
+            if let Some(browser) = browser
+                && !programs::ask(self.role, browser, frame, &address, user_gesture != 0)
+            {
+                let place = chrome_windows::place_of(disposition);
+                state::with(|state| state.request_page(self.role, browser, address, place));
             }
             1
         }
@@ -367,20 +367,4 @@ fn kind_of(transition: TransitionType) -> Transition {
     } else {
         Transition::Other
     }
-}
-
-/// Chrome shows a tab that an extension opens in a complete window of its own. Meow opens the same
-/// address in a tab instead. Small windows without a tab bar stay, extensions use them for dialogs.
-fn take_over(browser: &Browser, address: String) -> bool {
-    let Some(host) = browser.host().filter(commands::has_tab_bar) else {
-        return false;
-    };
-    if NEW_TAB_PAGES.contains(&address.as_str()) {
-        post_delayed(Job::TakeOverNewTab(browser.clone()), NOTICE_MILLISECONDS);
-        return true;
-    }
-    // Without the browser, nobody knows its profile any more.
-    state::with(|state| state.request_tab(Role::Chrome, browser, address, true));
-    host.close_browser(1);
-    true
 }

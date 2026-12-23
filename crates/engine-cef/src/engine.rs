@@ -18,7 +18,7 @@ use crate::{
     quiet::Purpose,
     redirect,
     state::{Job, State, post, post_delayed},
-    tab,
+    tab::{self, EMPTY_PAGE},
     window::BrowserWindow,
 };
 
@@ -270,7 +270,8 @@ impl Engine for CefEngine {
 
     fn open_tab(&self, tab: TabId, window: WindowId, address: &str) {
         if let Some(window) = self.state.window(window) {
-            tab::open(&self.state, tab, &window, address);
+            let address = Some(address).filter(|address| window.profile.can_show(address));
+            tab::open(&self.state, tab, &window, address.unwrap_or(EMPTY_PAGE));
         }
     }
 
@@ -283,6 +284,10 @@ impl Engine for CefEngine {
     }
 
     fn navigate(&self, tab: TabId, address: &str) {
+        let window = self.state.window_of(tab);
+        if window.is_some_and(|window| !window.profile.can_show(address)) {
+            return;
+        }
         self.with_browser(tab, |browser| {
             if let Some(frame) = browser.main_frame() {
                 frame.load_url(Some(&CefString::from(address)));

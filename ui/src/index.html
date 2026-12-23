@@ -61,6 +61,9 @@
       <symbol id="icon-warning" viewBox="0 0 24 24">
         <path d="M12 4.5 3.5 19h17zM12 10v4m0 2.4v.1" />
       </symbol>
+      <symbol id="icon-external" viewBox="0 0 24 24">
+        <path d="M13.5 4.5h6v6m0-6-8.5 8.5M10 6H5.5v12.5H18V14" />
+      </symbol>
       <symbol id="icon-pin" viewBox="0 0 24 24">
         <path d="M8.5 4h7l-1 6.5 3 3.5h-11l3-3.5zM12 14v6" />
       </symbol>
@@ -228,14 +231,24 @@
         </button>
       </nav>
 
-      <div
-        id="extension-questions"
-        class="meow-questions"
-        role="region"
-        aria-live="polite"
-        data-label="externalExtensions"
-        hidden
-      ></div>
+      <div id="questions" class="meow-questions-area">
+        <div
+          id="program-question"
+          class="meow-questions"
+          role="region"
+          aria-live="polite"
+          data-label="otherPrograms"
+          hidden
+        ></div>
+        <div
+          id="extension-questions"
+          class="meow-questions"
+          role="region"
+          aria-live="polite"
+          data-label="externalExtensions"
+          hidden
+        ></div>
+      </div>
     </header>
     <span id="tab-status" class="meow-spoken" role="status"></span>
   </body>

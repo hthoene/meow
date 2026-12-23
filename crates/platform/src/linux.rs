@@ -1,6 +1,8 @@
 use std::{
+    env,
     ffi::OsStr,
     fmt::Write,
+    fs,
     os::unix::ffi::OsStrExt,
     path::{Path, PathBuf},
     process::{Command, Stdio},
@@ -78,12 +80,59 @@ pub(crate) fn reveal_file(file: &Path) -> bool {
     shown || file.parent().is_some_and(open_file)
 }
 
+pub(crate) fn program_for(scheme: &str) -> Option<String> {
+    let kind = format!("x-scheme-handler/{scheme}");
+    let answer = command("xdg-mime", ["query", "default", &kind])
+        .stdout(Stdio::piped())
+        .output();
+    let entry = String::from_utf8(answer.ok()?.stdout).ok()?;
+    let entry = entry.trim();
+    if entry.is_empty() {
+        return None;
+    }
+    let data = folder("XDG_DATA_HOME").or_else(|| Some(folder("HOME")?.join(".local/share")));
+    let shared = env::var_os("XDG_DATA_DIRS").filter(|folders| !folders.is_empty());
+    let shared = shared.unwrap_or_else(|| "/usr/local/share:/usr/share".into());
+    let mut folders = data.into_iter().chain(env::split_paths(&shared));
+    let content = folders
+        .find_map(|folder| fs::read_to_string(folder.join("applications").join(entry)).ok())?;
+    let language = crate::language().unwrap_or_default();
+    program_name(&content, &language).map(str::to_owned)
+}
+
+/// Reads the name from the description of a program, in the language of the user if there is one.
+fn program_name<'a>(entry: &'a str, language: &str) -> Option<&'a str> {
+    let language = language.split(['-', '_']).next().unwrap_or_default();
+    let translated = format!("Name[{language}]");
+    // Actions of the program follow in groups of their own, which have names as well.
+    let mut lines = entry.lines().map(str::trim);
+    lines.find(|line| *line == "[Desktop Entry]")?;
+    let entries = lines.take_while(|line| !line.starts_with('['));
+    let entries: Vec<_> = entries.filter_map(|line| line.split_once('=')).collect();
+    let name = |key: &str| {
+        let mut named = entries.iter().filter(|(known, _)| known.trim_end() == key);
+        named.next().map(|(_, name)| name.trim_start())
+    };
+    name(&translated).or_else(|| name("Name"))
+}
+
+pub(crate) fn open_address(address: &str) -> bool {
+    run("xdg-open", [address])
+}
+
 /// Returns whether the program ran and succeeded.
 fn run(program: &str, arguments: impl IntoIterator<Item = impl AsRef<OsStr>>) -> bool {
+    let status = command(program, arguments).stdout(Stdio::null()).status();
+    status.is_ok_and(|status| status.success())
+}
+
+fn command(program: &str, arguments: impl IntoIterator<Item = impl AsRef<OsStr>>) -> Command {
     let mut command = Command::new(program);
-    command.args(arguments).stdin(Stdio::null());
-    command.stdout(Stdio::null()).stderr(Stdio::null());
-    command.status().is_ok_and(|status| status.success())
+    command
+        .args(arguments)
+        .stdin(Stdio::null())
+        .stderr(Stdio::null());
+    command
 }
 
 /// Without commas, because they separate the files.
@@ -108,5 +157,14 @@ mod tests {
     fn a_name_cannot_add_other_files() {
         let file = Path::new("/home/a b,c/\u{fc}.pdf");
         assert_eq!(address(file), "file:///home/a%20b%2Cc/%C3%BC.pdf");
+    }
+
+    #[test]
+    fn programs_have_translated_names() {
+        let entry =
+            "[Desktop Entry]\nName=Mail\nName[de]=Post\nExec=x\n[Desktop Action a]\nName[fr]=Non\n";
+        assert_eq!(program_name(entry, "de-DE"), Some("Post"));
+        assert_eq!(program_name(entry, "fr-FR"), Some("Mail"));
+        assert_eq!(program_name("Name=x", "en"), None);
     }
 }

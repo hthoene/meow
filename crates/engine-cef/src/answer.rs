@@ -14,6 +14,7 @@ use meow_module_api::pages::Resource;
 
 wrap_resource_handler! {
     pub(crate) struct Answer {
+        status: i32,
         resource: Arc<Resource>,
         // Who may read the answer besides documents from the same place.
         reader: String,
@@ -44,7 +45,7 @@ wrap_resource_handler! {
             _redirect_url: Option<&mut CefString>,
         ) {
             if let Some(response) = response {
-                response.set_status(200);
+                response.set_status(self.status);
                 response.set_mime_type(Some(&CefString::from(&*self.resource.mime)));
                 let policy = self.policy.map(|policy| ("Content-Security-Policy", policy));
                 let headers = [
@@ -86,6 +87,7 @@ wrap_resource_handler! {
 impl Answer {
     /// `reader` is the address of the document that asks.
     pub(crate) fn create(
+        status: i32,
         resource: Arc<Resource>,
         reader: Option<&str>,
         policy: Option<&'static str>,
@@ -96,7 +98,7 @@ impl Answer {
             (Some(scheme), Some(""), Some(host)) => format!("{scheme}//{host}"),
             _ => "*".to_owned(),
         };
-        Self::new(resource, origin, policy, Arc::default(), kept)
+        Self::new(status, resource, origin, policy, Arc::default(), kept)
     }
 }
 

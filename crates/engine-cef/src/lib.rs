@@ -21,6 +21,8 @@ mod app;
 mod background;
 mod bridge;
 mod canvas;
+mod chrome_keys;
+mod chrome_windows;
 mod click;
 mod client;
 mod commands;
@@ -50,6 +52,7 @@ mod popup;
 mod privacy;
 mod process;
 mod profile;
+mod programs;
 mod protocol;
 mod quiet;
 #[cfg_attr(target_os = "macos", path = "redirect/missing.rs")]

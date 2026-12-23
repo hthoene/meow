@@ -3,6 +3,9 @@ use std::{
     process::Command,
 };
 
+use objc2_app_kit::NSWorkspace;
+use objc2_foundation::{NSString, NSURL};
+
 use crate::folder;
 
 pub(crate) fn data_folder() -> Option<PathBuf> {
@@ -42,5 +45,17 @@ pub(crate) fn open_file(file: &Path) -> bool {
 
 pub(crate) fn reveal_file(file: &Path) -> bool {
     let status = Command::new("/usr/bin/open").arg("-R").arg(file).status();
+    status.is_ok_and(|status| status.success())
+}
+
+pub(crate) fn program_for(scheme: &str) -> Option<String> {
+    let address = NSURL::URLWithString(&NSString::from_str(&format!("{scheme}:x")))?;
+    let program = NSWorkspace::sharedWorkspace().URLForApplicationToOpenURL(&address)?;
+    let path = PathBuf::from(program.path()?.to_string());
+    Some(path.file_stem()?.to_string_lossy().into_owned())
+}
+
+pub(crate) fn open_address(address: &str) -> bool {
+    let status = Command::new("/usr/bin/open").arg(address).status();
     status.is_ok_and(|status| status.success())
 }

@@ -4,12 +4,13 @@ mod add_ons;
 mod files;
 mod instance;
 mod log;
+mod programs;
 mod updates;
 
 use std::{env, sync::Arc};
 
 use instance::Instance;
-use meow_core::{Application, Environment, Folders, Launch, Platform};
+use meow_core::{Application, Arguments, Environment, Folders, Launch, Platform};
 use meow_engine_cef::{Config, Icon, entry_point};
 use meow_module_api::ModuleEntry;
 use tracing::warn;
@@ -62,9 +63,11 @@ fn config() -> Config {
         has_safe_browsing: google_key.is_some(),
         clock: meow_core::system_time,
         file_opener: &files::Files,
+        programs: &programs::SystemPrograms,
     };
     let arguments = env::args_os().skip(1);
     let arguments = arguments.map(|argument| argument.to_string_lossy().into_owned());
+    let arguments = Arguments::new(arguments, &env::current_dir().unwrap_or_default());
     // The modules get ready while the engine starts.
     let mut launch = Launch::from_arguments(arguments);
     launch.receive_password(updates::receive_password);

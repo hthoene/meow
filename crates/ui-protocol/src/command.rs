@@ -185,6 +185,11 @@ pub enum UiCommand {
     Stop {
         id: TabId,
     },
+    /// Answers [`Tab::program`](crate::Tab::program).
+    AnswerProgramQuestion {
+        id: TabId,
+        open: bool,
+    },
     OpenSettings {
         #[serde(default)]
         place: SettingsPlace,

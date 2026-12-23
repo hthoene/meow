@@ -14,12 +14,12 @@ use crate::{
     ExternalExtension, FirstProfile, GroupName, HexColor, HttpsMode, Layout, Menu, ModuleButton,
     ModuleButtonChoice, ModuleSetting, ModuleSettings, PageAddress, Password, PasswordAction,
     PasswordProblem, Platform, Privacy, ProfileButton, ProfileChoice, ProfileEntry, ProfileId,
-    ProfileLook, ProfileName, ProfileOptions, ProfileStep, ProfileSymbol, Profiles, Rect,
-    ReplacedAddOn, SecureDns, SettingControl, SettingOption, SettingValue, SettingsArea,
-    SettingsPlace, Site, StartTabs, Tab, TabId, TabMenu, TabMenuContent, TabMenuTopic, TabPlace,
-    TabPlacement, TabSettings, Threat, UiCommand, UiEvent, UpdateChannel, UpdateMode,
-    UpdateObstacle, UpdateSettings, UpdateStatus, Updates, VersionOrder, Warning, WarningId,
-    WindowState,
+    ProfileLook, ProfileName, ProfileOptions, ProfileStep, ProfileSymbol, Profiles,
+    ProgramQuestion, Rect, ReplacedAddOn, SecureDns, SettingControl, SettingOption, SettingValue,
+    SettingsArea, SettingsPlace, Site, StartTabs, Tab, TabId, TabMenu, TabMenuContent,
+    TabMenuTopic, TabPlace, TabPlacement, TabSettings, Threat, UiCommand, UiEvent, UpdateChannel,
+    UpdateMode, UpdateObstacle, UpdateSettings, UpdateStatus, Updates, VersionOrder, Warning,
+    WarningId, WindowState,
 };
 
 const HEADER: &str = "// Generated from crates/ui-protocol. Do not edit.\n";
@@ -61,6 +61,7 @@ fn add_on_declarations(config: &Config) -> String {
 fn tab_declarations(config: &Config) -> String {
     [
         declare::<Tab>(config),
+        declare::<ProgramQuestion>(config),
         declare::<TabSettings>(config),
         declare::<StartTabs>(config),
         declare::<ClosedTabId>(config),

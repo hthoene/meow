@@ -63,6 +63,8 @@ pub(crate) fn create_view(
     view
 }
 
+pub(crate) const EMPTY_PAGE: &str = "about:blank";
+
 /// Creates the hidden window of a new tab.
 pub(crate) fn open(state: &State, id: TabId, owner: &Rc<BrowserWindow>, address: &str) {
     let before = owner.pages();

@@ -169,6 +169,11 @@ impl State {
         handler.map_or_default(|handler| handler.page_menu(tab, target))
     }
 
+    pub(crate) fn private_link_title(&self, tab: TabId) -> Option<&'static str> {
+        let handler = self.handler.try_borrow().ok()?;
+        handler.as_ref()?.private_link_title(tab)
+    }
+
     fn deliver_events(&self) {
         // The core is busy if an event arises from its own request. The outer call goes on then.
         while let Ok(mut handler) = self.handler.try_borrow_mut()
