@@ -2,7 +2,7 @@
   display: flex;
   align-items: center;
   gap: var(--s2g-space-2);
-  padding: var(--s2g-space-2);
+  padding: var(--bar-space);
   -webkit-app-region: drag;
 
   /* Equal columns at both sides keep the address in the middle of the window. */

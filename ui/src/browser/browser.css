@@ -24,6 +24,12 @@
   --side-gap: 0.125rem;
   --question-icon-size: 2rem;
   --bookmark-height: 1.75rem;
+
+  /* In whole pixels of the screen, because equal distances could be rounded differently otherwise. */
+  --bar-space: round(var(--s2g-space-2), var(--screen-pixel, 1px));
+
+  /* What the system hides of the window at each edge. */
+  --window-edge: calc(var(--hidden-edge, 0) * var(--screen-pixel, 1px));
 }
 
 html {
@@ -74,6 +80,7 @@ button {
 }
 
 .meow-bar {
+  padding: var(--window-edge) var(--window-edge) 0;
   border-block-end: var(--s2g-border-width) solid var(--s2g-border);
   user-select: none;
 }

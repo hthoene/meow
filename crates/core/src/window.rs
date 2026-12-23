@@ -63,6 +63,7 @@ impl Window {
             state: WindowState {
                 maximized: false,
                 focused: true,
+                hidden_edge: 0,
             },
             place: None,
             shown: false,
