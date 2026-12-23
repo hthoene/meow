@@ -131,15 +131,6 @@ impl Tabs for TestHost {
         Tabs::get(self, tab).map(|info| TabState(info.url.into_bytes()))
     }
 
-    fn gather(&self, tabs: &[TabId], name: &str) -> Result<()> {
-        self.note(format_args!("tabs.gather {} {name}", numbers(tabs)));
-        let name = Some(name).filter(|name| !name.is_empty());
-        for tab in tabs {
-            self.change_tab(*tab, |info| info.gathered = name.map(str::to_owned))?;
-        }
-        Ok(())
-    }
-
     fn close_unused(&self, tabs: &[TabId], notice_minutes: u32) -> Result<()> {
         self.note(format_args!(
             "tabs.close_unused {} {notice_minutes}",

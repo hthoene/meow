@@ -7,7 +7,9 @@ use super::{
     Start,
     page::evaluate,
     profiles::{INTERFACE, send, target},
-    supervise, wait, wait_for_end,
+    supervise,
+    tabs::{SHOW_SECOND, TABS},
+    wait, wait_for_end,
 };
 use crate::{error::Error, files};
 
@@ -18,8 +20,6 @@ const SLEEP: &str = "chrome.tabs.query({}).then((tabs) => Promise.all(tabs
     .filter((tab) => tab.url.includes('/sleeping'))
     .map((tab) => tab.discarded ? tab : chrome.tabs.discard(tab.id))))
     .then((tabs) => tabs.length === 2 && tabs.every((tab) => tab.discarded))";
-const TABS: &str = "document.querySelectorAll('[role=tab]').length";
-const SHOW_SECOND: &str = "document.querySelectorAll('[role=tab]')[1].click(); true";
 const IS_SHOWN: &str = "document.visibilityState === 'visible'
     && performance.getEntriesByType('navigation')[0].responseStatus === 200";
 

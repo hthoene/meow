@@ -12,17 +12,26 @@ export class BarUse {
 
   constructor(row: HTMLElement, list: HTMLElement, send: SendCommand) {
     this.#send = send;
-    row.addEventListener('pointerenter', () => {
-      this.#change('pointer', true);
-    });
+    for (const type of ['pointerenter', 'pointermove']) {
+      row.addEventListener(type, () => {
+        if (!this.#uses.has('pointer')) this.#change('pointer', true);
+      });
+    }
     row.addEventListener('pointerleave', () => {
       this.#change('pointer', false);
     });
-    list.addEventListener('focusin', () => {
-      this.#change('focus', true);
+    // Someone who types an address left the pointer where it was.
+    document.addEventListener('keydown', ({ target }) => {
+      const isInList = target instanceof Node && list.contains(target);
+      if (!isInList && this.#uses.has('pointer')) this.#change('pointer', false);
+    });
+    // A clicked tab keeps the focus, and gets it back for a moment whenever a page closes.
+    list.addEventListener('focusin', ({ target }) => {
+      if (target instanceof Element && target.matches(':focus-visible'))
+        this.#change('focus', true);
     });
     list.addEventListener('focusout', () => {
-      this.#change('focus', false);
+      if (this.#uses.has('focus')) this.#change('focus', false);
     });
   }
 

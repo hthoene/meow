@@ -1,29 +1,34 @@
-import { tabNavigationTarget } from '@slop2gether/theme/components/tabs.mjs';
-
 import { byId, setAttribute, setText } from '../dom.ts';
 import type { SendCommand } from '../host.ts';
 import { texts } from '../language.ts';
-import type { BrowserState, Tab, TabId, TabPlacement, UiEvent } from '../protocol.ts';
+import type { BrowserState, GroupName, Tab, TabId, TabPlacement, UiEvent } from '../protocol.ts';
+import { BarHold } from './bar-hold.ts';
 import { BarUse } from './bar-use.ts';
-import { EntryView } from './entry-view.ts';
-import { TabDrag, zoneOf } from './tab-drag.ts';
-import { arrange, isEntry, type Entry } from './tab-order.ts';
+import { GroupView } from './group-view.ts';
+import { activeTab } from './state.ts';
+import { movableOf, neighboursOf, TabDrag } from './tab-drag.ts';
+import { focusTarget } from './tab-keys.ts';
+import { arrange, isGroup, near, shownTabs, type Item } from './tab-order.ts';
 import { pointOf, TabView, tabTitle } from './tab-view.ts';
 
-/** So many tabs on each side of the visible one are enough to fill a window. */
+/** So many tabs or groups on each side of the visible one are enough to fill a window. */
 const FIRST_TABS = 60;
+/** More than that glide only when the user moves them. */
+const MAX_GLIDING = 200;
 
 /**
  * The row or list of tabs. Arrow keys move the focus, or the tab together with Ctrl and Shift. Enter
- * switches, Delete closes.
+ * switches, Delete closes. Only the group of the visible tab is open.
  */
 export class TabBar {
   readonly #list = byId('tabs', HTMLElement);
   readonly #views = new Map<TabId, TabView>();
-  readonly #entries = new Map<string, EntryView>();
+  readonly #groups = new Map<GroupName, GroupView>();
   readonly #status = byId('tab-status', HTMLElement);
   readonly #send: SendCommand;
   readonly #drag: TabDrag;
+  readonly #hold: BarHold;
+  #open: ReadonlySet<GroupName> = new Set();
   #active: TabId | null = null;
   #latest: BrowserState | null = null;
   #tabStop: HTMLButtonElement | undefined;
@@ -47,6 +52,9 @@ export class TabBar {
     });
     const row = byId('tab-row', HTMLElement);
     new BarUse(row, this.#list, send);
+    this.#hold = new BarHold(row, this.#list, () => {
+      if (this.#latest) this.#settle(this.#latest);
+    });
     row.addEventListener('contextmenu', (event) => {
       event.preventDefault();
       send({ type: 'openTabMenu', topic: { type: 'bar' }, anchor: pointOf(event) });
@@ -57,7 +65,7 @@ export class TabBar {
         event.preventDefault();
         return;
       }
-      const target = tabNavigationTarget(event.target, event);
+      const target = focusTarget(this.#list, event.target, event);
       if (!target) return;
       event.preventDefault();
       target.focus();
@@ -82,136 +90,223 @@ export class TabBar {
     this.#latest = state;
     const { tabs: placement } = state.appearance.layout;
     this.#drag.setVertical(placement !== 'top');
-    const isMove = event.type === 'tabMoved';
+    if (event.type === 'tabActivated') this.#hold.noteSwitch();
+    const open = this.#groupsToOpen(state);
+    const opens = [...open].some((group) => !this.#open.has(group));
+    const folds = [...this.#open].some((group) => !open.has(group));
+    if (this.#hold.active && placement === 'top') this.#keepWidths(event, opens);
+    this.#open = open;
+    const items = arrange(state.tabs, open);
+    const isMove = event.type === 'tabMoved' || event.type === 'tabsArranged';
     if (isMove || (this.#drag.active && ['tabOpened', 'tabClosed'].includes(event.type))) {
-      this.#drag.glide(() => {
-        if (isMove && this.#drag.isDropped(this.#views.get(event.id)?.element)) this.#drag.finish();
-        this.#renderTabs(state, placement);
-        if (isMove) this.#reveal(this.#views.get(event.id)?.button);
-      });
-    } else if (this.#views.size === 0 && state.tabs.length > 2 * FIRST_TABS) {
-      this.#renderInSteps(state, placement);
+      this.#glide(state, items, event);
+    } else if (this.#countNew(items) > 2 * FIRST_TABS) {
+      this.#renderInSteps(state, items);
+    } else if (this.#views.size > 0 && (opens || folds)) {
+      this.#glide(state, items, event);
     } else {
-      this.#renderTabs(state, placement);
+      this.#renderTabs(state, items);
       this.#drag.redraw();
     }
-    if (isMove) this.#announce(state, event.id);
+    if (event.type === 'tabMoved') this.#announce(state, event.id);
   }
 
-  /** Shows the window with the tabs that fit into it before it adds the others. */
-  #renderInSteps(state: BrowserState, placement: TabPlacement): void {
-    const items = arrange(state.tabs);
-    const active = items.findIndex((item) => !isEntry(item) && item.id === state.activeTab);
-    const start = Math.max(0, active - FIRST_TABS);
-    this.#renderTabs(state, placement, items.slice(start, active + FIRST_TABS));
+  /** While the pointer is busy in the bar, the group that was open before stays that way. */
+  #groupsToOpen(state: BrowserState): ReadonlySet<GroupName> {
+    const group = activeTab(state)?.group ?? null;
+    const open = new Set(this.#hold.active ? this.#open : []);
+    if (group !== null) open.add(group);
+    return open;
+  }
+
+  #keepWidths(event: UiEvent, opens: boolean): void {
+    if (event.type === 'tabClosed') this.#hold.keepAll();
+    else if (event.type === 'tabOpened' || opens) this.#hold.keepBeforePointer();
+  }
+
+  /** The pointer has left the bar, which shows now what it would have shown without it. */
+  #settle(state: BrowserState): void {
+    this.#open = this.#groupsToOpen(state);
+    const items = arrange(state.tabs, this.#open);
+    this.#glideUnlessMany(() => {
+      this.#renderTabs(state, items);
+      if (!this.#drag.active) this.#reveal(this.#activeButton());
+    });
+  }
+
+  #glide(state: BrowserState, items: Item[], event: UiEvent): void {
+    const change = (): void => {
+      if (this.#hasDropped(event)) this.#drag.finish();
+      this.#renderTabs(state, items);
+      if (event.type === 'tabMoved') this.#reveal(this.#views.get(event.id)?.button);
+    };
+    if (this.#drag.active || event.type === 'tabMoved') this.#drag.glide(change);
+    else this.#glideUnlessMany(change);
+  }
+
+  #glideUnlessMany(change: () => void): void {
+    if (this.#views.size + this.#groups.size > MAX_GLIDING) change();
+    else this.#drag.glide(change);
+  }
+
+  /** Whether the event tells the new place of the tab or group that the user dropped. */
+  #hasDropped(event: UiEvent): boolean {
+    if (event.type === 'tabMoved') {
+      return this.#drag.isDropped(this.#views.get(event.id)?.element);
+    }
+    const groups = event.type === 'tabsArranged' ? [...this.#groups.values()] : [];
+    return groups.some(({ element }) => this.#drag.isDropped(element));
+  }
+
+  #countNew(items: Item[]): number {
+    const tabs = shownTabs(items).filter(({ id }) => !this.#views.has(id));
+    const groups = items.filter(isGroup).filter(({ name }) => !this.#groups.has(name));
+    return tabs.length + groups.length;
+  }
+
+  /** Shows the tabs that fit into the window before it adds the others. */
+  #renderInSteps(state: BrowserState, items: Item[]): void {
+    this.#renderTabs(state, near(items, state.activeTab, FIRST_TABS));
     requestAnimationFrame(() => {
       setTimeout(() => {
         // An event may have added them already.
-        if (this.#latest === state) this.#renderTabs(state, placement);
-        this.#reveal(this.#activeButton());
+        if (this.#latest === state) this.#renderTabs(state, items);
+        if (!this.#hold.active) this.#reveal(this.#activeButton());
       });
     });
   }
 
-  #renderTabs(state: BrowserState, placement: TabPlacement, items = arrange(state.tabs)): void {
+  #renderTabs(state: BrowserState, items: Item[]): void {
     const focusedIndex = this.#focusedIndex();
     this.#removeGone(items);
     items.forEach((item, index) => {
-      if (isEntry(item)) {
-        const view = this.#entries.get(item.name) ?? this.#openEntry(item.name);
-        this.#place(view.element, index);
-        view.render(item);
-      } else {
-        const view = this.#views.get(item.id) ?? this.#open(item);
-        this.#place(view.element, index);
-        view.render(item, item.id === state.activeTab);
+      if (!isGroup(item)) {
+        this.#renderTab(item, this.#list, index, state.activeTab);
+        return;
       }
+      const group = this.#groups.get(item.name) ?? this.#addGroup(item.name);
+      this.#place(group.element, this.#list, index);
+      group.render(item);
+      item.tabs.forEach((tab, place) => {
+        this.#renderTab(tab, group.element, place + 1, state.activeTab);
+      });
     });
+    const { tabs: placement } = state.appearance.layout;
     setAttribute(this.#list, 'aria-orientation', placement === 'top' ? 'horizontal' : 'vertical');
     const switched = this.#active !== state.activeTab || this.#placement !== placement;
     this.#placement = placement;
     this.#active = state.activeTab;
     const button = this.#activeButton();
-    if (switched && !this.#drag.active) this.#reveal(button);
+    if (switched && !this.#drag.active && !this.#hold.active) this.#reveal(button);
     if (focusedIndex >= 0 && this.#focusedIndex() < 0) this.#focusNear(focusedIndex);
     if (this.#focusedIndex() < 0) this.#setTabStop(button);
   }
 
-  #place(tab: HTMLElement, index: number): void {
-    const place = this.#list.children[index] ?? null;
-    if (place === tab) return;
+  #renderTab(tab: Tab, parent: HTMLElement, index: number, active: TabId | null): void {
+    const view = this.#views.get(tab.id) ?? this.#addTab(tab);
+    this.#place(view.element, parent, index);
+    view.render(tab, tab.id === active);
+  }
+
+  #place(part: HTMLElement, parent: HTMLElement, index: number): void {
+    const place = parent.children[index] ?? null;
+    if (place === part) return;
     // Unlike inserting it again, a move keeps the focus and running animations.
-    if (tab.isConnected) this.#list.moveBefore(tab, place);
-    else this.#list.insertBefore(tab, place);
+    if (part.isConnected) parent.moveBefore(part, place);
+    else parent.insertBefore(part, place);
   }
 
   #reveal(button: HTMLButtonElement | undefined): void {
     button?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
-  /** Tells the place among the tabs that the bar shows. */
   #announce({ tabs }: BrowserState, id: TabId): void {
-    const shown = tabs.filter(({ gathered }) => gathered === null);
-    const index = shown.findIndex((tab) => tab.id === id);
-    const tab = shown[index];
-    if (tab) setText(this.#status, texts().tabMoved(tabTitle(tab), index + 1, shown.length));
+    const index = tabs.findIndex((tab) => tab.id === id);
+    const tab = tabs[index];
+    if (tab) setText(this.#status, texts().tabMoved(tabTitle(tab), index + 1, tabs.length));
   }
 
-  /** Returns whether the key moves a tab, even if it is already at the end. */
+  /** Returns whether the key moves a tab or group, even if it is already at the end. */
   #moveWithKey(event: KeyboardEvent): boolean {
     if (!event.ctrlKey || !event.shiftKey || event.altKey || event.metaKey) return false;
     const top = this.#placement === 'top';
     const isBack = event.key === (top ? 'ArrowLeft' : 'ArrowUp');
     if (!isBack && event.key !== (top ? 'ArrowRight' : 'ArrowDown')) return false;
-    const tab = this.#list.children[this.#focusedIndex()];
-    const neighbour = isBack ? tab?.previousElementSibling : tab?.nextElementSibling;
-    if (tab && neighbour && zoneOf(tab) === zoneOf(neighbour)) {
-      this.#move(tab, isBack ? neighbour : neighbour.nextElementSibling);
-    }
+    const focused = document.activeElement?.closest('.meow-tab');
+    const movable = focused && movableOf(focused);
+    if (!movable) return true;
+    const neighbours = neighboursOf(movable);
+    const index = neighbours.indexOf(movable);
+    const last = neighbours.length - 1;
+    if (isBack && index > 0) this.#move(movable, neighbours[index - 1] ?? null);
+    if (!isBack && index < last) this.#move(movable, neighbours[index + 2] ?? null);
     return true;
   }
 
-  #move(tab: Element, before: Element | null): void {
-    const idOf = (element: Element | null): TabId | null =>
-      [...this.#views.values()].find((view) => view.element === element)?.id ?? null;
-    const id = idOf(tab);
-    if (id !== null) this.#send({ type: 'moveTab', id, before: idOf(before) });
+  #move(movable: Element, before: Element | null): void {
+    const target = before && this.#firstTabOf(before);
+    const name = this.#groupOf(movable);
+    if (name !== undefined) {
+      this.#send({ type: 'moveGroup', name, before: target });
+      return;
+    }
+    const id = this.#firstTabOf(movable);
+    if (id !== null) this.#send({ type: 'moveTab', id, before: target });
+  }
+
+  #groupOf(element: Element): GroupName | undefined {
+    return [...this.#groups.values()].find((view) => view.element === element)?.name;
+  }
+
+  #firstTabOf(element: Element): TabId | null {
+    const name = this.#groupOf(element);
+    if (name !== undefined)
+      return this.#latest?.tabs.find(({ group }) => group === name)?.id ?? null;
+    return [...this.#views.values()].find((view) => view.element === element)?.id ?? null;
+  }
+
+  #shownParts(): Element[] {
+    return [...this.#list.querySelectorAll('.meow-tab')];
   }
 
   #focusedIndex(): number {
     const focused = document.activeElement?.closest('.meow-tab');
-    return focused ? [...this.#list.children].indexOf(focused) : -1;
+    return focused ? this.#shownParts().indexOf(focused) : -1;
   }
 
   /** Moves the focus to the neighbour when the focused tab was closed. */
   #focusNear(index: number): void {
-    const tab = this.#list.children[index] ?? this.#list.lastElementChild;
-    tab?.querySelector('button')?.focus();
+    const tabs = this.#shownParts();
+    (tabs[index] ?? tabs.at(-1))?.querySelector('button')?.focus();
   }
 
-  #open(tab: Tab): TabView {
+  #addTab(tab: Tab): TabView {
     const view = new TabView(tab, this.#send);
     this.#views.set(tab.id, view);
     return view;
   }
 
-  #openEntry(name: string): EntryView {
-    const view = new EntryView(name, this.#send);
-    this.#entries.set(name, view);
+  #addGroup(name: GroupName): GroupView {
+    const view = new GroupView(name, this.#send);
+    this.#groups.set(name, view);
     return view;
   }
 
-  #removeGone(items: (Tab | Entry)[]): void {
-    const shown = new Set(items.map((item) => (isEntry(item) ? item.name : item.id)));
-    for (const views of [this.#views, this.#entries] as Map<
-      TabId | string,
-      TabView | EntryView
-    >[]) {
-      for (const [key, view] of views) {
-        if (shown.has(key)) continue;
-        view.element.remove();
-        views.delete(key);
-      }
+  #removeGone(items: Item[]): void {
+    const tabs = new Set(shownTabs(items).map(({ id }) => id));
+    for (const [id, view] of this.#views) {
+      if (tabs.has(id)) continue;
+      view.element.remove();
+      this.#views.delete(id);
+    }
+    const groups = new Set(items.filter(isGroup).map(({ name }) => name));
+    for (const [name, { element }] of this.#groups) {
+      if (groups.has(name)) continue;
+      // The tabs that are left stay where they were.
+      for (const tab of element.querySelectorAll('.meow-tab:not(.meow-group-head)'))
+        this.#list.moveBefore(tab, element);
+      element.remove();
+      this.#groups.delete(name);
     }
   }
 

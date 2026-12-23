@@ -35,8 +35,8 @@ pub use clock::{Clock, system_time};
 pub use engine::{
     Arguments, ClickTarget, DownloadReport, DownloadRequest, DownloadStatus, Engine, EngineEvent,
     EngineFolders, EventHandler, Insets, MediaKind, MenuAction, MenuChoice, MenuEntry, ModulePlace,
-    NavigationStep, NewProfile, NewTab, PageCommand, ProfileEvent, Sites, TabChange, TabEvent,
-    WindowContent, WindowEvent, WindowId,
+    NavigationStep, NewProfile, NewTab, PageCommand, ProfileEvent, Reminder, Sites, TabChange,
+    TabEvent, WindowContent, WindowEvent, WindowId,
 };
 pub use extension::{Extension, ExtensionSource, ExtensionStatus, ManifestError};
 pub use file_opener::FileOpener;

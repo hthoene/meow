@@ -8,8 +8,8 @@ use serde_json::Value;
 
 use crate::{
     ConnectionPrivacy, DownloadId, DownloadRequest, DownloadSettings, Engine, Insets, Kept, Menu,
-    ModulePlace, NewProfile, PageCommand, ProfileId, RestartReason, Sites, TabId, UpdateService,
-    UpdateSettings, UpdateStatus, WebsitePrivacy, WindowContent, WindowId,
+    ModulePlace, NewProfile, PageCommand, ProfileId, Reminder, RestartReason, Sites, TabId,
+    UpdateService, UpdateSettings, UpdateStatus, WebsitePrivacy, WindowContent, WindowId,
 };
 
 /// Records what the browser asks for.
@@ -63,7 +63,7 @@ impl Engine for FakeEngine {
     fn application_waker(&self) -> Box<dyn Fn() + Send + Sync> {
         Box::new(|| {})
     }
-    fn remind(&self, _profile: ProfileId, _delay: Duration) {}
+    fn remind(&self, _profile: ProfileId, _reminder: Reminder, _delay: Duration) {}
     fn update_isolated_scripts(&self, _profile: ProfileId) {}
     fn set_extension_enabled(&self, _profile: ProfileId, extension: &ExtensionId, enabled: bool) {
         self.log(format!("enable {} {enabled}", extension.0));

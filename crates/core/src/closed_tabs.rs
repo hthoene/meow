@@ -59,7 +59,6 @@ impl ClosedTabs {
                 icon: None,
                 pinned: false,
                 last_used: at,
-                gathered: None,
             };
             closed.push(tab, at, None);
         }
@@ -170,7 +169,6 @@ mod tests {
             icon: Some("data:icon".to_owned()),
             pinned: true,
             last_used: Timestamp(1),
-            gathered: None,
         }
     }
 

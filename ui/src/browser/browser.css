@@ -4,6 +4,7 @@
 @import url('@slop2gether/theme/components/progress.css');
 @import url('../profiles/mark.css');
 @import url('./tab-bar.css');
+@import url('./tab-groups.css');
 @import url('./tool-bar.css');
 @import url('./extension-questions.css');
 @import url('./side-tabs.css');
@@ -12,6 +13,8 @@
 :root {
   --tab-width: 15rem;
   --tab-min-width: 2.5rem;
+  --group-head-width: 2.5rem;
+  --folded-group-width: 3.75rem;
   --window-button-width: 2.875rem;
   --window-icon-size: 0.625rem;
   --drag-space: 3rem;

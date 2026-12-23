@@ -1,8 +1,7 @@
-/** Tabs all have the same size, so each of them fills one of the slots `0`, `stride`, `2 * stride`… */
-export interface Slots {
-  count: number;
-  /** Distance between the starts of two tabs. */
-  stride: number;
+/** One of several neighbours that can change places. Sizes include the gap behind. */
+export interface Slot {
+  start: number;
+  size: number;
 }
 
 /** Where a dragged tab is drawn and the slot it would take when dropped. */
@@ -11,14 +10,19 @@ export interface DragPlace {
   slot: number;
 }
 
-/** Keeps a dragged tab within the row and finds the slot it covers most. */
-export function placeDragged(start: number, { count, stride }: Slots): DragPlace {
-  const last = (count - 1) * stride;
-  const within = Math.max(0, Math.min(last, start));
-  return { start: within, slot: Math.round(within / stride) };
+/** Keeps a dragged tab within the row. It passes a neighbour as soon as it covers half of it. */
+export function placeDragged(start: number, slots: readonly Slot[], from: number): DragPlace {
+  const size = slots[from]?.size ?? 0;
+  const [first, last] = [slots[0], slots.at(-1)];
+  const end = last ? last.start + last.size - size : 0;
+  const within = Math.max(first?.start ?? 0, Math.min(end, start));
+  const middle = (slot: Slot): number => slot.start + slot.size / 2;
+  const passedAfter = slots.filter((slot, index) => index > from && within + size > middle(slot));
+  const passedBefore = slots.filter((slot, index) => index < from && within < middle(slot));
+  return { start: within, slot: from + passedAfter.length - passedBefore.length };
 }
 
-/** By how many slots a tab makes room while another one moves from slot `from` to slot `to`. */
+/** By how many times the size of the dragged tab another one makes room for its way between two slots. */
 export function makeRoom(index: number, from: number, to: number): -1 | 0 | 1 {
   if (index > from && index <= to) return -1;
   if (index < from && index >= to) return 1;

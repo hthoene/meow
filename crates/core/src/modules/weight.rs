@@ -132,7 +132,7 @@ impl Weight for Rule {
 
 impl Weight for TabInfo {
     fn weight(&self) -> usize {
-        self.url.len() + self.title.len() + lengths(self.favicon.iter().chain(&self.gathered))
+        self.url.len() + self.title.len() + lengths(self.favicon.iter().chain(&self.group))
     }
 }
 

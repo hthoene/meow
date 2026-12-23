@@ -1,21 +1,14 @@
-//! Tabs that nobody uses move together, fall asleep and close at last.
+//! Tabs that nobody uses fall asleep and close at last.
 
-use meow_ui_protocol::EntryName;
 use serde_json::{Value, json};
 
 use super::fixture::{Fixture, wait};
-use crate::{Key, NavigationStep, TabEvent, TabId};
+use crate::{NavigationStep, TabEvent, TabId};
 
 const HOUR: u64 = 60 * 60 * 1000;
 
 impl Fixture {
     /// What a module asks for.
-    fn gather(&mut self, tabs: &[u32], name: &str) {
-        let tabs = tabs.iter().copied().map(TabId).collect();
-        let name = Some(EntryName(name.to_owned())).filter(|name| !name.0.is_empty());
-        self.browser.profiles[0].gather(tabs, name);
-    }
-
     fn close_unused(&mut self, tabs: &[u32]) {
         let tabs: Vec<_> = tabs.iter().copied().map(TabId).collect();
         self.browser.profiles[0].close_unused(&tabs, 2);
@@ -31,12 +24,12 @@ impl Fixture {
         self.tab(tab, TabEvent::UseKnown { is_used });
     }
 
-    fn set_busy(&mut self, busy: bool) {
+    pub(super) fn set_busy(&mut self, busy: bool) {
         self.send(&json!({"type": "setTabBarBusy", "busy": busy}));
     }
 
     /// Two more tabs of the same website, so that the last one is visible.
-    fn with_website() -> Self {
+    pub(super) fn with_website() -> Self {
         let mut fixture = Self::with_tabs();
         wait(HOUR);
         fixture.open(1, "https://a.example/2");
@@ -46,7 +39,7 @@ impl Fixture {
         fixture
     }
 
-    fn messages(&self, kind: &str) -> Vec<Value> {
+    pub(super) fn messages(&self, kind: &str) -> Vec<Value> {
         let mut messages = self.take().1;
         messages.retain(|message| message["type"] == kind);
         messages
@@ -54,45 +47,13 @@ impl Fixture {
 }
 
 #[test]
-fn unused_tabs_share_an_entry_until_one_of_them_is_shown() {
-    let mut fixture = Fixture::with_website();
-    fixture.gather(&[2, 5, 6], "a.example");
-    let expected = json!({"type": "tabsGathered", "ids": [2, 5], "name": "a.example"});
-    assert_eq!(fixture.messages("tabsGathered"), [expected]);
-    let bar = ["a>a.example", "b", "c", "a2>a.example", "d*"];
-    assert_eq!(fixture.bar(1), bar);
-
-    let topic = json!({"type": "gathered", "name": "a.example"});
-    let command = json!({"type": "describeTabMenu", "topic": topic});
-    fixture.send(&command);
-    let menu = &fixture.messages("tabMenu")[0]["menu"]["content"];
-    let ids: Vec<_> = menu["tabs"].as_array().unwrap().iter().collect();
-    assert_eq!((&ids[0]["id"], &ids[1]["id"]), (&json!(5), &json!(2)));
-
-    // The keyboard only reaches what the bar shows.
-    fixture.press(Key::Tab);
-    assert_eq!(fixture.calls().last().unwrap(), "show 3");
-    // A single tab needs no entry.
-    fixture.send(&json!({"type": "activateTab", "id": 5}));
-    assert_eq!(fixture.bar(1), ["a", "b", "c", "a2*", "d"]);
-    fixture.send(&command);
-    assert!(fixture.messages("tabMenu").is_empty());
-}
-
-#[test]
-fn the_bar_stays_as_it_is_while_someone_uses_it() {
+fn nothing_closes_while_someone_uses_the_bar() {
     let mut fixture = Fixture::with_website();
     fixture.set_busy(true);
-    fixture.gather(&[2, 3, 5], "some");
     fixture.close_unused(&[4]);
-    wait(HOUR);
-    fixture.send(&json!({"type": "activateTab", "id": 3}));
-    fixture.send(&json!({"type": "activateTab", "id": 6}));
     fixture.take();
     fixture.set_busy(false);
-    // The one that was used meanwhile does not move any more.
     assert_eq!(fixture.calls(), ["ask 4"]);
-    assert_eq!(fixture.bar(1), ["a>some", "b", "c", "a2>some", "d*"]);
     // An answer is out of date once the pointer was there again.
     fixture.set_busy(true);
     fixture.answer(4, false);
@@ -104,20 +65,8 @@ fn the_bar_stays_as_it_is_while_someone_uses_it() {
 }
 
 #[test]
-fn entries_return_after_a_restart() {
-    let mut fixture = Fixture::with_website();
-    fixture.gather(&[2, 5], "a.example");
-    fixture.close(1, &[2, 3, 4, 5, 6]);
-    let mut fixture = fixture.start_again();
-    fixture.draw(1);
-    let bar = ["(a)>a.example", "(b)", "(c)", "(a2)>a.example", "d*"];
-    assert_eq!(fixture.bar(1), bar);
-}
-
-#[test]
 fn unused_tabs_close_together_and_all_return() {
     let mut fixture = Fixture::with_website();
-    fixture.gather(&[2, 5], "a.example");
     fixture.send(&json!({"type": "pinTab", "id": 3, "pinned": true}));
     fixture.take();
     // Neither the pinned nor the visible one is asked about.
@@ -133,18 +82,18 @@ fn unused_tabs_close_together_and_all_return() {
     fixture.tab(5, TabEvent::Closed);
     let expected = json!({"type": "tabsTidied", "count": 2, "minutes": 2});
     assert_eq!(fixture.messages("tabsTidied"), [expected]);
-    assert_eq!(fixture.bar(1), ["b", "c", "d*"]);
+    assert_eq!(fixture.bar(1), ["b", "d*", "c"]);
 
     fixture.send(&json!({"type": "returnTidiedTabs"}));
     let expected = json!({"type": "tabsTidied", "count": 0, "minutes": 0});
     assert_eq!(fixture.messages("tabsTidied"), [expected]);
-    let bar = ["b", "(a)>a.example", "c", "(a2)>a.example", "d*"];
+    let bar = ["b", "(a)>a", "(a2)>a", "d*", "c"];
     assert_eq!(fixture.bar(1), bar);
     // They sleep, and the engine need not answer for those.
     wait(HOUR);
     fixture.close_unused(&[7, 8]);
     assert!(fixture.calls().is_empty());
-    assert_eq!(fixture.bar(1), ["b", "c", "d*"]);
+    assert_eq!(fixture.bar(1), ["b", "d*", "c"]);
 }
 
 #[test]
@@ -166,7 +115,6 @@ fn a_tab_that_stays_or_that_the_user_closes_does_not_count() {
 #[test]
 fn unused_tabs_sleep_in_place_until_someone_looks_at_them() {
     let mut fixture = Fixture::with_website();
-    fixture.gather(&[2, 5], "a.example");
     fixture.send(&json!({"type": "pinTab", "id": 3, "pinned": true}));
     fixture.take();
     // The visible one is not even asked. A pinned one sleeps if the module says so.
@@ -181,7 +129,7 @@ fn unused_tabs_sleep_in_place_until_someone_looks_at_them() {
     for tab in [2, 3, 5] {
         fixture.tab(tab, TabEvent::FellAsleep);
     }
-    let bar = ["(b)", "(a)>a.example", "c", "(a2)>a.example", "d*"];
+    let bar = ["(b)", "(a)>a", "(a2)>a", "d*", "c"];
     assert_eq!(fixture.bar(1), bar);
     fixture.sleep(&[2]);
     assert!(fixture.calls().is_empty());
@@ -192,7 +140,7 @@ fn unused_tabs_sleep_in_place_until_someone_looks_at_them() {
     fixture.send(&json!({"type": "closeTab", "id": 2}));
     assert_eq!(fixture.calls(), ["close 2"]);
     fixture.tab(2, TabEvent::Closed);
-    assert_eq!(fixture.bar(1), ["b*", "c", "(a2)", "d"]);
+    assert_eq!(fixture.bar(1), ["b*", "(a2)", "d", "c"]);
     let address = "https://a.example/2".to_owned();
     let is_redirect = false;
     let started = NavigationStep::Started {
@@ -200,11 +148,11 @@ fn unused_tabs_sleep_in_place_until_someone_looks_at_them() {
         is_redirect,
     };
     fixture.tab(5, TabEvent::Navigation(started));
-    assert_eq!(fixture.bar(1), ["b*", "c", "a2", "d"]);
+    assert_eq!(fixture.bar(1), ["b*", "a2", "d", "c"]);
     // The user was faster than the engine.
     fixture.tab(3, TabEvent::FellAsleep);
     assert_eq!(fixture.calls(), ["reload 3"]);
-    assert_eq!(fixture.bar(1), ["b*", "c", "a2", "d"]);
+    assert_eq!(fixture.bar(1), ["b*", "a2", "d", "c"]);
 }
 
 #[test]

@@ -13,6 +13,7 @@ import type {
   UiEvent,
   Updates,
 } from '../src/protocol.ts';
+import { Groups } from './groups.ts';
 import { usePassword } from './passwords.ts';
 import { createInstallation, createState, createTab, openTab } from './sample.ts';
 import { createWarning, isAboutWarning, pageOf, warningUrl } from './warnings.ts';
@@ -29,6 +30,7 @@ const bar = document.querySelector<HTMLIFrameElement>('#bar');
 const page = document.querySelector<HTMLIFrameElement>('#page');
 const channels = new Map<Window, HostChannel>();
 const state: BrowserState = createState(options);
+const groups = new Groups(state, { broadcast, activate });
 const warning = createWarning(options);
 
 window.connectMeow = (frame) => {
@@ -127,11 +129,8 @@ function runForAll(command: UiCommand): void {
   runOnDownloads(command);
   runOnModules(command);
   runOnAddOns(command);
+  groups.run(command);
   if (command.type === 'pinTab') pin(command.id, command.pinned);
-  if (command.type === 'setTabSettings') {
-    state.tabSettings = command.settings;
-    broadcast({ type: 'tabSettingsChanged', settings: state.tabSettings });
-  }
 }
 
 function runOnProfiles(command: UiCommand): void {
@@ -350,6 +349,7 @@ function load(tab: Tab): void {
 function update(tab: Tab, change: Partial<Tab>): void {
   Object.assign(tab, change);
   broadcast({ type: 'tabUpdated', tab });
+  groups.arrange();
 }
 
 function open(tab: Tab): void {
@@ -363,6 +363,7 @@ function close(id: number): void {
   if (index < 0) return;
   state.tabs.splice(index, 1);
   broadcast({ type: 'tabClosed', id });
+  groups.arrange();
   const next = state.tabs[index] ?? state.tabs.at(-1);
   if (state.activeTab === id && next) activate(next.id);
 }
@@ -371,8 +372,7 @@ function move(id: number, before: number | null): void {
   const index = state.tabs.findIndex((tab) => tab.id === id);
   const [tab] = state.tabs.splice(index, 1);
   if (!tab) return;
-  const target = state.tabs.findIndex((open) => open.id === before);
-  const place = before === null ? state.tabs.length : target < 0 ? index : target;
+  const place = groups.placeOf(tab, before) ?? index;
   state.tabs.splice(place, 0, tab);
   broadcast({ type: 'tabMoved', id, index: place });
 }

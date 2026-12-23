@@ -67,13 +67,24 @@ pub enum ProfileEvent {
         is_in_use: bool,
     },
     /// The time of [`Engine::remind`](crate::Engine::remind) is over.
-    Reminded,
+    Reminded(Reminder),
     FetchFinished(FetchResult),
     ScriptFinished(ScriptResult),
     /// A download began or changed. The engine reports progress at most twice a second.
     Download(DownloadReport),
     /// Where files are saved from now on.
     DownloadFolder(String),
+}
+
+/// What the core wants to do later.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Reminder {
+    SaveTabs,
+    /// How far the conversion of a profile is.
+    ShowProgress,
+    LoadPinnedTabs,
+    /// Others stop waiting for the page of this tab.
+    LoadsTooLong(TabId),
 }
 
 /// Something that concerns one window.
@@ -220,7 +231,7 @@ impl fmt::Debug for ProfileEvent {
             Self::ExtensionChangeFailed(_) => "ExtensionChangeFailed",
             Self::Woken => "Woken",
             Self::Released { .. } => "Released",
-            Self::Reminded => "Reminded",
+            Self::Reminded(_) => "Reminded",
             Self::FetchFinished(_) => "FetchFinished",
             Self::ScriptFinished(_) => "ScriptFinished",
             Self::Download(_) => "Download",

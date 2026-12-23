@@ -12,7 +12,7 @@ export const en = {
   tabs: 'Tabs',
   newTab: 'New tab',
   closeTab: (title: string) => `Close ${title}`,
-  gatheredTabs: (name: string, count: number) => `${name}, ${String(count)} tabs`,
+  tabGroup: (name: string, count: number) => `${name}, ${String(count)} tabs`,
   tabsTidied: (count: number) =>
     count === 1 ? '1 unused tab closed' : `${String(count)} unused tabs closed`,
   undo: 'Undo',
@@ -161,6 +161,12 @@ export const en = {
   startTabs: 'When Meow starts',
   startTabsHint: 'Pages load once you open their tab, so many tabs do not slow down the start.',
   lastTabs: 'Tabs from last time',
+  loadPinned: 'Load pinned tabs after the start',
+  loadPinnedHint:
+    'They load in the background once the visible page is ready. Mail and chat pages can then notify you again without a click.',
+  groupWebsites: 'Group tabs by website',
+  groupWebsitesHint:
+    'Several tabs of the same website stand together. Only the website you are using is open, the others show their icon and how many tabs they have.',
   avoidDuplicates: 'Show open tabs again',
   avoidDuplicatesHint:
     'An address that is already open leads to its tab instead of a second one. Ctrl or Cmd + click still opens a new tab.',
