@@ -191,7 +191,7 @@ wrap_life_span_handler! {
             frame: Option<&mut Frame>,
             popup_id: i32,
             target: Option<&CefString>,
-            _target_name: Option<&CefString>,
+            target_name: Option<&CefString>,
             disposition: WindowOpenDisposition,
             user_gesture: i32,
             _features: Option<&PopupFeatures>,
@@ -213,6 +213,17 @@ wrap_life_span_handler! {
                 && programs::ask(self.role, browser, frame.as_deref(), &address, is_clicked)
             {
                 return 1;
+            }
+            if let Some(browser) = browser.as_deref()
+                && !is_clicked
+            {
+                let name = target_name.map_or_default(CefString::to_string);
+                let blocks = state::with(|state| {
+                    state.blocks_popup(self.role, browser, frame.as_deref(), &address, name)
+                });
+                if blocks == Some(true) {
+                    return 1;
+                }
             }
             let place = chrome_windows::place_of(disposition);
             // With a connection to the website, the page of a module could send it anything from then on.

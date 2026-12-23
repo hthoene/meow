@@ -2,10 +2,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     AddOn, AddOnInstallation, Appearance, BookmarkBar, BookmarkMenu, BookmarkMenuTopic,
-    BrowserState, Download, DownloadSettings, ExtensionAction, ExtensionSettings,
+    BrowserState, DecidedWebsite, Download, DownloadSettings, ExtensionAction, ExtensionSettings,
     ExternalExtension, FindBar, FindResult, Menu, ModuleButton, ModuleSettings, PageAddress,
     PasswordAction, PasswordProblem, Privacy, ProfileChoice, Profiles, ShownMenu, Tab, TabId,
-    TabMenu, TabPlace, TabSettings, Updates, Warning, WarningId, WindowState,
+    TabMenu, TabPlace, TabSettings, Updates, Warning, WarningId, WebsiteDetails, WindowState,
 };
 
 /// What the core reports to the interface.
@@ -134,6 +134,14 @@ pub enum UiEvent {
     /// Which menu is open now, so that its button stands out.
     MenuShown {
         menu: Option<ShownMenu>,
+    },
+    /// The answer to [`WebsiteCommand::Describe`](crate::WebsiteCommand::Describe).
+    Website {
+        details: Box<WebsiteDetails>,
+    },
+    /// The answer to [`WebsiteCommand::List`](crate::WebsiteCommand::List), in the order of their names.
+    DecidedWebsites {
+        websites: Vec<DecidedWebsite>,
     },
     /// The answer to [`FindCommand::Describe`](crate::FindCommand::Describe).
     FindBar {

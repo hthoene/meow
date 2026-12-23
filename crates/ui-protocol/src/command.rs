@@ -6,7 +6,7 @@ use crate::{
     Anchor, Appearance, BookmarkCommand, ClosedTabId, DownloadAction, DownloadId, DownloadSettings,
     ExtensionId, ExtensionSettings, FindCommand, GroupName, MainMenuEntry, Password, Privacy,
     ProfileId, ProfileLook, ProfileOptions, QuestionId, Rect, SettingValue, TabId, TabMenuTopic,
-    TabSettings, UpdateSettings, WarningId, ZoomStep,
+    TabSettings, UpdateSettings, WarningId, WebsiteCommand, ZoomStep,
 };
 
 /// What someone typed into the address bar. `Debug` hides it to keep it out of logs.
@@ -45,6 +45,10 @@ pub enum Menu {
     Zoom,
     /// What a page asks, see [`UiCommand::ShowQuestion`].
     Question,
+    /// The connection and the permissions of the visible website.
+    Website,
+    /// The windows that the visible page could not open.
+    Popups,
     Profiles,
     /// The version that waits for the user.
     Update,
@@ -195,6 +199,9 @@ pub enum UiCommand {
         allow: bool,
         /// Whether a permission stays decided after this visit.
         remember: bool,
+    },
+    Website {
+        command: WebsiteCommand,
     },
     OpenSettings {
         #[serde(default)]

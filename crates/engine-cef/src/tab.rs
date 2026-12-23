@@ -3,16 +3,17 @@
 use std::rc::Rc;
 
 use cef::{
-    BrowserSettings, BrowserView, BrowserViewDelegate, CefString, ChromeToolbarType,
-    ImplBrowserViewDelegate, ImplPanel, ImplPanelDelegate, ImplViewDelegate, ImplWindowDelegate,
-    Rect, RuntimeStyle, Size, View, Window, WindowDelegate, WrapBrowserViewDelegate,
-    WrapWindowDelegate, browser_view_create, rc::Rc as _, window_create_top_level,
-    wrap_browser_view_delegate, wrap_window_delegate,
+    BrowserSettings, BrowserView, BrowserViewDelegate, CefString, ChromeToolbarType, ImplBrowser,
+    ImplBrowserViewDelegate, ImplFrame, ImplPanel, ImplPanelDelegate, ImplViewDelegate,
+    ImplWindowDelegate, Rect, RuntimeStyle, Size, View, Window, WindowDelegate,
+    WrapBrowserViewDelegate, WrapWindowDelegate, browser_view_create, rc::Rc as _,
+    window_create_top_level, wrap_browser_view_delegate, wrap_window_delegate,
 };
 use meow_core::{TabId, WindowId};
 use tracing::error;
 
 use crate::{
+    blocked_popups::BlockedPopups,
     canvas::{self, Canvas},
     client::{MeowClient, Role},
     find_bar::FindBar,
@@ -33,6 +34,7 @@ pub(crate) struct Tab {
     pub(crate) never_shown: Option<String>,
     pub(crate) canvas: Canvas,
     pub(crate) prompt: Option<Prompt>,
+    pub(crate) popups: BlockedPopups,
     pub(crate) find_bar: Option<FindBar>,
     /// The user closed it, and it only has to leave its page.
     pub(crate) is_leaving: bool,
@@ -88,6 +90,19 @@ pub(crate) fn open(state: &State, id: TabId, owner: &Rc<BrowserWindow>, address:
     }
 }
 
+impl State {
+    pub(crate) fn navigate(&self, tab: TabId, address: &str) {
+        let window = self.window_of(tab);
+        if window.is_some_and(|window| !window.profile.can_show(address)) {
+            return;
+        }
+        let browser = self.tab_browser(tab);
+        if let Some(frame) = browser.and_then(|browser| browser.main_frame()) {
+            frame.load_url(Some(&CefString::from(address)));
+        }
+    }
+}
+
 fn open_window(state: &State, id: TabId, owner: Rc<BrowserWindow>, view: BrowserView) {
     state.tabs.borrow_mut().push(Tab {
         id,
@@ -98,6 +113,7 @@ fn open_window(state: &State, id: TabId, owner: Rc<BrowserWindow>, view: Browser
         never_shown: None,
         canvas: Canvas::default(),
         prompt: None,
+        popups: BlockedPopups::default(),
         find_bar: None,
         is_leaving: false,
     });

@@ -6,6 +6,7 @@ const permissions: Record<Permission, string> = {
   microphone: 'Use your microphone',
   location: 'Know your location',
   notifications: 'Show notifications',
+  popups: 'Open windows on its own',
   clipboard: 'See text and images you copied',
   midi: 'Control your MIDI devices',
   downloads: 'Download several files',

@@ -20,6 +20,7 @@ import type {
   ZoomStep,
 } from '../src/protocol.ts';
 import { createQuestion } from './questions.ts';
+import { aboutPage, createPopups } from './websites.ts';
 
 const SITES: [title: string, url: string, letter: string, hue: number][] = [
   [
@@ -54,6 +55,8 @@ export function createTab(title: string, url: string, icon: string | null = null
     asleep: false,
     group: null,
     question: null,
+    ...aboutPage(url),
+    blockedPopups: [],
     zoom: zoomOf(100),
   };
 }
@@ -125,7 +128,7 @@ function createDownloads(count: number): DownloadPart {
  * Reads options such as `?tabs=30&websites=3&mode=pitchBlack&platform=macOs&side=left&address=centered&external=2&safeBrowsing&profiles=3&downloads=4&language=de`.
  * `addOns=running,off,failed,unusable` shows add-ons, `offer=first`, `more`, `older` or `failed` is the chosen file.
  * `protected` gives the second profile a password, and `restart` makes Meow restart for the one of the first.
- * `zoom=125` is the size of the first page.
+ * `zoom=125` is the size of the first page, `blocked=2` are its pop-ups.
  * `guest` shows a guest window, `update=ready&updates=notify` shows an update, and `update=noKey` an obstacle.
  */
 export function createState(options: URLSearchParams): BrowserState {
@@ -140,6 +143,8 @@ export function createState(options: URLSearchParams): BrowserState {
     Object.assign(first, {
       canGoBack: true,
       question: createQuestion(options),
+      ...aboutPage(first.url, options.get('host')),
+      blockedPopups: createPopups(Number(options.get('blocked') ?? '0')),
       zoom: zoomOf(Number(options.get('zoom') ?? '100')),
     });
   return {

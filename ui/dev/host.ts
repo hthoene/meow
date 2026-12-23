@@ -16,6 +16,7 @@ import type {
 import { Groups } from './groups.ts';
 import { usePassword } from './passwords.ts';
 import { changeZoom, createInstallation, createState, createTab, openTab } from './sample.ts';
+import { aboutPage, Websites } from './websites.ts';
 import { createWarning, isAboutWarning, pageOf, warningUrl } from './warnings.ts';
 
 declare global {
@@ -31,6 +32,7 @@ const page = document.querySelector<HTMLIFrameElement>('#page');
 const channels = new Map<Window, HostChannel>();
 const state: BrowserState = createState(options);
 const groups = new Groups(state, { broadcast, activate });
+const websites = new Websites(broadcast);
 const warning = createWarning(options);
 
 window.connectMeow = (frame) => {
@@ -130,14 +132,18 @@ function runForAll(command: UiCommand): void {
   runOnModules(command);
   runOnAddOns(command);
   groups.run(command);
+  websites.run(command, state);
   if (command.type === 'pinTab') pin(command.id, command.pinned);
 }
 
 function runOnProfiles(command: UiCommand): void {
   switch (command.type) {
-    case 'createProfile':
-      changeProfiles({ all: [...state.profiles.all, { id: nextProfile(), look: command.look }] });
+    case 'createProfile': {
+      const { all } = state.profiles;
+      const id = Math.max(...all.map((profile) => profile.id)) + 1;
+      changeProfiles({ all: [...all, { id, look: command.look }] });
       return;
+    }
     case 'changeProfile':
       changeProfiles({
         all: state.profiles.all.map((profile) =>
@@ -215,10 +221,6 @@ function runOnPasswords(command: UiCommand): void {
   setTimeout(() => {
     broadcast(result.answer);
   }, 500);
-}
-
-function nextProfile(): number {
-  return Math.max(...state.profiles.all.map(({ id }) => id)) + 1;
 }
 
 function changeProfiles(change: Partial<Profiles>): void {
@@ -336,7 +338,7 @@ function runOnTab(id: number, command: UiCommand): void {
   if (command.type === 'zoom') update(tab, { zoom: changeZoom(tab.zoom, command.step) });
   if (command.type === 'navigate') {
     const url = URL.canParse(command.input) ? command.input : `https://${command.input}`;
-    load(Object.assign(tab, { url, title: '', icon: null, canGoBack: true }));
+    load(Object.assign(tab, { url, title: '', icon: null, canGoBack: true, ...aboutPage(url) }));
   }
 }
 

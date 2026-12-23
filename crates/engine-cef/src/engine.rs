@@ -1,16 +1,17 @@
 use std::{path::Path, rc::Rc, sync::Arc, time::Duration};
 
-use cef::{Browser, CefString, ImplBrowser, ImplFrame, ImplWindow, Size};
+use cef::{Browser, ImplBrowser, ImplWindow, Size};
 use meow_core::{
-    Anchor, Backdrop, ConnectionPrivacy, DownloadId, DownloadRequest, DownloadSettings, Engine,
-    EngineEvent, EngineTool, ExtensionId, FindStep, Insets, Kept, Menu, ModulePlace, NewProfile,
-    PageCommand, Permission, PermissionRequestId, PermissionSite, ProfileEvent, ProfileId, Rect,
-    Reminder, Sites, TabId, WebsitePrivacy, WindowContent, WindowId, ZoomStep,
+    Anchor, Backdrop, Certificate, ConnectionPrivacy, DownloadId, DownloadRequest,
+    DownloadSettings, Engine, EngineEvent, EngineTool, ExtensionId, FindStep, Insets, Kept, Menu,
+    ModulePlace, NewProfile, PageCommand, Permission, PermissionRequestId, PermissionSite, PopupId,
+    ProfileEvent, ProfileId, Rect, Reminder, SitePermission, Sites, TabId, WebsitePrivacy,
+    WindowContent, WindowId, ZoomStep,
 };
 use meow_module_api::network::{FetchId, FetchRequest};
 
 use crate::{
-    bridge, canvas,
+    bridge,
     manage::Change,
     popup, privacy,
     profile::Profile,
@@ -160,11 +161,7 @@ impl Engine for CefEngine {
     }
 
     fn show_window(&self, window: WindowId) {
-        self.with_window(window, |window| {
-            if let Some(window) = window.native() {
-                canvas::show_window(&window);
-            }
-        });
+        self.with_window(window, BrowserWindow::show);
     }
 
     fn focus_window(&self, window: WindowId) {
@@ -172,11 +169,7 @@ impl Engine for CefEngine {
     }
 
     fn minimize_window(&self, window: WindowId) {
-        self.with_window(window, |window| {
-            if let Some(window) = window.native() {
-                window.minimize();
-            }
-        });
+        self.with_window(window, BrowserWindow::minimize);
     }
 
     fn toggle_maximize_window(&self, window: WindowId) {
@@ -287,15 +280,7 @@ impl Engine for CefEngine {
     }
 
     fn navigate(&self, tab: TabId, address: &str) {
-        let window = self.state.window_of(tab);
-        if window.is_some_and(|window| !window.profile.can_show(address)) {
-            return;
-        }
-        self.with_browser(tab, |browser| {
-            if let Some(frame) = browser.main_frame() {
-                frame.load_url(Some(&CefString::from(address)));
-            }
-        });
+        self.state.navigate(tab, address);
     }
 
     fn go_back(&self, tab: TabId) {
@@ -341,6 +326,26 @@ impl Engine for CefEngine {
         permissions: &[Permission],
     ) {
         self.state.forget_permissions(profile, site, permissions);
+    }
+
+    fn decide_permission(&self, profile: ProfileId, site: &PermissionSite, new: SitePermission) {
+        self.state.decide_permission(profile, site, new);
+    }
+
+    fn permissions(&self, profile: ProfileId, page: &str) -> Vec<SitePermission> {
+        self.state.permissions(profile, page)
+    }
+
+    fn decided_permissions(&self, profile: ProfileId) -> Vec<(PermissionSite, SitePermission)> {
+        self.state.decided_permissions(profile)
+    }
+
+    fn certificate(&self, tab: TabId) -> Option<Certificate> {
+        self.state.certificate(tab)
+    }
+
+    fn open_blocked_popup(&self, tab: TabId, popup: PopupId) {
+        self.state.open_blocked_popup(tab, popup);
     }
 
     fn open_find_bar(&self, tab: TabId) {

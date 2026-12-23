@@ -1,8 +1,6 @@
-use std::fmt;
-
 use serde::{Deserialize, Serialize};
 
-use crate::PageAddress;
+use crate::{PageAddress, WebsiteName};
 
 /// Identifies a question for as long as the browser runs. An answer to another one has no effect.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -20,23 +18,6 @@ pub struct PageQuestion {
     /// The website of the tab, if the one that asks is embedded there.
     pub around: Option<WebsiteName>,
     pub topic: QuestionTopic,
-}
-
-/// The host of a website, divided so that nobody can hide behind a long name. `Debug` hides it to keep it
-/// out of logs.
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(test, derive(ts_rs::TS))]
-pub struct WebsiteName {
-    /// What its owner can choose freely, such as `www.`, or nothing.
-    pub before: String,
-    /// The registered domain with the port, which tells whose website it is.
-    pub domain: String,
-}
-
-impl fmt::Debug for WebsiteName {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("WebsiteName(..)")
-    }
 }
 
 /// What the page wants.
@@ -109,4 +90,6 @@ pub enum Permission {
     /// Reach other programs on this computer.
     ThisComputer,
     Sensors,
+    /// Open windows without a click. No page can ask for it.
+    Popups,
 }

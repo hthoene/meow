@@ -1,0 +1,24 @@
+@import url('./card.css');
+@import url('@slop2gether/theme/components/switch.css');
+
+/* A page can try to open many windows, and the switch has to stay in view. */
+.meow-popups {
+  overflow-y: auto;
+  max-block-size: calc(8 * var(--card-row));
+
+  & > li {
+    padding-inline-end: var(--s2g-space-1);
+
+    /* The end of an address can say anything. */
+    & > span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    & > .meow-panel-button {
+      color: var(--s2g-accent-text);
+      font-weight: var(--s2g-weight-medium);
+    }
+  }
+}

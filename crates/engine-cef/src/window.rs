@@ -90,6 +90,18 @@ impl BrowserWindow {
         }
     }
 
+    pub(crate) fn show(&self) {
+        if let Some(window) = self.native() {
+            canvas::show_window(&window);
+        }
+    }
+
+    pub(crate) fn minimize(&self) {
+        if let Some(window) = self.native() {
+            window.minimize();
+        }
+    }
+
     fn first_size(&self) -> Size {
         match self.content {
             WindowContent::Browser => FIRST_SIZE,

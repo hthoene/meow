@@ -43,11 +43,14 @@ impl<E: Engine> Profile<E> {
             command @ (UiCommand::ShowQuestion { .. } | UiCommand::AnswerQuestion { .. }) => {
                 self.question_command(window, &command);
             }
+            UiCommand::Website { command } => self.website_command(window, command),
             UiCommand::OpenSettings { place } => self.open_settings(window, place),
             UiCommand::OpenMenu { menu, anchor } => {
                 let topic = match menu {
                     Menu::Main => Some(MenuTopic::Main),
                     Menu::Zoom => Some(MenuTopic::Zoom),
+                    Menu::Website => Some(MenuTopic::Website),
+                    Menu::Popups => Some(MenuTopic::Popups),
                     _ => None,
                 };
                 self.open_menu(window, menu, topic, anchor);

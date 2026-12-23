@@ -1,0 +1,51 @@
+@import url('./panel.css');
+@import url('@slop2gether/theme/components/divider.css');
+
+/* A small card at the address, made of rows. */
+:root {
+  --panel-width: 20rem;
+  --card-row: round(up, var(--s2g-control-height), 2px);
+}
+
+.meow-panel {
+  padding: var(--s2g-space-1);
+
+  & strong {
+    font-weight: var(--s2g-weight-semibold);
+  }
+
+  & .s2g-divider {
+    margin: var(--s2g-space-1) var(--s2g-space-3);
+  }
+}
+
+.meow-card-title {
+  padding: var(--s2g-space-2) var(--s2g-space-3);
+  font-size: inherit;
+  font-weight: var(--s2g-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.meow-card-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s2g-space-2);
+  min-block-size: var(--card-row);
+  padding-inline: var(--s2g-space-3);
+
+  & > svg {
+    color: var(--s2g-text-secondary);
+  }
+
+  & > span {
+    flex: 1;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.meow-card-note {
+  padding: var(--s2g-space-1) var(--s2g-space-3) var(--s2g-space-2);
+  color: var(--s2g-text-secondary);
+  text-wrap: pretty;
+}
