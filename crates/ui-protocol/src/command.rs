@@ -3,9 +3,10 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Appearance, BookmarkCommand, ClosedTabId, DownloadAction, DownloadId, DownloadSettings,
-    ExtensionId, ExtensionSettings, GroupName, Password, Privacy, ProfileId, ProfileLook,
-    ProfileOptions, SettingValue, TabId, TabMenuTopic, TabSettings, UpdateSettings, WarningId,
+    Appearance, BookmarkCommand, BrowsingDataCommand, ClosedTabId, DownloadAction, DownloadId,
+    DownloadSettings, ExtensionId, ExtensionSettings, GroupName, HistoryCommand, Password, Privacy,
+    ProfileId, ProfileLook, ProfileOptions, SettingValue, TabId, TabMenuTopic, TabSettings,
+    UpdateSettings, WarningId,
 };
 
 /// What someone typed into the address bar. `Debug` hides it to keep it out of logs.
@@ -52,6 +53,8 @@ pub enum SettingsPlace {
     /// The form for a new profile.
     NewProfile,
     Updates,
+    /// The question what to clear, on the page about privacy.
+    ClearBrowsingData,
 }
 
 /// A menu that opens as a page of its own, above the website.
@@ -305,6 +308,12 @@ pub enum UiCommand {
     CancelDownloadsAndRestart,
     Bookmarks {
         command: BookmarkCommand,
+    },
+    History {
+        command: HistoryCommand,
+    },
+    BrowsingData {
+        command: BrowsingDataCommand,
     },
     /// Brings the last window of a profile to the front, or opens one. If the profile is locked, a
     /// small window asks for the password first.

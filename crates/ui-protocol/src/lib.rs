@@ -7,10 +7,12 @@
 mod add_on;
 mod appearance;
 mod bookmark;
+mod browsing_data;
 mod command;
 mod download;
 mod event;
 mod extension;
+mod history;
 mod module;
 mod privacy;
 mod profile;
@@ -32,6 +34,7 @@ pub use bookmark::{
     Bookmark, BookmarkBar, BookmarkCommand, BookmarkContent, BookmarkId, BookmarkList,
     BookmarkMenu, BookmarkMenuTopic, BookmarkName,
 };
+pub use browsing_data::{BrowsingData, BrowsingDataCommand, TimeSpan};
 pub use command::{AddressInput, Anchor, Menu, Rect, SettingsPlace, UiCommand};
 pub use download::{
     Danger, Download, DownloadAction, DownloadButton, DownloadFailure, DownloadId,
@@ -42,6 +45,7 @@ pub use extension::{
     ExtensionAccess, ExtensionAction, ExtensionId, ExtensionPermission, ExtensionSettings,
     ExternalExtension,
 };
+pub use history::{ClosedPage, HistoryCommand, HistoryList, HistorySearch, PageVisit, SearchText};
 pub use module::{
     ModuleButton, ModuleButtonChoice, ModuleSetting, ModuleSettings, SettingControl, SettingOption,
     SettingValue, SettingsArea,

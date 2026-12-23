@@ -4,11 +4,15 @@ use cef::{
     Browser, CefString, ColorVariant, ImplBrowser, ImplFrame, ImplRequestContext, ImplWindow,
 };
 use meow_core::{
-    Anchor, ConnectionPrivacy, DownloadId, DownloadRequest, DownloadSettings, Engine, EngineEvent,
-    ExtensionId, Insets, Kept, Menu, ModulePlace, NewProfile, PageCommand, ProfileEvent, ProfileId,
-    Reminder, Sites, TabId, WebsitePrivacy, WindowContent, WindowId,
+    Anchor, BrowsingData, ConnectionPrivacy, DownloadId, DownloadRequest, DownloadSettings, Engine,
+    EngineEvent, ExtensionId, Insets, Kept, Menu, ModulePlace, NewProfile, PageCommand,
+    ProfileEvent, ProfileId, Reminder, Sites, TabId, TimeSpan, WebsitePrivacy, WindowContent,
+    WindowId,
 };
-use meow_module_api::network::{FetchId, FetchRequest};
+use meow_module_api::{
+    network::{FetchId, FetchRequest},
+    tabs::Timestamp,
+};
 
 use crate::{
     bridge,
@@ -156,6 +160,18 @@ impl Engine for CefEngine {
         self.state.control_download(profile, id, request);
     }
 
+    fn clear_data(&self, profile: ProfileId, span: TimeSpan, data: BrowsingData) {
+        self.state.clear_data(profile, span, data);
+    }
+
+    fn forget_visits(&self, profile: ProfileId, address: &str, day: Timestamp) {
+        self.state.forget_visits(profile, address, day);
+    }
+
+    fn measure_cache(&self, profile: ProfileId) {
+        self.state.measure_cache(profile);
+    }
+
     fn open_window(&self, profile: ProfileId, content: WindowContent) -> WindowId {
         self.state.open_window(profile, content)
     }
@@ -217,6 +233,10 @@ impl Engine for CefEngine {
 
     fn send_to_interface(&self, window: WindowId, message: &str) {
         self.with_window(window, |window| window.send_to_interface(message));
+    }
+
+    fn send_to_page(&self, window: WindowId, address: &str, message: &str) {
+        self.with_window(window, |window| window.send_to_page(address, message));
     }
 
     fn open_extension_popup(&self, window: WindowId, extension: &ExtensionId, anchor: Anchor) {

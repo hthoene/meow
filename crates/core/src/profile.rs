@@ -7,6 +7,7 @@ mod downloads;
 mod events;
 mod external_extensions;
 mod groups;
+mod history;
 mod module_buttons;
 mod module_commands;
 mod module_pages;
@@ -38,6 +39,7 @@ use self::{
     bookmarks::SavedBookmarks,
     downloads::ProfileDownloads,
     external_extensions::ExtensionChanges,
+    history::ProfileHistory,
     pinned_tabs::PinnedTabs,
     programs::FoundPrograms,
     session::{Memory, Saved},
@@ -140,6 +142,7 @@ pub(crate) struct Profile<E: Engine> {
     warnings: Warnings,
     downloads: ProfileDownloads,
     bookmarks: Bookmarks,
+    history: ProfileHistory,
     add_ons: ProfileAddOns,
     found_programs: FoundPrograms,
     /// The one that was used last comes first.
@@ -175,6 +178,7 @@ impl<E: Engine> Profile<E> {
             warnings: Warnings::default(),
             downloads: ProfileDownloads::default(),
             bookmarks: Bookmarks::default(),
+            history: ProfileHistory::default(),
             found_programs: FoundPrograms::default(),
             windows: Vec::new(),
             memory: Memory::default(),
@@ -265,6 +269,7 @@ impl<E: Engine> Profile<E> {
             .set_download_settings(self.id(), &settings.downloads);
         self.connect_modules();
         self.bookmarks = self.data.saved_bookmarks.take();
+        self.open_history();
         let mut requested = self.requested.take().into_iter().flatten();
         if let Some(addresses) = requested.next() {
             self.open_first_window(&addresses);

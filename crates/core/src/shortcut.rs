@@ -101,6 +101,8 @@ pub(crate) enum Shortcut {
     DownloadMenu,
     SavePage,
     BookmarkBar,
+    History,
+    ClearBrowsingData,
 }
 
 impl KeyPress {
@@ -121,6 +123,7 @@ impl KeyPress {
                 Key::Character('W') => Some(Shortcut::CloseWindow),
                 Key::Character('M') => Some(Shortcut::ProfileMenu),
                 Key::Character('B') => Some(Shortcut::BookmarkBar),
+                Key::Other("Delete") => Some(Shortcut::ClearBrowsingData),
                 _ => None,
             },
             (false, false, true) => match self.key {
@@ -147,6 +150,7 @@ impl KeyPress {
             Key::Character('R') => Shortcut::Reload,
             Key::Character('D') => Shortcut::SavePage,
             Key::Character('J') => Shortcut::DownloadMenu,
+            Key::Character('H') => Shortcut::History,
             Key::Character('9') => Shortcut::LastTab,
             Key::Character(digit @ '1'..='8') => {
                 Shortcut::TabAt(usize::try_from(digit.to_digit(10)?).ok()? - 1)

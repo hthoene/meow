@@ -1,6 +1,7 @@
 import { addOns } from './add-ons-de.ts';
 import { bookmarks } from './bookmarks-de.ts';
 import { downloads } from './downloads-de.ts';
+import { history } from './history-de.ts';
 import { passwords } from './passwords-de.ts';
 import type { Texts } from './en.ts';
 
@@ -231,6 +232,7 @@ export const de: Texts = {
 
   ...bookmarks,
   ...downloads,
+  ...history,
   ...addOns,
   ...passwords,
 

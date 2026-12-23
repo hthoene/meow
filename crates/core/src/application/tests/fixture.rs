@@ -163,6 +163,12 @@ impl Fixture {
         self.browser.handle(EngineEvent::Profile { profile, event });
     }
 
+    /// Until the history of the first profile has answered.
+    pub(super) fn wait_for_history(&mut self) {
+        let profile = self.browser.profiles.first_mut().unwrap();
+        profile.wait_for_history();
+    }
+
     pub(super) fn window(&mut self, window: u32, event: WindowEvent) {
         let window = WindowId(window);
         self.browser.handle(EngineEvent::Window { window, event });

@@ -2,14 +2,18 @@
 
 use std::{cell::RefCell, ffi::OsString, path::Path, rc::Rc, sync::Arc, time::Duration};
 
-use meow_module_api::network::{FetchId, FetchRequest};
+use meow_module_api::{
+    network::{FetchId, FetchRequest},
+    tabs::Timestamp,
+};
 use meow_ui_protocol::{Anchor, ExtensionId};
 use serde_json::Value;
 
 use crate::{
-    ConnectionPrivacy, DownloadId, DownloadRequest, DownloadSettings, Engine, Insets, Kept, Menu,
-    ModulePlace, NewProfile, PageCommand, ProfileId, Reminder, RestartReason, Sites, TabId,
-    UpdateService, UpdateSettings, UpdateStatus, WebsitePrivacy, WindowContent, WindowId,
+    BrowsingData, ConnectionPrivacy, DownloadId, DownloadRequest, DownloadSettings, Engine, Insets,
+    Kept, Menu, ModulePlace, NewProfile, PageCommand, ProfileId, Reminder, RestartReason, Sites,
+    TabId, TimeSpan, UpdateService, UpdateSettings, UpdateStatus, WebsitePrivacy, WindowContent,
+    WindowId,
 };
 
 /// Records what the browser asks for.
@@ -86,6 +90,14 @@ impl Engine for FakeEngine {
         self.log(format!("{request:?} {} in {}", id.0, profile.0));
     }
 
+    fn clear_data(&self, _profile: ProfileId, span: TimeSpan, data: BrowsingData) {
+        self.log(format!("clear {span:?} {data:?}"));
+    }
+    fn forget_visits(&self, _profile: ProfileId, address: &str, _day: Timestamp) {
+        self.log(format!("forget {address}"));
+    }
+    fn measure_cache(&self, _profile: ProfileId) {}
+
     fn open_window(&self, profile: ProfileId, content: WindowContent) -> WindowId {
         self.log(match content {
             WindowContent::Browser => format!("open window in {}", profile.0),
@@ -122,6 +134,9 @@ impl Engine for FakeEngine {
     fn send_to_interface(&self, window: WindowId, message: &str) {
         let message = serde_json::from_str(message).unwrap();
         self.0.borrow_mut().messages.push((window, message));
+    }
+    fn send_to_page(&self, window: WindowId, _address: &str, message: &str) {
+        self.send_to_interface(window, message);
     }
     fn send_to_menu(&self, window: WindowId, message: &str) {
         self.send_to_interface(window, message);

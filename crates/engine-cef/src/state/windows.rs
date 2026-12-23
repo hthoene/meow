@@ -2,7 +2,7 @@
 
 use std::{rc::Rc, sync::Arc};
 
-use cef::{Browser, ImplBrowser, ImplView, ImplWindow, Window};
+use cef::{Browser, CefString, ImplBrowser, ImplFrame, ImplView, ImplWindow, Window};
 use meow_core::{
     Kept, ModulePlace, ProfileId, TabEvent, TabId, WindowContent, WindowEvent, WindowId,
     WindowState,
@@ -182,6 +182,19 @@ impl BrowserWindow {
         let pages = self.interface_pages.borrow().clone();
         for frame in pages.iter().filter_map(ImplBrowser::main_frame) {
             bridge::deliver(&frame, message);
+        }
+    }
+
+    /// Only to the pages of the interface whose address begins like this.
+    pub(crate) fn send_to_page(&self, address: &str, message: &str) {
+        let pages = self.interface_pages.borrow().clone();
+        for frame in pages.iter().filter_map(ImplBrowser::main_frame) {
+            if CefString::from(&frame.url())
+                .to_string()
+                .starts_with(address)
+            {
+                bridge::deliver(&frame, message);
+            }
         }
     }
 }

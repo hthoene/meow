@@ -241,3 +241,17 @@ fn damaged_files_do_not_keep_a_profile_encrypted() {
     assert!(!profile.readable().exists("Network/Cookies"));
     assert!(profile.readable().exists("nothing"));
 }
+
+#[test]
+fn a_file_grows_at_its_end() {
+    let (readable, encrypted) = (Profile::new(), Profile::new());
+    let encrypted = encrypted.protected.create(PASSWORD).unwrap();
+    readable.readable().create_folder("").unwrap();
+    for files in [readable.readable(), encrypted] {
+        files.append("list", b"one").unwrap();
+        files.append("list", &b"two".repeat(3000)).unwrap();
+        files.append("list", b"end").unwrap();
+        let expected = [b"one".as_slice(), &b"two".repeat(3000), b"end"].concat();
+        assert_eq!(files.read("list").unwrap(), expected);
+    }
+}

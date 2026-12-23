@@ -12,11 +12,12 @@ use cef::{
     WrapDevToolsMessageObserver, WrapWindowDelegate, rc::Rc as _, window_create_top_level,
     wrap_dev_tools_message_observer, wrap_window_delegate,
 };
-use meow_core::{ExtensionId, TabId, WindowId};
+use meow_core::{BrowsingData, ExtensionId, TabId, TimeSpan, WindowId};
 use serde_json::{Value, json};
 use tracing::error;
 
 use crate::{
+    browsing_data::{self, ForgottenPage},
     client::Role,
     manage::{self, Change},
     profile::Profile,
@@ -43,6 +44,8 @@ const CANCELED: &str = "canceled by user";
 pub(crate) enum Purpose {
     ChangeExtension(ExtensionId, Change),
     Sleep(Vec<TabId>),
+    ClearData(TimeSpan, BrowsingData),
+    ForgetVisits(Vec<ForgottenPage>),
 }
 
 /// A call that is being made, or waits for an earlier one about the same.
@@ -69,6 +72,17 @@ impl Purpose {
         match self {
             Self::ChangeExtension(..) => manage::PAGE,
             Self::Sleep(_) => sleep::PAGE,
+            Self::ClearData(..) => browsing_data::PAGE,
+            Self::ForgetVisits(_) => browsing_data::HISTORY_PAGE,
+        }
+    }
+
+    fn timeout_milliseconds(&self) -> i64 {
+        match self {
+            Self::ClearData(..) => browsing_data::TIMEOUT_MILLISECONDS,
+            Self::ChangeExtension(..) | Self::Sleep(_) | Self::ForgetVisits(_) => {
+                TIMEOUT_MILLISECONDS
+            }
         }
     }
 
@@ -76,14 +90,16 @@ impl Purpose {
     fn asks_in(&self) -> Option<WindowId> {
         match self {
             Self::ChangeExtension(_, Change::Remove { asks_in }) => Some(*asks_in),
-            Self::ChangeExtension(..) | Self::Sleep(_) => None,
+            _ => None,
         }
     }
 
     fn is_about_the_same(&self, other: &Self) -> bool {
         match (self, other) {
             (Self::ChangeExtension(one, _), Self::ChangeExtension(other, _)) => one == other,
-            (Self::Sleep(_), Self::Sleep(_)) => true,
+            (Self::Sleep(_), Self::Sleep(_))
+            | (Self::ClearData(..), Self::ClearData(..))
+            | (Self::ForgetVisits(_), Self::ForgetVisits(_)) => true,
             _ => false,
         }
     }
@@ -153,7 +169,7 @@ impl State {
             })
         };
         let Some(number) = next else { return };
-        post_delayed(Job::ExpireCall(number), TIMEOUT_MILLISECONDS);
+        post_delayed(Job::ExpireCall(number), purpose.timeout_milliseconds());
         let role = Role::HiddenPage(number);
         let view = tab::create_view(profile, role, purpose.page(), RuntimeStyle::CHROME);
         match view {
@@ -179,6 +195,8 @@ impl State {
         let script = match &purpose {
             Purpose::ChangeExtension(extension, change) => manage::script(extension, *change),
             Purpose::Sleep(tabs) => self.sleep_script(tabs),
+            Purpose::ClearData(span, data) => browsing_data::clear_script(*span, *data),
+            Purpose::ForgetVisits(pages) => browsing_data::forget_script(pages),
         };
         let registration = host.add_dev_tools_message_observer(Some(&mut Answer::new(number)));
         let mut calls = self.calls.borrow_mut();
@@ -226,6 +244,10 @@ impl State {
                 self.report_change(&finished.profile, extension, *change, outcome);
             }
             Purpose::Sleep(tabs) => self.report_sleep(tabs, outcome),
+            Purpose::ClearData(_, data) => {
+                browsing_data::report_cleared(&finished.profile, *data, outcome);
+            }
+            Purpose::ForgetVisits(_) => browsing_data::report_forgotten(&finished.profile, outcome),
         }
         self.start_next_call(&finished.profile, &finished.purpose);
     }

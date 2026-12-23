@@ -330,6 +330,11 @@ impl<E: Engine> Profile<E> {
         Some(closed)
     }
 
+    /// Windows that closed lately do not come back with the next start.
+    pub(super) fn forget_left_windows(&mut self) {
+        self.memory.left.clear();
+    }
+
     fn remember_window(&mut self, window: SavedWindow) {
         for tab in window.tabs {
             self.memory.closed.add(tab, self.now(), None);

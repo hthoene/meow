@@ -20,6 +20,7 @@ mod answer;
 mod app;
 mod background;
 mod bridge;
+mod browsing_data;
 mod canvas;
 mod chrome_keys;
 mod chrome_windows;

@@ -3,7 +3,7 @@
 use std::mem::take;
 
 use meow_module_api::{Event, EventKind, tabs::Timestamp};
-use meow_ui_protocol::{ClosedTabId, UiCommand, UiEvent};
+use meow_ui_protocol::{BrowsingDataCommand, ClosedTabId, HistoryCommand, UiCommand, UiEvent};
 
 use super::{Profile, unused::Candidate};
 use crate::{WindowId, engine::Engine};
@@ -75,6 +75,13 @@ impl<E: Engine> Profile<E> {
         self.emit_to_all(&UiEvent::TabsTidied { count, minutes });
     }
 
+    /// Takes back the offer to bring back what the last round closed.
+    pub(super) fn forget_tidied(&mut self) {
+        if !take(&mut self.tidying.closed).is_empty() {
+            self.show_tidied(0);
+        }
+    }
+
     /// Brings back what the last round closed. They count as used, so that they stay for a while.
     pub(super) fn return_tidied(&mut self, window: WindowId) {
         let now = self.now();
@@ -103,5 +110,11 @@ fn is_use(command: &UiCommand) -> bool {
             | UiCommand::DescribeTabMenu { .. }
             | UiCommand::DescribeWarning { .. }
             | UiCommand::SetTabBarBusy { busy: false }
+            | UiCommand::History {
+                command: HistoryCommand::Find(_)
+            }
+            | UiCommand::BrowsingData {
+                command: BrowsingDataCommand::CountPages { .. } | BrowsingDataCommand::MeasureCache
+            }
     )
 }

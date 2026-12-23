@@ -14,6 +14,7 @@ import type {
   Updates,
 } from '../src/protocol.ts';
 import { Groups } from './groups.ts';
+import { answerHistory, settingsUrl } from './history.ts';
 import { usePassword } from './passwords.ts';
 import { createInstallation, createState, createTab, openTab } from './sample.ts';
 import { createWarning, isAboutWarning, pageOf, warningUrl } from './warnings.ts';
@@ -82,7 +83,7 @@ function run(command: UiCommand): void {
       broadcast({ type: 'focusAddressBar' });
       return;
     case 'openSettings':
-      open(createTab('', 'meow://settings/'));
+      open(createTab('', settingsUrl(command.place)));
       return;
     case 'closeTab':
       close(command.id);
@@ -129,6 +130,7 @@ function runForAll(command: UiCommand): void {
   runOnDownloads(command);
   runOnModules(command);
   runOnAddOns(command);
+  answerHistory(command).forEach(broadcast);
   groups.run(command);
   if (command.type === 'pinTab') pin(command.id, command.pinned);
 }

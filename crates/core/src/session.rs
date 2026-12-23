@@ -65,6 +65,8 @@ impl SavedTab {
         tab.shown.title = self.title;
         tab.shown.icon = self.icon;
         tab.shown.pinned = self.pinned;
+        // The page only returns to where it was.
+        tab.visit = Some((self.url, Timestamp(0)));
         if self.asked.is_some() {
             tab.route.asked = self.asked;
         }

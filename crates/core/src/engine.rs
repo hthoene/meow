@@ -15,6 +15,7 @@ use meow_module_api::{
     UrlPattern,
     network::{FetchId, FetchRequest},
     pages::{ScriptRun, ScriptRunId, StyleId},
+    tabs::Timestamp,
 };
 
 pub use self::{
@@ -26,8 +27,8 @@ pub use self::{
     menu::{ClickTarget, MediaKind, MenuAction, MenuChoice, MenuEntry},
 };
 use crate::{
-    Anchor, ConnectionPrivacy, DownloadId, DownloadSettings, ExtensionId, Kept, Menu, OwnPages,
-    ProfileId, TabId, WebHooks, WebsitePrivacy,
+    Anchor, BrowsingData, ConnectionPrivacy, DownloadId, DownloadSettings, ExtensionId, Kept, Menu,
+    OwnPages, ProfileId, TabId, TimeSpan, WebHooks, WebsitePrivacy,
 };
 
 /// The websites that a module may work on.
@@ -86,6 +87,14 @@ pub trait Engine {
     /// Changes a download. The effect comes back as a [`ProfileEvent::Download`].
     fn control_download(&self, profile: ProfileId, id: DownloadId, request: DownloadRequest);
 
+    /// Clears what Chromium itself remembers of this time. It ends with a [`ProfileEvent::DataCleared`].
+    /// Only for stored profiles.
+    fn clear_data(&self, profile: ProfileId, span: TimeSpan, data: BrowsingData);
+    /// Makes Chromium forget that a page was visited on the day of this time.
+    fn forget_visits(&self, profile: ProfileId, address: &str, day: Timestamp);
+    /// Ends with a [`ProfileEvent::CacheMeasured`] if the profile stores such files.
+    fn measure_cache(&self, profile: ProfileId);
+
     /// Creates a hidden window together with the interface.
     fn open_window(&self, profile: ProfileId, content: WindowContent) -> WindowId;
     /// Shows the window for the first time.
@@ -104,6 +113,8 @@ pub trait Engine {
     fn focus_interface(&self, window: WindowId);
     /// Sends a message to every page of the interface in this window.
     fn send_to_interface(&self, window: WindowId, message: &str);
+    /// Sends a message only to the tabs of this window that show the page of the interface at `address`.
+    fn send_to_page(&self, window: WindowId, address: &str, message: &str);
     /// Sends a message only to the menu that is open in this window.
     fn send_to_menu(&self, window: WindowId, message: &str);
     /// Opens the popup of an extension below `anchor`, or closes it as [`Anchor::pressed_at`] says.

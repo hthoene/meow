@@ -14,6 +14,7 @@ export function tabTitle({ title, url }: Tab): string {
 function symbolOf(url: string): string {
   if (url.startsWith('meow://warning/')) return 'warning';
   if (url.startsWith('meow://settings/')) return 'settings';
+  if (url.startsWith('meow://history/')) return 'history';
   return url.startsWith('meow:') ? 'puzzle' : 'globe';
 }
 

@@ -133,6 +133,11 @@ function receive(event: UiEvent): void {
     case 'updatesChanged':
       updates.show(event.updates);
       return;
+    case 'visitedPagesCounted':
+    case 'cacheMeasured':
+    case 'browsingDataCleared':
+      privacy.receive(event);
+      return;
     default:
       // While someone edits here, this page is ahead of what the browser reports back.
       if (!document.hasFocus()) receiveOwnChange(event);
@@ -167,12 +172,13 @@ function showState(state: BrowserState): void {
   page.hidden = false;
   profiles.show(state.profiles);
   installer.show(state.addOnInstallation);
+  privacy.openRequested();
 }
 
 /** Leaves out what belongs to stored profiles or to all of Meow. */
 function limitToGuest(): void {
   byId('guest-hint', HTMLElement).hidden = false;
-  privacy.limitToProfile();
+  privacy.limitToGuest();
   for (const id of ['profiles', 'extensions', 'updates']) {
     const section = document.getElementById(id);
     if (section) categories.remove(section);
@@ -237,6 +243,7 @@ function showAppearance(current: Appearance): void {
     for (const [name, field] of fields) field.describe(texts().colors[name]);
     extensions.translate();
     addOns.translate();
+    privacy.translate();
     profiles.translate();
     tabSection.translate();
     updates.translate();

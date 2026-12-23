@@ -23,7 +23,8 @@ export function warningUrl(warning: Warning): string {
 /** The page of the interface that shows an address of Meow. */
 export function pageOf(url: string): string {
   const [, id] = url.split('meow://warning/?');
-  return id ? `warning.html?${id}` : 'settings.html';
+  if (url.startsWith('meow://history/')) return 'history.html';
+  return id ? `warning.html?${id}` : `settings.html${new URL(url).hash}`;
 }
 
 export function isAboutWarning(

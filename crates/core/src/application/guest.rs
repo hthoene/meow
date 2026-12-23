@@ -77,6 +77,7 @@ pub(super) fn is_closed_to_guests(command: &UiCommand) -> bool {
             | UiCommand::SetAddOnEnabled { .. }
             | UiCommand::RestartAddOn { .. }
             | UiCommand::RemoveAddOn { .. }
+            | UiCommand::BrowsingData { .. }
             | UiCommand::SetUpdateSettings { .. }
             | UiCommand::CheckForUpdate
             | UiCommand::InstallUpdate

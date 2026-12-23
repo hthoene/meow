@@ -44,21 +44,8 @@ export function applyEvent(state: BrowserState, event: UiEvent): BrowserState {
     case 'updatesChanged':
       return { ...state, updates: event.updates };
     // These change nothing, or are for other pages.
-    case 'addOnsChanged':
-    case 'addOnInstallationChanged':
-    case 'modulePanelRequested':
-    case 'tabMenu':
-    case 'tabsTidied':
-    case 'profileMenuRequested':
-    case 'downloadMenuRequested':
-    case 'bookmarkMenu':
-    case 'bookmarkMenuRequested':
-    case 'bookmarkMenuShown':
-    case 'profileChoice':
-    case 'passwordAnswered':
-    case 'warning':
-    case 'warningIgnored':
-    case 'focusAddressBar':
+    default:
+      // Something else in the window shows it.
       return state;
   }
 }

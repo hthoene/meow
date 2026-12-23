@@ -1,6 +1,7 @@
 import { addOns } from './add-ons-en.ts';
 import { bookmarks } from './bookmarks-en.ts';
 import { downloads } from './downloads-en.ts';
+import { history } from './history-en.ts';
 import { passwords } from './passwords-en.ts';
 
 /** The texts every language has to provide. */
@@ -227,6 +228,7 @@ export const en = {
 
   ...bookmarks,
   ...downloads,
+  ...history,
   ...addOns,
   ...passwords,
 

@@ -14,39 +14,12 @@
 @import url('@slop2gether/theme/components/password-field.css');
 @import url('@slop2gether/theme/components/notice.css');
 @import url('@slop2gether/theme/components/select.css');
+@import url('@slop2gether/theme/components/checkbox.css');
+@import url('../page.css');
 @import url('../profiles/mark.css');
 @import url('./profiles.css');
 @import url('./add-ons.css');
-
-.meow-page {
-  display: grid;
-  grid-template-columns: 12rem minmax(0, 42rem);
-  gap: var(--s2g-space-12);
-  align-items: first baseline;
-  justify-content: center;
-  padding: var(--s2g-space-12) var(--s2g-space-6);
-
-  /* As wide as the scrollbar, so that long and short categories stand at the same place. */
-  @media (width >= 48rem) {
-    margin-inline-start: calc(100vw - 100%);
-  }
-
-  @media (width < 48rem) {
-    grid-template-columns: minmax(0, 42rem);
-    gap: var(--s2g-space-8);
-    padding: var(--s2g-space-8) var(--s2g-space-4);
-  }
-}
-
-.meow-page-head {
-  display: grid;
-  gap: var(--s2g-space-4);
-
-  @media (width >= 48rem) {
-    position: sticky;
-    inset-block-start: var(--s2g-space-12);
-  }
-}
+@import url('./browsing-data.css');
 
 .meow-category-links {
   display: flex;

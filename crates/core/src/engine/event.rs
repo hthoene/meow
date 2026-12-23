@@ -98,6 +98,14 @@ pub enum ProfileEvent {
     ScriptFinished(ScriptResult),
     /// A download began or changed. The engine reports progress at most twice a second.
     Download(DownloadReport),
+    /// The answer to [`Engine::clear_data`](crate::Engine::clear_data).
+    DataCleared {
+        is_complete: bool,
+    },
+    /// The answer to [`Engine::measure_cache`](crate::Engine::measure_cache).
+    CacheMeasured {
+        size_bytes: u64,
+    },
     /// Where files are saved from now on.
     DownloadFolder(String),
 }
@@ -275,6 +283,8 @@ impl fmt::Debug for ProfileEvent {
             Self::FetchFinished(_) => "FetchFinished",
             Self::ScriptFinished(_) => "ScriptFinished",
             Self::Download(_) => "Download",
+            Self::DataCleared { .. } => "DataCleared",
+            Self::CacheMeasured { .. } => "CacheMeasured",
             Self::DownloadFolder(_) => "DownloadFolder",
         })
     }

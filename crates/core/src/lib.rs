@@ -13,6 +13,7 @@ mod engine;
 mod extension;
 mod file_opener;
 mod folders;
+mod history;
 mod icon_table;
 mod launch;
 mod modules;
@@ -46,10 +47,10 @@ pub use file_opener::FileOpener;
 pub use folders::{Folders, ProfileFolder};
 pub use launch::{Launch, Protection};
 pub use meow_ui_protocol::{
-    Anchor, ConnectionPrivacy, Danger, DownloadFailure, DownloadId, DownloadSettings, ExtensionId,
-    HttpsMode, Menu, Password, Platform, ProfileEntry, ProfileId, Rect, SecureDns, Site, TabId,
-    UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings, UpdateStatus, WebsitePrivacy,
-    WindowState,
+    Anchor, BrowsingData, ConnectionPrivacy, Danger, DownloadFailure, DownloadId, DownloadSettings,
+    ExtensionId, HttpsMode, Menu, Password, Platform, ProfileEntry, ProfileId, Rect, SecureDns,
+    Site, TabId, TimeSpan, UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings, UpdateStatus,
+    WebsitePrivacy, WindowState,
 };
 pub use modules::{Additions, IsolatedScript, Kept, OwnFile, OwnPages, WebHooks};
 pub use programs::Programs;

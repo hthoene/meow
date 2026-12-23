@@ -3,9 +3,9 @@ use serde::{Deserialize, Serialize};
 use crate::{
     AddOn, AddOnInstallation, Appearance, BookmarkBar, BookmarkMenu, BookmarkMenuTopic,
     BrowserState, Download, DownloadSettings, ExtensionAction, ExtensionSettings,
-    ExternalExtension, Menu, ModuleButton, ModuleSettings, PageAddress, PasswordAction,
-    PasswordProblem, Privacy, ProfileChoice, Profiles, Tab, TabId, TabMenu, TabPlace, TabSettings,
-    Updates, Warning, WarningId, WindowState,
+    ExternalExtension, HistoryList, Menu, ModuleButton, ModuleSettings, PageAddress,
+    PasswordAction, PasswordProblem, Privacy, ProfileChoice, Profiles, Tab, TabId, TabMenu,
+    TabPlace, TabSettings, TimeSpan, Updates, Warning, WarningId, WindowState,
 };
 
 /// What the core reports to the interface.
@@ -134,6 +134,27 @@ pub enum UiEvent {
     /// Which menu with bookmarks is open now, so that its button stands out.
     BookmarkMenuShown {
         topic: Option<BookmarkMenuTopic>,
+    },
+    /// The answer to [`HistoryCommand::Find`](crate::HistoryCommand::Find), only for the page with the
+    /// history.
+    HistoryFound {
+        list: HistoryList,
+    },
+    /// Something in the history of the profile is gone, or a tab closed or came back.
+    HistoryChanged,
+    /// How many different pages were visited in this time.
+    VisitedPagesCounted {
+        span: TimeSpan,
+        count: u32,
+    },
+    CacheMeasured {
+        #[cfg_attr(test, ts(type = "number"))]
+        size_bytes: u64,
+    },
+    /// The answer to [`BrowsingDataCommand::Clear`](crate::BrowsingDataCommand::Clear).
+    BrowsingDataCleared {
+        /// Whether everything is gone that the user chose.
+        is_complete: bool,
     },
     /// The whole state of the window that asks for a profile, sent in answer to
     /// [`UiCommand::Ready`](crate::UiCommand::Ready) and after every change.

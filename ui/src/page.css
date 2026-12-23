@@ -1,0 +1,30 @@
+/* A page of Meow in a tab: its title and actions at the side, the content beside them. */
+.meow-page {
+  display: grid;
+  grid-template-columns: 12rem minmax(0, 42rem);
+  gap: var(--s2g-space-12);
+  align-items: first baseline;
+  justify-content: center;
+  padding: var(--s2g-space-12) var(--s2g-space-6);
+
+  /* As wide as the scrollbar, so that long and short categories stand at the same place. */
+  @media (width >= 48rem) {
+    margin-inline-start: calc(100vw - 100%);
+  }
+
+  @media (width < 48rem) {
+    grid-template-columns: minmax(0, 42rem);
+    gap: var(--s2g-space-8);
+    padding: var(--s2g-space-8) var(--s2g-space-4);
+  }
+}
+
+.meow-page-head {
+  display: grid;
+  gap: var(--s2g-space-4);
+
+  @media (width >= 48rem) {
+    position: sticky;
+    inset-block-start: var(--s2g-space-12);
+  }
+}
