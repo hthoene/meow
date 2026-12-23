@@ -14,7 +14,7 @@ use cef::{
     wrap_render_process_handler, wrap_v8_handler,
 };
 
-use crate::{deliveries, documents::Documents, interface, page_scheme, page_use};
+use crate::{deliveries, documents::Documents, first_paint, interface, page_scheme, page_use};
 
 const MESSAGE: &str = "meow";
 const SEND: &str = "send";
@@ -65,7 +65,10 @@ wrap_render_process_handler! {
             message: Option<&mut ProcessMessage>,
         ) -> i32 {
             let (frame, message) = (frame.as_deref(), message.as_deref());
-            (page_use::answer(frame, message) || deliveries::confirm(frame, message)).into()
+            let is_known = page_use::answer(frame, message)
+                || deliveries::confirm(frame, message)
+                || first_paint::answer(frame, message);
+            is_known.into()
         }
     }
 }

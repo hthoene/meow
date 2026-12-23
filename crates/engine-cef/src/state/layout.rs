@@ -7,7 +7,7 @@ use cef::{
 use meow_core::{Insets, TabId};
 
 use super::State;
-use crate::{tab::pixels, window::BrowserWindow};
+use crate::{canvas, tab::pixels, window::BrowserWindow};
 
 /// The edge of the main window that stays free, because the user resizes the window there.
 const RESIZE_EDGE: i32 = 4;
@@ -90,7 +90,7 @@ impl State {
         self.forget_background(id);
         self.layout(&owner);
         // The new page covers the old one before that disappears, so the background never flashes.
-        window.show();
+        canvas::show_window(&window);
         window.activate();
         if let Some(view) = self.tab_view(id) {
             view.request_focus();

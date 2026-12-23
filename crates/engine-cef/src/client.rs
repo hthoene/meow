@@ -19,6 +19,7 @@ use crate::{
     deliveries,
     downloads::DownloadEvents,
     find_bar::{Focus, Matches},
+    first_paint,
     hooks::Hooks,
     interface,
     navigation::{Display, Load, Requests},
@@ -26,7 +27,7 @@ use crate::{
     permissions::Permissions,
     programs,
     quiet::Dialogs,
-    state::{self, Link},
+    state::{self, Job, Link, post},
     zoom,
 };
 
@@ -141,6 +142,12 @@ wrap_client! {
             if zoom::is_change(message.as_deref()) {
                 if let Role::Tab(tab) = self.role {
                     state::with(|state| state.report_zoom(tab));
+                }
+                return 1;
+            }
+            if let Some(number) = first_paint::answered(message.as_deref()) {
+                if let Role::ExtensionPopup(id) | Role::Menu(id) | Role::Panel(id) = self.role {
+                    post(Job::ShowPopup(id, number));
                 }
                 return 1;
             }

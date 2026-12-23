@@ -34,6 +34,12 @@ impl State {
         windows.iter().find(|window| window.id == id).cloned()
     }
 
+    pub(crate) fn windows_of(&self, profile: ProfileId) -> Vec<Rc<BrowserWindow>> {
+        let windows = self.windows.borrow();
+        let own = windows.iter().filter(|window| window.profile.id == profile);
+        own.cloned().collect()
+    }
+
     /// The window that shows this tab.
     pub(crate) fn window_of(&self, tab: TabId) -> Option<Rc<BrowserWindow>> {
         let tabs = self.tabs.borrow();
@@ -150,17 +156,19 @@ impl State {
         }
     }
 
+    /// All windows of the system that together are one for the user.
+    pub(crate) fn native_windows(&self, window: &BrowserWindow) -> Vec<Window> {
+        let mut parts: Vec<Window> = window.popup.window.borrow().iter().cloned().collect();
+        let tabs = self.tabs.borrow();
+        let own = tabs.iter().filter(|tab| tab.owner.id == window.id);
+        parts.extend(own.filter_map(|tab| tab.window.clone()));
+        parts.extend(window.native());
+        parts
+    }
+
     pub(super) fn report_window(&self, window: &BrowserWindow) {
         let Some(main) = window.native() else { return };
-        let mut parts: Vec<Window> = window.popup.window.borrow().iter().cloned().collect();
-        parts.extend(
-            self.tabs
-                .borrow()
-                .iter()
-                .filter(|tab| tab.owner.id == window.id)
-                .filter_map(|tab| tab.window.clone()),
-        );
-        parts.push(main.clone());
+        let parts = self.native_windows(window);
         let state = WindowState {
             maximized: main.is_maximized() != 0,
             focused: parts.iter().any(|part| part.is_active() != 0),

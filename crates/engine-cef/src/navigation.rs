@@ -14,6 +14,7 @@ use meow_module_api::tabs::Transition;
 use tracing::warn;
 
 use crate::{
+    canvas::Canvas,
     chrome_windows, click,
     client::Role,
     hooks::Hooks,
@@ -145,6 +146,10 @@ wrap_load_handler! {
                     state.page_replaced(tab);
                 });
                 let address = CefString::from(&frame.url()).to_string();
+                if interface::is_own_address(&address) {
+                    // These pages do not report one, and must not start on that of the last website.
+                    state::with(|state| state.set_canvas(tab, Canvas::Theme));
+                }
                 let transition = kind_of(transition);
                 report_step(tab, NavigationStep::Committed { address, transition });
                 // Every website has its own size.

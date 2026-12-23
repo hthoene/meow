@@ -15,6 +15,7 @@ use super::{
     visible_tab,
 };
 use crate::{
+    canvas,
     state::{self, Job, post},
     window::set_icon,
 };
@@ -77,12 +78,21 @@ wrap_window_delegate! {
             let Some(window) = window else { return };
             if let Some(owner) = state::with(|state| state.window(self.owner)).flatten() {
                 owner.popup.is_loaded.set(false);
+                owner.popup.is_shown.set(false);
                 owner.popup.size.set(None);
                 owner.popup.window.replace(Some(window.clone()));
+                canvas::recolor_window(&owner, window);
             }
             window.set_to_fill_layout();
             set_icon(window);
             window.add_child_view(Some(&mut self.view.clone()));
+        }
+
+        fn on_theme_colors_changed(&self, window: Option<&mut Window>, _is_chrome_theme: i32) {
+            let owner = state::with(|state| state.window(self.owner)).flatten();
+            if let (Some(owner), Some(window)) = (owner, window) {
+                canvas::color_window(&owner, window);
+            }
         }
 
         fn on_window_activation_changed(&self, window: Option<&mut Window>, active: i32) {

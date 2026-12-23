@@ -1,18 +1,16 @@
 use std::{path::Path, rc::Rc, sync::Arc, time::Duration};
 
-use cef::{
-    Browser, CefString, ColorVariant, ImplBrowser, ImplFrame, ImplRequestContext, ImplWindow, Size,
-};
+use cef::{Browser, CefString, ImplBrowser, ImplFrame, ImplWindow, Size};
 use meow_core::{
-    Anchor, ConnectionPrivacy, DownloadId, DownloadRequest, DownloadSettings, Engine, EngineEvent,
-    EngineTool, ExtensionId, FindStep, Insets, Kept, Menu, ModulePlace, NewProfile, PageCommand,
-    Permission, PermissionRequestId, PermissionSite, ProfileEvent, ProfileId, Rect, Reminder,
-    Sites, TabId, WebsitePrivacy, WindowContent, WindowId, ZoomStep,
+    Anchor, Backdrop, ConnectionPrivacy, DownloadId, DownloadRequest, DownloadSettings, Engine,
+    EngineEvent, EngineTool, ExtensionId, FindStep, Insets, Kept, Menu, ModulePlace, NewProfile,
+    PageCommand, Permission, PermissionRequestId, PermissionSite, ProfileEvent, ProfileId, Rect,
+    Reminder, Sites, TabId, WebsitePrivacy, WindowContent, WindowId, ZoomStep,
 };
 use meow_module_api::network::{FetchId, FetchRequest};
 
 use crate::{
-    bridge,
+    bridge, canvas,
     manage::Change,
     popup, privacy,
     profile::Profile,
@@ -82,14 +80,9 @@ impl Engine for CefEngine {
         redirect::is_available()
     }
 
-    fn set_dark(&self, profile: ProfileId, dark: bool) {
-        let mode = if dark {
-            ColorVariant::DARK
-        } else {
-            ColorVariant::LIGHT
-        };
+    fn set_backdrop(&self, profile: ProfileId, backdrop: Backdrop) {
         self.with_profile(profile, |profile| {
-            profile.context().set_chrome_color_scheme(mode, 0);
+            self.state.set_backdrop(profile, backdrop);
         });
     }
 
@@ -169,7 +162,7 @@ impl Engine for CefEngine {
     fn show_window(&self, window: WindowId) {
         self.with_window(window, |window| {
             if let Some(window) = window.native() {
-                window.show();
+                canvas::show_window(&window);
             }
         });
     }

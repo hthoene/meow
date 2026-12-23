@@ -7,10 +7,10 @@ use meow_ui_protocol::{Anchor, ExtensionId};
 use serde_json::Value;
 
 use crate::{
-    ConnectionPrivacy, DownloadId, DownloadRequest, DownloadSettings, Engine, EngineTool, FindStep,
-    Insets, Kept, Menu, ModulePlace, NewProfile, PageCommand, Permission, PermissionRequestId,
-    PermissionSite, ProfileId, Rect, Reminder, RestartReason, Sites, TabId, UpdateService,
-    UpdateSettings, UpdateStatus, WebsitePrivacy, WindowContent, WindowId, ZoomStep,
+    Backdrop, ConnectionPrivacy, DownloadId, DownloadRequest, DownloadSettings, Engine, EngineTool,
+    FindStep, Insets, Kept, Menu, ModulePlace, NewProfile, PageCommand, Permission,
+    PermissionRequestId, PermissionSite, ProfileId, Rect, Reminder, RestartReason, Sites, TabId,
+    UpdateService, UpdateSettings, UpdateStatus, WebsitePrivacy, WindowContent, WindowId, ZoomStep,
 };
 
 /// Records what the browser asks for.
@@ -53,7 +53,7 @@ impl Engine for FakeEngine {
     fn can_protect_profiles(&self) -> bool {
         true
     }
-    fn set_dark(&self, _profile: ProfileId, _dark: bool) {}
+    fn set_backdrop(&self, _profile: ProfileId, _backdrop: Backdrop) {}
     fn set_website_privacy(&self, _profile: ProfileId, privacy: &WebsitePrivacy) {
         self.log(format!("cookies {}", privacy.block_third_party_cookies));
     }

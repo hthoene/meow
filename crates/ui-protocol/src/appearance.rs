@@ -23,6 +23,13 @@ impl HexColor {
     pub fn as_str(&self) -> &str {
         &self.0
     }
+
+    /// The same as `0xrrggbb`.
+    #[must_use]
+    pub fn value(&self) -> u32 {
+        let digits = self.0.trim_start_matches('#');
+        u32::from_str_radix(digits, 16).unwrap_or_default()
+    }
 }
 
 impl TryFrom<String> for HexColor {
@@ -103,6 +110,18 @@ pub struct Appearance {
     /// Tag of the language of the interface, such as `de`. `None` follows the system, and so does
     /// a language the interface does not know.
     pub language: Option<String>,
+}
+
+impl Appearance {
+    /// The colours of the current mode.
+    #[must_use]
+    pub const fn colors(&self) -> &Colors {
+        match self.mode {
+            ColorMode::Dark => &self.dark,
+            ColorMode::PitchBlack => &self.pitch_black,
+            ColorMode::Light => &self.light,
+        }
+    }
 }
 
 #[cfg(test)]

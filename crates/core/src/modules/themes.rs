@@ -6,7 +6,7 @@ use meow_module_api::{
     Error, Result,
     theme::{Theme, ThemeMode, Themes},
 };
-use meow_ui_protocol::{Appearance, ColorMode, Colors};
+use meow_ui_protocol::{Appearance, ColorMode, Colors, HexColor};
 
 use super::{host::ModuleHost, mailbox::Task};
 
@@ -45,6 +45,10 @@ impl ActiveTheme {
         self.get().appearance
     }
 
+    pub(super) fn attributes(&self) -> String {
+        attributes(&self.appearance())
+    }
+
     pub(super) fn language(&self) -> String {
         self.get().language
     }
@@ -75,24 +79,41 @@ impl Look {
     }
 }
 
-/// The colours that the user changed. All others are those of the built-in theme.
-fn tokens(mode: ColorMode, colors: &Colors) -> Vec<(String, String)> {
+/// The colours that the user changed with their name. All others are those of the built-in theme.
+fn changed(mode: ColorMode, colors: &Colors) -> impl Iterator<Item = (&'static str, &HexColor)> {
     // Pitch black is always real black.
     let background = colors
         .background
         .as_ref()
         .filter(|_| mode != ColorMode::PitchBlack);
-    let changed = [
-        ("s2g-accent", colors.accent.as_ref()),
-        ("s2g-page", background),
-        ("s2g-text", colors.text.as_ref()),
+    let colors = [
+        ("accent", colors.accent.as_ref()),
+        ("background", background),
+        ("text", colors.text.as_ref()),
     ];
-    let changed = changed
-        .into_iter()
-        .filter_map(|(token, color)| Some((token, color?)));
-    changed
-        .map(|(token, color)| (token.to_owned(), color.as_str().to_owned()))
-        .collect()
+    let colors = colors.into_iter();
+    colors.filter_map(|(name, color)| Some((name, color?)))
+}
+
+fn tokens(mode: ColorMode, colors: &Colors) -> Vec<(String, String)> {
+    let tokens = changed(mode, colors).map(|(name, color)| {
+        let name = if name == "background" { "page" } else { name };
+        (format!("s2g-{name}"), color.as_str().to_owned())
+    });
+    tokens.collect()
+}
+
+/// The attributes of the root element that choose these colours, which `ui/src/appearance.ts` sets as well.
+fn attributes(appearance: &Appearance) -> String {
+    let (theme, mode) = match appearance.mode {
+        ColorMode::Dark => ("keynote", "dark"),
+        ColorMode::PitchBlack => ("keynote", "pitchBlack"),
+        ColorMode::Light => ("daylight", "light"),
+    };
+    let colors = changed(appearance.mode, appearance.colors());
+    let colors = colors.map(|(name, color)| format!(" data-custom-{name}=\"{}\"", color.as_str()));
+    let colors: String = colors.collect();
+    format!("data-s2g-theme=\"{theme}\" data-mode=\"{mode}\"{colors}")
 }
 
 impl Themes for ModuleHost {

@@ -16,7 +16,7 @@ use cef::{
     RequestContextSettings, ResourceRequestHandler, Urlrequest, WrapRequestContextHandler,
     rc::Rc as _, request_context_create_context, wrap_request_context_handler,
 };
-use meow_core::{EngineFolders, NewProfile, OwnPages, ProfileEvent, ProfileId};
+use meow_core::{Backdrop, EngineFolders, NewProfile, OwnPages, ProfileEvent, ProfileId};
 use meow_module_api::network::FetchId;
 use tracing::error;
 
@@ -40,6 +40,8 @@ pub(crate) struct Profile {
     own_pages: Arc<OwnPages>,
     /// None if nothing is stored.
     pub(crate) folders: Option<EngineFolders>,
+    /// None until the core has told it.
+    pub(crate) backdrop: Cell<Option<Backdrop>>,
     /// Chromium closes the files of the profile soon after the last browser and this are gone.
     context: RequestContext,
     /// Running requests of modules.
@@ -121,6 +123,7 @@ impl State {
             hooks,
             own_pages,
             folders,
+            backdrop: Cell::default(),
             context,
             fetches: RefCell::default(),
             chrome_windows: RefCell::default(),
