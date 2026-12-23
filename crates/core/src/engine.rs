@@ -23,8 +23,8 @@ use meow_module_api::{
 pub use self::{
     download::{DownloadReport, DownloadRequest, DownloadStatus},
     event::{
-        Arguments, EngineEvent, EventHandler, FindStep, NavigationStep, NewTab, PagePlace,
-        ProfileEvent, Reminder, TabChange, TabEvent, WindowEvent,
+        Arguments, EngineEvent, EventHandler, FindStep, NavigationStep, NewTab, PageFailure,
+        PagePlace, ProfileEvent, Reminder, TabChange, TabEvent, WindowEvent,
     },
     menu::{ClickTarget, MediaKind, MenuAction, MenuChoice, MenuEntry},
     permission::{PermissionRequest, PermissionRequestId, PermissionSite},
@@ -196,6 +196,9 @@ pub trait Engine {
     fn permissions(&self, profile: ProfileId, page: &str) -> Vec<SitePermission>;
     /// The same for all websites, unless the profile is temporary.
     fn decided_permissions(&self, profile: ProfileId) -> Vec<(PermissionSite, SitePermission)>;
+    /// Shows this [`ErrorPage`](meow_ui_protocol::ErrorPage) as JSON in the place of the page that failed,
+    /// unless something else is there by now.
+    fn show_error_page(&self, tab: TabId, page: &str);
     /// Who vouches for the page of a tab.
     fn certificate(&self, tab: TabId) -> Option<Certificate>;
     /// Opens the window of a [`TabEvent::PopupBlocked`], connected to the page if that is still there.

@@ -1,6 +1,7 @@
 import { addOns } from './add-ons-en.ts';
 import { bookmarks } from './bookmarks-en.ts';
 import { downloads } from './downloads-en.ts';
+import { errorPages } from './error-pages-en.ts';
 import { history } from './history-en.ts';
 import { mainMenu } from './main-menu-en.ts';
 import { passwords } from './passwords-en.ts';
@@ -230,6 +231,7 @@ export const en = {
   ...bookmarks,
   ...mainMenu,
   ...questions,
+  ...errorPages,
   ...tabSigns,
   ...websites,
   ...downloads,

@@ -3,6 +3,7 @@ mod bookmarks;
 mod buttons;
 mod default_browser;
 mod downloads;
+mod error_pages;
 mod external_extensions;
 mod fake_engine;
 mod find_bar;

@@ -16,6 +16,7 @@ use crate::{
     blocked_popups::BlockedPopups,
     canvas::{self, Canvas},
     client::{MeowClient, Role},
+    crash::Crash,
     find_bar::FindBar,
     hang::Pulse,
     permissions::Prompt,
@@ -42,6 +43,10 @@ pub(crate) struct Tab {
     pub(crate) is_muted: bool,
     pub(crate) popups: BlockedPopups,
     pub(crate) find_bar: Option<FindBar>,
+    /// Until its page shows that.
+    pub(crate) crash: Option<Crash>,
+    /// An error took the place of the page, but it is not known yet who describes it.
+    pub(crate) has_new_error: bool,
     /// The user closed it, and it only has to leave its page.
     pub(crate) is_leaving: bool,
 }
@@ -124,6 +129,8 @@ fn open_window(state: &State, id: TabId, owner: Rc<BrowserWindow>, view: Browser
         is_muted: false,
         popups: BlockedPopups::default(),
         find_bar: None,
+        crash: None,
+        has_new_error: false,
         is_leaving: false,
     });
     window_create_top_level(Some(&mut TabWindow::new(id)));

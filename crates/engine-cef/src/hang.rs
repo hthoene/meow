@@ -133,6 +133,7 @@ impl State {
     /// Ends the process of the page. Other tabs that it shows lose their pages as well.
     fn end_page(&self, tab: TabId) {
         if let (Some(browser), Some(tasks)) = (self.tab_browser(tab), task_manager_get()) {
+            self.note_ended_page();
             tasks.kill_task(tasks.task_id_for_browser_id(browser.identifier()));
         }
     }

@@ -265,6 +265,9 @@ impl Engine for FakeEngine {
     fn open_blocked_popup(&self, tab: TabId, popup: PopupId) {
         self.log(format!("open popup {} of {}", popup.0, tab.0));
     }
+    fn show_error_page(&self, tab: TabId, page: &str) {
+        self.log(format!("show error in {}: {page}", tab.0));
+    }
     fn open_find_bar(&self, tab: TabId, text: &str) {
         self.log(format!("open find bar of {} with {text:?}", tab.0));
     }

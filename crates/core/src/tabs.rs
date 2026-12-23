@@ -6,6 +6,7 @@ use meow_module_api::tabs::Timestamp;
 use meow_ui_protocol::{FindInput, FindResult, GroupName, Tab, TabId, TabMedia, Zoom};
 
 use crate::{
+    engine::PageFailure,
     profile::OpenQuestion,
     route::Route,
     website::{website, website_name},
@@ -35,6 +36,8 @@ pub(crate) struct OpenTab {
     pub(crate) route: Route,
     /// The last address in the history, and since when.
     pub(crate) visit: Option<(String, Timestamp)>,
+    /// Why there is no page.
+    pub(crate) failure: Option<PageFailure>,
     /// The last question of the current page about another program.
     pub(crate) program_question: Option<u32>,
     /// What the current page asks, the oldest first.
@@ -75,6 +78,7 @@ impl OpenTab {
             last_used: now,
             route: Route::new(address),
             visit: None,
+            failure: None,
             program_question: None,
             questions: Vec::new(),
             search: Search::default(),

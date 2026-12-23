@@ -69,6 +69,8 @@ pub(crate) struct State {
     expected_tabs: RefCell<Vec<new_tabs::ExpectedTab>>,
     unknown_tabs: RefCell<Vec<new_tabs::UnknownTab>>,
     last_form: Cell<Option<(TabId, Instant)>>,
+    /// When the user last ended a page that did not respond.
+    pub(crate) ended_page: Cell<Option<Instant>>,
     pub(crate) questions: RefCell<Vec<Question>>,
     pub(crate) last_question: Cell<i32>,
     pub(crate) last_popup: Cell<u32>,
@@ -105,6 +107,7 @@ pub(crate) fn prepare(config: Config) {
         expected_tabs: RefCell::default(),
         unknown_tabs: RefCell::default(),
         last_form: Cell::default(),
+        ended_page: Cell::default(),
         questions: RefCell::default(),
         last_question: Cell::default(),
         last_popup: Cell::default(),

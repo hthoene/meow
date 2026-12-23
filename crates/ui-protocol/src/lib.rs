@@ -11,6 +11,7 @@ mod browsing_data;
 mod command;
 mod default_browser;
 mod download;
+mod error_page;
 mod event;
 mod extension;
 mod find_bar;
@@ -52,6 +53,7 @@ pub use download::{
     Danger, Download, DownloadAction, DownloadButton, DownloadFailure, DownloadId,
     DownloadSettings, DownloadState,
 };
+pub use error_page::{CertificateFlaw, ErrorPage, PageProblem};
 pub use event::UiEvent;
 pub use extension::{
     ExtensionAccess, ExtensionAction, ExtensionId, ExtensionPermission, ExtensionSettings,

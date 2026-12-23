@@ -1,6 +1,6 @@
 use std::{path::Path, rc::Rc, sync::Arc, time::Duration};
 
-use cef::{Browser, ImplBrowser, Size};
+use cef::{Browser, ImplBrowser};
 use meow_core::{
     Anchor, Backdrop, BrowsingData, Certificate, ConnectionPrivacy, DownloadId, DownloadRequest,
     DownloadSettings, Engine, EngineEvent, EngineTool, ExtensionId, FindStep, Insets, Kept, Menu,
@@ -182,17 +182,11 @@ impl Engine for CefEngine {
 
     fn close_window(&self, window: WindowId) {
         // CEF cancels downloads only after this call as well. Otherwise Chromium would ask about them.
-        post(Job::CloseWindow {
-            id: window,
-            force: false,
-        });
+        post(Job::close_window(window, false));
     }
 
     fn discard_window(&self, window: WindowId) {
-        post(Job::CloseWindow {
-            id: window,
-            force: true,
-        });
+        post(Job::close_window(window, true));
     }
 
     fn set_page_insets(&self, window: WindowId, insets: Insets) {
@@ -351,8 +345,7 @@ impl Engine for CefEngine {
     }
 
     fn show_find_bar(&self, tab: TabId, width: f64, height: f64) {
-        let (width, height) = (tab::pixels(width), tab::pixels(height));
-        self.state.show_find_bar(tab, Size { width, height });
+        self.state.show_find_bar(tab, width, height);
     }
 
     fn focus_find_bar(&self, tab: TabId) {
@@ -377,6 +370,10 @@ impl Engine for CefEngine {
 
     fn control_page(&self, tab: TabId, action: PageAction) {
         self.state.control_page(tab, action);
+    }
+
+    fn show_error_page(&self, tab: TabId, page: &str) {
+        self.state.show_error_page(tab, page);
     }
 
     fn open_tool(&self, tab: TabId, tool: EngineTool) {

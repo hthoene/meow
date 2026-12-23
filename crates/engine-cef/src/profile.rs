@@ -170,6 +170,8 @@ impl State {
             self.interface_files,
             profile.own_pages.clone(),
         );
+        // Chromium would remember for days which unsafe websites the user opened all the same.
+        profile.context().clear_certificate_exceptions(None);
         if profile.folders.is_some() {
             profile.extensions.set(extensions::watch(&profile));
         }

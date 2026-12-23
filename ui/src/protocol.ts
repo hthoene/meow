@@ -1190,6 +1190,42 @@ export type UpdateStatus = { "type": "unknown" } | { "type": "impossible", obsta
 export type UpdateObstacle = "system" | "notInstalled" | "noAccess" | "noKey";
 
 /**
+ * What the page shows that takes the place of a website which did not open, or not safely. `Debug` hides
+ * which one it is.
+ */
+export type ErrorPage = { appearance: Appearance, 
+/**
+ * The host, or the whole address if it has none.
+ */
+website: string, 
+/**
+ * The name of the tab. Empty if the page never had one.
+ */
+title: string, problem: PageProblem, 
+/**
+ * What Chromium calls it, for a search or a question to others. Can be empty.
+ */
+code: string, };
+
+/**
+ * Why a website is not there.
+ */
+export type PageProblem = { "type": "offline" } | { "type": "notFound" } | { "type": "noAnswer" } | { "type": "proxy" } | { "type": "encryption" } | { "type": "redirects" } | { "type": "status", status: number, } | { "type": "blocked" } | { "type": "noFile" } | { "type": "resend" } | { "type": "unknown" } | { "type": "certificate", flaw: CertificateFlaw, 
+/**
+ * Whether the user may open the website all the same.
+ */
+canContinue: boolean, } | { "type": "unencrypted" } | { "type": "unencryptedForm" } | { "type": "crashed" } | { "type": "ended" };
+
+/**
+ * Why a certificate does not prove which website it is.
+ */
+export type CertificateFlaw = { "type": "expired", 
+/**
+ * Milliseconds since 1970.
+ */
+since: number, } | { "type": "wrongTime" } | { "type": "otherWebsite" } | { "type": "unknownIssuer" } | { "type": "revoked" } | { "type": "unknown" };
+
+/**
  * What the user has to know before a dangerous website opens. `Debug` hides which one it is.
  */
 export type Warning = { id: WarningId, 

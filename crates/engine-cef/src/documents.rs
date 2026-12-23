@@ -9,7 +9,7 @@ use cef::{
     TransitionType, V8Context, V8Value, WrapLoadHandler, rc::Rc, wrap_load_handler,
 };
 
-use crate::{canvas, interface, page_code::LOAD_ADDITIONS, page_use, zoom};
+use crate::{canvas, error_page, interface, page_code::LOAD_ADDITIONS, page_use, zoom};
 
 wrap_load_handler! {
     pub(crate) struct Documents;
@@ -34,7 +34,9 @@ wrap_load_handler! {
                 if is_main {
                     zoom::watch(&context);
                 }
-                if is_main && !is_own {
+                if is_main && error_page::is_error(&address) {
+                    error_page::prepare(&context);
+                } else if is_main && !is_own {
                     canvas::watch(&context);
                 }
                 if !is_own {
