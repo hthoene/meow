@@ -56,8 +56,10 @@ pub(super) fn check(root: &Path, start: &Start<'_>, address: &str) -> Result<(),
     let meow = start.meow(&[allowed.clone(), PAGE.to_owned()])?;
     supervise(meow, |meow| {
         let ask = |page: &str, script: &str| {
+            // A tab already has the address of a page that is still on its way.
+            let arrived = format!("if (location.href === '{page}') {{ {script} }}");
             wait(&format!("{script} in {page}"), || {
-                let result = evaluate(start.devtools, &target(&start, page)?, script)?;
+                let result = evaluate(start.devtools, &target(&start, page)?, &arrived)?;
                 (result == true).then_some(())
             })
         };
