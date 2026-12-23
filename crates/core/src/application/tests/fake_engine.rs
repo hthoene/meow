@@ -47,6 +47,8 @@ impl Engine for FakeEngine {
     fn await_release(&self, profile: ProfileId, _folder: &Path) {
         self.log(format!("await release of {}", profile.0));
     }
+    fn end_release(&self, _folder: &Path) {}
+
     fn keeps_open(&self, folder: &Path) -> bool {
         let kept = self.0.borrow().kept.clone();
         kept.is_some() && folder.file_name() == kept.as_deref()

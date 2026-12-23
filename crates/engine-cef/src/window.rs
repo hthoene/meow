@@ -90,6 +90,16 @@ impl BrowserWindow {
         }
     }
 
+    pub(crate) fn toggle_maximized(&self) {
+        if let Some(window) = self.native() {
+            if window.is_maximized() == 0 {
+                window.maximize();
+            } else {
+                window.restore();
+            }
+        }
+    }
+
     fn first_size(&self) -> Size {
         match self.content {
             WindowContent::Browser => FIRST_SIZE,

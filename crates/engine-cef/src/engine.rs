@@ -73,6 +73,10 @@ impl Engine for CefEngine {
         self.state.await_release(profile, folder);
     }
 
+    fn end_release(&self, folder: &Path) {
+        self.state.end_conversion(folder);
+    }
+
     fn keeps_open(&self, folder: &Path) -> bool {
         self.state.first_profile.is(folder)
     }
@@ -198,15 +202,7 @@ impl Engine for CefEngine {
     }
 
     fn toggle_maximize_window(&self, window: WindowId) {
-        self.with_window(window, |window| {
-            if let Some(window) = window.native() {
-                if window.is_maximized() == 0 {
-                    window.maximize();
-                } else {
-                    window.restore();
-                }
-            }
-        });
+        self.with_window(window, BrowserWindow::toggle_maximized);
     }
 
     fn close_window(&self, window: WindowId) {
@@ -372,6 +368,7 @@ impl Engine for CefEngine {
     fn stop_finding(&self, tab: TabId) {
         self.state.stop_finding(tab, true);
     }
+
     fn zoom(&self, tab: TabId, step: ZoomStep) {
         self.with_browser(tab, |browser| zoom::change(browser, step));
     }

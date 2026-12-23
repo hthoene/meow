@@ -39,7 +39,13 @@ const STORE: &str = "(async () => {
     await file.close();
     const values = await open();
     const blob = new Blob([SECRET.repeat(100000)]);
-    await answer(values.transaction('kept', 'readwrite').objectStore('kept').put(blob, 'kept'));
+    const change = values.transaction('kept', 'readwrite');
+    change.objectStore('kept').put(blob, 'kept');
+    // The request succeeds before the file is written. A page that closes in between loses the change.
+    await new Promise((resolve, reject) => {
+        change.oncomplete = resolve;
+        change.onabort = () => reject(change.error);
+    });
     values.close();
     return true;
 })()";
@@ -175,7 +181,11 @@ impl Profile<'_> {
         if !self.folder().is_file() {
             return Err(Error::Smoke("no folder with readable data".to_owned()));
         }
-        check_absent(self.start.data, &[SECRET], |_| true)
+        // Windows keeps files locked for a moment after their process has ended.
+        wait("files that nobody uses any more", || {
+            let result = check_absent(self.start.data, &[SECRET], |_| true);
+            (!matches!(result, Err(Error::File { .. }))).then_some(result)
+        })?
     }
 
     fn open_again(&self) -> Result<(), Error> {

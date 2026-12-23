@@ -47,8 +47,11 @@ pub trait Engine {
     /// one.
     fn close_profile(&self, profile: ProfileId);
     /// Waits until the files of a closed profile in this folder are closed as well. It ends with a
-    /// [`ProfileEvent::Released`]. The profile must not open again before that.
+    /// [`ProfileEvent::Released`]. The profile must not open again before that. Until
+    /// [`Engine::end_release`], the engine cannot create anything where the profile belongs.
     fn await_release(&self, profile: ProfileId, folder: &Path);
+    /// The profile is in its place again.
+    fn end_release(&self, folder: &Path);
     /// Whether the files of the profile in this folder stay open until the engine ends.
     fn keeps_open(&self, folder: &Path) -> bool;
     /// Whether this system can encrypt profiles. All others can still be used if not.

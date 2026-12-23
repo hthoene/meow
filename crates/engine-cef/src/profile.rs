@@ -30,7 +30,7 @@ use crate::{
     web_requests,
 };
 
-fn folder_name(folder: &Path) -> Option<&str> {
+pub(crate) fn folder_name(folder: &Path) -> Option<&str> {
     folder.file_name()?.to_str()
 }
 
