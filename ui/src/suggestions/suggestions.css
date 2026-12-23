@@ -16,7 +16,9 @@ svg {
 .meow-suggestions {
   box-sizing: border-box;
   margin: 0;
-  padding: calc(var(--s2g-space-1) - var(--s2g-border-width));
+
+  /* Whole pixels, so that the space is the same on all sides. */
+  padding: round(up, var(--s2g-space-1) - var(--s2g-border-width), 1px);
   border: var(--s2g-border-width) solid var(--s2g-border-strong);
   background: var(--s2g-surface-raised);
   list-style: none;
@@ -26,7 +28,9 @@ svg {
 .meow-suggestion {
   display: flex;
   align-items: center;
-  gap: var(--s2g-space-2);
+
+  /* The text begins below the one in the address bar. */
+  gap: var(--s2g-space-3);
   box-sizing: border-box;
 
   /* An even number of pixels keeps icon and text of every row at the same height. */
@@ -128,7 +132,6 @@ svg {
 
 .meow-suggestion-switch {
   flex: none;
-  padding-inline-start: var(--s2g-space-3);
   color: var(--s2g-text-secondary);
   font-size: var(--s2g-font-size-sm);
   font-weight: var(--s2g-weight-medium);

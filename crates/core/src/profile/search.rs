@@ -3,7 +3,13 @@
 use meow_ui_protocol::{SearchSettings, TabId, UiEvent};
 
 use super::Profile;
-use crate::{address, engine::Engine, history::Request, search::Search, tabs::Place};
+use crate::{
+    address,
+    engine::Engine,
+    history::{News, Request},
+    search::Search,
+    tabs::Place,
+};
 
 /// Nobody searches for a longer text again.
 const MAX_KEPT_BYTES: usize = 500;
@@ -30,7 +36,8 @@ impl<E: Engine> Profile<E> {
         let address = self.search_engine().address(&terms);
         if terms.len() <= MAX_KEPT_BYTES {
             let at = self.now();
-            self.history.pages.send(Request::Search { terms, at });
+            let news = News::Search { terms, at };
+            self.history.pages.send(Request::Learn(news));
         }
         self.enter(tab, &address);
     }

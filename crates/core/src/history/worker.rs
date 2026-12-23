@@ -17,7 +17,7 @@ use meow_ui_protocol::{ClosedPage, HistoryList, HistorySearch, PageAddress, Page
 use tracing::warn;
 
 use super::{
-    Answer, Forgotten, FormerTab, KnownPage, Request,
+    Answer, Forgotten, FormerTab, KnownPage, News, Request,
     file::{self, Record, icon_number},
     pages::Pages,
 };
@@ -94,40 +94,8 @@ struct Worker {
 impl Worker {
     fn answer(&mut self, request: Request) -> Option<Answer> {
         match request {
-            Request::Visit {
-                address,
-                title,
-                icon,
-                terms,
-                at,
-            } => {
-                let icon = icon.map(|icon| self.learn_icon(&icon));
-                self.add(&Record {
-                    url: address.into(),
-                    title: title.map(Cow::Owned),
-                    visits: vec![at.0],
-                    icon,
-                    search: terms.map(Cow::Owned),
-                    ..Record::default()
-                });
-                None
-            }
-            Request::Search { terms, at } => {
-                self.add(&Record::search(&terms, vec![at.0]));
-                None
-            }
-            Request::Describe {
-                address,
-                title,
-                icon,
-            } => {
-                let icon = icon.map(|icon| self.learn_icon(&icon));
-                self.add(&Record {
-                    url: address.into(),
-                    title: title.map(Cow::Owned),
-                    icon,
-                    ..Record::default()
-                });
+            Request::Learn(news) => {
+                self.learn(news);
                 None
             }
             Request::Prepare => {
@@ -224,6 +192,44 @@ impl Worker {
         visits
             .map(|(address, at)| (address, Timestamp(at)))
             .collect()
+    }
+
+    fn learn(&mut self, news: News) {
+        match news {
+            News::Visit {
+                address,
+                title,
+                icon,
+                terms,
+                at,
+            } => {
+                let icon = icon.map(|icon| self.learn_icon(&icon));
+                self.add(&Record {
+                    url: address.into(),
+                    title: title.map(Cow::Owned),
+                    visits: vec![at.0],
+                    icon,
+                    search: terms.map(Cow::Owned),
+                    ..Record::default()
+                });
+            }
+            News::Search { terms, at } => {
+                self.add(&Record::search(&terms, vec![at.0]));
+            }
+            News::Describe {
+                address,
+                title,
+                icon,
+            } => {
+                let icon = icon.map(|icon| self.learn_icon(&icon));
+                self.add(&Record {
+                    url: address.into(),
+                    title: title.map(Cow::Owned),
+                    icon,
+                    ..Record::default()
+                });
+            }
+        }
     }
 
     /// Returns the number of the icon.

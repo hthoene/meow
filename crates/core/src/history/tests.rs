@@ -28,13 +28,13 @@ impl Fixture {
     }
 
     fn visit(&self, address: &str, title: &str, at: u64) {
-        self.history.send(Request::Visit {
+        self.history.send(Request::Learn(News::Visit {
             address: address.to_owned(),
             title: Some(title.to_owned()),
             icon: Some(format!("data:{title}")),
             terms: address.split_once("?q=").map(|(_, terms)| terms.to_owned()),
             at: Timestamp(at),
-        });
+        }));
     }
 
     fn list(&self, text: &str, before: Option<u64>, limit: u32) -> HistoryList {
@@ -61,7 +61,8 @@ impl Fixture {
 
     fn search(&self, terms: &str, at: u64) {
         let (terms, at) = (terms.to_owned(), Timestamp(at));
-        self.history.send(Request::Search { terms, at });
+        let news = News::Search { terms, at };
+        self.history.send(Request::Learn(news));
     }
 
     fn forget(&self, suggestion: Forgotten) -> Vec<(String, u64)> {
@@ -151,11 +152,11 @@ fn a_page_can_be_described_until_it_is_removed() {
     let mut fixture = Fixture::new();
     let address = "https://a.example/";
     let describe = |fixture: &Fixture, title: &str| {
-        fixture.history.send(Request::Describe {
+        fixture.history.send(Request::Learn(News::Describe {
             address: address.to_owned(),
             title: Some(title.to_owned()),
             icon: None,
-        });
+        }));
     };
     fixture.visit(address, "A", NOW - 5);
     describe(&fixture, "Better");
