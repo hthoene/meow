@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    AddOn, AddOnInstallation, Appearance, Download, DownloadSettings, ExtensionAction,
+    AddOn, AddOnInstallation, Appearance, BookmarkBar, Download, DownloadSettings, ExtensionAction,
     ExtensionSettings, ExternalExtension, ModuleButton, ModuleSettings, Privacy, Profiles, Tab,
     TabId, TabSettings, Updates,
 };
@@ -53,6 +53,10 @@ pub struct BrowserState {
     pub download_settings: DownloadSettings,
     /// Where files are saved.
     pub download_folder: String,
+    /// Whether the visible page is a bookmark.
+    pub page_saved: bool,
+    /// Empty while the bookmarks bar is switched off.
+    pub bookmark_bar: BookmarkBar,
     /// Whether this Meow was built with a key for Google Safe Browsing. Without one it stays off.
     pub has_safe_browsing: bool,
 }

@@ -5,6 +5,7 @@
 mod add_ons;
 mod address;
 mod application;
+mod bookmarks;
 mod clock;
 mod closed_tabs;
 mod downloads;
@@ -12,6 +13,7 @@ mod engine;
 mod extension;
 mod file_opener;
 mod folders;
+mod icon_table;
 mod launch;
 mod modules;
 mod profile;

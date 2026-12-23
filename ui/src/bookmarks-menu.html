@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" data-s2g-theme="keynote" data-mode="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:"
+    />
+    <title>Meow</title>
+    <link rel="stylesheet" href="bookmarks-menu.css" />
+    <script type="module" src="bookmarks-menu.js"></script>
+  </head>
+  <body>
+    <svg hidden>
+      <symbol id="icon-folder" viewBox="0 0 24 24">
+        <path d="M4 18.5v-12h5.5l2 2.5H20v9.5z" />
+      </symbol>
+      <symbol id="icon-globe" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8.5" />
+        <path d="M3.5 12h17M12 3.5c5 5 5 12 0 17-5-5-5-12 0-17" />
+      </symbol>
+      <symbol id="icon-chevron" viewBox="0 0 24 24"><path d="m9.5 7 5 5-5 5" /></symbol>
+      <symbol id="icon-edit" viewBox="0 0 24 24">
+        <path d="m5 19 .8-3.8L16 5l3 3L8.8 18.2zM13.8 7.2l3 3" />
+      </symbol>
+      <symbol id="icon-close" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17" /></symbol>
+    </svg>
+
+    <main id="bookmarks" class="meow-panel" aria-labelledby="title" tabindex="-1" hidden>
+      <header id="head" class="meow-panel-head">
+        <h1 id="title" data-text="bookmarks"></h1>
+        <button id="add" class="meow-panel-button" type="button" data-text="addPage"></button>
+      </header>
+      <ul
+        id="list"
+        class="meow-panel-list meow-bookmark-list meow-slim-scrollbar"
+        role="list"
+        aria-labelledby="title"
+      ></ul>
+      <p id="empty" class="meow-panel-empty" data-text="noBookmarks"></p>
+    </main>
+  </body>
+</html>

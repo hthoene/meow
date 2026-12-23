@@ -214,7 +214,8 @@ impl<E: Engine> Chooser<E> {
             WindowEvent::TabRequested { .. }
             | WindowEvent::PanelMessage { .. }
             | WindowEvent::Shortcut(_)
-            | WindowEvent::Changed(_) => {}
+            | WindowEvent::Changed(_)
+            | WindowEvent::PopupChanged { .. } => {}
         }
         None
     }

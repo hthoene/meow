@@ -40,7 +40,12 @@ impl<E: Engine> Profile<E> {
     pub(super) fn set_appearance(&mut self, appearance: Appearance) {
         let settings = &mut self.data.settings;
         let has_other_language = settings.get().appearance.language != appearance.language;
+        let has_other_bar =
+            settings.get().appearance.layout.bookmark_bar != appearance.layout.bookmark_bar;
         settings.update(|settings| settings.appearance = appearance.clone());
+        if has_other_bar {
+            self.show_bookmark_bar();
+        }
         self.emit_to_all(&UiEvent::AppearanceChanged { appearance });
         let is_dark = self.data.settings.get().is_dark();
         self.engine().set_dark(self.id(), is_dark);

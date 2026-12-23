@@ -1,4 +1,5 @@
 mod add_ons;
+mod bookmarks;
 mod buttons;
 mod downloads;
 mod external_extensions;

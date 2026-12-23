@@ -16,7 +16,7 @@ use cef::{
     ImplWindowDelegate, Rect, Registration, RuntimeStyle, Size, View, Window, WindowDelegate,
     WrapWindowDelegate, rc::Rc, window_create_top_level, wrap_window_delegate,
 };
-use meow_core::{Anchor, ExtensionId, Menu, WindowId};
+use meow_core::{Anchor, ExtensionId, Menu, WindowEvent, WindowId};
 
 use crate::{
     client::Role,
@@ -84,18 +84,23 @@ struct Place {
 enum Alignment {
     /// Below a button at the right side of the window, ending at the same edge.
     End,
-    /// Starting at its left edge, or at the pointer. It moves up if there is no space below.
+    /// Below a button, starting at the same edge.
     Start,
+    /// Like `Start`, or at the pointer. It moves up if there is no space below.
+    Pointer,
 }
 
 impl Popup {
-    /// Whether a click on the button of the popup at `address` is meant to close it. Mostly it is
+    /// Whether a click on `button` is meant to close the popup at `address`. Mostly it is
     /// closed by then, because the window takes the focus back when the mouse goes down. On some
     /// systems the click arrives first.
-    fn is_dismissed_by(&self, address: &str, pressed_at: Option<f64>) -> bool {
+    fn is_dismissed_by(&self, address: &str, anchor: &Anchor) -> bool {
         let lost_focus_at = self.lost_focus_at.get();
-        let is_same = *self.address.borrow() == address;
-        pressed_at.is_some_and(|pressed_at| {
+        // Several buttons can open the same page, such as the folders of the bookmarks bar.
+        let place = self.place.get();
+        let is_same_button = place.is_some_and(|place| place.button == anchor.button);
+        let is_same = is_same_button && *self.address.borrow() == address;
+        anchor.pressed_at.is_some_and(|pressed_at| {
             let is_closed_by_click =
                 lost_focus_at.is_some_and(|at| at + FOCUS_MILLISECONDS >= pressed_at);
             is_same && (self.is_open() || is_closed_by_click)
@@ -137,8 +142,10 @@ pub(crate) fn open_menu(window: &BrowserWindow, menu: Menu, anchor: Anchor) {
         | Menu::Update
         | Menu::Downloads
         | Menu::CloseWithDownloads
-        | Menu::RestartWithDownloads => Alignment::End,
-        Menu::Tabs => Alignment::Start,
+        | Menu::RestartWithDownloads
+        | Menu::Bookmarks => Alignment::End,
+        Menu::BookmarkFolder => Alignment::Start,
+        Menu::Tabs | Menu::BookmarkActions => Alignment::Pointer,
     };
     let address = interface::menu_page(menu);
     open(window, Role::Menu(window.id), address, anchor, alignment);
@@ -155,7 +162,7 @@ pub(crate) fn open_panel(window: &BrowserWindow, address: &str, anchor: Anchor) 
 }
 
 fn open(window: &BrowserWindow, role: Role, address: &str, anchor: Anchor, alignment: Alignment) {
-    let is_dismissed = window.popup.is_dismissed_by(address, anchor.pressed_at);
+    let is_dismissed = window.popup.is_dismissed_by(address, &anchor);
     close(window);
     if is_dismissed {
         return;
@@ -169,7 +176,13 @@ fn open(window: &BrowserWindow, role: Role, address: &str, anchor: Anchor, align
         let mut popup = PopupWindow::new(window.id, View::from(&view));
         window.popup.view.replace(Some(view));
         window_create_top_level(Some(&mut popup));
+        report(window, true);
     }
+}
+
+fn report(window: &BrowserWindow, is_open: bool) {
+    let event = WindowEvent::PopupChanged { is_open };
+    state::with(|state| state.emit_for_window(window.id, event));
 }
 
 pub(crate) fn close(window: &BrowserWindow) {
@@ -178,6 +191,7 @@ pub(crate) fn close(window: &BrowserWindow) {
     let popup = window.popup.window.take();
     if let Some(popup) = popup {
         popup.close();
+        report(window, false);
     }
 }
 
@@ -240,7 +254,8 @@ fn bounds(window: &BrowserWindow, size: &Size) -> Option<Rect> {
     let below = tab::pixels(button.y + button.height);
     let (x, y) = match alignment {
         Alignment::End => (tab::pixels(button.x + button.width) - size.width, below),
-        Alignment::Start => {
+        Alignment::Start => (tab::pixels(button.x), below),
+        Alignment::Pointer => {
             let limit = (window.height - size.height).max(0);
             (tab::pixels(button.x), below.min(limit))
         }
@@ -341,18 +356,37 @@ mod tests {
 
     #[test]
     fn click_that_took_the_focus_from_a_menu_only_closes_it() {
+        let button = |x| meow_core::Rect {
+            x,
+            y: 40.0,
+            width: 30.0,
+            height: 30.0,
+        };
+        let click = |pressed_at| Anchor {
+            button: button(100.0),
+            pressed_at,
+        };
         let popup = Popup::default();
+        popup.place.set(Some(Place {
+            button: button(100.0),
+            alignment: Alignment::End,
+        }));
         popup.address.replace("meow://ui/menu.html".to_owned());
-        assert!(!popup.is_dismissed_by("meow://ui/menu.html", Some(1000.0)));
+        assert!(!popup.is_dismissed_by("meow://ui/menu.html", &click(Some(1000.0))));
 
         popup.lost_focus_at.set(Some(1000.4));
-        assert!(popup.is_dismissed_by("meow://ui/menu.html", Some(1000.0)));
+        assert!(popup.is_dismissed_by("meow://ui/menu.html", &click(Some(1000.0))));
         // On Windows, the focus is gone before the click arrives.
-        assert!(popup.is_dismissed_by("meow://ui/menu.html", Some(1020.0)));
+        assert!(popup.is_dismissed_by("meow://ui/menu.html", &click(Some(1020.0))));
         // A click beside the menu closed it before, or another button was pressed.
-        assert!(!popup.is_dismissed_by("meow://ui/menu.html", Some(1200.0)));
-        assert!(!popup.is_dismissed_by("meow://ui/other.html", Some(1000.0)));
+        assert!(!popup.is_dismissed_by("meow://ui/menu.html", &click(Some(1200.0))));
+        assert!(!popup.is_dismissed_by("meow://ui/other.html", &click(Some(1000.0))));
+        let neighbour = Anchor {
+            button: button(130.0),
+            pressed_at: Some(1000.0),
+        };
+        assert!(!popup.is_dismissed_by("meow://ui/menu.html", &neighbour));
         // The keyboard always opens it.
-        assert!(!popup.is_dismissed_by("meow://ui/menu.html", None));
+        assert!(!popup.is_dismissed_by("meow://ui/menu.html", &click(None)));
     }
 }

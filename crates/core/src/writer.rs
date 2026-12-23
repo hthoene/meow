@@ -22,12 +22,16 @@ impl<T: Serialize + Send + 'static> Writer<T> {
     pub(crate) fn new(file: StoredFile, subject: &'static str) -> Self {
         let (contents, received) = channel::<T>();
         let thread = thread::spawn(move || {
+            let mut unsaved = None;
             while let Ok(first) = received.recv() {
                 // Only the newest state matters if several arrived meanwhile.
                 let newest = received.try_iter().last().unwrap_or(first);
-                if let Err(cause) = file.replace(&newest) {
-                    error!(subject, kind = ?cause.kind(), "cannot save a file");
-                }
+                let is_saved = replace(&file, &newest, subject);
+                unsaved = (!is_saved).then_some(newest);
+            }
+            // By now there may be space again.
+            if let Some(unsaved) = unsaved {
+                replace(&file, &unsaved, subject);
             }
         });
         Self {
@@ -43,6 +47,15 @@ impl<T: Serialize + Send + 'static> Writer<T> {
             error!(subject = self.subject, "a file is no longer saved");
         }
     }
+}
+
+/// Returns whether it worked.
+fn replace(file: &StoredFile, content: &impl Serialize, subject: &str) -> bool {
+    let result = file.replace(content);
+    if let Err(cause) = &result {
+        error!(subject, kind = ?cause.kind(), "cannot save a file");
+    }
+    result.is_ok()
 }
 
 /// Waits until the last change is on the disk.

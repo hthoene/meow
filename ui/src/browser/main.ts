@@ -3,6 +3,8 @@ import { connectHost } from '../host.ts';
 import { applyLanguage } from '../language.ts';
 import type { BrowserState, UiEvent } from '../protocol.ts';
 import { AddressBar } from './address-bar.ts';
+import { BookmarkBar } from './bookmark-bar.ts';
+import { BookmarkButton } from './bookmark-button.ts';
 import { DownloadButton } from './download-button.ts';
 import { ExtensionBar } from './extension-bar.ts';
 import { ExtensionQuestions } from './extension-questions.ts';
@@ -31,6 +33,8 @@ const parts = [
   new TidyNotice(send),
   new ModuleButtons(send),
   new ExtensionBar(send),
+  new BookmarkButton(send),
+  new BookmarkBar(send),
   new DownloadButton(send),
   new UpdateButton(send),
   new ProfileButton(send),

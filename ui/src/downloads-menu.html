@@ -23,7 +23,7 @@
       </symbol>
     </svg>
 
-    <main id="downloads" class="meow-downloads" aria-labelledby="title" tabindex="-1" hidden>
+    <main id="downloads" class="meow-panel" aria-labelledby="title" tabindex="-1" hidden>
       <section id="question" class="meow-question" aria-labelledby="question-title" hidden>
         <h2 id="question-title"></h2>
         <p id="question-loss"></p>
@@ -37,17 +37,22 @@
           <button id="lose" class="s2g-button" data-variant="primary" type="button"></button>
         </div>
       </section>
-      <header class="meow-downloads-head">
+      <header class="meow-panel-head">
         <h1 id="title" data-text="downloads"></h1>
-        <button id="clear" class="meow-clear" type="button" data-text="clearDownloads"></button>
+        <button
+          id="clear"
+          class="meow-panel-button"
+          type="button"
+          data-text="clearDownloads"
+        ></button>
       </header>
       <ul
         id="list"
-        class="meow-download-list meow-slim-scrollbar"
+        class="meow-panel-list meow-download-list meow-slim-scrollbar"
         role="list"
         aria-labelledby="title"
       ></ul>
-      <p id="empty" class="meow-no-downloads" data-text="noDownloads"></p>
+      <p id="empty" class="meow-panel-empty" data-text="noDownloads"></p>
     </main>
   </body>
 </html>

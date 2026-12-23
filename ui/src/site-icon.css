@@ -1,0 +1,14 @@
+.meow-site-icon {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--s2g-icon-size);
+  block-size: var(--s2g-icon-size);
+
+  & > img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: contain;
+  }
+}

@@ -31,7 +31,7 @@
   }
 
   /* The head already shows the icon of the website. A tab without room for a title needs it again. */
-  & > .meow-tab:not(.meow-group-head) .meow-tab-icon {
+  & > .meow-tab:not(.meow-group-head) .meow-site-icon {
     display: none;
 
     [aria-busy='true'] > & {

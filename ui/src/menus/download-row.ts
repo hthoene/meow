@@ -84,7 +84,7 @@ export class DownloadRow {
   #createText(state: StateName): HTMLElement {
     const isFinished = state === 'finished';
     const text = document.createElement(isFinished ? 'button' : 'div');
-    text.className = `meow-download-text${isFinished ? ' meow-download-open' : ''}`;
+    text.className = `meow-download-text${isFinished ? ' meow-panel-open' : ''}`;
     text.append(this.#name, this.#state);
     if (text instanceof HTMLButtonElement) {
       text.type = 'button';
@@ -96,7 +96,7 @@ export class DownloadRow {
   #createAction(action: keyof typeof ICONS, name: string): HTMLButtonElement {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'meow-download-action';
+    button.className = 'meow-panel-action';
     button.append(createIcon(ICONS[action]));
     setLabel(button, texts().downloadActions[action]);
     button.setAttribute('aria-label', `${texts().downloadActions[action]}: ${name}`);

@@ -1,4 +1,5 @@
 import { addOns } from './add-ons-de.ts';
+import { bookmarks } from './bookmarks-de.ts';
 import { downloads } from './downloads-de.ts';
 import { passwords } from './passwords-de.ts';
 import type { Texts } from './en.ts';
@@ -224,6 +225,7 @@ export const de: Texts = {
   networkSignIn: 'Anmeldeseiten von WLANs finden',
   networkSignInHint: 'Fragt bei Google nach, wenn sichere Seiten nicht laden.',
 
+  ...bookmarks,
   ...downloads,
   ...addOns,
   ...passwords,

@@ -67,6 +67,7 @@ impl<E: Engine> Profile<E> {
             | UiCommand::SetDownloadSettings { .. }
             | UiCommand::ChooseDownloadFolder
             | UiCommand::CancelDownloadsAndClose => self.download_command(window, command),
+            UiCommand::Bookmarks { command } => self.bookmark_command(window, command),
             // The application handles these, because they concern other profiles as well.
             UiCommand::SetPrivacy { .. }
             | UiCommand::SwitchProfile { .. }
@@ -100,7 +101,7 @@ impl<E: Engine> Profile<E> {
 
     /// What the menus of the tab bar offer. They close with it.
     fn menu_command(&mut self, window: WindowId, command: &UiCommand) {
-        self.close_tab_menu(window);
+        self.close_menu(window);
         match command {
             UiCommand::CloseTab { id } => self.close_tab(*id),
             UiCommand::Reload { id } => self.reload(*id),
@@ -179,6 +180,8 @@ impl<E: Engine> Profile<E> {
             privacy: self.privacy(),
             profiles: self.shared.profiles(self.stored_id()),
             updates: self.shared.updates(),
+            page_saved: shown.is_page_saved,
+            bookmark_bar: self.bookmark_bar(),
             has_safe_browsing: self.shared.environment.has_safe_browsing,
         };
         self.emit(

@@ -77,6 +77,7 @@ impl<E: Engine> Profile<E> {
                     self.emit(window, &UiEvent::WindowChanged { window: state });
                 }
             }
+            WindowEvent::PopupChanged { is_open } => self.change_popup(window, is_open),
             WindowEvent::CloseRequested => self.request_close(window),
             WindowEvent::Closed => {
                 self.forget_window(window);

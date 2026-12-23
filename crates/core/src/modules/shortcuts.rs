@@ -9,7 +9,7 @@ use crate::{Key, KeyPress};
 
 /// Everyone expects these keys to do what they do in every browser.
 const TAKEN: &str = "
-    Mod+A Mod+C Mod+D Mod+F Mod+G Mod+H Mod+J Mod+O Mod+P Mod+S Mod+U Mod+V Mod+X
+    Mod+A Mod+C Mod+F Mod+G Mod+H Mod+J Mod+O Mod+P Mod+S Mod+U Mod+V Mod+X
     Mod+Y Mod+Z Mod+0 Mod+Plus Mod+Minus Mod+Shift+C Mod+Shift+G Mod+Shift+I
     Mod+Shift+J Mod+Shift+N Mod+Shift+P Mod+Shift+T Mod+Shift+V Mod+Shift+Z
     Mod+Shift+Delete Alt+F4 F1 F3 F7 F11 F12
@@ -94,7 +94,7 @@ mod tests {
 
     #[test]
     fn a_module_gets_only_keys_that_nobody_uses() {
-        let shortcuts = ["Mod+T", "Ctrl+C", "Ctrl+Shift+B", "Mod+Shift+B", "Alt+F9"];
+        let shortcuts = ["Mod+T", "Ctrl+C", "Ctrl+Shift+E", "Mod+Shift+E", "Alt+F9"];
         let commands = shortcuts.map(|shortcut| {
             let parsed: Shortcut = shortcut.parse().unwrap();
             let id = shortcut.to_lowercase().replace('+', "-");
@@ -106,8 +106,8 @@ mod tests {
             let known = collect([(0, &manifest)].into_iter(), platform).into_iter();
             known.map(|known| known.command).collect::<Vec<_>>()
         };
-        assert_eq!(commands(Platform::Linux), ["ctrl-shift-b", "alt-f9"]);
-        let on_mac = ["ctrl-c", "ctrl-shift-b", "mod-shift-b", "alt-f9"];
+        assert_eq!(commands(Platform::Linux), ["ctrl-shift-e", "alt-f9"]);
+        let on_mac = ["ctrl-c", "ctrl-shift-e", "mod-shift-e", "alt-f9"];
         assert_eq!(commands(Platform::MacOs), on_mac);
     }
 }

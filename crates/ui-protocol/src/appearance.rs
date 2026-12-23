@@ -85,6 +85,8 @@ pub struct Layout {
     pub side_tabs_width: Option<u16>,
     /// Length of the centred address bar in CSS pixels. `None` keeps the default.
     pub centered_address_width: Option<u16>,
+    /// Whether a row below the address bar shows bookmarks.
+    pub bookmark_bar: bool,
 }
 
 /// How Meow looks, including its language. Each mode keeps its own colours. This is also the stored form, so new fields

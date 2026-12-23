@@ -1,0 +1,97 @@
+.meow-star {
+  &[data-on] {
+    color: var(--s2g-accent-text);
+
+    & > svg {
+      fill: currentcolor;
+    }
+  }
+
+  &[data-open] {
+    background: var(--s2g-surface-raised);
+    color: var(--s2g-text);
+  }
+}
+
+.meow-bookmark-bar {
+  display: flex;
+  padding: 0 var(--s2g-space-2) var(--s2g-space-2);
+  -webkit-app-region: drag;
+
+  :root[data-side-tabs] & {
+    border-block-end: var(--s2g-border-width) solid var(--s2g-border);
+  }
+
+  :root[data-side-tabs] .meow-tool-row:has(+ &:not([hidden])) {
+    border-block-end: 0;
+  }
+
+  & .meow-bookmark {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--s2g-space-2);
+    max-inline-size: 13rem;
+    block-size: var(--bookmark-height);
+
+    /* The first icon stands below the arrow of the back button. */
+    padding-inline: calc((var(--s2g-control-height) - var(--s2g-icon-size)) / 2);
+    border-radius: var(--s2g-radius-md);
+    color: var(--s2g-text-secondary);
+
+    &:is(:hover, [data-open], [data-drop='into']) {
+      background: var(--s2g-surface-raised);
+      color: var(--s2g-text);
+    }
+
+    &[data-dragged] {
+      opacity: 0.5;
+    }
+
+    & > span:last-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  /* Where a dragged bookmark would go. */
+  & [data-drop]:not([data-drop='into']) {
+    position: relative;
+
+    &::after {
+      position: absolute;
+      inset-block: var(--s2g-space-1);
+      inline-size: 2px;
+      border-radius: var(--s2g-radius-pill);
+      background: var(--s2g-accent-text);
+      content: '';
+    }
+  }
+
+  & [data-drop='before']::after {
+    inset-inline-start: 0;
+  }
+
+  & [data-drop='after']::after {
+    inset-inline-end: 0;
+  }
+}
+
+/* What does not fit goes to a second line, which is cut off. */
+.meow-bookmark-items {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  min-inline-size: 0;
+  block-size: var(--bookmark-height);
+  overflow: hidden;
+
+  & > p {
+    margin: 0;
+    padding-inline: calc((var(--s2g-control-height) - var(--s2g-icon-size)) / 2);
+    color: var(--s2g-text-muted);
+    font-size: var(--s2g-font-size-sm);
+    line-height: var(--bookmark-height);
+  }
+}

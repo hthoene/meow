@@ -11,6 +11,7 @@ export class BarLayout {
   readonly #bar = byId('bar', HTMLElement);
   readonly #tabRow = byId('tab-row', HTMLElement);
   readonly #toolRow = byId('tool-row', HTMLElement);
+  readonly #bookmarks = byId('bookmark-bar', HTMLElement);
   readonly #questions = byId('extension-questions', HTMLElement);
   readonly #toolEnd = byId('tool-end', HTMLElement);
   readonly #controls = byId('window-controls', HTMLElement);
@@ -45,7 +46,7 @@ export class BarLayout {
     const observer = new ResizeObserver(() => {
       this.#report();
     });
-    const parts = [this.#bar, this.#tabRow, this.#toolRow, this.#questions];
+    const parts = [this.#bar, this.#tabRow, ...this.#rows()];
     for (const part of parts) observer.observe(part);
     // The window only appears after the first report, and Windows may draw no frame before that.
     setTimeout(() => {
@@ -64,10 +65,17 @@ export class BarLayout {
     }
   }
 
+  /** What lies above the page if the tabs are at the side. */
+  #rows(): HTMLElement[] {
+    return [this.#toolRow, this.#bookmarks, this.#questions];
+  }
+
   #report(): void {
     const side = this.#placement !== 'top';
     const heightOf = (part: HTMLElement) => part.getBoundingClientRect().height;
-    const height = side ? heightOf(this.#toolRow) + heightOf(this.#questions) : heightOf(this.#bar);
+    const height = side
+      ? this.#rows().reduce((sum, row) => sum + heightOf(row), 0)
+      : heightOf(this.#bar);
     const width = side ? this.#tabRow.getBoundingClientRect().width : 0;
     const left = this.#placement === 'left' ? width : 0;
     const right = this.#placement === 'right' ? width : 0;

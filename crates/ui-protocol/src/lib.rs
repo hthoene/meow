@@ -6,6 +6,7 @@
 
 mod add_on;
 mod appearance;
+mod bookmark;
 mod command;
 mod download;
 mod event;
@@ -26,6 +27,10 @@ pub use add_on::{
 };
 pub use appearance::{
     AddressBarWidth, Appearance, ColorMode, Colors, HexColor, InvalidColor, Layout, TabPlacement,
+};
+pub use bookmark::{
+    Bookmark, BookmarkBar, BookmarkCommand, BookmarkContent, BookmarkId, BookmarkList,
+    BookmarkMenu, BookmarkMenuTopic, BookmarkName,
 };
 pub use command::{AddressInput, Anchor, Menu, Rect, SettingsPlace, UiCommand};
 pub use download::{
