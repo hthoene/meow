@@ -69,7 +69,7 @@ function trackList(button, list, close) {
   const signal = events.signal;
   function place() {
     if (!button.getClientRects().length) return close();
-    list.style.width = button.getBoundingClientRect().width + 'px';
+    list.style.setProperty('--_s2g-trigger-width', button.getBoundingClientRect().width + 'px');
     positionPopover(button, list);
   }
   function outside(event) {
