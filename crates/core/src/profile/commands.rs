@@ -45,6 +45,7 @@ impl<E: Engine> Profile<E> {
             UiCommand::Forward { id } => self.engine().go_forward(id),
             UiCommand::Stop { id } => self.engine().stop(id),
             UiCommand::Zoom { id, step } => self.engine().zoom(id, step),
+            UiCommand::ControlPage { id, action } => self.engine().control_page(id, action),
             command @ (UiCommand::ShowQuestion { .. } | UiCommand::AnswerQuestion { .. }) => {
                 self.question_command(window, &command);
             }
@@ -108,6 +109,8 @@ impl<E: Engine> Profile<E> {
             | UiCommand::SetProfileOptions { .. }
             | UiCommand::SetUpdateSettings { .. }
             | UiCommand::CheckForUpdate
+            | UiCommand::CheckDefaultBrowser
+            | UiCommand::BecomeDefaultBrowser
             | UiCommand::InstallUpdate
             | UiCommand::RestartToUpdate
             | UiCommand::CancelDownloadsAndRestart => {}

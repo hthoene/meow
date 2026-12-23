@@ -73,6 +73,11 @@ pub(crate) struct State {
     pub(crate) last_question: Cell<i32>,
     pub(crate) last_popup: Cell<u32>,
     pub(crate) quiet_tabs: RefCell<Vec<QuietTab>>,
+    /// Whether anything played sound so far.
+    pub(crate) has_sound: Cell<bool>,
+    /// Whether the visible page is asked again soon.
+    pub(crate) is_watching: Cell<bool>,
+    pub(crate) last_prompt: Cell<u64>,
     open_browsers: Cell<usize>,
     pub(crate) open_menu: RefCell<Option<OpenMenu>>,
     pub(crate) releases: RefCell<Vec<Release>>,
@@ -104,6 +109,9 @@ pub(crate) fn prepare(config: Config) {
         last_question: Cell::default(),
         last_popup: Cell::default(),
         quiet_tabs: RefCell::default(),
+        has_sound: Cell::default(),
+        is_watching: Cell::default(),
+        last_prompt: Cell::default(),
         open_browsers: Cell::default(),
         open_menu: RefCell::default(),
         releases: RefCell::default(),
@@ -209,7 +217,7 @@ impl State {
             | Role::Suggestions(_)
             | Role::FindBar(_)
             | Role::HiddenPage(_)
-            | Role::DownloadPage(_) => {}
+            | Role::BackgroundPage(..) => {}
         }
     }
 
@@ -252,7 +260,7 @@ impl State {
             | Role::Suggestions(_)
             | Role::FindBar(_)
             | Role::HiddenPage(_)
-            | Role::DownloadPage(_) => {}
+            | Role::BackgroundPage(..) => {}
         }
         self.end_downloads_of(browser);
         self.deliveries.borrow_mut().forget(browser.identifier());

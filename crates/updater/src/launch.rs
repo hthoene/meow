@@ -14,6 +14,11 @@ use crate::{error::Error, files, installation::Installation};
 
 /// Waits until the running browser has ended, then starts Meow.
 pub(crate) const AFTER_EXIT: &str = "--meow-after-exit";
+/// Windows starts the launcher with this and an address. Nothing in the address can become an option, not
+/// even with a quotation mark that ends the argument early: everything behind this is one address.
+pub(crate) const OPEN: &str = "--meow-open";
+/// Tells the browser and Chromium that no options follow.
+const ONLY_ADDRESSES: &str = "--";
 /// Used by the installer after copying the files of a version.
 const ACTIVATE: &str = "--meow-activate";
 /// Used by the installer. Succeeds if no browser is running.
@@ -36,8 +41,21 @@ pub fn run_launcher(executable: &Path, args: &[OsString]) -> Result<bool, Error>
                 .and_then(|version| Version::parse(version).ok())
                 .ok_or(Error::Usage)?;
             installation.activate(&version)?;
+            // Meow works without it, and tries it again at every start.
+            if let Err(error) = installation.register() {
+                tracing::warn!(%error, "Meow cannot be chosen for links yet");
+            }
         }
-        [command] if command == CHECK_CLOSED => return Ok(!installation.is_running()?),
+        [command] if command == CHECK_CLOSED => {
+            let is_closed = !installation.is_running()?;
+            if is_closed && let Err(error) = installation.prepare_uninstall() {
+                tracing::warn!(%error, "something stays behind in the settings of the system");
+            }
+            return Ok(is_closed);
+        }
+        [command, address @ ..] if command == OPEN => {
+            launch(&installation, &only_address(address))?;
+        }
         [command, args @ ..] if command == AFTER_EXIT => {
             wait_for_exit(&installation)?;
             launch(&installation, args)?;
@@ -83,6 +101,10 @@ pub fn launch(installation: &Installation, args: &[impl AsRef<OsStr>]) -> Result
         state.roll_back();
     })?;
     start(installation, &state.current, args).map(drop)
+}
+
+fn only_address(parts: &[OsString]) -> [OsString; 2] {
+    [ONLY_ADDRESSES.into(), parts.join(OsStr::new(" "))]
 }
 
 fn start_settled(
@@ -146,4 +168,16 @@ fn wait_for_exit(installation: &Installation) -> Result<(), Error> {
         thread::sleep(POLL_INTERVAL);
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_address_from_another_program_cannot_contain_options() {
+        let parts = ["https://a.example/", "--no-sandbox", "x"].map(OsString::from);
+        let expected = ["--", "https://a.example/ --no-sandbox x"].map(OsString::from);
+        assert_eq!(only_address(&parts), expected);
+    }
 }

@@ -12,6 +12,7 @@ import { BarLayout } from './layout.ts';
 import { MainMenuButton } from './main-menu-button.ts';
 import { ModuleButtons } from './module-buttons.ts';
 import { PopupSign } from './popup-sign.ts';
+import { HangNotice } from './hang-notice.ts';
 import { ProfileButton } from './profile-button.ts';
 import { QuestionSign } from './question-sign.ts';
 import { SideEdge } from './side-edge.ts';
@@ -37,6 +38,7 @@ const parts = [
   new QuestionSign(send),
   new ZoomSign(send),
   new PopupSign(send),
+  new HangNotice(send),
   new TidyNotice(send),
   new ModuleButtons(send),
   new ExtensionBar(send),

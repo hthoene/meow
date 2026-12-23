@@ -6,6 +6,8 @@ import { mainMenu } from './main-menu-de.ts';
 import { passwords } from './passwords-de.ts';
 import { questions } from './questions-de.ts';
 import { search } from './search-de.ts';
+import { system } from './system-de.ts';
+import { tabSigns } from './tab-signs-de.ts';
 import { websites } from './websites-de.ts';
 import type { Texts } from './en.ts';
 
@@ -232,12 +234,14 @@ export const de: Texts = {
   ...bookmarks,
   ...mainMenu,
   ...questions,
+  ...tabSigns,
   ...websites,
   ...downloads,
   ...history,
   ...search,
   ...addOns,
   ...passwords,
+  ...system,
 
   askExternal: 'Bei Erweiterungen anderer Programme fragen',
   askExternalHint: 'Sie bleiben aus, bis du sie einschaltest, auch wenn Meow nicht fragt.',

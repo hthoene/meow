@@ -15,11 +15,13 @@ import type {
 } from '../src/protocol.ts';
 import { Groups } from './groups.ts';
 import { answerHistory, settingsUrl } from './history.ts';
+import { changePage, pageAt } from './page-state.ts';
 import { usePassword } from './passwords.ts';
 import { resize } from './frames.ts';
-import { changeZoom, createInstallation, createState, createTab, openTab } from './sample.ts';
+import { answerSystem } from './system.ts';
+import { createInstallation, createState, createTab, openTab } from './sample.ts';
 import { SuggestionStand } from './suggestions.ts';
-import { aboutPage, Websites } from './websites.ts';
+import { Websites } from './websites.ts';
 import { createWarning, isAboutWarning, pageOf, warningUrl } from './warnings.ts';
 
 declare global {
@@ -139,24 +141,23 @@ function runForAll(command: UiCommand): void {
   suggestions.run(command);
   groups.run(command);
   websites.run(command, state);
+  answerSystem(command, options, broadcast);
   if (command.type === 'pinTab') pin(command.id, command.pinned);
 }
 
 function runOnProfiles(command: UiCommand): void {
   switch (command.type) {
     case 'createProfile': {
-      const { all } = state.profiles;
-      const id = Math.max(...all.map((profile) => profile.id)) + 1;
-      changeProfiles({ all: [...all, { id, look: command.look }] });
+      const id = Math.max(...state.profiles.all.map((known) => known.id)) + 1;
+      changeProfiles({ all: [...state.profiles.all, { id, look: command.look }] });
       return;
     }
-    case 'changeProfile':
-      changeProfiles({
-        all: state.profiles.all.map((profile) =>
-          profile.id === command.id ? { ...profile, look: command.look } : profile,
-        ),
-      });
+    case 'changeProfile': {
+      const { id, look } = command;
+      const all = state.profiles.all.map((known) => (known.id === id ? { ...known, look } : known));
+      changeProfiles({ all });
       return;
+    }
     case 'deleteProfile':
       changeProfiles({ all: state.profiles.all.filter(({ id }) => id !== command.id) });
       return;
@@ -202,15 +203,21 @@ function runOnUpdates(command: UiCommand): void {
       return;
     case 'checkForUpdate':
       changeUpdates({ status: { type: 'checking' } });
-      setTimeout(() => {
-        changeUpdates({ status: { type: 'upToDate' } });
-      }, loadTime);
+      setTimeout(
+        () => {
+          changeUpdates({ status: { type: 'upToDate' } });
+        },
+        Number(options.get('load') ?? '1500'),
+      );
       return;
     case 'installUpdate':
       changeUpdates({ status: { type: 'downloading', version: '0.2.0' } });
-      setTimeout(() => {
-        changeUpdates({ status: { type: 'ready', version: '0.2.0' } });
-      }, loadTime);
+      setTimeout(
+        () => {
+          changeUpdates({ status: { type: 'ready', version: '0.2.0' } });
+        },
+        Number(options.get('load') ?? '1500'),
+      );
       return;
   }
 }
@@ -329,13 +336,10 @@ function changeModule(id: string, change: (setting: ModuleSetting) => ModuleSett
 function runOnTab(id: number, command: UiCommand): void {
   const tab = state.tabs.find((open) => open.id === id);
   if (!tab) return;
-  if (command.type === 'stop') update(tab, { loading: false });
   if (command.type === 'reload') load(tab);
-  if (command.type === 'zoom') update(tab, { zoom: changeZoom(tab.zoom, command.step) });
-  if (command.type === 'navigate') {
-    const url = URL.canParse(command.input) ? command.input : `https://${command.input}`;
-    load(Object.assign(tab, { url, title: '', icon: null, canGoBack: true, ...aboutPage(url) }));
-  }
+  const change = changePage(tab, command);
+  if (change) update(tab, change);
+  if (command.type === 'navigate') load(Object.assign(tab, pageAt(command.input)));
 }
 
 function load(tab: Tab): void {

@@ -9,7 +9,7 @@ use meow_module_api::{
     tabs::{NewTab, TabInfo},
     ui::PageMessage,
 };
-use meow_ui_protocol::{ModuleSettings, SettingValue, TabId, UiCommand, UiEvent};
+use meow_ui_protocol::{ModuleSettings, SettingValue, Tab, TabId, UiCommand, UiEvent};
 use tracing::warn;
 
 use super::Profile;
@@ -20,6 +20,14 @@ use crate::{
     },
     tabs::{OpenTab, Place},
 };
+
+fn sound(tab: &Tab) -> (bool, bool) {
+    (tab.media.audible, tab.media.muted)
+}
+
+fn records(tab: &Tab) -> bool {
+    tab.media.camera || tab.media.microphone
+}
 
 const NAVIGATION_EVENTS: [EventKind; 4] = [
     EventKind::NavigationStarted,
@@ -260,6 +268,8 @@ impl<E: Engine> Profile<E> {
             (TabChange::Loading, before.loading != tab.loading),
             (TabChange::Pinned, before.pinned != tab.pinned),
             (TabChange::Asleep, before.asleep != tab.asleep),
+            (TabChange::Sound, sound(before) != sound(tab)),
+            (TabChange::Capturing, records(before) != records(tab)),
         ];
         let changes = changes.into_iter().filter(|(_, is_changed)| *is_changed);
         let changes: Vec<_> = changes.map(|(change, _)| change).collect();

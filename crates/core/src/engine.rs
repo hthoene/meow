@@ -32,8 +32,8 @@ pub use self::{
 };
 use crate::{
     Anchor, Backdrop, BrowsingData, Certificate, ConnectionPrivacy, DownloadId, DownloadSettings,
-    ExtensionId, Kept, Menu, OwnPages, Permission, PopupId, ProfileId, Rect, SitePermission, TabId,
-    TimeSpan, WebHooks, WebsitePrivacy, ZoomStep,
+    ExtensionId, Kept, Menu, OwnPages, PageAction, Permission, PopupId, ProfileId, Rect,
+    SitePermission, TabId, TimeSpan, WebHooks, WebsitePrivacy, WindowPlace, ZoomStep,
 };
 
 /// The websites that a module may work on.
@@ -103,8 +103,13 @@ pub trait Engine {
     /// Ends with a [`ProfileEvent::CacheMeasured`] if the profile stores such files.
     fn measure_cache(&self, profile: ProfileId);
 
-    /// Creates a hidden window together with the interface.
-    fn open_window(&self, profile: ProfileId, content: WindowContent) -> WindowId;
+    /// Creates a hidden window together with the interface. Without a place, the engine chooses one.
+    fn open_window(
+        &self,
+        profile: ProfileId,
+        content: WindowContent,
+        place: Option<WindowPlace>,
+    ) -> WindowId;
     /// Shows the window for the first time.
     fn show_window(&self, window: WindowId);
     /// Brings a visible window to the front.
@@ -210,6 +215,8 @@ pub trait Engine {
     fn stop_finding(&self, tab: TabId);
     /// Changes the size of the page. The effect comes back as a [`TabChange::Zoom`].
     fn zoom(&self, tab: TabId, step: ZoomStep);
+    /// The effect comes back as a [`TabChange::Muted`] or a [`TabChange::Responding`].
+    fn control_page(&self, tab: TabId, action: PageAction);
     /// Opens a tool for the page of a visible tab, or beside it.
     fn open_tool(&self, tab: TabId, tool: EngineTool);
     /// Saves an address as a file, with the logins of the profile the tab belongs to.

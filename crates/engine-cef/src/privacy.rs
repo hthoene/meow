@@ -2,12 +2,13 @@
 
 use cef::{
     CefString, CommandLine, ImplCommandLine, ImplPreferenceManager, JsonParserOptions,
-    JsonWriterOptions, RequestContext, parse_json, preference_manager_get_global,
-    request_context_get_global_context, write_json,
+    JsonWriterOptions, parse_json, preference_manager_get_global, write_json,
 };
-use meow_core::{ConnectionPrivacy, HttpsMode, SecureDns, Site, WebsitePrivacy};
+use meow_core::{ConnectionPrivacy, HttpsMode, ProfileId, SecureDns, Site, WebsitePrivacy};
 use serde_json::{Map, Value, json};
 use tracing::error;
+
+use crate::state::State;
 
 /// Parts of Chromium that contact Google in the background for features that Meow does not have, or
 /// that only work with a key for Google's services.
@@ -36,8 +37,6 @@ const RELEASE_ONLY_FEATURE: &str = "DisableLoadExtensionCommandLineSwitch";
 /// The signal is sent with every request and visible to scripts.
 const OPT_OUT_FEATURES: [&str; 2] = ["GlobalPrivacyControl", "GlobalPrivacyControlForce"];
 
-/// Chromium's warning about dangerous websites, which asks Google. Meow has its own.
-const SAFE_BROWSING: &str = "safebrowsing.enabled";
 const COOKIE_EXCEPTIONS: &str = "profile.content_settings.exceptions.cookies";
 const ANY_SITE: &str = "*,";
 const ALLOW: i32 = 1;
@@ -71,17 +70,15 @@ pub(crate) fn extend(command_line: &CommandLine, switch: &str, more: &[&str]) {
     command_line.append_switch_with_value(Some(&switch), Some(&all));
 }
 
-/// Chromium always opens a profile of its own, which no window uses. It asks Google for the lists of Safe
-/// Browsing for all profiles as soon as one has it on.
-pub(crate) fn protect_unused_profile() {
-    if let Some(profile) = request_context_get_global_context() {
-        write(&profile, vec![(SAFE_BROWSING, false.into())]);
+impl State {
+    pub(crate) fn protect_profile(&self, profile: ProfileId, privacy: &WebsitePrivacy) {
+        let Some(profile) = self.profile(profile) else {
+            return;
+        };
+        let context = profile.context();
+        let exceptions = read(&context, COOKIE_EXCEPTIONS);
+        write(&context, profile_preferences(privacy, exceptions));
     }
-}
-
-pub(crate) fn protect_profile(profile: &RequestContext, privacy: &WebsitePrivacy) {
-    let exceptions = read(profile, COOKIE_EXCEPTIONS);
-    write(profile, profile_preferences(privacy, exceptions));
 }
 
 pub(crate) fn protect_connections(privacy: &ConnectionPrivacy) {
@@ -142,7 +139,8 @@ fn profile_preferences(privacy: &WebsitePrivacy, cookie_exceptions: Value) -> Pr
         // Meow has no place where these would appear.
         ("translate.enabled", false.into()),
         ("search.suggest_enabled", false.into()),
-        (SAFE_BROWSING, false.into()),
+        // Meow warns about dangerous websites itself, without asking Google.
+        ("safebrowsing.enabled", false.into()),
         // Needs a key for Google's services.
         ("profile.password_manager_leak_detection", false.into()),
     ]

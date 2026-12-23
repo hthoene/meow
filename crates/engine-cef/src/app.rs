@@ -14,7 +14,7 @@ use crate::{
     bridge::Bridge,
     client::{MeowClient, Role},
     hooks::Hooks,
-    interface, page_scheme, privacy, redirect, sleep,
+    interface, page_scheme, privacy, redirect, sleep, sound,
     state::{self, Job, State, post},
 };
 
@@ -80,12 +80,15 @@ wrap_browser_process_handler! {
 
     impl BrowserProcessHandler {
         fn on_context_initialized(&self) {
-            privacy::protect_unused_profile();
             state::with(State::start);
         }
 
         fn on_before_child_process_launch(&self, command_line: Option<&mut CommandLine>) {
-            if let (Some(command_line), Some((switch, value))) = (command_line, redirect::switch())
+            let Some(command_line) = command_line else {
+                return;
+            };
+            sound::notice_process(command_line);
+            if let Some((switch, value)) = redirect::switch()
             {
                 let (switch, value) = (CefString::from(switch), CefString::from(&*value));
                 command_line.append_switch_with_value(Some(&switch), Some(&value));

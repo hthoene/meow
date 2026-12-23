@@ -12,9 +12,10 @@ use serde_json::Value;
 use crate::{
     Backdrop, BrowsingData, Certificate, ConnectionPrivacy, DownloadId, DownloadRequest,
     DownloadSettings, Engine, EngineTool, FindStep, Insets, Kept, Menu, ModulePlace, NewProfile,
-    PageCommand, Permission, PermissionRequestId, PermissionSite, PopupId, ProfileId, Rect,
-    Reminder, RestartReason, SitePermission, Sites, SuggestionWindow, TabId, TimeSpan,
-    UpdateService, UpdateSettings, UpdateStatus, WebsitePrivacy, WindowContent, WindowId, ZoomStep,
+    PageAction, PageCommand, Permission, PermissionRequestId, PermissionSite, PopupId, ProfileId,
+    Rect, Reminder, RestartReason, SitePermission, Sites, SuggestionWindow, TabId, TimeSpan,
+    UpdateService, UpdateSettings, UpdateStatus, WebsitePrivacy, WindowContent, WindowId,
+    WindowPlace, ZoomStep,
 };
 
 /// Records what the browser asks for.
@@ -103,9 +104,17 @@ impl Engine for FakeEngine {
     }
     fn measure_cache(&self, _profile: ProfileId) {}
 
-    fn open_window(&self, profile: ProfileId, content: WindowContent) -> WindowId {
+    fn open_window(
+        &self,
+        profile: ProfileId,
+        content: WindowContent,
+        place: Option<WindowPlace>,
+    ) -> WindowId {
         self.log(match content {
-            WindowContent::Browser => format!("open window in {}", profile.0),
+            WindowContent::Browser => match place {
+                Some(place) => format!("open window in {} at {:?}", profile.0, place.area),
+                None => format!("open window in {}", profile.0),
+            },
             WindowContent::ProfileChoice => "ask for a profile".to_owned(),
         });
         let mut log = self.0.borrow_mut();
@@ -276,6 +285,9 @@ impl Engine for FakeEngine {
     }
     fn zoom(&self, tab: TabId, step: ZoomStep) {
         self.log(format!("{step:?} {}", tab.0));
+    }
+    fn control_page(&self, tab: TabId, action: PageAction) {
+        self.log(format!("{action:?} {}", tab.0));
     }
     fn open_tool(&self, tab: TabId, tool: EngineTool) {
         self.log(format!("{tool:?} for {}", tab.0));

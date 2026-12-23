@@ -2,7 +2,9 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{Appearance, BlockedPopup, Connection, PageAddress, PageQuestion, WebsiteName, Zoom};
+use crate::{
+    Appearance, BlockedPopup, Connection, PageAddress, PageQuestion, TabMedia, WebsiteName, Zoom,
+};
 
 /// Identifies a tab for as long as the browser runs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -43,6 +45,9 @@ pub struct Tab {
     /// The windows that the page could not open.
     pub blocked_popups: Vec<BlockedPopup>,
     pub zoom: Zoom,
+    pub media: TabMedia,
+    /// The page has not responded for a while.
+    pub unresponsive: bool,
 }
 
 /// Name of a group of tabs, which is their website. `Debug` hides it to keep it out of logs.

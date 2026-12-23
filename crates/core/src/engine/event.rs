@@ -12,7 +12,10 @@ use super::{
     ClickTarget, DownloadReport, MenuChoice, MenuEntry, PermissionRequest, PermissionRequestId,
     WindowId,
 };
-use crate::{Extension, ExtensionId, FindResult, KeyPress, ProfileId, TabId, WindowState, address};
+use crate::{
+    Extension, ExtensionId, FindResult, KeyPress, ProfileId, TabId, WindowPlace, WindowState,
+    address,
+};
 
 /// Receives the events of an [`Engine`](crate::Engine) on the UI thread.
 pub trait EventHandler {
@@ -146,6 +149,8 @@ pub enum WindowEvent {
     /// A key combination that [`EventHandler::uses_key`] wants.
     Shortcut(KeyPress),
     Changed(WindowState),
+    /// The user moved the visible window or changed its size.
+    Placed(WindowPlace),
     /// Whether something is visible now below a button: a menu, a panel or the popup of an extension.
     PopupChanged {
         is_open: bool,
@@ -280,6 +285,16 @@ pub enum TabChange {
     Connection(Option<Connection>),
     /// The size may have changed, by any means.
     Zoom(Zoom),
+    /// Whether the page plays sound, even if nobody hears it.
+    Audible(bool),
+    Muted(bool),
+    /// Whether the page uses these devices.
+    Recording {
+        camera: bool,
+        microphone: bool,
+    },
+    /// Whether the page reacts. The engine only watches the one that the user looks at.
+    Responding(bool),
 }
 
 /// A tab the engine created on its own, in the window of the tab whose page opened it.
@@ -331,6 +346,7 @@ impl fmt::Debug for WindowEvent {
             Self::PanelMessage { .. } => "PanelMessage",
             Self::Shortcut(_) => "Shortcut",
             Self::Changed(_) => "Changed",
+            Self::Placed(_) => "Placed",
             Self::PopupChanged { .. } => "PopupChanged",
             Self::CloseRequested => "CloseRequested",
             Self::Closed => "Closed",

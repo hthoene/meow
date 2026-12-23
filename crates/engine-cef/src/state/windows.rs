@@ -5,7 +5,7 @@ use std::{rc::Rc, sync::Arc};
 use cef::{Browser, CefString, ImplBrowser, ImplFrame, ImplView, ImplWindow, Window};
 use meow_core::{
     Kept, ModulePlace, ProfileId, TabEvent, TabId, WindowContent, WindowEvent, WindowId,
-    WindowState,
+    WindowPlace, WindowState,
 };
 
 use super::State;
@@ -18,11 +18,16 @@ use crate::{
 
 impl State {
     /// Creates a hidden window together with the interface.
-    pub(crate) fn open_window(&self, profile: ProfileId, content: WindowContent) -> WindowId {
+    pub(crate) fn open_window(
+        &self,
+        profile: ProfileId,
+        content: WindowContent,
+        place: Option<WindowPlace>,
+    ) -> WindowId {
         let id = WindowId(self.last_window_id.get() + 1);
         self.last_window_id.set(id.0);
         if let Some(profile) = self.profile(profile) {
-            let window = Rc::new(BrowserWindow::new(id, profile, content));
+            let window = Rc::new(BrowserWindow::new(id, profile, content, place));
             self.windows.borrow_mut().push(window);
             window::create(id);
         }
@@ -56,7 +61,7 @@ impl State {
             | Role::Panel(window)
             | Role::Suggestions(window) => self.window(window),
             Role::Tab(tab) | Role::FindBar(tab) => self.window_of(tab),
-            Role::HiddenPage(_) | Role::DownloadPage(_) | Role::Chrome => None,
+            Role::HiddenPage(_) | Role::BackgroundPage(..) | Role::Chrome => None,
         }
     }
 
@@ -169,6 +174,17 @@ impl State {
         parts
     }
 
+    /// The visible tab of the window that the user works in.
+    pub(crate) fn focused_tab(&self) -> Option<TabId> {
+        let windows = self.windows.borrow().clone();
+        let is_active = |window: Option<Window>| window.is_some_and(|it| it.is_active() != 0);
+        windows.iter().find_map(|window| {
+            let tab = window.active.get()?;
+            let is_focused = is_active(window.native()) || is_active(self.tab_window(tab));
+            is_focused.then_some(tab)
+        })
+    }
+
     pub(super) fn report_window(&self, window: &BrowserWindow) {
         let Some(main) = window.native() else { return };
         let parts = self.native_windows(window);
@@ -177,6 +193,12 @@ impl State {
             focused: parts.iter().any(|part| part.is_active() != 0),
         };
         self.emit_for_window(window.id, WindowEvent::Changed(state));
+        if let Some(place) = window.placement.changed(&main) {
+            self.emit_for_window(window.id, WindowEvent::Placed(place));
+        }
+        if state.focused {
+            self.begin_watch();
+        }
     }
 }
 

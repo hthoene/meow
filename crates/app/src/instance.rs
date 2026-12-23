@@ -113,6 +113,7 @@ mod tests {
                 clock: meow_core::system_time,
                 file_opener: &crate::files::Files,
                 programs: &crate::programs::SystemPrograms,
+                default_browser: &crate::default_browser::SystemBrowser,
             };
             Instance::new(data.path(), environment, Launch::default())
         };

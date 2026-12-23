@@ -12,6 +12,7 @@ use cef::{
     PreferenceObserver, Registration, WrapPreferenceObserver, preference_manager_get_global,
     rc::Rc, wrap_preference_observer,
 };
+use serde_json::Value;
 
 use crate::{
     privacy,
@@ -20,19 +21,28 @@ use crate::{
 
 /// Chromium's own profile. Meow does not use it.
 const UNUSED: &str = "Default";
-/// Extensions of other programs would run in there without anyone being asked.
-const UNUSED_PREFERENCES: &str = r#"{"extensions":{"block_external_extensions":true}}"#;
+/// Extensions of other programs would run in there without anyone being asked, and Safe Browsing asks
+/// Google for its lists as soon as one profile has it on.
+const UNUSED_PREFERENCES: &str =
+    r#"{"extensions":{"block_external_extensions":true},"safebrowsing":{"enabled":false}}"#;
 const LAST_USED: &str = "profile.last_used";
 
 /// Has to happen before Chromium starts, because it looks for extensions right away.
 pub(crate) fn prepare_unused(profiles: &Path) -> io::Result<()> {
     let folder = profiles.join(UNUSED);
     let preferences = folder.join("Preferences");
-    if preferences.exists() {
+    if is_prepared(&preferences) {
         return Ok(());
     }
     fs::create_dir_all(folder)?;
     fs::write(preferences, UNUSED_PREFERENCES)
+}
+
+/// Earlier versions left Safe Browsing on.
+fn is_prepared(preferences: &Path) -> bool {
+    let stored = fs::read(preferences).ok();
+    let stored = stored.and_then(|json| serde_json::from_slice::<Value>(&json).ok());
+    stored.is_some_and(|stored| stored.pointer("/safebrowsing/enabled") == Some(&false.into()))
 }
 
 pub(crate) struct FirstProfile {

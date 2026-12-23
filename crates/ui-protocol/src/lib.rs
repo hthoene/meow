@@ -9,6 +9,7 @@ mod appearance;
 mod bookmark;
 mod browsing_data;
 mod command;
+mod default_browser;
 mod download;
 mod event;
 mod extension;
@@ -17,6 +18,7 @@ mod history;
 mod main_menu;
 mod menu;
 mod module;
+mod page;
 mod place;
 mod privacy;
 mod profile;
@@ -45,6 +47,7 @@ pub use bookmark::{
 };
 pub use browsing_data::{BrowsingData, BrowsingDataCommand, TimeSpan};
 pub use command::{AddressInput, SettingsPlace, UiCommand};
+pub use default_browser::DefaultBrowser;
 pub use download::{
     Danger, Download, DownloadAction, DownloadButton, DownloadFailure, DownloadId,
     DownloadSettings, DownloadState,
@@ -62,6 +65,7 @@ pub use module::{
     ModuleButton, ModuleButtonChoice, ModuleSetting, ModuleSettings, SettingControl, SettingOption,
     SettingValue, SettingsArea,
 };
+pub use page::{PageAction, TabMedia};
 pub use place::{Anchor, Rect};
 pub use privacy::{
     ConnectionPrivacy, DnsServer, HttpsMode, InvalidDnsServer, InvalidSite, Privacy, SecureDns,
