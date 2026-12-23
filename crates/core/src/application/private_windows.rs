@@ -6,9 +6,10 @@ use meow_ui_protocol::{MainMenuEntry, UiCommand};
 use super::Application;
 use crate::{
     Settings,
-    engine::Engine,
+    engine::{Engine, WindowEvent},
     launch::RequestedProfile,
     profile::{Profile, addresses},
+    shortcut::Shortcut,
 };
 
 impl<E: Engine + 'static> Application<E> {
@@ -77,6 +78,7 @@ pub(super) fn is_closed_to_private_windows(command: &UiCommand) -> bool {
             | UiCommand::SetAddOnEnabled { .. }
             | UiCommand::RestartAddOn { .. }
             | UiCommand::RemoveAddOn { .. }
+            | UiCommand::Bookmarks { .. }
             | UiCommand::BrowsingData { .. }
             | UiCommand::SetUpdateSettings { .. }
             | UiCommand::CheckForUpdate
@@ -86,9 +88,21 @@ pub(super) fn is_closed_to_private_windows(command: &UiCommand) -> bool {
             | UiCommand::RestartToUpdate
             | UiCommand::CancelDownloadsAndRestart
             | UiCommand::ChooseMainMenuEntry {
-                entry: MainMenuEntry::History
+                entry: MainMenuEntry::Bookmarks
+                    | MainMenuEntry::History
                     | MainMenuEntry::Extensions
                     | MainMenuEntry::ClearBrowsingData
             }
+    )
+}
+
+/// Whether a shortcut belongs to what private windows do not have. Pages do not get it either.
+pub(super) fn is_shortcut_closed_to_private_windows(event: &WindowEvent) -> bool {
+    let WindowEvent::Shortcut(key) = event else {
+        return false;
+    };
+    matches!(
+        key.shortcut(),
+        Some(Shortcut::SavePage | Shortcut::BookmarkBar | Shortcut::ClearBrowsingData)
     )
 }

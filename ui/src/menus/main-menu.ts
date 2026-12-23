@@ -27,8 +27,10 @@ function show(state: BrowserState): void {
     choose('newWindow', texts().newWindow, { key: 'N' }),
     ...forProfiles(choose('privateWindow', texts().newPrivateWindow, { key: 'N', shift: true })),
     createDivider(),
-    choose('bookmarks', texts().bookmarks),
-    ...forProfiles(choose('history', texts().history, { key: 'H', macKey: 'Y' })),
+    ...forProfiles(
+      choose('bookmarks', texts().bookmarks),
+      choose('history', texts().history, { key: 'H', macKey: 'Y' }),
+    ),
     choose('downloads', texts().downloads, { key: 'J' }),
     ...forProfiles(choose('extensions', texts().extensions)),
     createDivider(),

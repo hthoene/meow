@@ -63,8 +63,11 @@ impl Settings {
     /// What private windows take over from the profile that was used last. Nothing typed there may leave the computer
     /// before they press Enter.
     pub(crate) fn for_private_windows(last: &Self) -> Self {
+        let mut appearance = last.appearance.clone();
+        // There are no bookmarks.
+        appearance.layout.bookmark_bar = false;
         Self {
-            appearance: last.appearance.clone(),
+            appearance,
             search: SearchSettings {
                 suggests: false,
                 ..last.search.clone()

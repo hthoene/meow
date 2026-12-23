@@ -36,8 +36,11 @@ const SELECT_NEXT_TAB: i32 = 34016;
 pub(crate) const VIEW_SOURCE: i32 = 35002;
 /// The help of Chrome is about Chrome. The first one belongs to F1.
 const HELP: [i32; 2] = [40019, 40020];
-/// Passwords, history, deleting data, settings and extensions, see `Profile::can_show`.
-const ABOUT_STORED_DATA: [i32; 5] = [35041, 40010, 40013, 40015, 40022];
+/// Passwords, history, deleting data, settings and extensions, see `Profile::can_show`. The others save
+/// or show bookmarks, which private windows do not have.
+const ABOUT_STORED_DATA: [i32; 10] = [
+    35041, 40010, 40013, 40015, 40022, 35000, 35001, 40009, 40011, 40274,
+];
 
 /// Whether the browser belongs to a complete Chrome window. The command exists only there.
 pub(crate) fn has_tab_bar(host: &BrowserHost) -> bool {

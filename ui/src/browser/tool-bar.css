@@ -90,6 +90,13 @@
   font-weight: var(--s2g-weight-medium);
   user-select: none;
   -webkit-app-region: no-drag;
+
+  /* Next to the address bar it keeps the distance that the icon of the menu keeps from it. */
+  .meow-tool-end:not(:has(> :not([hidden], .meow-tidied) ~ &)) > & {
+    padding-inline-start: calc(
+      var(--s2g-space-1) + (var(--s2g-control-height) - var(--s2g-icon-size)) / 2
+    );
+  }
 }
 
 .meow-download-line {

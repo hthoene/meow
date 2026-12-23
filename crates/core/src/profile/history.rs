@@ -61,9 +61,7 @@ impl<E: Engine> Profile<E> {
 
     /// Everything of private windows disappears in the end.
     pub(super) fn ask_what_to_clear(&mut self, window: WindowId) {
-        if !self.is_temporary() {
-            self.open_settings(window, SettingsPlace::ClearBrowsingData);
-        }
+        self.open_settings(window, SettingsPlace::ClearBrowsingData);
     }
 
     /// The tab has another address.

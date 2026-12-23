@@ -62,6 +62,8 @@ fn a_private_window_changes_nothing_for_others() {
         json!({"type": "restartToUpdate"}),
         json!({"type": "chooseAddOn"}),
         json!({"type": "chooseMainMenuEntry", "entry": "history"}),
+        json!({"type": "chooseMainMenuEntry", "entry": "bookmarks"}),
+        json!({"type": "bookmarks", "command": {"type": "saveVisiblePage"}}),
         json!({"type": "removeAddOn", "id": "x"}),
     ] {
         fixture.send_from(3, &command);
@@ -83,6 +85,28 @@ fn a_private_window_changes_nothing_for_others() {
     let state = state_of(&mut fixture, 4);
     assert_eq!(state["privacy"]["blockThirdPartyCookies"], true);
     assert_eq!(state["appearance"]["mode"], "pitchBlack");
+}
+
+#[test]
+fn private_windows_have_no_bookmarks() {
+    let mut fixture = two_open_profiles();
+    let appearance = json!({"layout": {"bookmarkBar": true}});
+    fixture.send(&json!({"type": "setAppearance", "appearance": appearance}));
+    fixture.send(&json!({"type": "openPrivateWindow"}));
+    fixture.ready(TEMPORARY);
+    fixture.draw(3);
+    let state = state_of(&mut fixture, 3);
+    assert_eq!(state["appearance"]["layout"]["bookmarkBar"], false);
+    for (key, shift) in [('D', false), ('B', true)] {
+        let key = KeyPress {
+            key: Key::Character(key),
+            shift,
+            ..NEW_PRIVATE_WINDOW
+        };
+        fixture.window(3, WindowEvent::Shortcut(key));
+        let (calls, messages) = fixture.take();
+        assert!(calls.is_empty() && messages.is_empty(), "{key:?}");
+    }
 }
 
 #[test]

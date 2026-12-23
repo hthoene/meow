@@ -55,6 +55,7 @@ const addressWidth = byId('address-width', HTMLInputElement);
 const addressWidthField = byId('address-width-field', HTMLElement);
 const addressWidthValue = byId('address-width-value', HTMLElement);
 const bookmarkBar = createSwitch();
+const bookmarkBarRow = createRow('bookmarksBar', bookmarkBar);
 const contrast = byId('contrast', HTMLElement);
 const categories = new Categories();
 const modules = new Map<string, ModuleSection>();
@@ -99,7 +100,7 @@ addressWidth.step = String(ADDRESS_WIDTH.step);
 addressWidth.addEventListener('input', () => {
   changeLayout({ centeredAddressWidth: addressWidth.valueAsNumber });
 });
-byId('layout-options', HTMLElement).append(createRow('bookmarksBar', bookmarkBar));
+byId('layout-options', HTMLElement).append(bookmarkBarRow);
 bookmarkBar.addEventListener('change', () => {
   changeLayout({ bookmarkBar: bookmarkBar.checked });
 });
@@ -198,6 +199,7 @@ function limitToPrivateWindow(): void {
   byId('private-hint', HTMLElement).hidden = false;
   search.limitToPrivateWindow();
   privacy.limitToPrivateWindow();
+  bookmarkBarRow.remove();
   for (const id of ['profiles', 'websites', 'extensions', 'system', 'updates']) {
     const section = document.getElementById(id);
     if (section) categories.remove(section);

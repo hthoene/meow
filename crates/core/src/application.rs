@@ -26,7 +26,9 @@ use self::{
     chooser::{Answer, Chooser},
     conversion::Conversion,
     preparation::{FIRST_TEMPORARY, First},
-    private_windows::{is_closed_to_private_windows, private_link_title},
+    private_windows::{
+        is_closed_to_private_windows, is_shortcut_closed_to_private_windows, private_link_title,
+    },
     updates::{abandons_restart, command_abandons_restart},
 };
 use crate::{
@@ -204,6 +206,8 @@ impl<E: Engine + 'static> Application<E> {
             }
         } else if let Some(address) = private_page(&event) {
             self.open_private_page(address);
+        } else if self.is_private(position) && is_shortcut_closed_to_private_windows(&event) {
+            debug!("ignored a shortcut that private windows do not have");
         } else if let Some(profile) = self.profiles.get_mut(position) {
             profile.window_event(window, event);
         }

@@ -4,7 +4,10 @@ import { texts } from '../language.ts';
 import type { Anchor, BookmarkMenuTopic, BrowserState, UiEvent } from '../protocol.ts';
 import { anchorOf, onMenuClick } from './anchor.ts';
 
-/** The star, which tells whether the visible page is a bookmark and opens the menu with all of them. */
+/**
+ * The star, which tells whether the visible page is a bookmark and opens the menu with all of them. Private
+ * windows have no bookmarks.
+ */
 export class BookmarkButton {
   readonly #button = byId('bookmarks', HTMLButtonElement);
   readonly #send: SendCommand;
@@ -16,7 +19,8 @@ export class BookmarkButton {
     });
   }
 
-  render({ pageSaved }: BrowserState, event: UiEvent): void {
+  render({ pageSaved, profiles }: BrowserState, event: UiEvent): void {
+    this.#button.hidden = profiles.current === null;
     this.#button.toggleAttribute('data-on', pageSaved);
     setLabel(this.#button, texts().bookmarkButton(pageSaved));
     if (event.type === 'bookmarkMenuRequested') this.#open(event.topic, anchorOf(this.#button));
