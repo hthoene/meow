@@ -20,8 +20,8 @@ export class BookmarkButton {
     this.#button.toggleAttribute('data-on', pageSaved);
     setLabel(this.#button, texts().bookmarkButton(pageSaved));
     if (event.type === 'bookmarkMenuRequested') this.#open(event.topic, anchorOf(this.#button));
-    if (event.type === 'bookmarkMenuShown') {
-      const isOwn = event.topic !== null && !isOfBar(event.topic);
+    if (event.type === 'menuShown') {
+      const isOwn = event.menu?.type === 'bookmarks' && !isOfBar(event.menu.topic);
       this.#button.toggleAttribute('data-open', isOwn);
     }
   }

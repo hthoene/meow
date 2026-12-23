@@ -15,7 +15,7 @@ use std::{
     rc::Rc,
 };
 
-use meow_ui_protocol::{ConnectionPrivacy, Privacy, Profiles, UiCommand};
+use meow_ui_protocol::{ConnectionPrivacy, MainMenuEntry, Privacy, Profiles, UiCommand};
 use tracing::{debug, warn};
 use zeroize::Zeroizing;
 
@@ -252,6 +252,12 @@ impl<E: Engine + 'static> Application<E> {
             UiCommand::OpenGuestWindow => {
                 self.shared.engine.close_popup(window);
                 self.open(RequestedProfile::Temporary, Vec::new());
+            }
+            UiCommand::ChooseMainMenuEntry {
+                entry: MainMenuEntry::PrivateWindow,
+            } => {
+                self.shared.engine.close_popup(window);
+                self.open_private_page(String::new());
             }
             UiCommand::CreateProfile { look, password } => {
                 self.create_profile(position, window, look, password);

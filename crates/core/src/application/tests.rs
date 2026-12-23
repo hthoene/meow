@@ -8,6 +8,7 @@ mod fixture;
 mod groups;
 mod guest;
 mod history;
+mod main_menu;
 mod managing;
 mod module_commands;
 mod module_pages;

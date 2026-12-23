@@ -39,7 +39,7 @@
     opacity: 0.4;
   }
 
-  &:enabled:hover {
+  &:is(:enabled:hover, [data-open]) {
     background: var(--s2g-surface-raised);
     color: var(--s2g-text);
   }
@@ -216,7 +216,7 @@
     border-color: var(--s2g-border-strong);
   }
 
-  &:focus-within {
+  &:has(input:focus) {
     border-color: var(--s2g-accent-text);
     outline: var(--s2g-focus-width) solid var(--s2g-accent-soft);
   }
@@ -257,6 +257,22 @@
   }
 }
 
+/* Something about the page at the end of the address. */
+.meow-address-sign {
+  flex: none;
+  align-self: stretch;
+  padding-inline: var(--s2g-space-2);
+  border-radius: var(--s2g-radius-md);
+  color: var(--s2g-text-secondary);
+  font-size: var(--s2g-font-size-sm);
+  font-weight: var(--s2g-weight-medium);
+
+  &:is(:hover, [data-open]) {
+    background: var(--s2g-surface-raised);
+    color: var(--s2g-text);
+  }
+}
+
 /* The resting address emphasises the site. The input takes over while someone edits it. */
 .meow-address-display {
   position: absolute;
@@ -275,10 +291,10 @@
   }
 }
 
-.meow-address:is(:focus-within, [data-editing]) .meow-address-display {
+.meow-address:is(:has(input:focus), [data-editing]) .meow-address-display {
   display: none;
 }
 
-.meow-address:not(:focus-within, [data-editing]) input:not(:placeholder-shown) {
+.meow-address:not(:has(input:focus), [data-editing]) input:not(:placeholder-shown) {
   color: transparent;
 }

@@ -9,7 +9,7 @@ import { anchorOf, onMenuClick } from './anchor.ts';
 export class ProfileButton {
   readonly #button = byId('profile', HTMLButtonElement);
   readonly #guest = byId('guest', HTMLElement);
-  readonly #settings = byId('settings', HTMLButtonElement);
+  readonly #menu = byId('main-menu', HTMLButtonElement);
   readonly #send: SendCommand;
   #profiles: Profiles | null = null;
   #language: string | null = null;
@@ -30,7 +30,7 @@ export class ProfileButton {
     }
     if (event.type === 'profileMenuRequested' && profiles.current !== null) {
       // The shortcut works without the button too.
-      this.#open(anchorOf(this.#button.hidden ? this.#settings : this.#button));
+      this.#open(anchorOf(this.#button.hidden ? this.#menu : this.#button));
     }
   }
 

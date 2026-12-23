@@ -2,7 +2,7 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{Appearance, PageAddress};
+use crate::{Appearance, PageAddress, Zoom};
 
 /// Identifies a tab for as long as the browser runs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -36,6 +36,7 @@ pub struct Tab {
     pub group: Option<GroupName>,
     /// The page wants to hand an address over to another program.
     pub program: Option<ProgramQuestion>,
+    pub zoom: Zoom,
 }
 
 /// Asks the user whether a page may open an address with another program. The answer is

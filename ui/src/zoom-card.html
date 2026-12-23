@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en" data-s2g-theme="keynote" data-mode="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:"
+    />
+    <title>Meow</title>
+    <link rel="stylesheet" href="zoom-card.css" />
+    <script type="module" src="zoom-card.js"></script>
+  </head>
+  <body>
+    <svg hidden>
+      <symbol id="icon-minus" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol>
+      <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+    </svg>
+    <div class="s2g-action-menu">
+      <div
+        id="menu"
+        class="meow-menu meow-slim-scrollbar"
+        role="menu"
+        aria-orientation="horizontal"
+        data-label="zoom"
+        hidden
+      ></div>
+    </div>
+  </body>
+</html>

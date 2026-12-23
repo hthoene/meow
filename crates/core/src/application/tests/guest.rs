@@ -61,6 +61,7 @@ fn a_guest_changes_nothing_for_others() {
         json!({"type": "setUpdateSettings", "settings": {"mode": "off"}}),
         json!({"type": "restartToUpdate"}),
         json!({"type": "chooseAddOn"}),
+        json!({"type": "chooseMainMenuEntry", "entry": "history"}),
         json!({"type": "removeAddOn", "id": "x"}),
     ] {
         fixture.send_from(3, &command);

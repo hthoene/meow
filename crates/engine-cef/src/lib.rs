@@ -63,8 +63,10 @@ mod response_filter;
 mod sleep;
 mod state;
 mod tab;
+mod tools;
 mod web_requests;
 mod window;
+mod zoom;
 
 pub use engine::CefEngine;
 pub use error::EngineError;

@@ -13,6 +13,7 @@ mod download;
 mod event;
 mod extension;
 mod history;
+mod main_menu;
 mod module;
 mod privacy;
 mod profile;
@@ -22,6 +23,7 @@ mod tab;
 mod typescript;
 mod update;
 mod warning;
+mod zoom;
 
 pub use add_on::{
     AddOn, AddOnAccess, AddOnInstallation, AddOnOffer, AddOnPermission, AddOnProblem, AddOnState,
@@ -46,6 +48,7 @@ pub use extension::{
     ExternalExtension,
 };
 pub use history::{ClosedPage, HistoryCommand, HistoryList, HistorySearch, PageVisit, SearchText};
+pub use main_menu::{MainMenuEntry, ShownMenu};
 pub use module::{
     ModuleButton, ModuleButtonChoice, ModuleSetting, ModuleSettings, SettingControl, SettingOption,
     SettingValue, SettingsArea,
@@ -68,3 +71,4 @@ pub use update::{
     UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings, UpdateStatus, Updates,
 };
 pub use warning::{PageAddress, Threat, Warning, WarningId};
+pub use zoom::{Zoom, ZoomStep};

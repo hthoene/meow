@@ -4,8 +4,8 @@ use crate::{
     AddOn, AddOnInstallation, Appearance, BookmarkBar, BookmarkMenu, BookmarkMenuTopic,
     BrowserState, Download, DownloadSettings, ExtensionAction, ExtensionSettings,
     ExternalExtension, HistoryList, Menu, ModuleButton, ModuleSettings, PageAddress,
-    PasswordAction, PasswordProblem, Privacy, ProfileChoice, Profiles, Tab, TabId, TabMenu,
-    TabPlace, TabSettings, TimeSpan, Updates, Warning, WarningId, WindowState,
+    PasswordAction, PasswordProblem, Privacy, ProfileChoice, Profiles, ShownMenu, Tab, TabId,
+    TabMenu, TabPlace, TabSettings, TimeSpan, Updates, Warning, WarningId, WindowState,
 };
 
 /// What the core reports to the interface.
@@ -131,9 +131,9 @@ pub enum UiEvent {
     BookmarkMenuRequested {
         topic: BookmarkMenuTopic,
     },
-    /// Which menu with bookmarks is open now, so that its button stands out.
-    BookmarkMenuShown {
-        topic: Option<BookmarkMenuTopic>,
+    /// Which menu is open now, so that its button stands out.
+    MenuShown {
+        menu: Option<ShownMenu>,
     },
     /// The answer to [`HistoryCommand::Find`](crate::HistoryCommand::Find), only for the page with the
     /// history.

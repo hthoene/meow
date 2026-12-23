@@ -12,15 +12,15 @@ use crate::{
     Colors, Danger, DnsServer, Download, DownloadAction, DownloadButton, DownloadFailure,
     DownloadId, DownloadSettings, DownloadState, ExtensionAccess, ExtensionAction, ExtensionId,
     ExtensionPermission, ExtensionSettings, ExternalExtension, FirstProfile, GroupName, HexColor,
-    HistoryCommand, HistoryList, HistorySearch, HttpsMode, Layout, Menu, ModuleButton,
-    ModuleButtonChoice, ModuleSetting, ModuleSettings, PageAddress, PageVisit, Password,
-    PasswordAction, PasswordProblem, Platform, Privacy, ProfileButton, ProfileChoice, ProfileEntry,
-    ProfileId, ProfileLook, ProfileName, ProfileOptions, ProfileStep, ProfileSymbol, Profiles,
-    ProgramQuestion, Rect, ReplacedAddOn, SearchText, SecureDns, SettingControl, SettingOption,
-    SettingValue, SettingsArea, SettingsPlace, Site, StartTabs, Tab, TabId, TabMenu,
-    TabMenuContent, TabMenuTopic, TabPlace, TabPlacement, TabSettings, Threat, TimeSpan, UiCommand,
-    UiEvent, UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings, UpdateStatus, Updates,
-    VersionOrder, Warning, WarningId, WindowState,
+    HistoryCommand, HistoryList, HistorySearch, HttpsMode, Layout, MainMenuEntry, Menu,
+    ModuleButton, ModuleButtonChoice, ModuleSetting, ModuleSettings, PageAddress, PageVisit,
+    Password, PasswordAction, PasswordProblem, Platform, Privacy, ProfileButton, ProfileChoice,
+    ProfileEntry, ProfileId, ProfileLook, ProfileName, ProfileOptions, ProfileStep, ProfileSymbol,
+    Profiles, ProgramQuestion, Rect, ReplacedAddOn, SearchText, SecureDns, SettingControl,
+    SettingOption, SettingValue, SettingsArea, SettingsPlace, ShownMenu, Site, StartTabs, Tab,
+    TabId, TabMenu, TabMenuContent, TabMenuTopic, TabPlace, TabPlacement, TabSettings, Threat,
+    TimeSpan, UiCommand, UiEvent, UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings,
+    UpdateStatus, Updates, VersionOrder, Warning, WarningId, WindowState, Zoom, ZoomStep,
 };
 
 const HEADER: &str = "// Generated from crates/ui-protocol. Do not edit.\n";
@@ -62,6 +62,10 @@ fn add_on_declarations(config: &Config) -> String {
 fn tab_declarations(config: &Config) -> String {
     [
         declare::<Tab>(config),
+        declare::<Zoom>(config),
+        declare::<ZoomStep>(config),
+        declare::<MainMenuEntry>(config),
+        declare::<ShownMenu>(config),
         declare::<ProgramQuestion>(config),
         declare::<TabSettings>(config),
         declare::<StartTabs>(config),

@@ -16,7 +16,7 @@ import type {
 import { Groups } from './groups.ts';
 import { answerHistory, settingsUrl } from './history.ts';
 import { usePassword } from './passwords.ts';
-import { createInstallation, createState, createTab, openTab } from './sample.ts';
+import { changeZoom, createInstallation, createState, createTab, openTab } from './sample.ts';
 import { createWarning, isAboutWarning, pageOf, warningUrl } from './warnings.ts';
 
 declare global {
@@ -137,9 +137,12 @@ function runForAll(command: UiCommand): void {
 
 function runOnProfiles(command: UiCommand): void {
   switch (command.type) {
-    case 'createProfile':
-      changeProfiles({ all: [...state.profiles.all, { id: nextProfile(), look: command.look }] });
+    case 'createProfile': {
+      const { all } = state.profiles;
+      const id = Math.max(...all.map((profile) => profile.id)) + 1;
+      changeProfiles({ all: [...all, { id, look: command.look }] });
       return;
+    }
     case 'changeProfile':
       changeProfiles({
         all: state.profiles.all.map((profile) =>
@@ -217,10 +220,6 @@ function runOnPasswords(command: UiCommand): void {
   setTimeout(() => {
     broadcast(result.answer);
   }, 500);
-}
-
-function nextProfile(): number {
-  return Math.max(...state.profiles.all.map(({ id }) => id)) + 1;
 }
 
 function changeProfiles(change: Partial<Profiles>): void {
@@ -335,6 +334,7 @@ function runOnTab(id: number, command: UiCommand): void {
   if (!tab) return;
   if (command.type === 'stop') update(tab, { loading: false });
   if (command.type === 'reload') load(tab);
+  if (command.type === 'zoom') update(tab, { zoom: changeZoom(tab.zoom, command.step) });
   if (command.type === 'answerProgramQuestion') update(tab, { program: null });
   if (command.type === 'navigate') {
     const url = URL.canParse(command.input) ? command.input : `https://${command.input}`;

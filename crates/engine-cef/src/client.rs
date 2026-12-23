@@ -23,6 +23,7 @@ use crate::{
     page_scheme, page_use, programs,
     quiet::Dialogs,
     state::{self, Link},
+    zoom,
 };
 
 /// What a browser is used for.
@@ -112,6 +113,12 @@ wrap_client! {
             if page_use::is_sent_form(message.as_deref()) {
                 if let Role::Tab(tab) = self.role {
                     state::with(|state| state.form_sent(tab));
+                }
+                return 1;
+            }
+            if zoom::is_change(message.as_deref()) {
+                if let Role::Tab(tab) = self.role {
+                    state::with(|state| state.report_zoom(tab));
                 }
                 return 1;
             }

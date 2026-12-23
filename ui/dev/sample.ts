@@ -16,6 +16,8 @@ import type {
   UpdateObstacle,
   UpdateStatus,
   Updates,
+  Zoom,
+  ZoomStep,
 } from '../src/protocol.ts';
 
 const SITES: [title: string, url: string, letter: string, hue: number][] = [
@@ -51,7 +53,26 @@ export function createTab(title: string, url: string, icon: string | null = null
     asleep: false,
     group: null,
     program: null,
+    zoom: zoomOf(100),
   };
+}
+
+/** The sizes that Chromium offers next to the usual one. */
+const ZOOMS = [50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200];
+
+function zoomOf(percent: number): Zoom {
+  return {
+    percent,
+    changed: percent !== 100,
+    canEnlarge: percent !== ZOOMS.at(-1),
+    canShrink: percent !== ZOOMS[0],
+  };
+}
+
+export function changeZoom({ percent }: Zoom, step: ZoomStep): Zoom {
+  if (step === 'reset') return zoomOf(100);
+  const next = ZOOMS[ZOOMS.indexOf(percent) + (step === 'enlarge' ? 1 : -1)];
+  return zoomOf(next ?? percent);
 }
 
 export function openTab(state: BrowserState, tab: Tab): void {
@@ -103,6 +124,7 @@ function createDownloads(count: number): DownloadPart {
  * Reads options such as `?tabs=30&websites=3&mode=pitchBlack&platform=macOs&side=left&address=centered&external=2&safeBrowsing&profiles=3&downloads=4&language=de`.
  * `addOns=running,off,failed,unusable` shows add-ons, `offer=first`, `more`, `older` or `failed` is the chosen file.
  * `protected` gives the second profile a password, and `restart` makes Meow restart for the one of the first.
+ * `zoom=125` is the size of the first page.
  * `guest` shows a guest window, `update=ready&updates=notify` shows an update, and `update=noKey` an obstacle.
  */
 export function createState(options: URLSearchParams): BrowserState {
@@ -113,7 +135,12 @@ export function createState(options: URLSearchParams): BrowserState {
     return createTab(title, url, letterIcon(letter, hue));
   });
   const first = tabs[0];
-  if (first) Object.assign(first, { canGoBack: true, program: createProgramQuestion(options) });
+  if (first)
+    Object.assign(first, {
+      canGoBack: true,
+      program: createProgramQuestion(options),
+      zoom: zoomOf(Number(options.get('zoom') ?? '100')),
+    });
   return {
     platform: (options.get('platform') ?? 'windows') as BrowserState['platform'],
     window: { maximized: false, focused: true },

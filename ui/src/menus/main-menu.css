@@ -1,0 +1,22 @@
+@import url('./menu.css');
+@import url('./zoom-control.css');
+
+:root {
+  --menu-width: 19rem;
+}
+
+.meow-menu .meow-main-entry[role] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2g-space-2);
+  min-block-size: var(--row-height);
+  padding-block: 0;
+
+  & > kbd {
+    flex: none;
+    color: var(--s2g-text-muted);
+    font-family: inherit;
+    font-size: var(--s2g-font-size-sm);
+  }
+}

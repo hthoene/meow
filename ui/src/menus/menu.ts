@@ -55,6 +55,12 @@ export class Menu {
     return entry;
   }
 
+  /** In a row, the other two arrow keys move the focus as well. */
+  #keyInColumn(key: string): string {
+    if (this.#element.ariaOrientation !== 'horizontal') return key;
+    return { ArrowLeft: 'ArrowUp', ArrowRight: 'ArrowDown' }[key] ?? key;
+  }
+
   #adapt(appearance: Appearance): void {
     applyAppearance(appearance);
     applyLanguage(appearance.language);
@@ -65,7 +71,7 @@ export class Menu {
     const current = entries.findIndex((entry) => entry === document.activeElement);
     const names = entries.map((entry) => entry.textContent);
     const isPlain = !event.ctrlKey && !event.altKey && !event.metaKey;
-    const next = isPlain ? entryAfter(event.key, current, names) : null;
+    const next = isPlain ? entryAfter(this.#keyInColumn(event.key), current, names) : null;
     if (next === null) return;
     event.preventDefault();
     entries[next]?.focus();

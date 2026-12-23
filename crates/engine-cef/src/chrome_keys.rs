@@ -47,22 +47,20 @@ const fn letter(letter: char) -> i32 {
 }
 
 // From `cef_command_ids.h`, which the crate does not contain.
-const FIND: i32 = 37000;
+pub(crate) const FIND: i32 = 37000;
 const FIND_NEXT: i32 = 37001;
 const FIND_PREVIOUS: i32 = 37002;
 const OPEN_FILE: i32 = 40000;
-const PRINT: i32 = 35003;
+pub(crate) const PRINT: i32 = 35003;
 const SAVE_PAGE: i32 = 35004;
 const RELOAD_BYPASSING_CACHE: i32 = 33007;
 const ZOOM_PLUS: i32 = 38001;
 const ZOOM_MINUS: i32 = 38003;
 const ZOOM_NORMAL: i32 = 38002;
-const CLEAR_BROWSING_DATA: i32 = 40013;
-const SHOW_HISTORY: i32 = 40010;
 const DEV_TOOLS: i32 = 40004;
 const DEV_TOOLS_CONSOLE: i32 = 40005;
 const DEV_TOOLS_INSPECT: i32 = 40023;
-const FULLSCREEN: i32 = 34030;
+pub(crate) const FULLSCREEN: i32 = 34030;
 const DEV_TOOLS_TOGGLE: i32 = 40237;
 const TASK_MANAGER: i32 = 40286;
 
@@ -71,13 +69,12 @@ const F5: i32 = 0x74;
 const F11: i32 = 0x7A;
 const F12: i32 = 0x7B;
 const ESCAPE: i32 = 0x1B;
-const DELETE: i32 = 0x2E;
 const PLUS: [i32; 2] = [0xBB, 0x6B];
 const MINUS: [i32; 2] = [0xBD, 0x6D];
 const ZERO: [i32; 2] = [0x30, 0x60];
 
 /// The same on every system.
-const COMMON: [(Combination, i32); 15] = [
+const COMMON: [(Combination, i32); 14] = [
     (command(letter('F')), FIND),
     (command(letter('G')), FIND_NEXT),
     (command_shift(letter('G')), FIND_PREVIOUS),
@@ -92,12 +89,10 @@ const COMMON: [(Combination, i32); 15] = [
     (command(MINUS[1]), ZOOM_MINUS),
     (command(ZERO[0]), ZOOM_NORMAL),
     (command(ZERO[1]), ZOOM_NORMAL),
-    (command_shift(DELETE), CLEAR_BROWSING_DATA),
 ];
 
 #[cfg(not(target_os = "macos"))]
-const OWN: [(Combination, i32); 12] = [
-    (command(letter('H')), SHOW_HISTORY),
+const OWN: [(Combination, i32); 11] = [
     (command(letter('U')), VIEW_SOURCE),
     (command_shift(letter('I')), DEV_TOOLS),
     (command_shift(letter('J')), DEV_TOOLS_CONSOLE),
@@ -112,8 +107,7 @@ const OWN: [(Combination, i32); 12] = [
 ];
 
 #[cfg(target_os = "macos")]
-const OWN: [(Combination, i32); 6] = [
-    (command(letter('Y')), SHOW_HISTORY),
+const OWN: [(Combination, i32); 5] = [
     (command_alt(letter('U')), VIEW_SOURCE),
     (command_alt(letter('I')), DEV_TOOLS),
     (command_alt(letter('J')), DEV_TOOLS_CONSOLE),

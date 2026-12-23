@@ -98,9 +98,17 @@ fn a_restored_tab_is_no_visit() {
 #[test]
 fn the_shortcut_shows_the_page_once() {
     let mut fixture = Fixture::new();
-    fixture.press(Key::Character('H'));
+    fixture.press(Key::Character(if cfg!(target_os = "macos") {
+        'Y'
+    } else {
+        'H'
+    }));
     assert_eq!(fixture.calls(), ["open meow://history/ in 1", "show 2"]);
-    fixture.press(Key::Character('H'));
+    fixture.press(Key::Character(if cfg!(target_os = "macos") {
+        'Y'
+    } else {
+        'H'
+    }));
     assert!(fixture.calls().iter().all(|call| !call.starts_with("open")));
 }
 
