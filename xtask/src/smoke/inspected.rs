@@ -31,7 +31,7 @@ pub(super) fn check(start: &Start<'_>, address: &str) -> Result<(), Error> {
     let meow = start.meow(&[file.display().to_string(), page.clone(), INSPECT.to_owned()])?;
     supervise(meow, |meow| {
         wait("a file", || starting_with(start, "file:///"))?;
-        expect(start, &page)?;
+        wait_for_page(start, &page)?;
         inspect(start, &page)?;
 
         send(
@@ -54,18 +54,32 @@ pub(super) fn check(start: &Start<'_>, address: &str) -> Result<(), Error> {
     })
 }
 
+/// Tabs show their address before their page is there. Until then, the developer tools of the page do not
+/// open, and the history does not contain it.
+fn wait_for_page(start: &Start<'_>, page: &str) -> Result<(), Error> {
+    let is_loaded = format!("location.href === '{page}' && document.readyState === 'complete'");
+    wait("the loaded page", || {
+        let target = target(start, page)?;
+        (evaluate(start.devtools, &target, &is_loaded)? == true).then_some(())
+    })
+}
+
 fn inspect(start: &Start<'_>, page: &str) -> Result<(), Error> {
     const TOOLS: &str = "devtools://";
-    wait("the list of pages", || {
+    let tools = wait("the developer tools", || {
+        if let Some(tools) = starting_with(start, TOOLS) {
+            return Some(tools);
+        }
         let id = target(start, page)?;
-        // The page forgets its list while it does not have the focus, and then ignores the request.
+        // The list of pages ignores requests until it knows the page, and forgets all of them while it
+        // does not have the focus. Asking again does not open a second window.
         let command = format!(
             "chrome.send('set-focus', [true]); chrome.send('inspect', ['local', {}]); true",
             id.get("id")?
         );
-        evaluate(start.devtools, &starting_with(start, INSPECT)?, &command)
+        evaluate(start.devtools, &starting_with(start, INSPECT)?, &command);
+        None
     })?;
-    let tools = wait("the developer tools", || starting_with(start, TOOLS))?;
     let id = tools.get("id").and_then(Value::as_str).unwrap_or_default();
     request(start.devtools, &format!("/json/close/{id}"));
     wait("the end of the developer tools", || {
