@@ -46,12 +46,19 @@
   }
 
   & .meow-tabs {
+    /* Chromium cuts the width of a scrollbar to whole CSS pixels. */
+    --scrollbar-width: round(down, var(--bar-space), 1px);
+
     flex-direction: column;
     gap: var(--side-gap);
-    margin-inline-end: calc(-1 * var(--bar-space));
+    margin-inline-end: calc(-1 * var(--scrollbar-width));
     overflow: hidden auto;
     scrollbar-width: auto;
     scrollbar-gutter: stable;
+
+    &::-webkit-scrollbar {
+      inline-size: var(--scrollbar-width);
+    }
   }
 
   & .meow-tab {
