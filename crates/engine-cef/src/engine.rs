@@ -6,7 +6,8 @@ use meow_core::{
     DownloadSettings, Engine, EngineEvent, EngineTool, ExtensionId, FindStep, Insets, Kept, Menu,
     ModulePlace, NewProfile, PageAction, PageCommand, Permission, PermissionRequestId,
     PermissionSite, PopupId, ProfileEvent, ProfileId, Rect, Reminder, SitePermission, Sites,
-    SuggestionWindow, TabId, TimeSpan, WebsitePrivacy, WindowContent, WindowId, ZoomStep,
+    SuggestionWindow, TabId, TimeSpan, WebsitePrivacy, WindowContent, WindowId, WindowPlace,
+    ZoomStep,
 };
 use meow_module_api::{
     network::{FetchId, FetchRequest},
@@ -85,16 +86,11 @@ impl Engine for CefEngine {
     }
 
     fn set_backdrop(&self, profile: ProfileId, backdrop: Backdrop) {
-        self.with_profile(profile, |profile| {
-            self.state.set_backdrop(profile, backdrop);
-        });
+        self.with_profile(profile, |known| self.state.set_backdrop(known, backdrop));
     }
 
     fn set_website_privacy(&self, profile: ProfileId, privacy: &WebsitePrivacy) {
-        self.with_profile(profile, |profile| {
-            let has_google_key = self.state.google_key.is_some();
-            privacy::protect_profile(&profile.context(), privacy, has_google_key);
-        });
+        self.state.protect_profile(profile, privacy);
     }
 
     fn set_connection_privacy(&self, privacy: &ConnectionPrivacy) {
@@ -159,8 +155,13 @@ impl Engine for CefEngine {
         self.state.measure_cache(profile);
     }
 
-    fn open_window(&self, profile: ProfileId, content: WindowContent) -> WindowId {
-        self.state.open_window(profile, content)
+    fn open_window(
+        &self,
+        profile: ProfileId,
+        content: WindowContent,
+        place: Option<WindowPlace>,
+    ) -> WindowId {
+        self.state.open_window(profile, content, place)
     }
 
     fn show_window(&self, window: WindowId) {
@@ -252,9 +253,8 @@ impl Engine for CefEngine {
 
     fn remove_extension(&self, window: WindowId, extension: &ExtensionId) {
         self.with_window(window, |known| {
-            let change = Change::Remove { asks_in: window };
-            self.state
-                .change_extension(known.profile.id, extension, change);
+            let (profile, change) = (known.profile.id, Change::Remove { asks_in: window });
+            self.state.change_extension(profile, extension, change);
         });
     }
 

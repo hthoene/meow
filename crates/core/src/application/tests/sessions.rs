@@ -8,7 +8,10 @@ use super::{
     fixture::{Fixture, wait},
     profiles::{SECOND, two_open_profiles},
 };
-use crate::{PagePlace, ProfileEvent, ProfileId, Reminder, TabChange, TabEvent, WindowEvent};
+use crate::{
+    Area, PagePlace, ProfileEvent, ProfileId, Reminder, TabChange, TabEvent, WindowEvent,
+    WindowPlace,
+};
 
 const DAY: u64 = 24 * 60 * 60 * 1000;
 
@@ -93,6 +96,33 @@ impl Fixture {
         let mut fixture = self.restart(&[]);
         fixture.ready(ProfileId::FIRST);
         fixture
+    }
+
+    /// The user moves a window this far to the right.
+    fn place(&mut self, window: u32, x: i32) {
+        let area = Area {
+            x,
+            y: 0,
+            width: 900,
+            height: 700,
+        };
+        let place = WindowPlace {
+            area,
+            ..WindowPlace::default()
+        };
+        self.window(window, WindowEvent::Placed(place));
+    }
+
+    /// How far to the right each window opened, or none if the engine chose the place.
+    fn opened_at(&self) -> Vec<Option<i32>> {
+        let calls = self.calls().into_iter();
+        let opened = calls.filter(|call| call.starts_with("open window"));
+        opened
+            .map(|call| {
+                let (_, area) = call.split_once("Area { x: ")?;
+                area.split(',').next()?.parse().ok()
+            })
+            .collect()
     }
 
     fn set_start(&mut self, start: &str) {
@@ -184,6 +214,36 @@ fn every_window_returns_and_the_last_used_one_stays_in_front() {
     let messages = fixture.take().1;
     let content = &messages[0]["menu"]["content"];
     assert_eq!(content["tabs"].as_array().unwrap().len(), 0);
+}
+
+#[test]
+fn windows_return_to_their_places() {
+    let mut fixture = Fixture::with_two_windows();
+    fixture.place(1, 100);
+    fixture.place(2, 200);
+    fixture.close(1, &[1, 3, 4, 5]);
+    fixture.close(2, &[2]);
+
+    let mut fixture = fixture.start_again();
+    fixture.draw(1);
+    assert_eq!(fixture.opened_at(), [Some(200), Some(100)]);
+}
+
+#[test]
+fn a_start_without_the_old_tabs_keeps_the_place_of_the_window() {
+    // The empty tab is nothing to return to.
+    let mut fixture = Fixture::new();
+    fixture.place(1, 100);
+    fixture.close(1, &[1]);
+    let mut fixture = fixture.start_again();
+    assert_eq!(fixture.opened_at(), [Some(100)]);
+    fixture.draw(1);
+
+    fixture.set_start("newTab");
+    fixture.open(1, "https://a.example/");
+    fixture.place(1, 300);
+    fixture.close(1, &[1, 2]);
+    assert_eq!(fixture.start_again().opened_at(), [Some(300)]);
 }
 
 #[test]

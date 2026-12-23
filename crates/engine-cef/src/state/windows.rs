@@ -5,7 +5,7 @@ use std::{rc::Rc, sync::Arc};
 use cef::{Browser, CefString, ImplBrowser, ImplFrame, ImplView, ImplWindow, Window};
 use meow_core::{
     Kept, ModulePlace, ProfileId, TabEvent, TabId, WindowContent, WindowEvent, WindowId,
-    WindowState,
+    WindowPlace, WindowState,
 };
 
 use super::State;
@@ -18,11 +18,16 @@ use crate::{
 
 impl State {
     /// Creates a hidden window together with the interface.
-    pub(crate) fn open_window(&self, profile: ProfileId, content: WindowContent) -> WindowId {
+    pub(crate) fn open_window(
+        &self,
+        profile: ProfileId,
+        content: WindowContent,
+        place: Option<WindowPlace>,
+    ) -> WindowId {
         let id = WindowId(self.last_window_id.get() + 1);
         self.last_window_id.set(id.0);
         if let Some(profile) = self.profile(profile) {
-            let window = Rc::new(BrowserWindow::new(id, profile, content));
+            let window = Rc::new(BrowserWindow::new(id, profile, content, place));
             self.windows.borrow_mut().push(window);
             window::create(id);
         }
@@ -188,6 +193,9 @@ impl State {
             focused: parts.iter().any(|part| part.is_active() != 0),
         };
         self.emit_for_window(window.id, WindowEvent::Changed(state));
+        if let Some(place) = window.placement.changed(&main) {
+            self.emit_for_window(window.id, WindowEvent::Placed(place));
+        }
         if state.focused {
             self.begin_watch();
         }

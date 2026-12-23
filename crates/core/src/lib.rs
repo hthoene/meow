@@ -9,6 +9,7 @@ mod backdrop;
 mod bookmarks;
 mod clock;
 mod closed_tabs;
+mod default_browser;
 mod downloads;
 mod engine;
 mod extension;
@@ -35,12 +36,14 @@ mod updates;
 mod visits;
 mod website;
 mod window;
+mod window_place;
 mod writer;
 
 pub use add_ons::{AddOnFault, AddOnRunner, ReadComponent};
 pub use application::{Application, Environment, Preparation};
 pub use backdrop::Backdrop;
 pub use clock::{Clock, system_time};
+pub use default_browser::DefaultBrowserService;
 pub use engine::{
     Arguments, ClickTarget, DownloadReport, DownloadRequest, DownloadStatus, Engine, EngineEvent,
     EngineFolders, EngineTool, EventHandler, FindStep, Insets, MediaKind, MenuAction, MenuChoice,
@@ -54,10 +57,11 @@ pub use folders::{Folders, ProfileFolder};
 pub use launch::{Launch, Protection};
 pub use meow_ui_protocol::{
     Anchor, BlockedPopup, BrowsingData, Certificate, Connection, ConnectionPrivacy, Danger,
-    Decision, DownloadFailure, DownloadId, DownloadSettings, ExtensionId, FindResult, HttpsMode,
-    Menu, PageAction, PageAddress, Password, Permission, Platform, PopupId, ProfileEntry,
-    ProfileId, Rect, SecureDns, Site, SitePermission, TabId, TimeSpan, UpdateChannel, UpdateMode,
-    UpdateObstacle, UpdateSettings, UpdateStatus, WebsitePrivacy, WindowState, Zoom, ZoomStep,
+    Decision, DefaultBrowser, DownloadFailure, DownloadId, DownloadSettings, ExtensionId,
+    FindResult, HttpsMode, Menu, PageAction, PageAddress, Password, Permission, Platform, PopupId,
+    ProfileEntry, ProfileId, Rect, SecureDns, Site, SitePermission, TabId, TimeSpan, UpdateChannel,
+    UpdateMode, UpdateObstacle, UpdateSettings, UpdateStatus, WebsitePrivacy, WindowState, Zoom,
+    ZoomStep,
 };
 pub use modules::{Additions, IsolatedScript, Kept, OwnFile, OwnPages, WebHooks};
 pub use programs::Programs;
@@ -67,3 +71,4 @@ pub use store::{Configuration, Store};
 pub use stored_file::StoredFile;
 pub use updates::{RestartReason, UpdateService};
 pub use website::{host_of, is_third_party};
+pub use window_place::{Area, WindowPlace};

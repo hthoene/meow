@@ -59,6 +59,14 @@ Source: "{#Source}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
 Name: "{autoprograms}\Meow"; Filename: "{app}\{#Launcher}"; AppUserModelID: "Meow.Meow"
 Name: "{autodesktop}\Meow"; Filename: "{app}\{#Launcher}"; AppUserModelID: "Meow.Meow"; Tasks: desktopicon
 
+[Registry]
+; Meow registers itself as a browser, see crates/updater/src/registration.rs. This removes it again.
+Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Meow"; ValueType: dword; \
+  ValueName: "HasUninstaller"; ValueData: 1; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\MeowHTML"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\RegisteredApplications"; ValueType: none; ValueName: "Meow"; \
+  Flags: uninsdeletevalue
+
 [Run]
 Filename: "{app}\{#Launcher}"; Description: "{cm:LaunchProgram,Meow}"; Flags: nowait postinstall skipifsilent
 

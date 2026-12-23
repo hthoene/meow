@@ -98,7 +98,7 @@ impl<E: Engine> Chooser<E> {
         let engine = &self.shared.engine;
         engine.set_backdrop(self.id, Backdrop::of(&self.look.appearance));
         self.is_shown = false;
-        self.window = Some(engine.open_window(self.id, WindowContent::ProfileChoice));
+        self.window = Some(engine.open_window(self.id, WindowContent::ProfileChoice, None));
     }
 
     pub(super) fn show_list(&mut self, addresses: Vec<String>) {
@@ -215,6 +215,7 @@ impl<E: Engine> Chooser<E> {
             | WindowEvent::PanelMessage { .. }
             | WindowEvent::Shortcut(_)
             | WindowEvent::Changed(_)
+            | WindowEvent::Placed(_)
             | WindowEvent::PopupChanged { .. } => {}
         }
         None

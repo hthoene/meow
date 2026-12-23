@@ -18,6 +18,7 @@ import { answerHistory, settingsUrl } from './history.ts';
 import { changePage, pageAt } from './page-state.ts';
 import { usePassword } from './passwords.ts';
 import { resize } from './frames.ts';
+import { answerSystem } from './system.ts';
 import { createInstallation, createState, createTab, openTab } from './sample.ts';
 import { SuggestionStand } from './suggestions.ts';
 import { Websites } from './websites.ts';
@@ -140,24 +141,23 @@ function runForAll(command: UiCommand): void {
   suggestions.run(command);
   groups.run(command);
   websites.run(command, state);
+  answerSystem(command, options, broadcast);
   if (command.type === 'pinTab') pin(command.id, command.pinned);
 }
 
 function runOnProfiles(command: UiCommand): void {
   switch (command.type) {
     case 'createProfile': {
-      const { all } = state.profiles;
-      const id = Math.max(...all.map((profile) => profile.id)) + 1;
-      changeProfiles({ all: [...all, { id, look: command.look }] });
+      const id = Math.max(...state.profiles.all.map((known) => known.id)) + 1;
+      changeProfiles({ all: [...state.profiles.all, { id, look: command.look }] });
       return;
     }
-    case 'changeProfile':
-      changeProfiles({
-        all: state.profiles.all.map((profile) =>
-          profile.id === command.id ? { ...profile, look: command.look } : profile,
-        ),
-      });
+    case 'changeProfile': {
+      const { id, look } = command;
+      const all = state.profiles.all.map((known) => (known.id === id ? { ...known, look } : known));
+      changeProfiles({ all });
       return;
+    }
     case 'deleteProfile':
       changeProfiles({ all: state.profiles.all.filter(({ id }) => id !== command.id) });
       return;

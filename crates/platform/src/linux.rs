@@ -1,3 +1,6 @@
+#[path = "linux/default_browser.rs"]
+mod default_browser;
+
 use std::{
     env,
     ffi::OsStr,
@@ -8,12 +11,28 @@ use std::{
     process::{Command, Stdio},
 };
 
+pub(crate) use self::default_browser::{choose_default_browser, is_default_browser};
 use crate::folder;
 
 pub(crate) fn data_folder() -> Option<PathBuf> {
-    let data = folder("XDG_DATA_HOME").or_else(|| Some(folder("HOME")?.join(".local/share")))?;
-    Some(data.join("meow"))
+    Some(own_data_folder()?.join("meow"))
 }
+
+/// Where the programs of this user store their data.
+fn own_data_folder() -> Option<PathBuf> {
+    folder("XDG_DATA_HOME").or_else(|| Some(folder("HOME")?.join(".local/share")))
+}
+
+/// All folders with programs and their data. The one of the user comes first.
+fn data_folders() -> impl Iterator<Item = PathBuf> {
+    let shared = env::var_os("XDG_DATA_DIRS").filter(|folders| !folders.is_empty());
+    let shared = shared.unwrap_or_else(|| "/usr/local/share:/usr/share".into());
+    let shared: Vec<_> = env::split_paths(&shared).collect();
+    own_data_folder().into_iter().chain(shared)
+}
+
+/// Nothing to do: desktops notice new programs on their own.
+pub(crate) fn announce_programs() {}
 
 /// There is only one way to write a path.
 pub(crate) fn usual_path(path: PathBuf) -> PathBuf {
@@ -90,11 +109,7 @@ pub(crate) fn program_for(scheme: &str) -> Option<String> {
     if entry.is_empty() {
         return None;
     }
-    let data = folder("XDG_DATA_HOME").or_else(|| Some(folder("HOME")?.join(".local/share")));
-    let shared = env::var_os("XDG_DATA_DIRS").filter(|folders| !folders.is_empty());
-    let shared = shared.unwrap_or_else(|| "/usr/local/share:/usr/share".into());
-    let mut folders = data.into_iter().chain(env::split_paths(&shared));
-    let content = folders
+    let content = data_folders()
         .find_map(|folder| fs::read_to_string(folder.join("applications").join(entry)).ok())?;
     let language = crate::language().unwrap_or_default();
     program_name(&content, &language).map(str::to_owned)

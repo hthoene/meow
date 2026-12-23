@@ -1,3 +1,6 @@
+#[path = "windows/default_browser.rs"]
+mod default_browser;
+
 use std::{
     iter::once,
     os::windows::ffi::OsStrExt,
@@ -13,8 +16,8 @@ use windows_sys::{
         },
         UI::{
             Shell::{
-                ASSOCF_IS_PROTOCOL, ASSOCSTR_FRIENDLYAPPNAME, AssocQueryStringW, ILCreateFromPathW,
-                ILFree, SE_ERR_NOASSOC, SHOpenFolderAndSelectItems,
+                ASSOCF_IS_PROTOCOL, ASSOCSTR, ASSOCSTR_FRIENDLYAPPNAME, AssocQueryStringW,
+                ILCreateFromPathW, ILFree, SE_ERR_NOASSOC, SHOpenFolderAndSelectItems,
                 SetCurrentProcessExplicitAppUserModelID, ShellExecuteW,
             },
             WindowsAndMessaging::{ASFW_ANY, AllowSetForegroundWindow, SW_SHOWNORMAL},
@@ -24,6 +27,9 @@ use windows_sys::{
     w,
 };
 
+pub(crate) use self::default_browser::{
+    announce_programs, choose_default_browser, is_default_browser,
+};
 use crate::folder;
 
 pub(crate) fn data_folder() -> Option<PathBuf> {
@@ -108,8 +114,13 @@ pub(crate) fn reveal_file(file: &Path) -> bool {
     })
 }
 
-#[expect(unsafe_code, reason = "the standard library knows no programs")]
 pub(crate) fn program_for(scheme: &str) -> Option<String> {
+    associated(scheme, ASSOCSTR_FRIENDLYAPPNAME)
+}
+
+/// What Windows knows about the program that opens addresses with this scheme.
+#[expect(unsafe_code, reason = "the standard library knows no programs")]
+fn associated(scheme: &str, detail: ASSOCSTR) -> Option<String> {
     const LENGTH: u32 = 260;
     let scheme: Vec<_> = scheme.encode_utf16().chain(once(0)).collect();
     let mut name = [0; LENGTH as usize];
@@ -119,7 +130,7 @@ pub(crate) fn program_for(scheme: &str) -> Option<String> {
     let result = unsafe {
         AssocQueryStringW(
             ASSOCF_IS_PROTOCOL,
-            ASSOCSTR_FRIENDLYAPPNAME,
+            detail,
             scheme.as_ptr(),
             null(),
             name.as_mut_ptr(),

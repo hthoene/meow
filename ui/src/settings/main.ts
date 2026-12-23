@@ -38,8 +38,9 @@ import { ModuleSection } from './module-section.ts';
 import { accentPresets } from './palette.ts';
 import { PrivacySection } from './privacy-section.ts';
 import { ProfileSection } from './profile-section.ts';
-import { createRow, createSwitch } from './row.ts';
+import { createRow, createSegments, createSwitch } from './row.ts';
 import { SearchSection } from './search-section.ts';
+import { SystemSection } from './system-section.ts';
 import { TabSection } from './tab-section.ts';
 import { UpdateSection } from './update-section.ts';
 import { WebsiteSection } from './website-section.ts';
@@ -73,6 +74,7 @@ const search = new SearchSection(send);
 const tabSection = new TabSection(send);
 const updates = new UpdateSection(send);
 const websites = new WebsiteSection(send);
+const system = new SystemSection(send);
 const mode = new Choice<ColorMode>('mode', (value) => {
   if (appearance) change({ ...appearance, mode: value });
   showFields();
@@ -83,7 +85,10 @@ const tabs = new Choice<TabPlacement>('tabs', (value) => {
 const addressBar = new Choice<AddressBarWidth>('address-bar', (value) => {
   changeLayout({ addressBar: value });
 });
-byId('languages', HTMLElement).append(...LANGUAGE_TAGS.map(createLanguageOption));
+byId('languages', HTMLElement).append(
+  ...createSegments('language', { [SYSTEM]: 'systemLanguage' }).children,
+  ...LANGUAGE_TAGS.map(createLanguageOption),
+);
 const language = new Choice<LanguageTag | typeof SYSTEM>('language', (value) => {
   if (appearance) change({ ...appearance, language: value === SYSTEM ? null : value });
   showFields();
@@ -145,6 +150,9 @@ function receive(event: UiEvent): void {
     case 'browsingDataCleared':
       privacy.receive(event);
       return;
+    case 'defaultBrowserChanged':
+      system.show(event.browser);
+      return;
     default:
       // While someone edits here, this page is ahead of what the browser reports back.
       if (!document.hasFocus()) receiveOwnChange(event);
@@ -165,6 +173,7 @@ function receiveOwnChange(event: UiEvent): void {
 
 function showState(state: BrowserState): void {
   if (state.profiles.current === null) limitToGuest();
+  else system.start(state.platform);
   privacy.showSafeBrowsing(state.hasSafeBrowsing);
   search.show(state.search);
   privacy.show(state.privacy);
@@ -189,7 +198,7 @@ function limitToGuest(): void {
   byId('guest-hint', HTMLElement).hidden = false;
   search.limitToGuest();
   privacy.limitToGuest();
-  for (const id of ['profiles', 'websites', 'extensions', 'updates']) {
+  for (const id of ['profiles', 'websites', 'extensions', 'system', 'updates']) {
     const section = document.getElementById(id);
     if (section) categories.remove(section);
   }
@@ -259,6 +268,7 @@ function showAppearance(current: Appearance): void {
     tabSection.translate();
     updates.translate();
     websites.translate();
+    system.translate();
   }
   language.show(configuredLanguage(current.language) ?? SYSTEM);
   mode.show(current.mode);

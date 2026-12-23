@@ -1,6 +1,7 @@
 mod add_ons;
 mod bookmarks;
 mod buttons;
+mod default_browser;
 mod downloads;
 mod external_extensions;
 mod fake_engine;

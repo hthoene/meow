@@ -109,6 +109,8 @@ impl<E: Engine> Profile<E> {
             | UiCommand::SetProfileOptions { .. }
             | UiCommand::SetUpdateSettings { .. }
             | UiCommand::CheckForUpdate
+            | UiCommand::CheckDefaultBrowser
+            | UiCommand::BecomeDefaultBrowser
             | UiCommand::InstallUpdate
             | UiCommand::RestartToUpdate
             | UiCommand::CancelDownloadsAndRestart => {}

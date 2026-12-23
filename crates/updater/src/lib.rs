@@ -21,6 +21,9 @@ mod files;
 mod http;
 mod installation;
 mod launch;
+#[cfg_attr(windows, path = "registration/windows.rs")]
+#[cfg_attr(not(windows), path = "registration/elsewhere.rs")]
+mod registration;
 mod release;
 mod requests;
 mod stage;
