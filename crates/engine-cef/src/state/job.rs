@@ -2,7 +2,10 @@
 
 use std::sync::Arc;
 
-use cef::{Browser, ImplTask, Task, ThreadId, WrapTask, post_delayed_task, rc::Rc, wrap_task};
+use cef::{
+    Browser, ImplTask, ImplWindow, Task, ThreadId, Window, WrapTask, post_delayed_task, rc::Rc,
+    wrap_task,
+};
 use meow_core::{
     DownloadId, EngineEvent, EngineTool, Extension, ProfileEvent, ProfileId, TabId, WindowId,
 };
@@ -21,6 +24,7 @@ pub(crate) enum Job {
     ReportWindow(WindowId),
     ShowPopup(WindowId),
     ClosePopup(WindowId),
+    Activate(Window),
     RemoveFindBar(TabId, FindBar),
     FindExtensions(ProfileId),
     ReportExtensions(ProfileId, Vec<Extension>),
@@ -72,6 +76,7 @@ impl State {
             Job::ReportWindow(id) => for_window(id, Self::report_window),
             Job::ShowPopup(id) => for_window(id, |_, window| popup::show(window)),
             Job::ClosePopup(id) => for_window(id, |_, window| popup::close(window)),
+            Job::Activate(window) => window.activate(),
             Job::RemoveFindBar(tab, bar) => self.remove_find_bar(*tab, bar),
             Job::FindExtensions(id) => {
                 if let Some(profile) = self.profile(*id) {

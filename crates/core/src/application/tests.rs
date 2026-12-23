@@ -17,6 +17,7 @@ mod passwords;
 mod pinned_tabs;
 mod profiles;
 mod programs;
+mod questions;
 mod recovery;
 mod sessions;
 mod tidying;

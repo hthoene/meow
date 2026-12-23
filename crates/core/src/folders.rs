@@ -180,6 +180,11 @@ impl ProfileFolder {
         self.own_file("closed-tabs.json")
     }
 
+    /// The file for permissions that end with a visit.
+    pub(crate) fn visits(&self) -> StoredFile {
+        self.own_file("visit-permissions.json").irreplaceable()
+    }
+
     pub(crate) fn bookmarks(&self) -> StoredFile {
         self.own_file("bookmarks.json").irreplaceable()
     }

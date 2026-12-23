@@ -2,7 +2,7 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{Appearance, PageAddress, Zoom};
+use crate::{Appearance, PageAddress, PageQuestion, Zoom};
 
 /// Identifies a tab for as long as the browser runs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -34,21 +34,9 @@ pub struct Tab {
     pub asleep: bool,
     /// The group it belongs to. The tabs of a group stand next to each other.
     pub group: Option<GroupName>,
-    /// The page wants to hand an address over to another program.
-    pub program: Option<ProgramQuestion>,
+    /// What the page wants to know from the user first.
+    pub question: Option<PageQuestion>,
     pub zoom: Zoom,
-}
-
-/// Asks the user whether a page may open an address with another program. The answer is
-/// [`UiCommand::AnswerProgramQuestion`](crate::UiCommand::AnswerProgramQuestion).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(test, derive(ts_rs::TS))]
-pub struct ProgramQuestion {
-    /// The website of the page, or none if it belongs to none.
-    pub website: Option<GroupName>,
-    /// The name of the program, or none if the system knows no program for the address.
-    pub program: Option<String>,
-    pub address: PageAddress,
 }
 
 /// Name of a group of tabs, which is their website. `Debug` hides it to keep it out of logs.

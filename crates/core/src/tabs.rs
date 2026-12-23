@@ -5,7 +5,7 @@ mod groups;
 use meow_module_api::tabs::Timestamp;
 use meow_ui_protocol::{FindResult, FindText, GroupName, Tab, TabId, Zoom};
 
-use crate::{route::Route, website::website};
+use crate::{profile::OpenQuestion, route::Route, website::website};
 
 /// What the user looks for on the page of a tab.
 #[derive(Clone, Default)]
@@ -29,6 +29,8 @@ pub(crate) struct OpenTab {
     pub(crate) route: Route,
     /// The last question of the current page about another program.
     pub(crate) program_question: Option<u32>,
+    /// What the current page asks, the oldest first.
+    pub(crate) questions: Vec<OpenQuestion>,
     pub(crate) search: Search,
     /// False until a tab of an earlier time is shown. The engine does not know it before that.
     pub(crate) is_in_engine: bool,
@@ -53,13 +55,14 @@ impl OpenTab {
                 pinned: false,
                 asleep: false,
                 group: None,
-                program: None,
+                question: None,
                 zoom: Zoom::default(),
             },
             key,
             last_used: now,
             route: Route::new(address),
             program_question: None,
+            questions: Vec::new(),
             search: Search::default(),
             is_in_engine: true,
             website: website(address),

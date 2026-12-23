@@ -40,7 +40,9 @@ impl<E: Engine> Profile<E> {
             UiCommand::Forward { id } => self.engine().go_forward(id),
             UiCommand::Stop { id } => self.engine().stop(id),
             UiCommand::Zoom { id, step } => self.engine().zoom(id, step),
-            UiCommand::AnswerProgramQuestion { id, open } => self.answer_program(id, open),
+            command @ (UiCommand::ShowQuestion { .. } | UiCommand::AnswerQuestion { .. }) => {
+                self.question_command(window, &command);
+            }
             UiCommand::OpenSettings { place } => self.open_settings(window, place),
             UiCommand::OpenMenu { menu, anchor } => {
                 let topic = match menu {

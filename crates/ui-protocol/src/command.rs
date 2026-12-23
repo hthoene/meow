@@ -3,10 +3,10 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Appearance, BookmarkCommand, ClosedTabId, DownloadAction, DownloadId, DownloadSettings,
+    Anchor, Appearance, BookmarkCommand, ClosedTabId, DownloadAction, DownloadId, DownloadSettings,
     ExtensionId, ExtensionSettings, FindCommand, GroupName, MainMenuEntry, Password, Privacy,
-    ProfileId, ProfileLook, ProfileOptions, SettingValue, TabId, TabMenuTopic, TabSettings,
-    UpdateSettings, WarningId, ZoomStep,
+    ProfileId, ProfileLook, ProfileOptions, QuestionId, Rect, SettingValue, TabId, TabMenuTopic,
+    TabSettings, UpdateSettings, WarningId, ZoomStep,
 };
 
 /// What someone typed into the address bar. `Debug` hides it to keep it out of logs.
@@ -18,27 +18,6 @@ impl fmt::Debug for AddressInput {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("AddressInput(..)")
     }
-}
-
-/// A position inside the interface, in CSS pixels.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(test, derive(ts_rs::TS))]
-pub struct Rect {
-    pub x: f64,
-    pub y: f64,
-    pub width: f64,
-    pub height: f64,
-}
-
-/// The button that opens a menu or the popup of an extension.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(test, derive(ts_rs::TS))]
-#[serde(rename_all = "camelCase")]
-pub struct Anchor {
-    pub button: Rect,
-    /// When the mouse went down on the button, in milliseconds since 1970. If that took the focus
-    /// from what is open below the button, the click only closes it. `None` always opens it.
-    pub pressed_at: Option<f64>,
 }
 
 /// Where the page with the settings opens.
@@ -64,6 +43,8 @@ pub enum Menu {
     Main,
     /// The size of the visible page.
     Zoom,
+    /// What a page asks, see [`UiCommand::ShowQuestion`].
+    Question,
     Profiles,
     /// The version that waits for the user.
     Update,
@@ -199,10 +180,21 @@ pub enum UiCommand {
     ChooseMainMenuEntry {
         entry: MainMenuEntry,
     },
-    /// Answers [`Tab::program`](crate::Tab::program).
-    AnswerProgramQuestion {
-        id: TabId,
-        open: bool,
+    /// Opens the card with [`Tab::question`](crate::Tab::question) of the visible tab, or moves it along
+    /// with its place.
+    ShowQuestion {
+        id: QuestionId,
+        /// The part of the interface below which the card appears.
+        place: Rect,
+        /// Whether the card gets the keyboard, because the user asked for it.
+        focus: bool,
+    },
+    /// Answers the question in the card.
+    AnswerQuestion {
+        id: QuestionId,
+        allow: bool,
+        /// Whether a permission stays decided after this visit.
+        remember: bool,
     },
     OpenSettings {
         #[serde(default)]

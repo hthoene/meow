@@ -12,7 +12,7 @@ import { BarLayout } from './layout.ts';
 import { MainMenuButton } from './main-menu-button.ts';
 import { ModuleButtons } from './module-buttons.ts';
 import { ProfileButton } from './profile-button.ts';
-import { ProgramQuestion } from './program-question.ts';
+import { QuestionSign } from './question-sign.ts';
 import { SideEdge } from './side-edge.ts';
 import { applyEvent } from './state.ts';
 import { TabBar } from './tab-bar.ts';
@@ -33,6 +33,7 @@ const parts = [
   new TabBar(send),
   new Toolbar(send),
   addressBar,
+  new QuestionSign(send),
   new ZoomSign(send),
   new TidyNotice(send),
   new ModuleButtons(send),
@@ -43,7 +44,6 @@ const parts = [
   new UpdateButton(send),
   new ProfileButton(send),
   new MainMenuButton(send),
-  new ProgramQuestion(send),
   new ExtensionQuestions(send),
   new WindowControls(send),
 ];

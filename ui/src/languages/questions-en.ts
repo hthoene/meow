@@ -1,0 +1,45 @@
+import type { Permission } from '../protocol.ts';
+
+const permissions: Record<Permission, string> = {
+  camera: 'Use your camera',
+  cameraMovement: 'Turn and zoom your camera',
+  microphone: 'Use your microphone',
+  location: 'Know your location',
+  notifications: 'Show notifications',
+  clipboard: 'See text and images you copied',
+  midi: 'Control your MIDI devices',
+  downloads: 'Download several files',
+  sharedTab: 'Scroll and zoom the tab you share',
+  embeddedData: 'Use the data it stored about you',
+  storage: 'Store large amounts of data on this computer',
+  fonts: 'See the fonts on this computer',
+  hands: 'Track your hands',
+  identity: 'Sign you in on other websites',
+  presence: 'Know when you use this computer',
+  keyboard: 'Receive all keys, also shortcuts',
+  pointer: 'Hide and control your mouse pointer',
+  protectedMedia: 'Identify this computer to play protected media',
+  links: 'Open links of a certain kind from now on',
+  augmentedReality: 'See your surroundings in 3D',
+  virtualReality: 'Use your virtual reality devices',
+  appInstallation: 'Install apps',
+  windows: 'Place windows on all your screens',
+  files: 'Change files and folders you opened with it',
+  localNetwork: 'Reach devices in your local network',
+  thisComputer: 'Reach other programs on this computer',
+  sensors: 'Use motion and light sensors',
+};
+
+export const questions = {
+  permissions,
+  thisPage: 'This page',
+  /** Below the name of a website that is embedded in another one. */
+  embeddedIn: (website: string): string => `on ${website}`,
+  wantsTo: 'wants to',
+  openLinkWith: (program: string): string => `Open a link with ${program}`,
+  openLink: 'Open a link',
+  noProgram: 'No program on this computer can open it.',
+  rememberDecision: 'Remember for this website',
+  block: 'Block',
+  allow: 'Allow',
+};

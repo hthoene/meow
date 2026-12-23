@@ -205,6 +205,7 @@ impl<E: Engine> Profile<E> {
             tab.asleep = true;
             tab.loading = false;
         });
+        self.follow_visit(tab, None);
         // The user was faster.
         let window = self.window_of(tab).and_then(|window| self.window(window));
         if window.is_some_and(|window| window.tabs.active() == Some(tab)) {
