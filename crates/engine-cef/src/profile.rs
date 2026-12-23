@@ -16,9 +16,7 @@ use cef::{
     RequestContextSettings, ResourceRequestHandler, Urlrequest, WrapRequestContextHandler,
     rc::Rc as _, request_context_create_context, wrap_request_context_handler,
 };
-use meow_core::{
-    Backdrop, EngineFolders, NewProfile, OwnPages, ProfileEvent, ProfileId, WebsitePrivacy,
-};
+use meow_core::{Backdrop, EngineFolders, NewProfile, OwnPages, ProfileEvent, ProfileId};
 use meow_module_api::network::FetchId;
 use tracing::error;
 
@@ -28,7 +26,7 @@ use crate::{
     downloads::Downloads,
     extensions,
     hooks::Hooks,
-    interface, privacy, redirect, sessions,
+    interface, redirect, sessions,
     state::{Job, State, close_browser, post},
     web_requests,
 };
@@ -140,11 +138,6 @@ impl State {
             downloads: RefCell::default(),
             background_pages: RefCell::default(),
         }));
-    }
-
-    pub(crate) fn protect(&self, profile: &Profile, privacy: &WebsitePrivacy) {
-        let has_google_key = self.google_key.is_some();
-        privacy::protect_profile(&profile.context(), privacy, has_google_key);
     }
 
     /// Lets Chromium use the files of a profile.

@@ -178,7 +178,7 @@ impl Restart {
             Some(installation) => installation.restart(),
             None => process::Command::new(env::current_exe()?),
         };
-        command.args(env::args_os().skip(1).filter(applies_again));
+        command.args(options(env::args_os().skip(1)));
         let RestartReason::Protection(protection) = reason else {
             return command.spawn().map(drop);
         };
@@ -189,9 +189,13 @@ impl Restart {
     }
 }
 
-fn applies_again(argument: &OsString) -> bool {
-    let is_option = argument.as_encoded_bytes().starts_with(b"-");
-    is_option && !Protection::is_argument(&argument.to_string_lossy())
+/// Those that apply again. Behind `--`, everything is an address.
+fn options(arguments: impl Iterator<Item = OsString>) -> impl Iterator<Item = OsString> {
+    let options = arguments.take_while(|argument| argument != "--");
+    options.filter(|argument| {
+        let is_option = argument.as_encoded_bytes().starts_with(b"-");
+        is_option && !Protection::is_argument(&argument.to_string_lossy())
+    })
 }
 
 /// The password that [`Restart`] hands over. Nobody else can read it on the way.
@@ -289,5 +293,17 @@ fn translate(settings: &UpdateSettings) -> Settings {
         },
         check_interval: Duration::from_hours(settings.check_interval_hours.max(1).into()),
         max_bytes_per_second: (limit > 0).then(|| u64::from(limit) * 1000),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_restart_repeats_options_but_no_addresses() {
+        let arguments = ["--profile=2", "https://a.example/", "--", "--x"];
+        let options: Vec<_> = options(arguments.map(OsString::from).into_iter()).collect();
+        assert_eq!(options, ["--profile=2"]);
     }
 }

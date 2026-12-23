@@ -74,10 +74,11 @@ impl RequestedProfile {
 
 impl Launch {
     /// Understands `--profile=<number>`, `--profile=temporary` and addresses. Chromium handles
-    /// everything else.
+    /// everything else. Like for Chromium, only addresses follow after `--`.
     pub fn from_arguments(Arguments(arguments): Arguments) -> Self {
         let mut launch = Self::default();
-        for argument in arguments {
+        let mut arguments = arguments.into_iter();
+        for argument in arguments.by_ref().take_while(|argument| argument != "--") {
             if let Some(profile) = argument.strip_prefix(PROFILE) {
                 launch.profile = if profile == TEMPORARY {
                     Some(RequestedProfile::Temporary)
@@ -91,6 +92,7 @@ impl Launch {
                 launch.addresses.push(argument);
             }
         }
+        launch.addresses.extend(arguments);
         launch
     }
 
@@ -153,5 +155,9 @@ mod tests {
             (Some(RequestedProfile::Temporary), vec![])
         );
         assert_eq!(parse(&["--profile=../x"]), (None, vec![]));
+        assert_eq!(
+            parse(&["--", "--profile=2"]),
+            (None, vec!["--profile=2".to_owned()])
+        );
     }
 }

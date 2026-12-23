@@ -55,6 +55,10 @@ pub(crate) enum Job {
 }
 
 impl Job {
+    pub(crate) fn close_window(id: WindowId, force: bool) -> Self {
+        Self::CloseWindow { id, force }
+    }
+
     /// Reports what happened to a profile.
     pub(crate) fn report(profile: ProfileId, event: impl Fn() -> ProfileEvent + 'static) -> Self {
         Self::Emit(Arc::new(move || EngineEvent::Profile {

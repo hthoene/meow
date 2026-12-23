@@ -28,6 +28,9 @@ thiserror.workspace = true
 tracing.workspace = true
 ureq = { workspace = true, optional = true }
 
+[target.'cfg(windows)'.dependencies]
+windows-registry.workspace = true
+
 [dev-dependencies]
 bidiff.workspace = true
 minisign.workspace = true

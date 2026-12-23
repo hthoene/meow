@@ -1,6 +1,7 @@
 //! Connects the parts of Meow.
 
 mod add_ons;
+mod default_browser;
 mod files;
 mod instance;
 mod log;
@@ -64,6 +65,7 @@ fn config() -> Config {
         clock: meow_core::system_time,
         file_opener: &files::Files,
         programs: &programs::SystemPrograms,
+        default_browser: &default_browser::SystemBrowser,
     };
     let arguments = env::args_os().skip(1);
     let arguments = arguments.map(|argument| argument.to_string_lossy().into_owned());

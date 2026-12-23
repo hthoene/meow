@@ -15,8 +15,8 @@ use super::fake_engine::FakeEngine;
 use crate::{
     Application, Arguments, EngineEvent, Environment, EventHandler, Folders, Key, KeyPress, Launch,
     Platform, Preparation, ProfileEvent, ProfileId, TabEvent, TabId, WindowEvent, WindowId,
-    WindowState, add_ons::testing::TestRunner, file_opener::NoFiles, modules::NoClipboard,
-    programs::TestPrograms,
+    WindowState, add_ons::testing::TestRunner, default_browser::TestBrowser, file_opener::NoFiles,
+    modules::NoClipboard, programs::TestPrograms,
 };
 
 thread_local! {
@@ -109,6 +109,7 @@ impl Fixture {
             clock: || Timestamp(NOW.get()),
             file_opener: &NoFiles,
             programs: &TestPrograms,
+            default_browser: &TestBrowser,
         };
         let arguments = arguments.iter().map(|argument| (*argument).to_owned());
         let mut launch = Launch::from_arguments(Arguments(arguments.collect()));

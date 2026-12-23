@@ -5,7 +5,7 @@ use meow_ui_protocol::{
     BookmarkMenuTopic, ModuleButton, QuestionId, ShownMenu, TabMenuTopic, WindowState,
 };
 
-use crate::{TabId, WindowId, profile::Suggesting, session::SavedWindow, tabs::Tabs};
+use crate::{TabId, WindowId, WindowPlace, profile::Suggesting, session::SavedWindow, tabs::Tabs};
 
 /// What a menu is about.
 #[derive(Debug, Clone)]
@@ -31,6 +31,8 @@ pub(crate) struct Window {
     pub(crate) id: WindowId,
     pub(crate) tabs: Tabs,
     pub(crate) state: WindowState,
+    /// None until the window is visible, unless it returned.
+    pub(crate) place: Option<WindowPlace>,
     pub(crate) shown: bool,
     /// The window that has to stay in front of this one when it appears.
     pub(crate) behind: Option<WindowId>,
@@ -62,6 +64,7 @@ impl Window {
                 maximized: false,
                 focused: true,
             },
+            place: None,
             shown: false,
             behind: None,
             waiting: Vec::new(),

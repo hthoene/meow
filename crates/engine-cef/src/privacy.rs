@@ -2,11 +2,13 @@
 
 use cef::{
     CefString, CommandLine, ImplCommandLine, ImplPreferenceManager, JsonParserOptions,
-    JsonWriterOptions, RequestContext, parse_json, preference_manager_get_global, write_json,
+    JsonWriterOptions, parse_json, preference_manager_get_global, write_json,
 };
-use meow_core::{ConnectionPrivacy, HttpsMode, SecureDns, Site, WebsitePrivacy};
+use meow_core::{ConnectionPrivacy, HttpsMode, ProfileId, SecureDns, Site, WebsitePrivacy};
 use serde_json::{Map, Value, json};
 use tracing::error;
+
+use crate::state::State;
 
 /// Parts of Chromium that contact Google in the background for features that Meow does not have, or
 /// that only work with a key for Google's services.
@@ -86,17 +88,19 @@ pub(crate) fn extend(command_line: &CommandLine, switch: &str, more: &[&str]) {
     command_line.append_switch_with_value(Some(&switch), Some(&all));
 }
 
-pub(crate) fn protect_profile(
-    profile: &RequestContext,
-    privacy: &WebsitePrivacy,
-    has_google_key: bool,
-) {
-    let exceptions = read(profile, COOKIE_EXCEPTIONS);
-    let mut preferences = profile_preferences(privacy, exceptions);
-    // Without a key, Google would answer every question for its lists with an error.
-    let uses_google = has_google_key && privacy.safe_browsing;
-    preferences.push(("safebrowsing.enabled", uses_google.into()));
-    write(profile, preferences);
+impl State {
+    pub(crate) fn protect_profile(&self, profile: ProfileId, privacy: &WebsitePrivacy) {
+        let Some(profile) = self.profile(profile) else {
+            return;
+        };
+        let context = profile.context();
+        let exceptions = read(&context, COOKIE_EXCEPTIONS);
+        let mut preferences = profile_preferences(privacy, exceptions);
+        // Without a key, Google would answer every question for its lists with an error.
+        let uses_google = self.google_key.is_some() && privacy.safe_browsing;
+        preferences.push(("safebrowsing.enabled", uses_google.into()));
+        write(&context, preferences);
+    }
 }
 
 pub(crate) fn protect_connections(privacy: &ConnectionPrivacy) {

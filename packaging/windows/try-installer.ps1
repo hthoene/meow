@@ -25,6 +25,11 @@ Invoke-Program $Installer '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DI
 $size = (Get-ChildItem $folder -Recurse | Measure-Object Length -Sum).Sum
 "Installer: {0:N0} MB, installed: {1:N0} MB" -f ((Get-Item $Installer).Length / 1MB), ($size / 1MB)
 
+$capabilities = 'HKCU:\' + (Get-ItemPropertyValue HKCU:\Software\RegisteredApplications Meow)
+$program = Get-ItemPropertyValue "$capabilities\URLAssociations" https
+$command = (Get-Item "HKCU:\Software\Classes\$program\shell\open\command").GetValue('')
+if ($command -ne "`"$launcher`" --meow-open `"%1`"") { throw "links would start: $command" }
+
 if ($Signed) {
     $programs = $Installer, $launcher, "$folder\unins000.exe", "$folder\versions\*\meow*.exe",
         "$folder\versions\*\meow.dll", "$folder\versions\*\chrome_elf.dll"
@@ -52,5 +57,11 @@ foreach ($attempt in 1..60) {
     Start-Sleep -Milliseconds 500
 }
 if (Test-Path $folder) { throw "left behind: $(Get-ChildItem $folder -Name)" }
+foreach ($key in 'Clients\StartMenuInternet\Meow', 'Classes\MeowHTML') {
+    if (Test-Path "HKCU:\Software\$key") { throw "left behind: $key" }
+}
+if ((Get-Item HKCU:\Software\RegisteredApplications).Property -contains 'Meow') {
+    throw 'left behind in the list of programs'
+}
 Remove-Item -Recurse -Force $env:MEOW_DATA
 'Uninstalled completely'
