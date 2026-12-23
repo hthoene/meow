@@ -6,6 +6,7 @@ use meow_module_api::{
     navigation::Warning, network::FetchResult, pages::ScriptResult, tabs::Transition,
     ui::PageMessage,
 };
+use meow_ui_protocol::Zoom;
 
 use super::{ClickTarget, DownloadReport, MenuChoice, MenuEntry, WindowId};
 use crate::{Extension, ExtensionId, KeyPress, ProfileId, TabId, WindowState, address};
@@ -239,6 +240,8 @@ pub enum TabChange {
         can_go_back: bool,
         can_go_forward: bool,
     },
+    /// The size may have changed, by any means.
+    Zoom(Zoom),
 }
 
 /// A tab the engine created on its own, in the window of the tab whose page opened it.

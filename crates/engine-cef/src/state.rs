@@ -15,7 +15,7 @@ use cef::{
     post_delayed_task, quit_message_loop, rc::Rc as _, wrap_task,
 };
 use meow_core::{
-    ClickTarget, DownloadId, EngineEvent, EventHandler, Extension, KeyPress, MenuEntry,
+    ClickTarget, DownloadId, EngineEvent, EngineTool, EventHandler, Extension, KeyPress, MenuEntry,
     ProfileEvent, ProfileId, TabEvent, TabId, WebHooks, WindowEvent, WindowId,
 };
 
@@ -314,6 +314,7 @@ pub(crate) enum Job {
     DropQuestion(i32),
     EndQuiet(TabId, i32),
     ReportOpened(TabId),
+    StartTool(TabId, EngineTool),
     CloseWindow {
         id: WindowId,
         force: bool,
@@ -370,6 +371,7 @@ impl State {
             Job::DropQuestion(number) => self.receive_answer(*number, true),
             Job::EndQuiet(tab, number) => self.expire_quiet(*tab, *number),
             Job::ReportOpened(id) => self.report_unknown_tab(*id),
+            Job::StartTool(tab, tool) => self.start_tool(*tab, *tool),
             Job::CloseWindow { id, force } => {
                 if let Some(window) = self.window(*id) {
                     self.close_window(&window, *force);

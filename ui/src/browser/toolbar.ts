@@ -4,7 +4,7 @@ import { texts } from '../language.ts';
 import type { BrowserState, TabId } from '../protocol.ts';
 import { activeTab } from './state.ts';
 
-/** Back, forward, reload and settings. */
+/** Back, forward and reload. */
 export class Toolbar {
   readonly #back = byId('back', HTMLButtonElement);
   readonly #forward = byId('forward', HTMLButtonElement);
@@ -24,9 +24,6 @@ export class Toolbar {
     onTab(this.#back, () => 'back');
     onTab(this.#forward, () => 'forward');
     onTab(this.#reload, () => (this.#loading ? 'stop' : 'reload'));
-    byId('settings', HTMLButtonElement).addEventListener('click', () => {
-      send({ type: 'openSettings', place: 'anywhere' });
-    });
   }
 
   render(state: BrowserState): void {

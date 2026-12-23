@@ -51,8 +51,9 @@ export class BookmarkBar {
 
   render({ appearance, bookmarkBar }: BrowserState, event: UiEvent): void {
     this.#element.hidden = !appearance.layout.bookmarkBar;
-    if (event.type === 'bookmarkMenuShown') this.#topic = event.topic;
-    else if (bookmarkBar === this.#bar && event.type !== 'appearanceChanged') return;
+    if (event.type === 'menuShown') {
+      this.#topic = event.menu?.type === 'bookmarks' ? event.menu.topic : null;
+    } else if (bookmarkBar === this.#bar && event.type !== 'appearanceChanged') return;
     if (bookmarkBar !== this.#bar) this.#show(bookmarkBar);
     const hint = this.#items.querySelector('p');
     if (hint) setText(hint, texts().noBarBookmarks);

@@ -1,9 +1,9 @@
 //! Does what the user wants in the interface.
 
-use meow_ui_protocol::{BrowserState, TabId, UiCommand, UiEvent};
+use meow_ui_protocol::{BrowserState, Menu, TabId, UiCommand, UiEvent};
 
 use super::Profile;
-use crate::{WindowId, address, engine::Engine};
+use crate::{WindowId, address, engine::Engine, window::MenuTopic};
 
 impl<E: Engine> Profile<E> {
     #[expect(clippy::too_many_lines, reason = "a flat list of all commands")]
@@ -39,10 +39,16 @@ impl<E: Engine> Profile<E> {
             UiCommand::Back { id } => self.engine().go_back(id),
             UiCommand::Forward { id } => self.engine().go_forward(id),
             UiCommand::Stop { id } => self.engine().stop(id),
+            UiCommand::Zoom { id, step } => self.engine().zoom(id, step),
             UiCommand::AnswerProgramQuestion { id, open } => self.answer_program(id, open),
             UiCommand::OpenSettings { place } => self.open_settings(window, place),
-            UiCommand::OpenMenu { .. } | UiCommand::ActivateExtension { .. } => {
-                self.open_popup(window, command);
+            UiCommand::OpenMenu { menu, anchor } => {
+                let topic = (menu == Menu::Main).then_some(MenuTopic::Main);
+                self.open_menu(window, menu, topic, anchor);
+            }
+            UiCommand::ChooseMainMenuEntry { entry } => self.choose_from_main_menu(window, entry),
+            UiCommand::ActivateExtension { id, anchor } => {
+                self.open_extension_popup(window, &id, anchor);
             }
             command @ (UiCommand::SetExtensionEnabled { .. }
             | UiCommand::RemoveExtension { .. }

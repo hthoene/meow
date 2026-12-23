@@ -104,6 +104,7 @@ impl State {
         if let Some(window) = owner.native() {
             window.set_title(Some(&CefString::from(title.as_str())));
         }
+        self.report_zoom(id);
     }
 
     /// The system shows the title of the active page, for example in the task bar.

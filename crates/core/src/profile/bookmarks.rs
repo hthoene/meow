@@ -6,8 +6,8 @@ use std::{
 };
 
 use meow_ui_protocol::{
-    Anchor, BookmarkBar, BookmarkCommand, BookmarkId, BookmarkMenu, BookmarkMenuTopic, Menu, TabId,
-    UiCommand, UiEvent,
+    Anchor, BookmarkBar, BookmarkCommand, BookmarkId, BookmarkMenu, BookmarkMenuTopic, Menu,
+    ShownMenu, TabId, UiEvent,
 };
 use tracing::error;
 
@@ -107,10 +107,7 @@ impl<E: Engine> Profile<E> {
             BookmarkMenuTopic::Actions { .. } => Menu::BookmarkActions,
             _ => Menu::Bookmarks,
         };
-        if let Some(window) = self.window_mut(id) {
-            window.menu = Some(MenuTopic::Bookmarks(topic));
-            self.open_popup(id, UiCommand::OpenMenu { menu, anchor });
-        }
+        self.open_menu(id, menu, Some(MenuTopic::Bookmarks(topic)), anchor);
     }
 
     pub(super) fn request_bookmark_menu(&self, window: WindowId, topic: BookmarkMenuTopic) {
@@ -122,16 +119,6 @@ impl<E: Engine> Profile<E> {
         match self.window(id)?.menu {
             Some(MenuTopic::Bookmarks(topic)) => Some(topic),
             _ => None,
-        }
-    }
-
-    /// Tells the interface which of its buttons has a menu with bookmarks open.
-    pub(super) fn change_popup(&mut self, id: WindowId, is_open: bool) {
-        let topic = self.bookmark_topic(id).filter(|_| is_open);
-        let window = self.window_mut(id);
-        if let Some(window) = window.filter(|window| window.shown_bookmarks != topic) {
-            window.shown_bookmarks = topic;
-            self.emit(id, &UiEvent::BookmarkMenuShown { topic });
         }
     }
 
@@ -224,10 +211,8 @@ impl<E: Engine> Profile<E> {
         let windows: Vec<_> = self.windows.iter().map(|window| window.id).collect();
         for window in windows {
             self.update_page_saved(window);
-            let shown = self
-                .window(window)
-                .and_then(|window| window.shown_bookmarks);
-            if shown.is_some() {
+            let shown = self.window(window).and_then(|window| window.shown_menu);
+            if matches!(shown, Some(ShownMenu::Bookmarks { .. })) {
                 self.describe_bookmark_menu(window);
             }
         }

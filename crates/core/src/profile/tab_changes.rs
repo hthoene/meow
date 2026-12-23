@@ -102,6 +102,7 @@ impl<E: Engine> Profile<E> {
                 tab.can_go_back = can_go_back;
                 tab.can_go_forward = can_go_forward;
             }
+            TabChange::Zoom(zoom) => tab.zoom = zoom,
         });
         // Until it has a page, a tab stays beside the one that opened it.
         if is_address && !(was_empty && self.is_empty(id)) {

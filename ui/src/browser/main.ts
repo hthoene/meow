@@ -9,6 +9,7 @@ import { DownloadButton } from './download-button.ts';
 import { ExtensionBar } from './extension-bar.ts';
 import { ExtensionQuestions } from './extension-questions.ts';
 import { BarLayout } from './layout.ts';
+import { MainMenuButton } from './main-menu-button.ts';
 import { ModuleButtons } from './module-buttons.ts';
 import { ProfileButton } from './profile-button.ts';
 import { ProgramQuestion } from './program-question.ts';
@@ -19,6 +20,7 @@ import { TidyNotice } from './tidy-notice.ts';
 import { Toolbar } from './toolbar.ts';
 import { UpdateButton } from './update-button.ts';
 import { WindowControls } from './window-controls.ts';
+import { ZoomSign } from './zoom-sign.ts';
 
 let state: BrowserState | null = null;
 
@@ -31,6 +33,7 @@ const parts = [
   new TabBar(send),
   new Toolbar(send),
   addressBar,
+  new ZoomSign(send),
   new TidyNotice(send),
   new ModuleButtons(send),
   new ExtensionBar(send),
@@ -39,6 +42,7 @@ const parts = [
   new DownloadButton(send),
   new UpdateButton(send),
   new ProfileButton(send),
+  new MainMenuButton(send),
   new ProgramQuestion(send),
   new ExtensionQuestions(send),
   new WindowControls(send),

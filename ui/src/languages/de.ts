@@ -1,6 +1,7 @@
 import { addOns } from './add-ons-de.ts';
 import { bookmarks } from './bookmarks-de.ts';
 import { downloads } from './downloads-de.ts';
+import { mainMenu } from './main-menu-de.ts';
 import { passwords } from './passwords-de.ts';
 import type { Texts } from './en.ts';
 
@@ -230,6 +231,7 @@ export const de: Texts = {
   networkSignInHint: 'Fragt bei Google nach, wenn sichere Seiten nicht laden.',
 
   ...bookmarks,
+  ...mainMenu,
   ...downloads,
   ...addOns,
   ...passwords,

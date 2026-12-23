@@ -1,13 +1,14 @@
 //! One window of a profile.
 
 use meow_module_api::ui::SurfaceId;
-use meow_ui_protocol::{BookmarkMenuTopic, ModuleButton, TabMenuTopic, WindowState};
+use meow_ui_protocol::{BookmarkMenuTopic, ModuleButton, ShownMenu, TabMenuTopic, WindowState};
 
 use crate::{TabId, WindowId, session::SavedWindow, tabs::Tabs};
 
-/// What a menu is about that gets its content from the core.
+/// What a menu is about.
 #[derive(Debug, Clone)]
 pub(crate) enum MenuTopic {
+    Main,
     Tabs(TabMenuTopic),
     Bookmarks(BookmarkMenuTopic),
 }
@@ -26,8 +27,8 @@ pub(crate) struct Window {
     pub(crate) closing: Option<SavedWindow>,
     /// What the last menu was about, which may still be open.
     pub(crate) menu: Option<MenuTopic>,
-    /// What the menu with bookmarks is about while the user sees it.
-    pub(crate) shown_bookmarks: Option<BookmarkMenuTopic>,
+    /// The menu that the user sees, if its button stands out.
+    pub(crate) shown_menu: Option<ShownMenu>,
     /// Whether the interface shows the visible page as a bookmark.
     pub(crate) is_page_saved: bool,
     /// The buttons of modules that the interface shows.
@@ -52,7 +53,7 @@ impl Window {
             requested_panel: None,
             closing: None,
             menu: None,
-            shown_bookmarks: None,
+            shown_menu: None,
             is_page_saved: false,
         }
     }

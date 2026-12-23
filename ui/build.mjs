@@ -18,6 +18,8 @@ await Promise.all([
     entryPoints: [
       { in: 'src/browser/main.ts', out: 'browser' },
       { in: 'src/browser/browser.css', out: 'browser' },
+      { in: 'src/menus/main-menu.ts', out: 'main-menu' },
+      { in: 'src/menus/main-menu.css', out: 'main-menu' },
       { in: 'src/menus/profile-menu.ts', out: 'profile-menu' },
       { in: 'src/menus/profile-menu.css', out: 'profile-menu' },
       { in: 'src/menus/update-card.ts', out: 'update-card' },
@@ -48,6 +50,7 @@ await Promise.all([
     ],
   }),
   cp('src/index.html', 'dist/index.html'),
+  cp('src/main-menu.html', 'dist/main-menu.html'),
   cp('src/profile-menu.html', 'dist/profile-menu.html'),
   cp('src/update-card.html', 'dist/update-card.html'),
   cp('src/tab-menu.html', 'dist/tab-menu.html'),

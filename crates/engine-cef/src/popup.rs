@@ -5,6 +5,8 @@
 //! ask which one is set. The window therefore starts with the manifest, a page every extension has,
 //! and moves on from there. Only then does it become visible.
 
+mod place;
+
 use std::{
     cell::{Cell, RefCell},
     time::{SystemTime, UNIX_EPOCH},
@@ -18,22 +20,14 @@ use cef::{
 };
 use meow_core::{Anchor, ExtensionId, Menu, WindowEvent, WindowId};
 
+pub(crate) use self::place::MIN_SIZE;
+use self::place::{Alignment, MAX_SIZE, Place, bounds, max_menu_size};
 use crate::{
     client::Role,
     interface,
     state::{self, Job, State, post},
     tab,
     window::{BrowserWindow, set_icon},
-};
-
-/// The limits Chrome has for popups.
-pub(crate) const MIN_SIZE: Size = Size {
-    width: 25,
-    height: 25,
-};
-pub(crate) const MAX_SIZE: Size = Size {
-    width: 800,
-    height: 600,
 };
 
 /// How long before the click a popup may close because of it. Windows moves the focus first and tells the
@@ -71,23 +65,6 @@ pub(crate) struct Popup {
     size: Cell<Option<(i32, i32)>>,
     /// CEF reports to the observer as long as this exists.
     pub(crate) click_observer: Cell<Option<Registration>>,
-}
-
-/// Where a popup appears, always inside the window.
-#[derive(Clone, Copy)]
-struct Place {
-    button: meow_core::Rect,
-    alignment: Alignment,
-}
-
-#[derive(Clone, Copy)]
-enum Alignment {
-    /// Below a button at the right side of the window, ending at the same edge.
-    End,
-    /// Below a button, starting at the same edge.
-    Start,
-    /// Like `Start`, or at the pointer. It moves up if there is no space below.
-    Pointer,
 }
 
 impl Popup {
@@ -138,7 +115,8 @@ pub(crate) fn open_extension(
 
 pub(crate) fn open_menu(window: &BrowserWindow, menu: Menu, anchor: Anchor) {
     let alignment = match menu {
-        Menu::Profiles
+        Menu::Main
+        | Menu::Profiles
         | Menu::Update
         | Menu::Downloads
         | Menu::CloseWithDownloads
@@ -198,8 +176,19 @@ pub(crate) fn close(window: &BrowserWindow) {
 /// Lets the size of the page decide about the popup. The first page must not take part, because the
 /// measured size only grows until a page is loaded.
 pub(crate) fn follow_page_size(browser: &Browser) {
+    follow_up_to(browser, &MAX_SIZE);
+}
+
+/// The same for the page of a menu or panel.
+pub(crate) fn follow_menu_size(window: WindowId, browser: &Browser) {
+    let window = state::with(|state| state.window(window)).flatten();
+    let limit = window.and_then(|window| max_menu_size(&window));
+    follow_up_to(browser, &limit.unwrap_or(MAX_SIZE));
+}
+
+fn follow_up_to(browser: &Browser, limit: &Size) {
     if let Some(host) = browser.host() {
-        host.set_auto_resize_enabled(1, Some(&MIN_SIZE), Some(&MAX_SIZE));
+        host.set_auto_resize_enabled(1, Some(&MIN_SIZE), Some(limit));
     }
 }
 
@@ -246,27 +235,6 @@ pub(crate) fn show(window: &BrowserWindow) {
         popup.show();
         popup.activate();
     }
-}
-
-fn bounds(window: &BrowserWindow, size: &Size) -> Option<Rect> {
-    let Place { button, alignment } = window.popup.place.get()?;
-    let window = window.native()?.client_area_bounds_in_screen();
-    let below = tab::pixels(button.y + button.height);
-    let (x, y) = match alignment {
-        Alignment::End => (tab::pixels(button.x + button.width) - size.width, below),
-        Alignment::Start => (tab::pixels(button.x), below),
-        Alignment::Pointer => {
-            let limit = (window.height - size.height).max(0);
-            (tab::pixels(button.x), below.min(limit))
-        }
-    };
-    let limit = (window.width - size.width).max(0);
-    Some(Rect {
-        x: window.x + x.clamp(0, limit),
-        y: window.y + y,
-        width: size.width,
-        height: size.height,
-    })
 }
 
 /// The clock of the interface.

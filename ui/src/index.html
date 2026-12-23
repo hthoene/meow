@@ -33,6 +33,7 @@
         <circle cx="14.5" cy="7.5" r="2.5" />
         <circle cx="9.5" cy="16.5" r="2.5" />
       </symbol>
+      <symbol id="icon-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" /></symbol>
       <symbol id="icon-download" viewBox="0 0 24 24">
         <path d="M12 4v11m-5-5 5 5 5-5" />
         <path class="meow-download-line" d="M5 19.5h14" />
@@ -152,6 +153,7 @@
               <span></span><strong></strong><span></span>
             </div>
           </div>
+          <button id="zoom" class="meow-address-sign" type="button" hidden></button>
         </form>
 
         <div id="tool-end" class="meow-tool-end">
@@ -204,13 +206,14 @@
           </div>
           <button id="profile" class="meow-tool" type="button" aria-haspopup="menu" hidden></button>
           <button
-            id="settings"
+            id="main-menu"
             class="meow-tool"
             type="button"
-            data-label="settings"
-            data-tooltip="settings"
+            data-label="menu"
+            data-tooltip="menu"
+            aria-haspopup="menu"
           >
-            <svg aria-hidden="true"><use href="#icon-settings" /></svg>
+            <svg aria-hidden="true"><use href="#icon-menu" /></svg>
           </button>
         </div>
       </div>
