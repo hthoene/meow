@@ -3,12 +3,14 @@ import type { SendCommand } from '../host.ts';
 import { texts } from '../language.ts';
 import type { BrowserState, GroupName, Tab, TabId, TabPlacement, UiEvent } from '../protocol.ts';
 import { BarHold } from './bar-hold.ts';
+import { BarRoom } from './bar-room.ts';
 import { BarUse } from './bar-use.ts';
 import { GroupView } from './group-view.ts';
+import { groupsThatFit } from './open-groups.ts';
 import { activeTab } from './state.ts';
 import { movableOf, neighboursOf, TabDrag } from './tab-drag.ts';
 import { focusTarget } from './tab-keys.ts';
-import { arrange, isGroup, near, shownTabs, type Item } from './tab-order.ts';
+import { arrange, isGroup, near, shownTabs, unfold, type Item } from './tab-order.ts';
 import { pointOf, TabView, tabTitle } from './tab-view.ts';
 
 /** So many tabs or groups on each side of the visible one are enough to fill a window. */
@@ -18,7 +20,7 @@ const MAX_GLIDING = 200;
 
 /**
  * The row or list of tabs. Arrow keys move the focus, or the tab together with Ctrl and Shift. Enter
- * switches, Delete closes. Only the group of the visible tab is open.
+ * switches, Delete closes. Groups only fold when the tabs would not fit otherwise.
  */
 export class TabBar {
   readonly #list = byId('tabs', HTMLElement);
@@ -28,7 +30,10 @@ export class TabBar {
   readonly #send: SendCommand;
   readonly #drag: TabDrag;
   readonly #hold: BarHold;
+  readonly #room: BarRoom;
   #open: ReadonlySet<GroupName> = new Set();
+  /** So many tabs were there when the bar last chose the open groups. */
+  #count = 0;
   #active: TabId | null = null;
   #latest: BrowserState | null = null;
   #tabStop: HTMLButtonElement | undefined;
@@ -54,6 +59,9 @@ export class TabBar {
     new BarUse(row, this.#list, send);
     this.#hold = new BarHold(row, this.#list, () => {
       if (this.#latest) this.#settle(this.#latest);
+    });
+    this.#room = new BarRoom(row, this.#list, (isFirst) => {
+      this.#fit(isFirst);
     });
     row.addEventListener('contextmenu', (event) => {
       event.preventDefault();
@@ -96,7 +104,7 @@ export class TabBar {
     const folds = [...this.#open].some((group) => !open.has(group));
     if (this.#hold.active && placement === 'top') this.#keepWidths(event, opens);
     this.#open = open;
-    const items = arrange(state.tabs, open);
+    const items = this.#itemsOf(state);
     const isMove = event.type === 'tabMoved' || event.type === 'tabsArranged';
     if (isMove || (this.#drag.active && ['tabOpened', 'tabClosed'].includes(event.type))) {
       this.#glide(state, items, event);
@@ -111,12 +119,39 @@ export class TabBar {
     if (event.type === 'tabMoved') this.#announce(state, event.id);
   }
 
-  /** While the pointer is busy in the bar, the group that was open before stays that way. */
+  /** While the pointer is busy in the bar, all groups that were open before stay that way. */
   #groupsToOpen(state: BrowserState): ReadonlySet<GroupName> {
+    const { lengths } = this.#room;
     const group = activeTab(state)?.group ?? null;
-    const open = new Set(this.#hold.active ? this.#open : []);
-    if (group !== null) open.add(group);
-    return open;
+    if (this.#hold.active || !lengths)
+      return new Set(group === null ? this.#open : [...this.#open, group]);
+    const count = state.tabs.length;
+    const isSteady = count === this.#count;
+    this.#count = count;
+    return groupsThatFit(arrange(state.tabs), lengths, {
+      active: group,
+      open: this.#open,
+      isSteady,
+    });
+  }
+
+  #itemsOf(state: BrowserState): Item[] {
+    return unfold(arrange(state.tabs), this.#open);
+  }
+
+  /** The bar has become longer or shorter. */
+  #fit(isFirst: boolean): void {
+    const state = this.#latest;
+    if (!state || this.#hold.active) return;
+    const open = this.#groupsToOpen(state);
+    const isSame =
+      open.size === this.#open.size && [...open].every((group) => this.#open.has(group));
+    if (isSame) return;
+    this.#open = open;
+    const items = this.#itemsOf(state);
+    if (this.#countNew(items) > 2 * FIRST_TABS) this.#renderInSteps(state, items);
+    else if (isFirst) this.#renderTabs(state, items);
+    else this.#settle(state);
   }
 
   #keepWidths(event: UiEvent, opens: boolean): void {
@@ -127,7 +162,7 @@ export class TabBar {
   /** The pointer has left the bar, which shows now what it would have shown without it. */
   #settle(state: BrowserState): void {
     this.#open = this.#groupsToOpen(state);
-    const items = arrange(state.tabs, this.#open);
+    const items = this.#itemsOf(state);
     this.#glideUnlessMany(() => {
       this.#renderTabs(state, items);
       if (!this.#drag.active) this.#reveal(this.#activeButton());
@@ -170,7 +205,7 @@ export class TabBar {
     requestAnimationFrame(() => {
       setTimeout(() => {
         // An event may have added them already.
-        if (this.#latest === state) this.#renderTabs(state, items);
+        if (this.#latest === state) this.#renderTabs(state, this.#itemsOf(state));
         if (!this.#hold.active) this.#reveal(this.#activeButton());
       });
     });

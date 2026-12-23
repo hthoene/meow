@@ -178,7 +178,7 @@ export const en = {
     'They load in the background once the visible page is ready. Mail and chat pages can then notify you again without a click.',
   groupWebsites: 'Group tabs by website',
   groupWebsitesHint:
-    'Several tabs of the same website stand together. Only the website you are using is open, the others show their icon and how many tabs they have.',
+    'Several tabs of the same website stand together. When the tab bar has no room left, the websites you used longest ago fold to their icon and number of tabs.',
   avoidDuplicates: 'Show open tabs again',
   avoidDuplicatesHint:
     'An address that is already open leads to its tab instead of a second one. Ctrl or Cmd + click still opens a new tab.',

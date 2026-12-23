@@ -12,7 +12,7 @@ export function applyEvent(state: BrowserState, event: UiEvent): BrowserState {
     case 'tabsArranged':
       return { ...state, tabs: changeTabs(state.tabs, event) };
     case 'tabActivated':
-      return { ...state, activeTab: event.id };
+      return activate(state, event.id, event.at);
     case 'tabSettingsChanged':
       return { ...state, tabSettings: event.settings };
     case 'windowChanged':
@@ -94,6 +94,13 @@ function changeTabs(tabs: Tab[], event: TabEvent): Tab[] {
     case 'tabsArranged':
       return rearrange(tabs, event.tabs);
   }
+}
+
+/** Switching counts as use of both tabs. */
+function activate(state: BrowserState, id: TabId, at: number): BrowserState {
+  const used = [state.activeTab, id];
+  const tabs = state.tabs.map((tab) => (used.includes(tab.id) ? { ...tab, lastUsed: at } : tab));
+  return { ...state, tabs, activeTab: id };
 }
 
 function move(tabs: Tab[], id: TabId, index: number): Tab[] {

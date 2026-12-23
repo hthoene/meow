@@ -122,7 +122,7 @@ impl<E: Engine> Profile<E> {
     pub(super) fn is_unused_since(&self, id: TabId, since: Timestamp) -> bool {
         let window = self.window_of(id).and_then(|window| self.window(window));
         window.is_some_and(|window| {
-            let is_free = |tab: &OpenTab| !tab.shown.loading && tab.last_used <= since;
+            let is_free = |tab: &OpenTab| !tab.shown.loading && tab.last_used() <= since;
             window.closing.is_none()
                 && window.tabs.active() != Some(id)
                 && window.tabs.get(id).is_some_and(is_free)

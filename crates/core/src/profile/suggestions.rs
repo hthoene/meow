@@ -214,7 +214,7 @@ impl<E: Engine> Profile<E> {
             .iter()
             .filter(|tab| query.matches(&searched_text(&tab.shown.title, &tab.shown.url)))
             .collect();
-        tabs.sort_by_key(|tab| std::cmp::Reverse(tab.last_used));
+        tabs.sort_by_key(|tab| std::cmp::Reverse(tab.last_used()));
         let mut once = Once::default();
         if let Some(tab) = self.tab(current) {
             // The user sees it already.

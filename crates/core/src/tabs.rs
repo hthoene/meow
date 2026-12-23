@@ -30,8 +30,6 @@ pub(crate) struct OpenTab {
     pub(crate) shown: Tab,
     /// Stays the same when the tab comes back after a restart, unlike its identifier.
     pub(crate) key: u64,
-    /// When it was last visible.
-    pub(crate) last_used: Timestamp,
     pub(crate) route: Route,
     /// The last address in the history, and since when.
     pub(crate) visit: Option<(String, Timestamp)>,
@@ -65,6 +63,7 @@ impl OpenTab {
                 pinned: false,
                 asleep: false,
                 group: None,
+                last_used: now.0,
                 question: None,
                 blocked_popups: Vec::new(),
                 zoom: Zoom::default(),
@@ -72,7 +71,6 @@ impl OpenTab {
                 unresponsive: false,
             },
             key,
-            last_used: now,
             route: Route::new(address),
             visit: None,
             program_question: None,
@@ -93,6 +91,15 @@ impl OpenTab {
 
     pub(crate) fn id(&self) -> TabId {
         self.shown.id
+    }
+
+    /// When it was last visible.
+    pub(crate) fn last_used(&self) -> Timestamp {
+        Timestamp(self.shown.last_used)
+    }
+
+    pub(crate) fn use_at(&mut self, now: Timestamp) {
+        self.shown.last_used = now.0;
     }
 
     /// Whether both are in the same group.
@@ -158,7 +165,7 @@ impl Tabs {
         let previous = self.active.replace(id);
         for id in previous.into_iter().chain([id]) {
             if let Some(tab) = self.get_mut(id) {
-                tab.last_used = now;
+                tab.use_at(now);
             }
         }
         true
