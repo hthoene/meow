@@ -161,8 +161,8 @@ impl Engine for CefEngine {
         self.state.control_download(profile, id, request);
     }
 
-    fn clear_data(&self, profile: ProfileId, span: TimeSpan, data: BrowsingData) {
-        self.state.clear_data(profile, span, data);
+    fn clear_data(&self, window: WindowId, span: TimeSpan, data: BrowsingData) {
+        self.state.clear_data(window, span, data);
     }
 
     fn forget_visits(&self, profile: ProfileId, address: &str, day: Timestamp) {

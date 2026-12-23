@@ -89,9 +89,9 @@ pub trait Engine {
     /// Changes a download. The effect comes back as a [`ProfileEvent::Download`].
     fn control_download(&self, profile: ProfileId, id: DownloadId, request: DownloadRequest);
 
-    /// Clears what Chromium itself remembers of this time. It ends with a [`ProfileEvent::DataCleared`].
-    /// Only for stored profiles.
-    fn clear_data(&self, profile: ProfileId, span: TimeSpan, data: BrowsingData);
+    /// Clears what Chromium itself remembers of this time in the profile of a window. It ends with a
+    /// [`ProfileEvent::DataCleared`]. Only for stored profiles.
+    fn clear_data(&self, window: WindowId, span: TimeSpan, data: BrowsingData);
     /// Makes Chromium forget that a page was visited on the day of this time.
     fn forget_visits(&self, profile: ProfileId, address: &str, day: Timestamp);
     /// Ends with a [`ProfileEvent::CacheMeasured`] if the profile stores such files.

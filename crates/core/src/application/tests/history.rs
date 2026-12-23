@@ -120,6 +120,11 @@ fn a_removed_page_is_also_gone_from_the_closed_tabs() {
     visit(&mut fixture, 2, PAGE, "First");
     fixture.send(&json!({"type": "closeTab", "id": 2}));
     fixture.tab(2, TabEvent::Closed);
+    // Pages of Meow are not listed.
+    fixture.press(Key::Character('T'));
+    visit(&mut fixture, 3, "meow://settings/", "Settings");
+    fixture.send(&json!({"type": "closeTab", "id": 3}));
+    fixture.tab(3, TabEvent::Closed);
     assert_eq!(
         list(&mut fixture, "")["closed"].as_array().unwrap().len(),
         1

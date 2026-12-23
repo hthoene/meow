@@ -85,7 +85,7 @@ impl State {
     /// once none is left.
     pub(crate) fn close_window(&self, window: &BrowserWindow, force: bool) {
         popup::close(window);
-        self.cancel_questions(window.id);
+        self.cancel_calls(window.id);
         let tabs = self.tabs_of(window.id);
         for tab in &tabs {
             self.close_tab(*tab, force);

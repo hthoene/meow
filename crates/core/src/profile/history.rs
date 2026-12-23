@@ -143,11 +143,12 @@ impl<E: Engine> Profile<E> {
 
     fn find_visits(&mut self, window: WindowId, search: HistorySearch) {
         let is_beginning = search.before.is_none() && search.text.0.trim().is_empty();
-        let closed = if is_beginning {
+        let mut closed = if is_beginning {
             self.memory.closed.former()
         } else {
             Vec::new()
         };
+        closed.retain(|tab| is_worth_keeping(&tab.address));
         if self.is_temporary() {
             let list = history::only_closed(&search, &closed);
             self.show_visits(window, list);
@@ -205,7 +206,7 @@ impl<E: Engine> Profile<E> {
             waits_for_engine: true,
             is_complete: true,
         });
-        self.engine().clear_data(self.id(), span, data);
+        self.engine().clear_data(window, span, data);
     }
 
     fn forget_closed_tabs(&mut self, address: Option<&str>, since: Timestamp, until: Timestamp) {

@@ -4,7 +4,9 @@
 
 use std::{io, path::PathBuf, rc::Rc, sync::Arc, thread};
 
-use meow_core::{BrowsingData, EngineEvent, EngineFolders, ProfileEvent, ProfileId, TimeSpan};
+use meow_core::{
+    BrowsingData, EngineEvent, EngineFolders, ProfileEvent, ProfileId, TimeSpan, WindowId,
+};
 use meow_files::Files;
 use meow_module_api::tabs::Timestamp;
 use serde_json::json;
@@ -82,9 +84,9 @@ pub(crate) fn forget_script(pages: &[ForgottenPage]) -> String {
 }
 
 impl State {
-    pub(crate) fn clear_data(&self, profile: ProfileId, span: TimeSpan, data: BrowsingData) {
-        if let Some(profile) = self.profile(profile) {
-            self.call_from_page(&profile, &Purpose::ClearData(span, data));
+    pub(crate) fn clear_data(&self, window: WindowId, span: TimeSpan, data: BrowsingData) {
+        if let Some(owner) = self.window(window) {
+            self.call_from_page(&owner.profile, &Purpose::ClearData { window, span, data });
         }
     }
 

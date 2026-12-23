@@ -90,7 +90,7 @@ impl Engine for FakeEngine {
         self.log(format!("{request:?} {} in {}", id.0, profile.0));
     }
 
-    fn clear_data(&self, _profile: ProfileId, span: TimeSpan, data: BrowsingData) {
+    fn clear_data(&self, _window: WindowId, span: TimeSpan, data: BrowsingData) {
         self.log(format!("clear {span:?} {data:?}"));
     }
     fn forget_visits(&self, _profile: ProfileId, address: &str, _day: Timestamp) {
