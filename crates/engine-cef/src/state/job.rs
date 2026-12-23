@@ -50,6 +50,16 @@ pub(crate) enum Job {
     Emit(Arc<dyn Fn() -> EngineEvent>),
 }
 
+impl Job {
+    /// Reports what happened to a profile.
+    pub(crate) fn report(profile: ProfileId, event: impl Fn() -> ProfileEvent + 'static) -> Self {
+        Self::Emit(Arc::new(move || EngineEvent::Profile {
+            profile,
+            event: event(),
+        }))
+    }
+}
+
 pub(crate) fn post(job: Job) {
     post_delayed(job, 0);
 }

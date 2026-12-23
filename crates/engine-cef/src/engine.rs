@@ -86,7 +86,7 @@ impl Engine for CefEngine {
 
     fn set_backdrop(&self, profile: ProfileId, backdrop: Backdrop) {
         self.with_profile(profile, |profile| {
-            self.state.set_backdrop(profile, backdrop)
+            self.state.set_backdrop(profile, backdrop);
         });
     }
 
@@ -102,12 +102,7 @@ impl Engine for CefEngine {
     }
 
     fn waker(&self, profile: ProfileId) -> Box<dyn Fn() + Send + Sync> {
-        Box::new(move || {
-            post(Job::Emit(Arc::new(move || EngineEvent::Profile {
-                profile,
-                event: ProfileEvent::Woken,
-            })));
-        })
+        Box::new(move || post(Job::report(profile, || ProfileEvent::Woken)))
     }
 
     fn application_waker(&self) -> Box<dyn Fn() + Send + Sync> {
@@ -115,12 +110,9 @@ impl Engine for CefEngine {
     }
 
     fn remind(&self, profile: ProfileId, reminder: Reminder, delay: Duration) {
-        let remind = move || EngineEvent::Profile {
-            profile,
-            event: ProfileEvent::Reminded(reminder),
-        };
+        let remind = Job::report(profile, move || ProfileEvent::Reminded(reminder));
         let delay = i64::try_from(delay.as_millis()).unwrap_or(i64::MAX);
-        post_delayed(Job::Emit(Arc::new(remind)), delay);
+        post_delayed(remind, delay);
     }
 
     fn update_isolated_scripts(&self, profile: ProfileId) {
@@ -128,11 +120,7 @@ impl Engine for CefEngine {
     }
 
     fn set_extension_enabled(&self, profile: ProfileId, extension: &ExtensionId, enabled: bool) {
-        let change = if enabled {
-            Change::Enable
-        } else {
-            Change::Disable
-        };
+        let change = Change::to_enabled(enabled);
         self.state.change_extension(profile, extension, change);
     }
 
