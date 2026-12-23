@@ -27,9 +27,10 @@ pub enum HeaderStart {
     Foreign,
 }
 
-/// Understands up to [`HEADER_BYTES`] from the start of a file.
+/// Understands up to [`HEADER_BYTES`] from the start of a file. After a power loss, Windows can show zeros
+/// instead of what was written last. Without its header, nothing in such a file can be read any more.
 pub fn header_start(bytes: &[u8]) -> HeaderStart {
-    if bytes.is_empty() {
+    if bytes.iter().all(|byte| *byte == 0) {
         return HeaderStart::Empty;
     }
     let id = bytes.strip_prefix(&MAGIC);
@@ -95,6 +96,7 @@ mod tests {
         let id = [7; 24];
         assert_eq!(header_start(&header(&id)), HeaderStart::Encrypted(id));
         assert_eq!(header_start(&[]), HeaderStart::Empty);
+        assert_eq!(header_start(&[0; HEADER_BYTES]), HeaderStart::Empty);
         assert_eq!(header_start(b"SQLite format 3"), HeaderStart::Foreign);
         assert_eq!(header_start(&MAGIC), HeaderStart::Foreign);
     }

@@ -218,6 +218,15 @@ fn meow_restarts_if_the_engine_cannot_close_a_profile() {
 }
 
 #[test]
+fn a_password_that_could_not_be_handed_over_is_refused() {
+    let mut fixture = Fixture::new();
+    let password = "x".repeat(1025);
+    fixture.send(&json!({"type": "protectProfile", "id": 1, "password": password}));
+    assert_eq!(fixture.password_answer()["problem"], "failed");
+    assert!(!fixture.calls().contains(&"close window 1".to_owned()));
+}
+
+#[test]
 fn a_page_that_stays_open_keeps_the_profile_as_it_was() {
     let mut fixture = Fixture::new();
     fixture.send(&json!({"type": "protectProfile", "id": 1, "password": RIGHT}));

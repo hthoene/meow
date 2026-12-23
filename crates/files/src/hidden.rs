@@ -8,6 +8,7 @@ use std::{
 use crate::{
     key::ProfileKey,
     name::{FoundName, HiddenName},
+    protected::sync_folder,
 };
 
 const FILES: &str = "data";
@@ -77,17 +78,34 @@ impl HiddenFolder {
         match key.hide_name(name)? {
             HiddenName::Complete(hidden) => Ok(hidden),
             HiddenName::Long(hidden) => {
-                let path = self.long_names.join(&hidden);
-                if !path.exists() {
+                // A power loss can leave the file without its content.
+                if self.show_name(key, &hidden).as_deref() != Some(name) {
+                    let path = self.long_names.join(&hidden);
                     fs::create_dir_all(&self.long_names)?;
                     // Others write the same at the same time, so the content appears in one step.
-                    let new = path.with_extension(format!("{:?}", std::thread::current().id()));
+                    let (process, thread) = (std::process::id(), std::thread::current().id());
+                    let new = path.with_extension(format!("{process}{thread:?}"));
                     fs::write(&new, key.encrypt_name(name)?)?;
                     fs::rename(new, path)?;
                 }
                 Ok(hidden)
             }
         }
+    }
+
+    /// Returns once all long names are really on the disk.
+    pub(crate) fn sync_long_names(&self) -> io::Result<()> {
+        let names = match fs::read_dir(&self.long_names) {
+            Err(cause) if cause.kind() == io::ErrorKind::NotFound => return Ok(()),
+            names => names?,
+        };
+        for name in names {
+            // Windows wants to write for that.
+            let file = fs::File::options().write(true).open(name?.path())?;
+            file.sync_all()?;
+        }
+        sync_folder(&self.long_names);
+        Ok(())
     }
 }
 
@@ -109,5 +127,19 @@ mod tests {
         }
         assert!(hidden.hide(&key, Path::new("../x")).is_err());
         assert_eq!(hidden.show_name(&key, "desktop.ini"), None);
+    }
+
+    /// A power loss can leave the file with a long name empty.
+    #[test]
+    fn a_lost_long_name_is_written_again() {
+        let folder = tempfile::tempdir().unwrap();
+        let hidden = HiddenFolder::of_profile(folder.path());
+        let key = ProfileKey::random().unwrap();
+        let long = "y".repeat(230);
+        let on_disk = hidden.hide_name(&key, &long).unwrap();
+        fs::write(hidden.long_names.join(&on_disk), b"").unwrap();
+        assert_eq!(hidden.show_name(&key, &on_disk), None);
+        hidden.hide(&key, Path::new(&long)).unwrap();
+        assert_eq!(hidden.show_name(&key, &on_disk), Some(long));
     }
 }

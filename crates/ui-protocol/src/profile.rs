@@ -144,9 +144,18 @@ pub struct Profiles {
 pub struct Password(Zeroizing<String>);
 
 impl Password {
+    /// Meow hands a new password over when it restarts, which must never cut or block it.
+    pub const MAX_BYTES: usize = 1024;
+
     #[must_use]
     pub fn as_str(&self) -> &str {
         &self.0
+    }
+
+    /// Whether a profile can get this one.
+    #[must_use]
+    pub fn is_allowed(&self) -> bool {
+        (1..=Self::MAX_BYTES).contains(&self.0.len())
     }
 }
 

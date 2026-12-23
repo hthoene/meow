@@ -49,6 +49,8 @@ impl ReadAhead {
     pub(crate) fn keep(&mut self, first: u64, text: &[u8]) {
         let end = text.len() - text.len() % BLOCK_BYTES;
         let text = text.get(..end).unwrap_or_default();
+        // Someone else may have read at the same time.
+        self.text.clear();
         self.text.extend_from_slice(text);
         self.next = first + locate(u64::try_from(end).unwrap_or_default()).0;
     }
@@ -56,5 +58,31 @@ impl ReadAhead {
     /// Something changed.
     pub(crate) fn forget(&mut self) {
         *self = Self::default();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn two_readers_at_the_same_time_get_their_own_blocks() {
+        let blocks = |first: u8| -> Vec<u8> {
+            let numbers = (first..).take(64);
+            numbers.flat_map(|number| [number; BLOCK_BYTES]).collect()
+        };
+        let mut ahead = ReadAhead::default();
+        for block in 0..8 {
+            ahead.follow(block, block);
+        }
+        // Both have asked before the first one gets its blocks.
+        assert!(ahead.follow(8, 8) && ahead.follow(9, 9));
+        ahead.keep(8, &blocks(8));
+        ahead.keep(9, &blocks(9));
+        for block in 9..73 {
+            let mut read = [0; BLOCK_BYTES];
+            assert!(ahead.copy(&mut read, block_start(block)));
+            assert_eq!(u64::from(read[0]), block);
+        }
     }
 }
