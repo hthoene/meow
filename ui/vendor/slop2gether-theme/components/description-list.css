@@ -1,0 +1,57 @@
+:where([data-s2g-theme='keynote'], [data-s2g-theme='daylight']) .s2g-description-list {
+  container-type: inline-size;
+  min-inline-size: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+
+  & > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s2g-space-1) var(--s2g-space-4);
+
+    @container (inline-size >= 21em) {
+      grid-template-columns: min(35%, var(--s2g-description-list-label-width, 10rem)) minmax(0, 1fr);
+      align-items: baseline;
+    }
+
+    & + div {
+      margin-block-start: var(--s2g-space-2);
+      padding-block-start: var(--s2g-space-2);
+      border-block-start: var(--s2g-border-width) solid var(--s2g-border);
+    }
+
+    & > dt {
+      font-size: var(--s2g-font-size-sm);
+      font-weight: var(--s2g-weight-medium);
+      color: var(--s2g-text-secondary);
+    }
+
+    & > dd {
+      margin: 0;
+      font-variant-numeric: tabular-nums;
+      color: var(--s2g-text);
+      font-weight: var(--s2g-weight-medium);
+    }
+  }
+
+  &[data-compact] > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: var(--s2g-space-2);
+    margin-block-start: 0;
+    padding-block: var(--s2g-space-2);
+    border-block-start: var(--s2g-border-width) solid var(--s2g-border);
+
+    & > dt {
+      font: inherit;
+      color: inherit;
+    }
+
+    & > dd {
+      margin-inline-start: auto;
+      text-align: end;
+      font-weight: var(--s2g-weight-bold);
+    }
+  }
+}
