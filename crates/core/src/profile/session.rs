@@ -1,6 +1,7 @@
 //! Remembers the open tabs for the next start and closed ones for a while.
 
 use std::{
+    iter,
     mem::{replace, take},
     thread::{self, JoinHandle},
     time::Duration,
@@ -100,14 +101,17 @@ impl<E: Engine> Profile<E> {
             self.bring_to_front(&mut windows, address);
         }
         let mut windows = windows.into_iter();
-        let first = if continues {
-            windows.next().unwrap_or_default()
-        } else {
-            for window in windows.by_ref() {
+        let mut first = windows.next().unwrap_or_default();
+        if !continues {
+            let place = first.place.take();
+            for window in iter::once(first).chain(windows.by_ref()) {
                 self.remember_window(window);
             }
-            SavedWindow::default()
-        };
+            first = SavedWindow {
+                place,
+                ..SavedWindow::default()
+            };
+        }
         self.memory.restoring = windows.collect();
         self.forget_old_tabs();
         self.restore_window(first, addresses);
@@ -127,8 +131,12 @@ impl<E: Engine> Profile<E> {
     }
 
     fn restore_window(&mut self, saved: SavedWindow, addresses: &[String]) -> WindowId {
-        let id = self.engine().open_window(self.id(), WindowContent::Browser);
-        self.windows.push(Window::new(id));
+        let (content, place) = (WindowContent::Browser, saved.place);
+        let id = self.engine().open_window(self.id(), content, place.clone());
+        self.windows.push(Window {
+            place,
+            ..Window::new(id)
+        });
         let active = saved.tabs.get(saved.active).map(|tab| tab.key);
         let mut shown = None;
         for tab in saved.tabs {
@@ -201,7 +209,12 @@ impl<E: Engine> Profile<E> {
             windows.extend(left.rev());
         }
         windows.extend(self.memory.restoring.iter().cloned());
-        windows.retain(|window| !window.tabs.is_empty());
+        if windows.iter().all(|window| window.tabs.is_empty()) {
+            // Only its place is worth keeping.
+            windows.truncate(1);
+        } else {
+            windows.retain(|window| !window.tabs.is_empty());
+        }
         if let Some(writer) = &self.memory.writer {
             writer.save(Session {
                 is_restarting: self.memory.is_restarting,
@@ -224,7 +237,11 @@ impl<E: Engine> Profile<E> {
             }
             tabs.push(saved);
         }
-        SavedWindow { tabs, active }
+        SavedWindow {
+            tabs,
+            active,
+            place: window.place.clone(),
+        }
     }
 
     /// A warning has to appear again instead of leading to nothing.

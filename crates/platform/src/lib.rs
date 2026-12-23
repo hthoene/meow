@@ -98,6 +98,24 @@ pub fn open_address(address: &str) -> bool {
     system::open_address(address)
 }
 
+/// Whether links from other programs open in Meow. None if the system cannot offer Meow for that. Waits
+/// for the system, like [`open_file`].
+pub fn is_default_browser() -> Option<bool> {
+    system::is_default_browser()
+}
+
+/// Lets the user make Meow the browser for links from other programs, like [`open_file`]. `program` starts
+/// Meow, and `icon` is a picture for it with 128 pixels. Returns whether the system agreed, although the
+/// user may still have to confirm it there.
+pub fn choose_default_browser(program: &Path, icon: &[u8]) -> bool {
+    system::choose_default_browser(program, icon)
+}
+
+/// Tells the system that it should look again which programs there are.
+pub fn announce_programs() {
+    system::announce_programs();
+}
+
 /// The path in an environment variable. Relative ones would depend on where Meow was started.
 fn folder(variable: &str) -> Option<PathBuf> {
     let path = PathBuf::from(std::env::var_os(variable)?);

@@ -286,6 +286,10 @@ pub enum UiCommand {
     CancelDownloadsAndClose,
     /// Like [`UiCommand::RestartToUpdate`], although unfinished downloads are lost.
     CancelDownloadsAndRestart,
+    /// Asks which browser opens links from other programs. A `defaultBrowserChanged` follows.
+    CheckDefaultBrowser,
+    /// The same, but first lets the user make Meow that browser.
+    BecomeDefaultBrowser,
     Bookmarks {
         command: BookmarkCommand,
     },

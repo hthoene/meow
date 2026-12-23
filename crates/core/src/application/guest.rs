@@ -80,6 +80,8 @@ pub(super) fn is_closed_to_guests(command: &UiCommand) -> bool {
             | UiCommand::BrowsingData { .. }
             | UiCommand::SetUpdateSettings { .. }
             | UiCommand::CheckForUpdate
+            | UiCommand::CheckDefaultBrowser
+            | UiCommand::BecomeDefaultBrowser
             | UiCommand::InstallUpdate
             | UiCommand::RestartToUpdate
             | UiCommand::CancelDownloadsAndRestart

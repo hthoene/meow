@@ -82,6 +82,12 @@ impl<E: Engine> Profile<E> {
                     self.emit(window, &UiEvent::WindowChanged { window: state });
                 }
             }
+            WindowEvent::Placed(place) => {
+                if let Some(window) = self.window_mut(window) {
+                    window.place = Some(place);
+                    self.remember_tabs();
+                }
+            }
             WindowEvent::PopupChanged { is_open } => self.change_popup(window, is_open),
             WindowEvent::CloseRequested => self.request_close(window),
             WindowEvent::Closed => {

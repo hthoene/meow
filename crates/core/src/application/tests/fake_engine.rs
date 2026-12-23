@@ -14,7 +14,8 @@ use crate::{
     DownloadSettings, Engine, EngineTool, FindStep, Insets, Kept, Menu, ModulePlace, NewProfile,
     PageCommand, Permission, PermissionRequestId, PermissionSite, PopupId, ProfileId, Rect,
     Reminder, RestartReason, SitePermission, Sites, SuggestionWindow, TabId, TimeSpan,
-    UpdateService, UpdateSettings, UpdateStatus, WebsitePrivacy, WindowContent, WindowId, ZoomStep,
+    UpdateService, UpdateSettings, UpdateStatus, WebsitePrivacy, WindowContent, WindowId,
+    WindowPlace, ZoomStep,
 };
 
 /// Records what the browser asks for.
@@ -103,9 +104,17 @@ impl Engine for FakeEngine {
     }
     fn measure_cache(&self, _profile: ProfileId) {}
 
-    fn open_window(&self, profile: ProfileId, content: WindowContent) -> WindowId {
+    fn open_window(
+        &self,
+        profile: ProfileId,
+        content: WindowContent,
+        place: Option<WindowPlace>,
+    ) -> WindowId {
         self.log(match content {
-            WindowContent::Browser => format!("open window in {}", profile.0),
+            WindowContent::Browser => match place {
+                Some(place) => format!("open window in {} at {:?}", profile.0, place.area),
+                None => format!("open window in {}", profile.0),
+            },
             WindowContent::ProfileChoice => "ask for a profile".to_owned(),
         });
         let mut log = self.0.borrow_mut();

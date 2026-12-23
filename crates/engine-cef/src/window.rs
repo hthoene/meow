@@ -1,5 +1,7 @@
 //! A window of Meow. Its main part shows the interface.
 
+mod placement;
+
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
@@ -7,10 +9,12 @@ use std::{
 
 use cef::{
     Browser, ImplImage, ImplPanel, ImplPanelDelegate, ImplView, ImplViewDelegate, ImplWindow,
-    ImplWindowDelegate, Point, Rect, RuntimeStyle, Size, View, Window, WindowDelegate,
+    ImplWindowDelegate, Rect, RuntimeStyle, ShowState, Size, View, Window, WindowDelegate,
     WrapWindowDelegate, image_create, rc::Rc as _, window_create_top_level, wrap_window_delegate,
 };
-use meow_core::{Insets, TabId, WindowContent, WindowEvent, WindowId};
+use meow_core::{Insets, TabId, WindowContent, WindowEvent, WindowId, WindowPlace};
+
+use self::placement::Placement;
 
 use crate::{
     canvas, interface,
@@ -20,22 +24,10 @@ use crate::{
     suggestions::{self, Suggestions},
 };
 
-const FIRST_SIZE: Size = Size {
-    width: 1280,
-    height: 800,
-};
-/// For the question which profile to use.
-const CHOICE_SIZE: Size = Size {
-    width: 480,
-    height: 480,
-};
 const MIN_SIZE: Size = Size {
     width: 480,
     height: 320,
 };
-
-/// How far a new window is away from the previous one, so that both can be seen.
-const CASCADE: i32 = 32;
 
 pub(crate) struct BrowserWindow {
     pub(crate) id: WindowId,
@@ -50,10 +42,16 @@ pub(crate) struct BrowserWindow {
     pub(crate) insets: Cell<Insets>,
     pub(crate) popup: Popup,
     pub(crate) suggestions: Suggestions,
+    pub(crate) placement: Placement,
 }
 
 impl BrowserWindow {
-    pub(crate) fn new(id: WindowId, profile: Rc<Profile>, content: WindowContent) -> Self {
+    pub(crate) fn new(
+        id: WindowId,
+        profile: Rc<Profile>,
+        content: WindowContent,
+        place: Option<WindowPlace>,
+    ) -> Self {
         Self {
             id,
             profile,
@@ -65,6 +63,7 @@ impl BrowserWindow {
             insets: Cell::default(),
             popup: Popup::default(),
             suggestions: Suggestions::default(),
+            placement: Placement::new(content, place),
         }
     }
 
@@ -106,7 +105,7 @@ impl BrowserWindow {
     /// Shows the window for the first time.
     pub(crate) fn show(&self) {
         if let Some(window) = self.native() {
-            canvas::show_window(&window);
+            self.placement.show(&window);
         }
     }
 
@@ -116,23 +115,9 @@ impl BrowserWindow {
         }
     }
 
-    fn first_size(&self) -> Size {
-        match self.content {
-            WindowContent::Browser => FIRST_SIZE,
-            WindowContent::ProfileChoice => CHOICE_SIZE,
-        }
-    }
-
     fn fill(&self, state: &State, window: &Window) {
-        window.center_window(Some(&self.first_size()));
-        let previous = state.previous_window(self.id);
-        if let Some(previous) = previous.filter(|previous| previous.is_maximized() == 0) {
-            let Rect { x, y, .. } = previous.bounds();
-            window.set_position(Some(&Point {
-                x: x + CASCADE,
-                y: y + CASCADE,
-            }));
-        }
+        self.placement
+            .arrange(window, state.previous_window(self.id));
         window.set_to_fill_layout();
         canvas::recolor_window(self, window);
         set_icon(window);
@@ -204,13 +189,12 @@ wrap_window_delegate! {
 
         fn initial_bounds(&self, _window: Option<&mut Window>) -> Rect {
             let window = state::with(|state| state.window(self.id)).flatten();
-            let size = window.map_or(FIRST_SIZE, |window| window.first_size());
-            Rect {
-                x: 0,
-                y: 0,
-                width: size.width,
-                height: size.height,
-            }
+            window.map_or_default(|window| window.placement.first_bounds())
+        }
+
+        fn initial_show_state(&self, _window: Option<&mut Window>) -> ShowState {
+            let window = state::with(|state| state.window(self.id)).flatten();
+            window.map_or_default(|window| window.placement.first_state())
         }
 
         fn on_window_created(&self, window: Option<&mut Window>) {

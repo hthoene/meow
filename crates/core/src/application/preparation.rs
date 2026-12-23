@@ -6,8 +6,8 @@ use meow_module_api::{ModuleEntry, system::Clipboard};
 use meow_ui_protocol::Platform;
 
 use crate::{
-    AddOnRunner, ApplicationSettings, Clock, FileOpener, Folders, Launch, ProfileId, Programs,
-    Settings, Store,
+    AddOnRunner, ApplicationSettings, Clock, DefaultBrowserService, FileOpener, Folders, Launch,
+    ProfileId, Programs, Settings, Store,
     launch::{Protection, RequestedProfile},
     profile::ProfileData,
     removal::Removal,
@@ -32,6 +32,7 @@ pub struct Environment {
     pub clock: Clock,
     pub file_opener: &'static dyn FileOpener,
     pub programs: &'static dyn Programs,
+    pub default_browser: &'static dyn DefaultBrowserService,
 }
 
 impl Environment {
