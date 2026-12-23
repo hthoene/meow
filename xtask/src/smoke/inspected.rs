@@ -58,7 +58,11 @@ fn inspect(start: &Start<'_>, page: &str) -> Result<(), Error> {
     const TOOLS: &str = "devtools://";
     wait("the list of pages", || {
         let id = target(start, page)?;
-        let command = format!("chrome.send('inspect', ['local', {}]); true", id.get("id")?);
+        // The page forgets its list while it does not have the focus, and then ignores the request.
+        let command = format!(
+            "chrome.send('set-focus', [true]); chrome.send('inspect', ['local', {}]); true",
+            id.get("id")?
+        );
         evaluate(start.devtools, &starting_with(start, INSPECT)?, &command)
     })?;
     let tools = wait("the developer tools", || starting_with(start, TOOLS))?;
