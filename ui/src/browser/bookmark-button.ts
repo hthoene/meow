@@ -1,0 +1,37 @@
+import { byId, setLabel } from '../dom.ts';
+import type { SendCommand } from '../host.ts';
+import { texts } from '../language.ts';
+import type { Anchor, BookmarkMenuTopic, BrowserState, UiEvent } from '../protocol.ts';
+import { anchorOf, onMenuClick } from './anchor.ts';
+
+/** The star, which tells whether the visible page is a bookmark and opens the menu with all of them. */
+export class BookmarkButton {
+  readonly #button = byId('bookmarks', HTMLButtonElement);
+  readonly #send: SendCommand;
+
+  constructor(send: SendCommand) {
+    this.#send = send;
+    onMenuClick(this.#button, (anchor) => {
+      this.#open({ type: 'all' }, anchor);
+    });
+  }
+
+  render({ pageSaved }: BrowserState, event: UiEvent): void {
+    this.#button.toggleAttribute('data-on', pageSaved);
+    setLabel(this.#button, texts().bookmarkButton(pageSaved));
+    if (event.type === 'bookmarkMenuRequested') this.#open(event.topic, anchorOf(this.#button));
+    if (event.type === 'bookmarkMenuShown') {
+      const isOwn = event.topic !== null && !isOfBar(event.topic);
+      this.#button.toggleAttribute('data-open', isOwn);
+    }
+  }
+
+  #open(topic: BookmarkMenuTopic, anchor: Anchor): void {
+    this.#send({ type: 'bookmarks', command: { type: 'openMenu', topic, anchor } });
+  }
+}
+
+/** Whether a menu opens at the bookmarks bar instead of the star. */
+function isOfBar({ type }: BookmarkMenuTopic): boolean {
+  return type === 'folder' || type === 'rest' || type === 'actions';
+}

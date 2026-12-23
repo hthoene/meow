@@ -4,7 +4,7 @@
 //! application.json              what applies to all profiles
 //! profiles/                     belongs to the engine, which also keeps shared data here
 //! profiles/profile-<id>/        everything about one profile, the engine's part and Meow's
-//! profiles/profile-<id>/Meow/   settings, open and closed tabs, add-ons, and the data of modules
+//! profiles/profile-<id>/Meow/   settings, bookmarks, open and closed tabs, add-ons, and the data of modules
 //! protected/profile-<id>/       the same for a profile with a password, see `meow-files`
 //! temporary/<id>/               data of modules in a temporary profile
 //! ```
@@ -178,6 +178,10 @@ impl ProfileFolder {
     /// The file for tabs that were closed a short while ago.
     pub(crate) fn closed_tabs(&self) -> StoredFile {
         self.own_file("closed-tabs.json")
+    }
+
+    pub(crate) fn bookmarks(&self) -> StoredFile {
+        self.own_file("bookmarks.json").irreplaceable()
     }
 
     fn own_file(&self, name: &'static str) -> StoredFile {

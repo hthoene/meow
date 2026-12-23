@@ -1,4 +1,4 @@
-import { createIcon } from '../dom.ts';
+import { createIcon } from './dom.ts';
 
 /** The icon of a website, or a symbol while there is none. */
 export class SiteIcon {
@@ -6,7 +6,7 @@ export class SiteIcon {
   #source = '';
 
   constructor() {
-    this.element.className = 'meow-tab-icon';
+    this.element.className = 'meow-site-icon';
   }
 
   render(address: string | null, symbol: string): void {
@@ -19,7 +19,7 @@ export class SiteIcon {
     }
     const image = new Image();
     image.alt = '';
-    // Otherwise the image would be dragged instead of the tab.
+    // Otherwise the image would be dragged instead of what it belongs to.
     image.draggable = false;
     image.src = address;
     image.addEventListener('error', () => {

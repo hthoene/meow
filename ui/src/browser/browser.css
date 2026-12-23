@@ -3,9 +3,11 @@
 @import url('@slop2gether/theme/components/button.css');
 @import url('@slop2gether/theme/components/progress.css');
 @import url('../profiles/mark.css');
+@import url('../site-icon.css');
 @import url('./tab-bar.css');
 @import url('./tab-groups.css');
 @import url('./tool-bar.css');
+@import url('./bookmark-bar.css');
 @import url('./extension-questions.css');
 @import url('./side-tabs.css');
 
@@ -21,6 +23,7 @@
   --mac-buttons-width: calc(2 * var(--s2g-space-10));
   --side-gap: 0.125rem;
   --question-icon-size: 2rem;
+  --bookmark-height: 1.75rem;
 }
 
 html {

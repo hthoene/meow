@@ -6,20 +6,13 @@ export function applyEvent(state: BrowserState, event: UiEvent): BrowserState {
     case 'snapshot':
       return event.state;
     case 'tabOpened':
-      return { ...state, tabs: state.tabs.toSpliced(event.index, 0, event.tab) };
     case 'tabUpdated':
-      return {
-        ...state,
-        tabs: state.tabs.map((tab) => (tab.id === event.tab.id ? event.tab : tab)),
-      };
     case 'tabClosed':
-      return { ...state, tabs: state.tabs.filter((tab) => tab.id !== event.id) };
     case 'tabMoved':
-      return { ...state, tabs: move(state.tabs, event.id, event.index) };
+    case 'tabsArranged':
+      return { ...state, tabs: changeTabs(state.tabs, event) };
     case 'tabActivated':
       return { ...state, activeTab: event.id };
-    case 'tabsArranged':
-      return { ...state, tabs: rearrange(state.tabs, event.tabs) };
     case 'tabSettingsChanged':
       return { ...state, tabSettings: event.settings };
     case 'windowChanged':
@@ -44,6 +37,10 @@ export function applyEvent(state: BrowserState, event: UiEvent): BrowserState {
       return { ...state, downloads: event.downloads };
     case 'downloadSettingsChanged':
       return { ...state, downloadSettings: event.settings, downloadFolder: event.folder };
+    case 'pageSavedChanged':
+      return { ...state, pageSaved: event.saved };
+    case 'bookmarkBarChanged':
+      return { ...state, bookmarkBar: event.bar };
     case 'updatesChanged':
       return { ...state, updates: event.updates };
     // These change nothing, or are for other pages.
@@ -54,12 +51,35 @@ export function applyEvent(state: BrowserState, event: UiEvent): BrowserState {
     case 'tabsTidied':
     case 'profileMenuRequested':
     case 'downloadMenuRequested':
+    case 'bookmarkMenu':
+    case 'bookmarkMenuRequested':
+    case 'bookmarkMenuShown':
     case 'profileChoice':
     case 'passwordAnswered':
     case 'warning':
     case 'warningIgnored':
     case 'focusAddressBar':
       return state;
+  }
+}
+
+type TabEvent = Extract<
+  UiEvent,
+  { type: 'tabOpened' | 'tabUpdated' | 'tabClosed' | 'tabMoved' | 'tabsArranged' }
+>;
+
+function changeTabs(tabs: Tab[], event: TabEvent): Tab[] {
+  switch (event.type) {
+    case 'tabOpened':
+      return tabs.toSpliced(event.index, 0, event.tab);
+    case 'tabUpdated':
+      return tabs.map((tab) => (tab.id === event.tab.id ? event.tab : tab));
+    case 'tabClosed':
+      return tabs.filter((tab) => tab.id !== event.id);
+    case 'tabMoved':
+      return move(tabs, event.id, event.index);
+    case 'tabsArranged':
+      return rearrange(tabs, event.tabs);
   }
 }
 

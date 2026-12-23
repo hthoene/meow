@@ -6,18 +6,20 @@ use ts_rs::{Config, TS};
 
 use crate::{
     AddOn, AddOnAccess, AddOnInstallation, AddOnOffer, AddOnPermission, AddOnProblem, AddOnState,
-    AddressBarWidth, AddressInput, Anchor, Appearance, BrowserState, ClosedTab, ClosedTabId,
-    ColorMode, Colors, Danger, DnsServer, Download, DownloadAction, DownloadButton,
-    DownloadFailure, DownloadId, DownloadSettings, DownloadState, ExtensionAccess, ExtensionAction,
-    ExtensionId, ExtensionPermission, ExtensionSettings, ExternalExtension, FirstProfile,
-    GroupName, HexColor, HttpsMode, Layout, Menu, ModuleButton, ModuleButtonChoice, ModuleSetting,
-    ModuleSettings, PageAddress, Password, PasswordAction, PasswordProblem, Platform, Privacy,
-    ProfileButton, ProfileChoice, ProfileEntry, ProfileId, ProfileLook, ProfileName,
-    ProfileOptions, ProfileStep, ProfileSymbol, Profiles, Rect, ReplacedAddOn, SecureDns,
-    SettingControl, SettingOption, SettingValue, SettingsArea, SettingsPlace, Site, StartTabs, Tab,
-    TabId, TabMenu, TabMenuContent, TabMenuTopic, TabPlace, TabPlacement, TabSettings, Threat,
-    UiCommand, UiEvent, UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings, UpdateStatus,
-    Updates, VersionOrder, Warning, WarningId, WindowState,
+    AddressBarWidth, AddressInput, Anchor, Appearance, Bookmark, BookmarkBar, BookmarkCommand,
+    BookmarkContent, BookmarkId, BookmarkList, BookmarkMenu, BookmarkMenuTopic, BookmarkName,
+    BrowserState, ClosedTab, ClosedTabId, ColorMode, Colors, Danger, DnsServer, Download,
+    DownloadAction, DownloadButton, DownloadFailure, DownloadId, DownloadSettings, DownloadState,
+    ExtensionAccess, ExtensionAction, ExtensionId, ExtensionPermission, ExtensionSettings,
+    ExternalExtension, FirstProfile, GroupName, HexColor, HttpsMode, Layout, Menu, ModuleButton,
+    ModuleButtonChoice, ModuleSetting, ModuleSettings, PageAddress, Password, PasswordAction,
+    PasswordProblem, Platform, Privacy, ProfileButton, ProfileChoice, ProfileEntry, ProfileId,
+    ProfileLook, ProfileName, ProfileOptions, ProfileStep, ProfileSymbol, Profiles, Rect,
+    ReplacedAddOn, SecureDns, SettingControl, SettingOption, SettingValue, SettingsArea,
+    SettingsPlace, Site, StartTabs, Tab, TabId, TabMenu, TabMenuContent, TabMenuTopic, TabPlace,
+    TabPlacement, TabSettings, Threat, UiCommand, UiEvent, UpdateChannel, UpdateMode,
+    UpdateObstacle, UpdateSettings, UpdateStatus, Updates, VersionOrder, Warning, WarningId,
+    WindowState,
 };
 
 const HEADER: &str = "// Generated from crates/ui-protocol. Do not edit.\n";
@@ -86,6 +88,21 @@ fn download_declarations(config: &Config) -> String {
     .concat()
 }
 
+fn bookmark_declarations(config: &Config) -> String {
+    [
+        declare::<BookmarkCommand>(config),
+        declare::<BookmarkId>(config),
+        declare::<BookmarkName>(config),
+        declare::<Bookmark>(config),
+        declare::<BookmarkContent>(config),
+        declare::<BookmarkList>(config),
+        declare::<BookmarkBar>(config),
+        declare::<BookmarkMenuTopic>(config),
+        declare::<BookmarkMenu>(config),
+    ]
+    .concat()
+}
+
 fn declarations() -> String {
     let config = Config::default();
     [
@@ -116,6 +133,7 @@ fn declarations() -> String {
         declare::<AddressBarWidth>(&config),
         module_declarations(&config),
         download_declarations(&config),
+        bookmark_declarations(&config),
         profile_declarations(&config),
         declare::<SettingsPlace>(&config),
         declare::<Privacy>(&config),

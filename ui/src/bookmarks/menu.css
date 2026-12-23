@@ -1,0 +1,234 @@
+@import url('../menus/panel.css');
+@import url('../site-icon.css');
+@import url('@slop2gether/theme/components/text-field.css');
+@import url('@slop2gether/theme/components/select.css');
+
+/* Even pixels keep icon and text of every row at the same height. */
+:root {
+  --row: round(up, var(--s2g-control-height), 2px);
+  --folder-space: round(up, var(--s2g-space-1), 1px);
+}
+
+/* A folder of the bookmarks bar. */
+:root[data-folder] {
+  --panel-width: 17rem;
+}
+
+.meow-panel-head {
+  min-block-size: var(--row);
+
+  & > .meow-panel-button {
+    color: var(--s2g-accent-text);
+    font-weight: var(--s2g-weight-medium);
+  }
+}
+
+.meow-bookmark-list {
+  max-block-size: 33rem;
+  padding: 0 var(--s2g-space-1) var(--s2g-space-1);
+
+  /* The list keeps its place itself while it exchanges rows. */
+  overflow-anchor: none;
+
+  /* The scrollbar takes the place of the space at the end. */
+  &[data-scrolls] {
+    padding-inline-end: 0;
+    scrollbar-gutter: stable;
+  }
+
+  :root[data-folder] & {
+    padding-block-start: var(--folder-space);
+  }
+
+  /* The size of the rows that are not in the document. */
+  &::after {
+    display: block;
+    block-size: calc(var(--rest, 0) * var(--row));
+    content: '';
+  }
+}
+
+.meow-panel-empty {
+  :root[data-folder] & {
+    padding-block-start: var(--s2g-space-4);
+  }
+}
+
+.meow-bookmark-row {
+  position: relative;
+  display: flex;
+  margin-block-start: calc(var(--gap, 0) * var(--row));
+  border-radius: var(--s2g-radius-sm);
+
+  /* Where a dragged bookmark would go. */
+  &[data-drop]::after {
+    position: absolute;
+    z-index: 1;
+    inset-inline: calc(var(--s2g-space-3) + var(--depth) * var(--indent)) var(--s2g-space-3);
+    block-size: 2px;
+    border-radius: var(--s2g-radius-pill);
+    background: var(--s2g-accent-text);
+    content: '';
+    pointer-events: none;
+  }
+
+  &[data-drop='before']::after {
+    inset-block-start: calc(var(--gap, 0) * 0px - 1px);
+  }
+
+  &[data-drop='after']::after {
+    inset-block-end: -1px;
+  }
+
+  &[data-drop='into']::after {
+    content: none;
+  }
+
+  &[data-dragged] {
+    opacity: 0.5;
+  }
+
+  --indent: calc(var(--s2g-icon-size) + var(--s2g-space-2));
+  --action-column: var(--s2g-control-height);
+}
+
+.meow-bookmark-list:not([data-dragging])
+  > .meow-bookmark-row:is(:hover, :has(> :focus-visible)):has(> .meow-bookmark),
+.meow-bookmark-row[data-drop='into'] {
+  background: var(--s2g-accent-soft);
+  color: var(--s2g-accent-text);
+}
+
+.meow-bookmark {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--s2g-space-2);
+  box-sizing: border-box;
+  min-inline-size: 0;
+  block-size: var(--row);
+  padding: 0 var(--s2g-space-3);
+  padding-inline-start: calc(var(--s2g-space-3) + var(--depth) * var(--indent));
+  border: 0;
+  border-radius: var(--s2g-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: var(--s2g-focus-width) solid var(--s2g-accent-text);
+    outline-offset: calc(-1 * var(--s2g-focus-width));
+  }
+
+  .meow-bookmark-row[data-folder] > & {
+    padding-inline-end: calc((var(--action-column) - var(--s2g-icon-size)) / 2);
+  }
+}
+
+.meow-bookmark-name {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meow-bookmark-count {
+  color: var(--s2g-text-muted);
+  font-size: var(--s2g-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.meow-bookmark-chevron {
+  color: var(--s2g-text-muted);
+
+  [aria-expanded='true'] > & {
+    rotate: 90deg;
+  }
+}
+
+/* The buttons lie above the row, so that only the name of the row under the pointer gets shorter. */
+.meow-bookmark-row > .meow-panel-action {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: calc(var(--column, 0) * var(--action-column));
+  display: none;
+  block-size: var(--row);
+
+  &:hover {
+    background: transparent;
+    color: var(--s2g-accent-text);
+  }
+
+  &[data-action='edit'] {
+    --column: 1;
+  }
+
+  /* A folder keeps its arrow at the end. */
+  .meow-bookmark-row[data-folder] > & {
+    --column: 1;
+  }
+
+  .meow-bookmark-row[data-folder] > &[data-action='edit'] {
+    --column: 2;
+  }
+}
+
+.meow-bookmark-list:not([data-dragging]) > .meow-bookmark-row:is(:hover, :has(> :focus-visible)) {
+  & > .meow-panel-action {
+    display: grid;
+  }
+
+  & > .meow-bookmark {
+    padding-inline-end: calc(2 * var(--action-column));
+  }
+
+  &[data-folder] > .meow-bookmark {
+    padding-inline-end: calc((var(--action-column) - var(--s2g-icon-size)) / 2);
+
+    & > .meow-bookmark-count {
+      inline-size: calc(2 * var(--action-column) - var(--s2g-space-2));
+      visibility: hidden;
+    }
+  }
+}
+
+.meow-bookmark-form {
+  display: grid;
+  flex: 1;
+  gap: var(--s2g-space-3);
+  min-inline-size: 0;
+  padding: var(--s2g-space-3);
+  border-radius: var(--s2g-radius-sm);
+  background: var(--s2g-surface-sunken);
+
+  & > p {
+    overflow-wrap: anywhere;
+  }
+}
+
+.meow-bookmark-form-line {
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s2g-space-3);
+  color: var(--s2g-text-secondary);
+}
+
+.meow-bookmark-form-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s2g-space-2);
+  margin-block-start: var(--s2g-space-1);
+
+  & > .s2g-button:not([data-variant]) {
+    background: transparent;
+  }
+}
+
+/* The folders open inside the window of the menu, which can be low. */
+.meow-panel:has(select:open) {
+  min-block-size: 22rem;
+}

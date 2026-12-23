@@ -1,12 +1,10 @@
 //! The tabs of a profile as they are stored, so that the next start continues with them.
 
-use std::collections::HashMap;
-
 use meow_module_api::tabs::Timestamp;
 use meow_ui_protocol::TabId;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-use crate::{route::Wanted, tabs::OpenTab};
+use crate::{icon_table::IconTable, route::Wanted, tabs::OpenTab};
 
 /// Pages can put their whole content into an address. Those are not worth keeping.
 const MAX_ADDRESS_BYTES: usize = 32 * 1024;
@@ -106,33 +104,36 @@ struct TabEntry {
     last_used: u64,
 }
 
-impl Serialize for Session {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let mut icons = Vec::new();
-        let mut known = HashMap::new();
-        let mut entry = |tab: &SavedTab| TabEntry {
+impl TabEntry {
+    fn new<'a>(tab: &'a SavedTab, icons: &mut IconTable<'a>) -> Self {
+        Self {
             key: tab.key,
             url: tab.url.clone(),
             asked: tab.asked.clone(),
             title: tab.title.clone(),
-            icon: tab.icon.as_ref().map(|icon| {
-                *known.entry(icon.clone()).or_insert_with(|| {
-                    icons.push(icon.clone());
-                    icons.len() - 1
-                })
-            }),
+            icon: tab.icon.as_ref().map(|icon| icons.add(icon)),
             pinned: tab.pinned,
             last_used: tab.last_used.0,
-        };
+        }
+    }
+}
+
+impl Serialize for Session {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut icons = IconTable::default();
         let windows = self.windows.iter().map(|window| WindowEntry {
             active: window.active,
-            tabs: window.tabs.iter().map(&mut entry).collect(),
+            tabs: window
+                .tabs
+                .iter()
+                .map(|tab| TabEntry::new(tab, &mut icons))
+                .collect(),
         });
         let windows = windows.collect();
         SessionFile {
             is_restarting: self.is_restarting,
             windows,
-            icons,
+            icons: icons.into_icons(),
         }
         .serialize(serializer)
     }

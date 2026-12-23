@@ -2,7 +2,7 @@ import { setAttribute, setText } from '../dom.ts';
 import type { SendCommand } from '../host.ts';
 import { texts } from '../language.ts';
 import type { GroupName } from '../protocol.ts';
-import { SiteIcon } from './site-icon.ts';
+import { SiteIcon } from '../site-icon.ts';
 import type { Group } from './tab-order.ts';
 
 /** The tabs of a website behind a head with its icon. While the group is folded, only the head is there. */

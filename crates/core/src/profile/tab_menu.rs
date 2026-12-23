@@ -5,18 +5,18 @@ use meow_ui_protocol::{
 };
 
 use super::Profile;
-use crate::{WindowId, engine::Engine};
+use crate::{WindowId, engine::Engine, window::MenuTopic};
 
 impl<E: Engine> Profile<E> {
     pub(super) fn open_tab_menu(&mut self, id: WindowId, topic: TabMenuTopic, anchor: Anchor) {
         if let Some(window) = self.window_mut(id) {
-            window.menu = Some(topic);
+            window.menu = Some(MenuTopic::Tabs(topic));
             let menu = Menu::Tabs;
             self.open_popup(id, UiCommand::OpenMenu { menu, anchor });
         }
     }
 
-    pub(super) fn close_tab_menu(&mut self, id: WindowId) {
+    pub(super) fn close_menu(&mut self, id: WindowId) {
         let window = self.window_mut(id);
         if window.is_some_and(|window| window.menu.take().is_some()) {
             self.engine().close_popup(id);
@@ -25,7 +25,7 @@ impl<E: Engine> Profile<E> {
 
     /// The user chose a tab in the bar.
     pub(super) fn activate_from_bar(&mut self, window: WindowId, tab: TabId) {
-        self.close_tab_menu(window);
+        self.close_menu(window);
         self.activate(tab);
     }
 
@@ -34,11 +34,13 @@ impl<E: Engine> Profile<E> {
         let Some(window) = self.window_mut(id) else {
             return;
         };
-        if topic.is_some() {
-            window.menu = topic;
+        if let Some(topic) = topic {
+            window.menu = Some(MenuTopic::Tabs(topic));
         }
-        let topic = window.menu.clone();
-        let Some(content) = topic.and_then(|topic| self.menu_content(id, &topic)) else {
+        let Some(MenuTopic::Tabs(topic)) = window.menu.clone() else {
+            return;
+        };
+        let Some(content) = self.menu_content(id, &topic) else {
             self.engine().close_popup(id);
             return;
         };

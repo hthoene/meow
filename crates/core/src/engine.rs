@@ -104,6 +104,8 @@ pub trait Engine {
     fn focus_interface(&self, window: WindowId);
     /// Sends a message to every page of the interface in this window.
     fn send_to_interface(&self, window: WindowId, message: &str);
+    /// Sends a message only to the menu that is open in this window.
+    fn send_to_menu(&self, window: WindowId, message: &str);
     /// Opens the popup of an extension below `anchor`, or closes it as [`Anchor::pressed_at`] says.
     fn open_extension_popup(&self, window: WindowId, extension: &ExtensionId, anchor: Anchor);
     /// Opens the page of the interface with this menu in the same way.

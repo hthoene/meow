@@ -37,6 +37,17 @@
         <path d="M12 4v11m-5-5 5 5 5-5" />
         <path class="meow-download-line" d="M5 19.5h14" />
       </symbol>
+      <symbol id="icon-star" viewBox="0 0 24 24">
+        <path
+          d="m12 4 2.45 5.2 5.55.75-4.05 3.9 1 5.65-4.95-2.75-4.95 2.75 1-5.65L4 9.95l5.55-.75z"
+        />
+      </symbol>
+      <symbol id="icon-folder" viewBox="0 0 24 24">
+        <path d="M4 18.5v-12h5.5l2 2.5H20v9.5z" />
+      </symbol>
+      <symbol id="icon-more" viewBox="0 0 24 24">
+        <path d="m6 7 5 5-5 5M13 7l5 5-5 5" />
+      </symbol>
       <symbol id="icon-shield" viewBox="0 0 24 24">
         <path
           d="M12 3.5c2.2 1.6 4.6 2.4 7.5 2.5v5.5c0 4.3-2.6 7.3-7.5 9-4.9-1.7-7.5-4.7-7.5-9V6c2.9-.1 5.3-.9 7.5-2.5z"
@@ -160,6 +171,9 @@
             hidden
           ></div>
           <div id="extensions" class="meow-tools" role="group" data-label="extensions" hidden></div>
+          <button id="bookmarks" class="meow-tool meow-star" type="button" aria-haspopup="dialog">
+            <svg aria-hidden="true"><use href="#icon-star" /></svg>
+          </button>
           <button
             id="downloads"
             class="meow-tool meow-downloads"
@@ -197,6 +211,22 @@
           </button>
         </div>
       </div>
+
+      <nav id="bookmark-bar" class="meow-bookmark-bar" data-label="bookmarksBar" hidden>
+        <div id="bookmark-items" class="meow-bookmark-items"></div>
+        <button
+          id="more-bookmarks"
+          class="meow-bookmark"
+          type="button"
+          tabindex="-1"
+          aria-haspopup="dialog"
+          data-label="moreBookmarks"
+          data-tooltip="moreBookmarks"
+          hidden
+        >
+          <svg aria-hidden="true"><use href="#icon-more" /></svg>
+        </button>
+      </nav>
 
       <div
         id="extension-questions"

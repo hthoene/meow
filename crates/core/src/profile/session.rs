@@ -221,7 +221,7 @@ impl<E: Engine> Profile<E> {
     }
 
     /// A warning has to appear again instead of leading to nothing.
-    fn describe_tab(&self, tab: &OpenTab) -> Option<SavedTab> {
+    pub(super) fn describe_tab(&self, tab: &OpenTab) -> Option<SavedTab> {
         let mut saved = SavedTab::new(tab)?;
         if let Some(website) = self.warnings.website(&saved.url) {
             website.clone_into(&mut saved.url);

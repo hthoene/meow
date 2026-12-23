@@ -105,6 +105,10 @@ pub enum WindowEvent {
     /// A key combination that [`EventHandler::uses_key`] wants.
     Shortcut(KeyPress),
     Changed(WindowState),
+    /// Whether something is open now below a button: a menu, a panel or the popup of an extension.
+    PopupChanged {
+        is_open: bool,
+    },
     /// The user wants to close the window by other means than the interface.
     CloseRequested,
     /// The window and all of its tabs are gone.
@@ -248,6 +252,7 @@ impl fmt::Debug for WindowEvent {
             Self::PanelMessage { .. } => "PanelMessage",
             Self::Shortcut(_) => "Shortcut",
             Self::Changed(_) => "Changed",
+            Self::PopupChanged { .. } => "PopupChanged",
             Self::CloseRequested => "CloseRequested",
             Self::Closed => "Closed",
         })

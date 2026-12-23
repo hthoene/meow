@@ -3,7 +3,7 @@ import type { SendCommand } from '../host.ts';
 import { texts } from '../language.ts';
 import type { Texts } from '../languages/en.ts';
 import type { Anchor, Tab, TabId } from '../protocol.ts';
-import { SiteIcon } from './site-icon.ts';
+import { SiteIcon } from '../site-icon.ts';
 
 /** What a tab is called, also while its page has no title. */
 export function tabTitle({ title, url }: Tab): string {

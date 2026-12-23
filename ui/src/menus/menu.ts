@@ -18,7 +18,9 @@ export class Menu {
     });
     this.#send = connectHost((event) => {
       if (event.type === 'snapshot') this.#adapt(event.state.appearance);
-      if (event.type === 'tabMenu') this.#adapt(event.menu.appearance);
+      if (event.type === 'tabMenu' || event.type === 'bookmarkMenu') {
+        this.#adapt(event.menu.appearance);
+      }
       receive(event);
     });
     this.#send(first);

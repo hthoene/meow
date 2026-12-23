@@ -123,6 +123,9 @@ impl Engine for FakeEngine {
         let message = serde_json::from_str(message).unwrap();
         self.0.borrow_mut().messages.push((window, message));
     }
+    fn send_to_menu(&self, window: WindowId, message: &str) {
+        self.send_to_interface(window, message);
+    }
     fn open_extension_popup(&self, _window: WindowId, extension: &ExtensionId, _anchor: Anchor) {
         self.log(format!("popup {}", extension.0));
     }

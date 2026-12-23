@@ -11,6 +11,7 @@ use meow_core::{
 use meow_module_api::network::{FetchId, FetchRequest};
 
 use crate::{
+    bridge,
     manage::Change,
     popup, privacy,
     profile::Profile,
@@ -221,6 +222,15 @@ impl Engine for CefEngine {
     fn open_extension_popup(&self, window: WindowId, extension: &ExtensionId, anchor: Anchor) {
         self.with_window(window, |window| {
             popup::open_extension(&self.state, window, extension, anchor);
+        });
+    }
+
+    fn send_to_menu(&self, window: WindowId, message: &str) {
+        self.with_window(window, |window| {
+            let menu = window.popup.browser();
+            if let Some(frame) = menu.and_then(|menu| menu.main_frame()) {
+                bridge::deliver(&frame, message);
+            }
         });
     }
 

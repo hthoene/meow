@@ -1,6 +1,7 @@
 //! One open profile: its windows, settings, modules and extensions.
 
 mod add_ons;
+mod bookmarks;
 mod commands;
 mod downloads;
 mod events;
@@ -32,6 +33,7 @@ use tracing::error;
 
 use self::{
     add_ons::ProfileAddOns,
+    bookmarks::SavedBookmarks,
     downloads::ProfileDownloads,
     external_extensions::ExtensionChanges,
     pinned_tabs::PinnedTabs,
@@ -42,6 +44,7 @@ use self::{
 use crate::{
     Environment, Extension, ProfileFolder, ProfileId, Settings, Store, WindowId,
     application::Shared,
+    bookmarks::Bookmarks,
     engine::{Engine, NewProfile, WindowContent},
     modules::{Modules, Navigations},
     tabs::Place,
@@ -54,6 +57,7 @@ pub(crate) struct ProfileData {
     modules: Modules,
     settings: Store<Settings>,
     saved: Saved,
+    saved_bookmarks: SavedBookmarks,
     folder: ProfileFolder,
     id: ProfileId,
 }
@@ -72,7 +76,7 @@ impl ProfileData {
 
     fn open(id: ProfileId, folder: ProfileFolder, environment: &Environment) -> Self {
         let settings = Store::open(folder.settings());
-        let saved = Saved::load(&folder);
+        let saved = (Saved::load(&folder), SavedBookmarks::load(&folder));
         Self::new(id, folder, settings, saved, environment)
     }
 
@@ -88,7 +92,8 @@ impl ProfileData {
             ..Settings::default()
         };
         let settings = Store::temporary(settings);
-        Self::new(id, folder, settings, Saved::Nothing, environment)
+        let saved = (Saved::Nothing, SavedBookmarks::Nothing);
+        Self::new(id, folder, settings, saved, environment)
     }
 
     /// The modules get ready while the engine is still busy.
@@ -96,13 +101,14 @@ impl ProfileData {
         id: ProfileId,
         folder: ProfileFolder,
         settings: Store<Settings>,
-        saved: Saved,
+        (saved, saved_bookmarks): (Saved, SavedBookmarks),
         environment: &Environment,
     ) -> Self {
         Self {
             modules: Modules::start(environment, &folder, settings.get()),
             settings,
             saved,
+            saved_bookmarks,
             folder,
             id,
         }
@@ -130,6 +136,7 @@ pub(crate) struct Profile<E: Engine> {
     extension_changes: ExtensionChanges,
     warnings: Warnings,
     downloads: ProfileDownloads,
+    bookmarks: Bookmarks,
     add_ons: ProfileAddOns,
     /// The one that was used last comes first.
     windows: Vec<Window>,
@@ -163,6 +170,7 @@ impl<E: Engine> Profile<E> {
             extension_changes: ExtensionChanges::default(),
             warnings: Warnings::default(),
             downloads: ProfileDownloads::default(),
+            bookmarks: Bookmarks::default(),
             windows: Vec::new(),
             memory: Memory::default(),
             pinned_tabs: PinnedTabs::default(),
@@ -251,6 +259,7 @@ impl<E: Engine> Profile<E> {
         self.engine()
             .set_download_settings(self.id(), &settings.downloads);
         self.connect_modules();
+        self.bookmarks = self.data.saved_bookmarks.take();
         let mut requested = self.requested.take().into_iter().flatten();
         if let Some(addresses) = requested.next() {
             self.open_first_window(&addresses);

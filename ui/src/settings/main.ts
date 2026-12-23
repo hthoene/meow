@@ -38,6 +38,7 @@ import { ModuleSection } from './module-section.ts';
 import { accentPresets } from './palette.ts';
 import { PrivacySection } from './privacy-section.ts';
 import { ProfileSection } from './profile-section.ts';
+import { createRow, createSwitch } from './row.ts';
 import { TabSection } from './tab-section.ts';
 import { UpdateSection } from './update-section.ts';
 
@@ -50,6 +51,7 @@ const reset = byId('reset', HTMLButtonElement);
 const addressWidth = byId('address-width', HTMLInputElement);
 const addressWidthField = byId('address-width-field', HTMLElement);
 const addressWidthValue = byId('address-width-value', HTMLElement);
+const bookmarkBar = createSwitch();
 const contrast = byId('contrast', HTMLElement);
 const categories = new Categories();
 const modules = new Map<string, ModuleSection>();
@@ -87,6 +89,10 @@ addressWidth.max = String(ADDRESS_WIDTH.max);
 addressWidth.step = String(ADDRESS_WIDTH.step);
 addressWidth.addEventListener('input', () => {
   changeLayout({ centeredAddressWidth: addressWidth.valueAsNumber });
+});
+byId('layout-options', HTMLElement).append(createRow('bookmarksBar', bookmarkBar));
+bookmarkBar.addEventListener('change', () => {
+  changeLayout({ bookmarkBar: bookmarkBar.checked });
 });
 reset.addEventListener('click', () => {
   if (!appearance) return;
@@ -240,6 +246,7 @@ function showAppearance(current: Appearance): void {
   tabs.show(current.layout.tabs);
   addressBar.show(current.layout.addressBar);
   showAddressWidth(current.layout);
+  bookmarkBar.checked = current.layout.bookmarkBar;
   const colors = current[current.mode];
   reset.disabled = COLOR_NAMES.every((name) => colors[name] === null);
   const ratio = contrastRatio(currentColor('text'), currentColor('background'));

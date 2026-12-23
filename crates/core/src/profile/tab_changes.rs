@@ -36,9 +36,13 @@ impl<E: Engine> Profile<E> {
             || old.pinned != new.pinned
             || old.title.is_empty() != new.title.is_empty()
             || old.icon.is_none() != new.icon.is_none();
+        let has_new_address = old.url != new.url;
         let tab = tab.clone();
         self.tell_modules_updated(before, &tab);
         self.emit(window, &UiEvent::TabUpdated { tab: tab.shown });
+        if has_new_address {
+            self.update_page_saved(window);
+        }
         if is_worth_keeping {
             self.remember_tabs();
         }
@@ -69,6 +73,7 @@ impl<E: Engine> Profile<E> {
         }
         let is_loaded = matches!(change, TabChange::Loading { loading: false, .. });
         let was_empty = self.is_empty(id);
+        let is_icon = matches!(change, TabChange::Icon(Some(_)));
         let is_address = matches!(change, TabChange::Address(_));
         // The interface expects no title and address for an empty tab.
         self.update_tab(id, |tab| match change {
@@ -98,6 +103,9 @@ impl<E: Engine> Profile<E> {
         // Until it has a page, a tab stays beside the one that opened it.
         if is_address && !(was_empty && self.is_empty(id)) {
             self.follow_website(id);
+        }
+        if is_icon {
+            self.keep_bookmark_icon(id);
         }
         if is_loaded {
             self.stop_waiting_for(id);

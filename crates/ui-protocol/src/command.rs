@@ -3,9 +3,9 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Appearance, ClosedTabId, DownloadAction, DownloadId, DownloadSettings, ExtensionId,
-    ExtensionSettings, GroupName, Password, Privacy, ProfileId, ProfileLook, ProfileOptions,
-    SettingValue, TabId, TabMenuTopic, TabSettings, UpdateSettings, WarningId,
+    Appearance, BookmarkCommand, ClosedTabId, DownloadAction, DownloadId, DownloadSettings,
+    ExtensionId, ExtensionSettings, GroupName, Password, Privacy, ProfileId, ProfileLook,
+    ProfileOptions, SettingValue, TabId, TabMenuTopic, TabSettings, UpdateSettings, WarningId,
 };
 
 /// What someone typed into the address bar. `Debug` hides it to keep it out of logs.
@@ -69,6 +69,12 @@ pub enum Menu {
     CloseWithDownloads,
     /// The same before a restart into a new version.
     RestartWithDownloads,
+    /// The menus with bookmarks, about what [`BookmarkCommand::OpenMenu`] says.
+    Bookmarks,
+    /// Bookmarks below their folder in the bookmarks bar.
+    BookmarkFolder,
+    /// What the user can do with an entry of the bookmarks bar.
+    BookmarkActions,
 }
 
 /// What the interface asks the core to do. Commands have no direct answer. Their effect comes
@@ -292,6 +298,9 @@ pub enum UiCommand {
     CancelDownloadsAndClose,
     /// Like [`UiCommand::RestartToUpdate`], although unfinished downloads are lost.
     CancelDownloadsAndRestart,
+    Bookmarks {
+        command: BookmarkCommand,
+    },
     /// Brings the last window of a profile to the front, or opens one. If the profile is locked, a
     /// small window asks for the password first.
     SwitchProfile {

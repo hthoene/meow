@@ -260,6 +260,7 @@ impl<E: Engine> Profile<E> {
         }
         self.emit(id, &UiEvent::TabActivated { id: tab });
         self.update_module_buttons(id);
+        self.update_page_saved(id);
         if self.window(id).is_some_and(|window| window.shown) {
             self.engine().show_tab(tab);
         }

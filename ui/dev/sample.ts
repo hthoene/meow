@@ -148,19 +148,26 @@ export function createState(options: URLSearchParams): BrowserState {
     profiles: createProfiles(options),
     ...createDownloads(Number(options.get('downloads') ?? '0')),
     updates: createUpdates(options),
+    pageSaved: false,
+    bookmarkBar: { list: { entries: [], icons: [] }, next: null },
     hasSafeBrowsing: options.has('safeBrowsing'),
-    appearance: {
-      mode: (options.get('mode') ?? 'dark') as Appearance['mode'],
-      dark: THEME_COLORS,
-      pitchBlack: THEME_COLORS,
-      light: THEME_COLORS,
-      language: options.get('language'),
-      layout: {
-        tabs: (options.get('side') ?? 'top') as Layout['tabs'],
-        addressBar: (options.get('address') ?? 'full') as Layout['addressBar'],
-        sideTabsWidth: null,
-        centeredAddressWidth: null,
-      },
+    appearance: createAppearance(options),
+  };
+}
+
+function createAppearance(options: URLSearchParams): Appearance {
+  return {
+    mode: (options.get('mode') ?? 'dark') as Appearance['mode'],
+    dark: THEME_COLORS,
+    pitchBlack: THEME_COLORS,
+    light: THEME_COLORS,
+    language: options.get('language'),
+    layout: {
+      tabs: (options.get('side') ?? 'top') as Layout['tabs'],
+      addressBar: (options.get('address') ?? 'full') as Layout['addressBar'],
+      sideTabsWidth: null,
+      centeredAddressWidth: null,
+      bookmarkBar: false,
     },
   };
 }
