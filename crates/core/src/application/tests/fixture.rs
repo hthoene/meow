@@ -105,7 +105,6 @@ impl Fixture {
             modules,
             add_ons: &TestRunner,
             clipboard: Arc::new(NoClipboard),
-            has_safe_browsing: false,
             clock: || Timestamp(NOW.get()),
             file_opener: &NoFiles,
             programs: &TestPrograms,

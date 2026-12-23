@@ -92,8 +92,7 @@ impl Engine for CefEngine {
 
     fn set_website_privacy(&self, profile: ProfileId, privacy: &WebsitePrivacy) {
         self.with_profile(profile, |profile| {
-            let has_google_key = self.state.google_key.is_some();
-            privacy::protect_profile(&profile.context(), privacy, has_google_key);
+            privacy::protect_profile(&profile.context(), privacy);
         });
     }
 

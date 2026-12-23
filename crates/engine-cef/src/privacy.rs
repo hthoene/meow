@@ -2,7 +2,8 @@
 
 use cef::{
     CefString, CommandLine, ImplCommandLine, ImplPreferenceManager, JsonParserOptions,
-    JsonWriterOptions, RequestContext, parse_json, preference_manager_get_global, write_json,
+    JsonWriterOptions, RequestContext, parse_json, preference_manager_get_global,
+    request_context_get_global_context, write_json,
 };
 use meow_core::{ConnectionPrivacy, HttpsMode, SecureDns, Site, WebsitePrivacy};
 use serde_json::{Map, Value, json};
@@ -10,7 +11,7 @@ use tracing::error;
 
 /// Parts of Chromium that contact Google in the background for features that Meow does not have, or
 /// that only work with a key for Google's services.
-const UNUSED_FEATURES: [&str; 10] = [
+const UNUSED_FEATURES: [&str; 9] = [
     // Whether the AI mode of the search is available, asked at every start.
     "AimEnabled",
     // Describes the forms of every visited page to a server that rejects builds without a key.
@@ -20,16 +21,10 @@ const UNUSED_FEATURES: [&str; 10] = [
     "OmniboxOnDeviceHeadProviderNonIncognito",
     "OptimizationHints",
     "OptimizationTargetPrediction",
-    // Sends part of a checksum for every page instead of only for suspicious ones.
-    "SafeBrowsingHashPrefixRealTimeLookups",
     // Loads data for deciding when to offer a translation.
     "TranslateRankerEnforcement",
     "TranslateRankerQuery",
 ];
-/// Safe Browsing reports downloads there, with their address and the pages that led to them. Without
-/// an answer, Chromium goes on as if nothing was known. Behind a proxy this has no effect, because the
-/// proxy looks up the server.
-const NO_REPORTS: &str = "MAP sb-ssl.google.com ~NOTFOUND";
 /// Collect the visited addresses of all profiles in one database outside of their folders, only to
 /// decide which features to advertise. The second one crashes without the first.
 const SHARED_RECORDS: [&str; 2] = [
@@ -41,6 +36,8 @@ const RELEASE_ONLY_FEATURE: &str = "DisableLoadExtensionCommandLineSwitch";
 /// The signal is sent with every request and visible to scripts.
 const OPT_OUT_FEATURES: [&str; 2] = ["GlobalPrivacyControl", "GlobalPrivacyControlForce"];
 
+/// Chromium's warning about dangerous websites, which asks Google. Meow has its own.
+const SAFE_BROWSING: &str = "safebrowsing.enabled";
 const COOKIE_EXCEPTIONS: &str = "profile.content_settings.exceptions.cookies";
 const ANY_SITE: &str = "*,";
 const ALLOW: i32 = 1;
@@ -49,7 +46,7 @@ const ALLOW: i32 = 1;
 type Preferences = Vec<(&'static str, Value)>;
 
 /// Chromium reads its features only once, while it starts.
-pub(crate) fn configure(command_line: &CommandLine, send_opt_out: bool, google_key: Option<&str>) {
+pub(crate) fn configure(command_line: &CommandLine, send_opt_out: bool) {
     let mut disabled = [&UNUSED_FEATURES[..], &SHARED_RECORDS].concat();
     if cfg!(debug_assertions) {
         disabled.push(RELEASE_ONLY_FEATURE);
@@ -57,14 +54,6 @@ pub(crate) fn configure(command_line: &CommandLine, send_opt_out: bool, google_k
     extend(command_line, "disable-features", &disabled);
     if send_opt_out {
         extend(command_line, "enable-features", &OPT_OUT_FEATURES);
-    }
-    extend(command_line, "host-resolver-rules", &[NO_REPORTS]);
-    if let Some(key) = google_key {
-        let services = json!({ "api_keys": { "GOOGLE_API_KEY": key } }).to_string();
-        command_line.append_switch_with_value(
-            Some(&CefString::from("gaia-config-contents")),
-            Some(&CefString::from(services.as_str())),
-        );
     }
 }
 
@@ -82,17 +71,17 @@ pub(crate) fn extend(command_line: &CommandLine, switch: &str, more: &[&str]) {
     command_line.append_switch_with_value(Some(&switch), Some(&all));
 }
 
-pub(crate) fn protect_profile(
-    profile: &RequestContext,
-    privacy: &WebsitePrivacy,
-    has_google_key: bool,
-) {
+/// Chromium always opens a profile of its own, which no window uses. It asks Google for the lists of Safe
+/// Browsing for all profiles as soon as one has it on.
+pub(crate) fn protect_unused_profile() {
+    if let Some(profile) = request_context_get_global_context() {
+        write(&profile, vec![(SAFE_BROWSING, false.into())]);
+    }
+}
+
+pub(crate) fn protect_profile(profile: &RequestContext, privacy: &WebsitePrivacy) {
     let exceptions = read(profile, COOKIE_EXCEPTIONS);
-    let mut preferences = profile_preferences(privacy, exceptions);
-    // Without a key, Google would answer every question for its lists with an error.
-    let uses_google = has_google_key && privacy.safe_browsing;
-    preferences.push(("safebrowsing.enabled", uses_google.into()));
-    write(profile, preferences);
+    write(profile, profile_preferences(privacy, exceptions));
 }
 
 pub(crate) fn protect_connections(privacy: &ConnectionPrivacy) {
@@ -153,7 +142,8 @@ fn profile_preferences(privacy: &WebsitePrivacy, cookie_exceptions: Value) -> Pr
         // Meow has no place where these would appear.
         ("translate.enabled", false.into()),
         ("search.suggest_enabled", false.into()),
-        // Needs a key for Google's services as well.
+        (SAFE_BROWSING, false.into()),
+        // Needs a key for Google's services.
         ("profile.password_manager_leak_detection", false.into()),
     ]
 }

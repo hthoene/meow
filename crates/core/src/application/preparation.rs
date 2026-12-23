@@ -27,8 +27,6 @@ pub struct Environment {
     pub add_ons: &'static dyn AddOnRunner,
     /// Asked on the threads of modules, because another program may answer slowly.
     pub clipboard: Arc<dyn Clipboard + Send + Sync>,
-    /// Whether the engine has a key for Google Safe Browsing.
-    pub has_safe_browsing: bool,
     pub clock: Clock,
     pub file_opener: &'static dyn FileOpener,
     pub programs: &'static dyn Programs,

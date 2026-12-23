@@ -62,11 +62,7 @@ pageSaved: boolean,
 /**
  * Empty while the bookmarks bar is switched off.
  */
-bookmarkBar: BookmarkBar, 
-/**
- * Whether this Meow was built with a key for Google Safe Browsing. Without one it stays off.
- */
-hasSafeBrowsing: boolean, };
+bookmarkBar: BookmarkBar, };
 
 export type Platform = "windows" | "linux" | "macOs";
 
@@ -1072,10 +1068,6 @@ httpExceptions: Array<Site>,
  * Keeps websites from learning the addresses in the local network through WebRTC.
  */
 hideLocalAddresses: boolean, 
-/**
- * Has no effect in a Meow that was built without a key for it.
- */
-safeBrowsing: boolean, 
 /**
  * Loads pages in advance if the current one suggests it.
  */

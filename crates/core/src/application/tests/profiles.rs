@@ -171,7 +171,7 @@ fn settings_reach_every_window_of_the_profile() {
     let mut fixture = Fixture::new();
     fixture.press(Key::Character('N'));
     fixture.take();
-    fixture.send(&json!({"type": "setPrivacy", "privacy": {"safeBrowsing": false}}));
+    fixture.send(&json!({"type": "setPrivacy", "privacy": {"preloadPages": false}}));
     assert_eq!(fixture.told("privacyChanged"), [1, 2]);
 }
 

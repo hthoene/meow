@@ -7,7 +7,6 @@ name: Release
 # Secrets of the environment release-signing, which only such tags can use. Each may be missing:
 #   CERTUM_SIMPLYSIGN_USER, CERTUM_TOTP_URI   sign the programs and the installer
 #   MEOW_UPDATE_SECRET_KEY                    signs updates, see packaging/update-keys.txt
-#   MEOW_GOOGLE_API_KEY                       is built in, to ask Google about dangerous websites
 on:
   push:
     tags: ['v[0-9]*']
@@ -92,7 +91,6 @@ jobs:
         if: steps.key.outputs.exists == 'true'
         with:
           name: signed-program
-          key: ${{ secrets.MEOW_GOOGLE_API_KEY || 'nothing secret inside' }}
       - name: Load the versions that people have
         if: steps.key.outputs.exists == 'true'
         env:
@@ -131,7 +129,6 @@ jobs:
         with:
           name: updates
           paths: target/release-files
-          key: ${{ secrets.MEOW_GOOGLE_API_KEY || 'nothing secret inside' }}
 
   publish:
     name: Publish
@@ -152,12 +149,10 @@ jobs:
       - uses: ./.github/actions/load
         with:
           name: installer
-          key: ${{ secrets.MEOW_GOOGLE_API_KEY || 'nothing secret inside' }}
       - uses: ./.github/actions/load
         if: needs.updates.outputs.created == 'true'
         with:
           name: updates
-          key: ${{ secrets.MEOW_GOOGLE_API_KEY || 'nothing secret inside' }}
       - name: Publish the version
         env:
           SIGNED: ${{ needs.package.outputs.signed }}

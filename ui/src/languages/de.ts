@@ -215,11 +215,6 @@ export const de: Texts = {
   localAddresses: 'Deine Adresse im lokalen Netzwerk verbergen',
   localAddressesHint:
     'Websites könnten sie sonst über WebRTC herausfinden, die Technik für Videoanrufe.',
-  safeBrowsing: 'Google Safe Browsing',
-  safeBrowsingHint:
-    'Warnt mit Listen von Google vor gefährlichen Websites. Google sieht deine IP-Adresse und bei einem Verdacht einen Teil einer Prüfsumme, aber nicht die Adresse der Website. Hinter einem Proxy erfährt Google auch, woher du Programme herunterlädst.',
-  safeBrowsingUnavailable:
-    'Nicht verfügbar, weil diese Version von Meow keinen Schlüssel von Google dafür hat. Meow sendet dafür nichts an Google. Die Listen unter „Gefährliche Websites“ funktionieren auch ohne.',
   secureDns: 'Verschlüsseltes DNS',
   secureDnsHint:
     'Dein Netzwerk kann nicht mitlesen, welche Websites du suchst. „Automatisch“ behält deinen bisherigen Server.',

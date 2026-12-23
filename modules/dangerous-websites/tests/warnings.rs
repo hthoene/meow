@@ -14,7 +14,8 @@ use meow_module_api::{
 };
 use meow_module_dangerous_websites::MODULE;
 
-const PHISHING: &str = "# Title\nbank-login.example\n";
+const PHISHING: &str = "bank-login.pages.dev\nshop.example\n";
+const PERSONAL: &str = "# Title\nparcel-fee.example\n";
 const HARMFUL: &str = "# Title\nmalware.example\nold.example\n";
 const NOTHING: &str = "unused.example\n";
 
@@ -84,8 +85,10 @@ impl Browser {
         let fetches: Vec<_> = fetches.collect();
         self.answered = calls.len();
         for (id, url) in &fetches {
-            let body = if url.contains("phishing.army") {
+            let body = if url.contains("destroylist") {
                 PHISHING
+            } else if url.contains("phishing.army") {
+                PERSONAL
             } else if url.contains("hagezi") {
                 harmful
             } else {
@@ -111,17 +114,18 @@ impl Browser {
 fn listed_websites_lead_to_a_warning_with_the_reason() {
     let browser = Browser::new();
 
-    let warning = browser.open("www.bank-login.example").unwrap();
+    let warning = browser.open("www.bank-login.pages.dev").unwrap();
 
-    assert_eq!(warning.site, "bank-login.example");
+    assert_eq!(warning.site, "bank-login.pages.dev");
     assert_eq!(warning.threat, Threat::Phishing);
-    assert_eq!(warning.source, "Phishing Army");
+    assert_eq!(warning.source, "Destroylist");
     assert_eq!(warning.continue_for, None);
     assert_eq!(
         browser.open("malware.example").unwrap().threat,
         Threat::Harmful
     );
-    assert!(!browser.warns("news.example"));
+    assert!(!browser.warns("shop.example"));
+    assert!(!browser.warns("news.pages.dev"));
 }
 
 #[test]
@@ -131,7 +135,7 @@ fn the_last_good_lists_work_without_a_connection() {
     let mut browser = browser.restart();
 
     assert_eq!(browser.answer(200, HARMFUL), Vec::<String>::new());
-    assert!(browser.warns("bank-login.example"));
+    assert!(browser.warns("bank-login.pages.dev"));
     assert!(browser.warns("malware.example"));
 }
 
@@ -140,7 +144,7 @@ fn failed_and_broken_downloads_are_not_used_and_tried_again() {
     let mut browser = Browser::offline();
     browser.answer(200, "<!doctype html>Log in");
 
-    assert!(browser.warns("bank-login.example"));
+    assert!(browser.warns("bank-login.pages.dev"));
     assert!(!browser.warns("malware.example"));
 
     browser.deliver(&Event::TimerFired("update".to_owned()));
@@ -154,11 +158,15 @@ fn failed_and_broken_downloads_are_not_used_and_tried_again() {
 fn lists_can_be_chosen_and_switched_off() {
     let mut browser = Browser::new();
 
-    browser.set("list-phishing-army", false);
-    assert!(!browser.warns("bank-login.example"));
+    browser.set("list-phishing-army", true);
+    assert_eq!(browser.answer(200, HARMFUL).len(), 1);
+    assert!(browser.warns("parcel-fee.example"));
+
+    browser.set("list-destroylist", false);
+    assert!(!browser.warns("bank-login.pages.dev"));
     assert!(browser.warns("malware.example"));
 
-    browser.set("list-hagezi", "full");
+    browser.set("list-hagezi", "medium");
     let loaded = browser.answer(200, "large.example\n");
     assert_eq!(loaded.len(), 1);
     assert!(browser.warns("large.example"));
@@ -190,6 +198,6 @@ fn exceptions_and_the_time_to_continue_apply_at_once() {
     browser.set("continue-for", "one-hour");
 
     assert!(!browser.warns("www.malware.example"));
-    let warning = browser.open("bank-login.example").unwrap();
+    let warning = browser.open("bank-login.pages.dev").unwrap();
     assert_eq!(warning.continue_for, Some(Duration::from_hours(1)));
 }
