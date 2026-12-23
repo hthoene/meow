@@ -69,15 +69,16 @@
 }
 
 @container tab (inline-size < 9.5rem) {
-  .meow-tab[data-recording][data-sound] .meow-tab-title {
+  .meow-tabs > .meow-tab[data-recording][data-sound] .meow-tab-title {
     visibility: hidden;
   }
 }
 
 /* Without room for a title, only one sign stands beside the icon. Recording matters more. */
 @container tab (inline-size < 5.5rem) {
+  /* The empty edge of the symbol counts for the distance to the end of the tab. */
   .meow-tab-signs {
-    margin-inline-end: calc(-1 * var(--s2g-space-1));
+    margin-inline-end: calc(-1.5 * var(--s2g-space-1));
   }
 
   .meow-tabs > .meow-tab[data-signs] {

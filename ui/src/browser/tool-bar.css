@@ -134,6 +134,15 @@
   &[hidden] {
     display: none;
   }
+
+  /* The text is as far from the first button as that is from the next. */
+  &:has(> .meow-plain-button) {
+    gap: 0;
+  }
+
+  & > .meow-plain-button:first-of-type {
+    margin-inline-start: var(--s2g-space-2);
+  }
 }
 
 .meow-text-button {

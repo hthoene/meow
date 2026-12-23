@@ -21,6 +21,13 @@ function signsOf(tabs: readonly Tab[]): Signs {
   return { recording: has(({ media }) => media.camera) ? 'camera' : microphone, sound };
 }
 
+/** How many of these tabs show a sign, which keeps them a little wider. */
+export function countSigned(tabs: readonly Tab[]): number {
+  return tabs.filter(
+    ({ media }) => media.audible || media.muted || media.camera || media.microphone,
+  ).length;
+}
+
 /** Says in words what the signs show, or nothing. */
 export function describeSigns(tabs: readonly Tab[]): string {
   const { recording, sound } = signsOf(tabs);

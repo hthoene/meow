@@ -4,7 +4,7 @@ import { texts } from '../language.ts';
 import type { GroupName } from '../protocol.ts';
 import { SiteIcon } from '../site-icon.ts';
 import type { Group } from './tab-order.ts';
-import { describeSigns, TabSigns } from './tab-signs.ts';
+import { countSigned, describeSigns, TabSigns } from './tab-signs.ts';
 
 /** The tabs of a website behind a head with its icon. While the group is folded, only the head is there. */
 export class GroupView {
@@ -45,6 +45,7 @@ export class GroupView {
     const isFolded = tabs.length === 0;
     this.element.toggleAttribute('data-folded', isFolded);
     this.element.style.setProperty('--shown', String(tabs.length));
+    this.element.style.setProperty('--signed', String(countSigned(tabs)));
     setText(this.#count, String(members.length));
     // In an open group, the tabs have their own signs.
     const signing = isFolded ? members : [];
