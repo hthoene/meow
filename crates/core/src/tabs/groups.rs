@@ -95,7 +95,7 @@ impl Tabs {
     /// The tab of a group that was used last.
     pub(crate) fn last_used_of(&self, group: &GroupName) -> Option<TabId> {
         let tabs = self.tabs.get(self.range_of(group)?)?.iter();
-        tabs.max_by_key(|tab| tab.last_used).map(OpenTab::id)
+        tabs.max_by_key(|tab| tab.last_used()).map(OpenTab::id)
     }
 
     /// Moves a group in front of `before`, or to the end. It keeps its place if `before` is not open.

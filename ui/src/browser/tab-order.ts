@@ -12,8 +12,8 @@ export interface Group {
 /** What the bar shows one after the other. */
 export type Item = Tab | Group;
 
-/** Joins the tabs of each group. They already stand next to each other. */
-export function arrange(tabs: readonly Tab[], open: ReadonlySet<GroupName>): Item[] {
+/** Joins the tabs of each group, which already stand next to each other. All groups are folded. */
+export function arrange(tabs: readonly Tab[]): Item[] {
   const items: Item[] = [];
   let start = 0;
   while (start < tabs.length) {
@@ -27,12 +27,18 @@ export function arrange(tabs: readonly Tab[], open: ReadonlySet<GroupName>): Ite
     } else {
       const members = tabs.slice(start, end);
       const icon = members.find((tab) => tab.icon !== null)?.icon ?? null;
-      const shown = open.has(group) ? members : [];
-      items.push({ name: group, icon, members, tabs: shown });
+      items.push({ name: group, icon, members, tabs: [] });
     }
     start = end;
   }
   return items;
+}
+
+/** Shows the tabs of these groups. */
+export function unfold(items: readonly Item[], open: ReadonlySet<GroupName>): Item[] {
+  return items.map((item) =>
+    isGroup(item) && open.has(item.name) ? { ...item, tabs: [...item.members] } : item,
+  );
 }
 
 export function isGroup(item: Item): item is Group {
