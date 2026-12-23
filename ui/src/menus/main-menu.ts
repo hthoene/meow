@@ -1,21 +1,20 @@
-import { activeTab, applyEvent } from '../browser/state.ts';
-import { createIcon, setLabel, setText } from '../dom.ts';
+import { applyEvent } from '../browser/state.ts';
 import { texts } from '../language.ts';
-import { formatPercent } from '../percent.ts';
-import type { BrowserState, MainMenuEntry, TabId, UiCommand, UiEvent } from '../protocol.ts';
+import type { BrowserState, MainMenuEntry, UiCommand, UiEvent } from '../protocol.ts';
 import { Menu } from './menu.ts';
 import { describeShortcut, type Shortcut } from './shortcut.ts';
+import { ZoomControl } from './zoom-control.ts';
 
 let state: BrowserState | null = null;
-let showZoom: ((state: BrowserState) => void) | null = null;
 const menu = new Menu(receive);
+const zoom = new ZoomControl(menu);
 
 function receive(event: UiEvent): void {
   if (event.type === 'snapshot') state = event.state;
   if (!state) return;
   state = applyEvent(state, event);
   if (event.type === 'snapshot') show(state);
-  showZoom?.(state);
+  zoom.render(state);
 }
 
 function show(state: BrowserState): void {
@@ -33,7 +32,14 @@ function show(state: BrowserState): void {
     choose('downloads', texts().downloads, { key: 'J' }),
     ...forProfiles(choose('extensions', texts().extensions)),
     createDivider(),
-    createZoom(activeTab(state)?.id ?? null),
+    zoom.create(
+      state,
+      zoom.createButton(
+        { type: 'chooseMainMenuEntry', entry: 'fullScreen' },
+        'full-screen',
+        texts().fullScreen,
+      ),
+    ),
     choose('findOnPage', texts().findOnPage, { key: 'F' }),
     choose('print', texts().print, { key: 'P' }),
     createDivider(),
@@ -59,45 +65,6 @@ function createEntry(name: string, command: UiCommand, shortcut?: Shortcut): HTM
     entry.append(keys);
   }
   return entry;
-}
-
-/** The size of the visible page. The menu stays open while the user changes it. */
-function createZoom(id: TabId | null): HTMLElement {
-  const step = (step: 'enlarge' | 'shrink', icon: string, label: string) =>
-    createZoomButton(id !== null && { type: 'zoom', id, step }, icon, label);
-  const shrink = step('shrink', 'minus', texts().zoomOut);
-  const enlarge = step('enlarge', 'plus', texts().zoomIn);
-  const name = document.createElement('span');
-  name.textContent = texts().zoom;
-  const percent = document.createElement('output');
-  const row = document.createElement('div');
-  row.role = 'group';
-  row.ariaLabel = texts().zoom;
-  row.className = 'meow-zoom';
-  row.append(
-    name,
-    shrink,
-    percent,
-    enlarge,
-    createZoomButton(
-      { type: 'chooseMainMenuEntry', entry: 'fullScreen' },
-      'full-screen',
-      texts().fullScreen,
-    ),
-  );
-  showZoom = (state) => {
-    const zoom = activeTab(state)?.zoom;
-    setText(percent, formatPercent(zoom?.percent ?? 100));
-    shrink.ariaDisabled = String(!zoom?.canShrink);
-    enlarge.ariaDisabled = String(!zoom?.canEnlarge);
-  };
-  return row;
-}
-
-function createZoomButton(command: UiCommand | false, icon: string, label: string): HTMLElement {
-  const button = menu.createEntry(command, createIcon(icon));
-  setLabel(button, label);
-  return button;
 }
 
 function createDivider(): HTMLElement {

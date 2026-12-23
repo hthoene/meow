@@ -49,6 +49,7 @@ impl<E: Engine> Profile<E> {
         };
         let menu = match &window.menu {
             Some(MenuTopic::Main) if is_open => Some(ShownMenu::Main),
+            Some(MenuTopic::Zoom) if is_open => Some(ShownMenu::Zoom),
             Some(MenuTopic::Bookmarks(topic)) if is_open => {
                 Some(ShownMenu::Bookmarks { topic: *topic })
             }

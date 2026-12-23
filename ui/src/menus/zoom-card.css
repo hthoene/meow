@@ -1,0 +1,32 @@
+@import url('./menu.css');
+@import url('./zoom-control.css');
+
+:root {
+  --menu-width: max-content;
+}
+
+.s2g-action-menu > .meow-menu {
+  border-color: transparent;
+
+  /* The window has whole pixels and may be a bit narrower than the text needs. */
+  &::after {
+    position: fixed;
+    inset: 0;
+    border: var(--s2g-border-width) solid var(--s2g-border-strong);
+    content: '';
+    pointer-events: none;
+  }
+}
+
+.meow-zoom {
+  & > span {
+    margin-inline-end: var(--s2g-space-3);
+  }
+
+  & > .meow-zoom-reset[role] {
+    inline-size: auto;
+    padding-inline: var(--s2g-space-3);
+    color: var(--s2g-accent-text);
+    font-weight: var(--s2g-weight-medium);
+  }
+}

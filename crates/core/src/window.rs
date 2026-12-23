@@ -9,6 +9,7 @@ use crate::{TabId, WindowId, session::SavedWindow, tabs::Tabs};
 #[derive(Debug, Clone)]
 pub(crate) enum MenuTopic {
     Main,
+    Zoom,
     Tabs(TabMenuTopic),
     Bookmarks(BookmarkMenuTopic),
 }

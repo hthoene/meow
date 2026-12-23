@@ -75,7 +75,7 @@ impl Popup {
         let lost_focus_at = self.lost_focus_at.get();
         // Several buttons can open the same page, such as the folders of the bookmarks bar.
         let place = self.place.get();
-        let is_same_button = place.is_some_and(|place| place.button == anchor.button);
+        let is_same_button = place.is_some_and(|place| overlap(&place.button, &anchor.button));
         let is_same = is_same_button && *self.address.borrow() == address;
         anchor.pressed_at.is_some_and(|pressed_at| {
             let is_closed_by_click =
@@ -97,6 +97,14 @@ impl Popup {
     }
 }
 
+/// Whether both are the same button, which can change its width while its menu is open.
+fn overlap(one: &meow_core::Rect, other: &meow_core::Rect) -> bool {
+    one.x < other.x + other.width
+        && other.x < one.x + one.width
+        && one.y < other.y + other.height
+        && other.y < one.y + one.height
+}
+
 pub(crate) fn open_extension(
     state: &State,
     window: &BrowserWindow,
@@ -116,6 +124,7 @@ pub(crate) fn open_extension(
 pub(crate) fn open_menu(window: &BrowserWindow, menu: Menu, anchor: Anchor) {
     let alignment = match menu {
         Menu::Main
+        | Menu::Zoom
         | Menu::Profiles
         | Menu::Update
         | Menu::Downloads
@@ -354,6 +363,15 @@ mod tests {
             pressed_at: Some(1000.0),
         };
         assert!(!popup.is_dismissed_by("meow://ui/menu.html", &neighbour));
+        // The button can have another width by now.
+        let wider = Anchor {
+            button: meow_core::Rect {
+                width: 40.0,
+                ..button(90.0)
+            },
+            pressed_at: Some(1000.0),
+        };
+        assert!(popup.is_dismissed_by("meow://ui/menu.html", &wider));
         // The keyboard always opens it.
         assert!(!popup.is_dismissed_by("meow://ui/menu.html", &click(None)));
     }
