@@ -15,6 +15,7 @@ use tracing::error;
 use crate::{
     canvas::Canvas,
     client::{MeowClient, Role},
+    find_bar::FindBar,
     profile::Profile,
     state::{self, Job, State, post},
     window::{BrowserWindow, set_icon},
@@ -30,6 +31,7 @@ pub(crate) struct Tab {
     /// The page, as long as it takes itself for visible although nobody saw it yet.
     pub(crate) never_shown: Option<String>,
     pub(crate) canvas: Canvas,
+    pub(crate) find_bar: Option<FindBar>,
     /// The user closed it, and it only has to leave its page.
     pub(crate) is_leaving: bool,
 }
@@ -89,6 +91,7 @@ fn open_window(state: &State, id: TabId, owner: Rc<BrowserWindow>, view: Browser
         title: String::new(),
         never_shown: None,
         canvas: Canvas::default(),
+        find_bar: None,
         is_leaving: false,
     });
     window_create_top_level(Some(&mut TabWindow::new(id)));
@@ -193,7 +196,10 @@ wrap_window_delegate! {
 
         /// Window managers may place the window on their own, for example after the full screen.
         fn on_window_bounds_changed(&self, _window: Option<&mut Window>, bounds: Option<&Rect>) {
-            let is_misplaced = state::with(|state| state.is_misplaced(self.id, bounds));
+            let is_misplaced = state::with(|state| {
+                state.place_find_bar(self.id);
+                state.is_misplaced(self.id, bounds)
+            });
             if is_misplaced == Some(true) {
                 self.post_for_window(Job::Layout);
             }

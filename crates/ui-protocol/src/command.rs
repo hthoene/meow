@@ -4,9 +4,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     Appearance, BookmarkCommand, ClosedTabId, DownloadAction, DownloadId, DownloadSettings,
-    ExtensionId, ExtensionSettings, GroupName, MainMenuEntry, Password, Privacy, ProfileId,
-    ProfileLook, ProfileOptions, SettingValue, TabId, TabMenuTopic, TabSettings, UpdateSettings,
-    WarningId, ZoomStep,
+    ExtensionId, ExtensionSettings, FindCommand, GroupName, MainMenuEntry, Password, Privacy,
+    ProfileId, ProfileLook, ProfileOptions, SettingValue, TabId, TabMenuTopic, TabSettings,
+    UpdateSettings, WarningId, ZoomStep,
 };
 
 /// What someone typed into the address bar. `Debug` hides it to keep it out of logs.
@@ -319,6 +319,11 @@ pub enum UiCommand {
     CancelDownloadsAndRestart,
     Bookmarks {
         command: BookmarkCommand,
+    },
+    /// Comes from the find bar of this tab.
+    Find {
+        id: TabId,
+        command: FindCommand,
     },
     /// Brings the last window of a profile to the front, or opens one. If the profile is locked, a
     /// small window asks for the password first.

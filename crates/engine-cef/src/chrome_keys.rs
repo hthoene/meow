@@ -48,8 +48,8 @@ const fn letter(letter: char) -> i32 {
 
 // From `cef_command_ids.h`, which the crate does not contain.
 pub(crate) const FIND: i32 = 37000;
-const FIND_NEXT: i32 = 37001;
-const FIND_PREVIOUS: i32 = 37002;
+pub(crate) const FIND_NEXT: i32 = 37001;
+pub(crate) const FIND_PREVIOUS: i32 = 37002;
 const OPEN_FILE: i32 = 40000;
 pub(crate) const PRINT: i32 = 35003;
 const SAVE_PAGE: i32 = 35004;

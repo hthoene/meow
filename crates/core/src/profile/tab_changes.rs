@@ -60,6 +60,7 @@ impl<E: Engine> Profile<E> {
         if matches!(step, NavigationStep::Started { .. }) {
             self.wake(id);
         }
+        self.renew_search(id, &step);
         self.tell_modules_navigation(id, step);
     }
 

@@ -9,10 +9,10 @@ use cef::{
     ImplKeyboardHandler, KeyEvent, KeyboardHandler, WindowOpenDisposition, WrapCommandHandler,
     WrapKeyboardHandler, rc::Rc, wrap_command_handler, wrap_keyboard_handler,
 };
-use meow_core::{KeyPress, PagePlace, WindowEvent};
+use meow_core::{FindStep, KeyPress, PagePlace, TabEvent, WindowEvent};
 
 use crate::{
-    chrome_keys,
+    chrome_keys::{self, FIND, FIND_NEXT, FIND_PREVIOUS},
     client::Role,
     keys, page_scheme,
     state::{self, Job, post},
@@ -86,8 +86,12 @@ wrap_keyboard_handler! {
             event: Option<&KeyEvent>,
             _system_event: SystemEvent<'_>,
         ) -> i32 {
-            if let Role::Interface(window) = self.role {
-                return event.is_some_and(|event| chrome_keys::pass_on(window, event)).into();
+            if let Role::Interface(_) | Role::FindBar(_) = self.role {
+                let window = state::with(|state| state.window_of_role(self.role)).flatten();
+                let pressed = window.zip(event);
+                return pressed
+                    .is_some_and(|(window, event)| chrome_keys::pass_on(window.id, event))
+                    .into();
             }
             let closes = event.is_some_and(keys::is_escape);
             let (Role::ExtensionPopup(popup) | Role::Menu(popup) | Role::Panel(popup)) = self.role
@@ -116,6 +120,10 @@ wrap_command_handler! {
             command: i32,
             _disposition: WindowOpenDisposition,
         ) -> i32 {
+            if let (Role::Tab(tab), Some(step)) = (self.role, find_step(command)) {
+                state::with(|state| state.emit_for_tab(tab, TabEvent::FindRequested(step)));
+                return 1;
+            }
             let new_tab = PagePlace::Tab { foreground: true };
             let (address, place) = match command {
                 NEW_TAB => (Some(String::new()), new_tab),
@@ -129,6 +137,16 @@ wrap_command_handler! {
             }
             1
         }
+    }
+}
+
+/// Chrome would open its own find bar.
+fn find_step(command: i32) -> Option<FindStep> {
+    match command {
+        FIND => Some(FindStep::Stay),
+        FIND_NEXT => Some(FindStep::Next),
+        FIND_PREVIOUS => Some(FindStep::Previous),
+        _ => None,
     }
 }
 

@@ -5,7 +5,7 @@ use meow_ui_protocol::{BookmarkMenuTopic, MainMenuEntry, Menu};
 use super::Profile;
 use crate::{
     WindowId,
-    engine::{Engine, EngineTool},
+    engine::{Engine, EngineTool, FindStep},
 };
 
 impl<E: Engine> Profile<E> {
@@ -20,9 +20,15 @@ impl<E: Engine> Profile<E> {
             MainMenuEntry::Downloads => self.open_download_menu(id, Menu::Downloads),
             MainMenuEntry::Extensions => self.open_tool(id, EngineTool::Extensions),
             MainMenuEntry::FullScreen => self.open_tool(id, EngineTool::FullScreen),
-            MainMenuEntry::FindOnPage => self.open_tool(id, EngineTool::Find),
+            MainMenuEntry::FindOnPage => self.find_on_page(id),
             MainMenuEntry::Print => self.open_tool(id, EngineTool::Print),
             MainMenuEntry::ClearBrowsingData => self.open_tool(id, EngineTool::ClearBrowsingData),
+        }
+    }
+
+    fn find_on_page(&mut self, id: WindowId) {
+        if let Some(tab) = self.window(id).and_then(|window| window.tabs.active()) {
+            self.request_find(tab, FindStep::Stay);
         }
     }
 
