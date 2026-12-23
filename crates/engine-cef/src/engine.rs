@@ -70,6 +70,10 @@ impl Engine for CefEngine {
         self.state.await_release(profile, folder);
     }
 
+    fn end_release(&self, folder: &Path) {
+        self.state.end_conversion(folder);
+    }
+
     fn keeps_open(&self, folder: &Path) -> bool {
         self.state.first_profile.is(folder)
     }

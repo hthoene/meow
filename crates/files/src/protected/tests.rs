@@ -1,3 +1,5 @@
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+
 use super::*;
 
 const PASSWORD: &str = "right";
@@ -240,4 +242,37 @@ fn damaged_files_do_not_keep_a_profile_encrypted() {
     assert_eq!(profile.readable().read("History").unwrap(), expected);
     assert!(!profile.readable().exists("Network/Cookies"));
     assert!(profile.readable().exists("nothing"));
+}
+
+/// Chromium can do that after a profile was closed.
+#[test]
+fn a_profile_returns_although_someone_creates_a_folder_in_its_place() {
+    let profile = Profile::new();
+    fill(&profile.protected.create(PASSWORD).unwrap());
+    let late = profile.protected.readable.join("Network/late");
+    let is_over = AtomicBool::new(false);
+    thread::scope(|scope| {
+        scope.spawn(|| {
+            while !is_over.load(Relaxed) {
+                // Fails as long as a file is in the way.
+                if fs::create_dir_all(&late).is_ok() {
+                    while !profile.protected.readable.is_file() && !is_over.load(Relaxed) {
+                        thread::yield_now();
+                    }
+                }
+            }
+        });
+        let progress = Progress::default();
+        let results: Vec<_> = (0..6)
+            .map(|_| {
+                let readable = profile.protected.unprotect(PASSWORD, &progress);
+                let protected = profile.protected.protect(PASSWORD, &progress);
+                readable.is_ok() && protected.is_ok()
+            })
+            .collect();
+        is_over.store(true, Relaxed);
+        assert!(results.iter().all(|worked| *worked), "{results:?}");
+    });
+    let files = profile.protected.unlock(PASSWORD).unwrap();
+    assert_eq!(files.read("Network/Cookies").unwrap(), b"secret");
 }
