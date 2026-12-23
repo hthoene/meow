@@ -250,13 +250,16 @@ export const en = {
   profilesIntroduction:
     'Each profile has its own logins, website data, extensions and settings, for example for work.',
   profileNumber: (id: number) => `Profile ${String(id)}`,
-  guest: 'Guest',
-  guestHint:
-    'For someone else: without your logins, history and extensions. Everything is gone once the last guest window is closed. Downloaded files stay.',
-  openGuestWindow: 'Open guest window',
-  guestWindowHint:
-    'Guest window: Everything is gone once the last guest window is closed. Downloaded files stay.',
-  guestSettingsHint: 'Your changes apply until the last guest window is closed.',
+  private: 'Private',
+  privateWindow: 'Private window',
+  privatePageHint:
+    'Your logins, history, bookmarks and extensions are not here. Everything is gone once the last private window is closed. Downloaded files stay.',
+  privateHint:
+    'Without your logins, history, bookmarks and extensions. Everything is gone once the last private window is closed. Downloaded files stay.',
+  openPrivateWindow: 'Open private window',
+  privateWindowHint:
+    'Private window: Everything is gone once the last private window is closed. Downloaded files stay.',
+  privateSettingsHint: 'Your changes apply until the last private window is closed.',
   currentProfile: (name: string) => `Profile: ${name}`,
   newProfile: 'New profile',
   manageProfiles: 'Manage profiles',
@@ -319,7 +322,7 @@ export const en = {
   updateIsReady: (version: string) => `Meow ${version} is ready`,
   updateInBackground: 'You can go on browsing meanwhile',
   restartKeepsTabs: 'Your windows and tabs come back after a restart',
-  restartClosesGuest: 'Your tabs come back after a restart, the guest window does not',
+  restartClosesPrivateWindow: 'Your tabs come back after a restart, the private window does not',
   updateNotice: 'New version of Meow',
   updateSteps: {
     checkForUpdate: 'Check now',

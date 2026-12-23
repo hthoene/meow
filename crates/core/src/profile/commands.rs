@@ -95,7 +95,7 @@ impl<E: Engine> Profile<E> {
             // The application handles these, because they concern other profiles as well.
             UiCommand::SetPrivacy { .. }
             | UiCommand::SwitchProfile { .. }
-            | UiCommand::OpenGuestWindow
+            | UiCommand::OpenPrivateWindow
             | UiCommand::CreateProfile { .. }
             | UiCommand::ChangeProfile { .. }
             | UiCommand::DeleteProfile { .. }

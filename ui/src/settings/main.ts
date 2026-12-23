@@ -164,7 +164,7 @@ function receiveOwnChange(event: UiEvent): void {
 }
 
 function showState(state: BrowserState): void {
-  if (state.profiles.current === null) limitToGuest();
+  if (state.profiles.current === null) limitToPrivateWindow();
   privacy.showSafeBrowsing(state.hasSafeBrowsing);
   search.show(state.search);
   privacy.show(state.privacy);
@@ -185,10 +185,10 @@ function showState(state: BrowserState): void {
 }
 
 /** Leaves out what belongs to stored profiles or to all of Meow. */
-function limitToGuest(): void {
-  byId('guest-hint', HTMLElement).hidden = false;
-  search.limitToGuest();
-  privacy.limitToGuest();
+function limitToPrivateWindow(): void {
+  byId('private-hint', HTMLElement).hidden = false;
+  search.limitToPrivateWindow();
+  privacy.limitToPrivateWindow();
   for (const id of ['profiles', 'websites', 'extensions', 'updates']) {
     const section = document.getElementById(id);
     if (section) categories.remove(section);

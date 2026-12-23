@@ -2,7 +2,7 @@
 
 use meow_ui_protocol::{Tab, TabId, UiEvent};
 
-use super::{Profile, tabs::EMPTY_PAGE};
+use super::Profile;
 use crate::{
     WindowId, address,
     engine::{Engine, NavigationStep, TabChange},
@@ -90,6 +90,8 @@ impl<E: Engine> Profile<E> {
         let is_icon = matches!(change, TabChange::Icon(Some(_)));
         let is_title = matches!(change, TabChange::Title(_));
         let is_address = matches!(change, TabChange::Address(_));
+        let is_empty_page =
+            matches!(&change, TabChange::Address(address) if self.is_empty_page(address));
         // The interface expects no title and address for an empty tab.
         self.update_tab(id, |tab| match change {
             TabChange::Title(_) if tab.url.is_empty() => tab.title.clear(),
@@ -100,7 +102,7 @@ impl<E: Engine> Profile<E> {
                     tab.icon = None;
                 }
                 tab.url = address;
-                if tab.url == EMPTY_PAGE {
+                if is_empty_page {
                     tab.url.clear();
                 }
             }

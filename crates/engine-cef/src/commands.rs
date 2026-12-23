@@ -156,11 +156,11 @@ fn find_step(command: i32) -> Option<FindStep> {
 }
 
 fn is_missing(role: Role, command: i32) -> bool {
-    let is_guest = || {
+    let is_private = || {
         let window = state::with(|state| state.window_of_role(role)).flatten();
         window.is_some_and(|window| window.profile.folders.is_none())
     };
-    ABOUT_STORED_DATA.contains(&command) && is_guest()
+    ABOUT_STORED_DATA.contains(&command) && is_private()
 }
 
 /// Chrome would add the source to its own tab bar, which Meow does not show.

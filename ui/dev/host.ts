@@ -392,5 +392,6 @@ function activate(id: number): void {
 
 function showPage(): void {
   const url = state.tabs.find((tab) => tab.id === state.activeTab)?.url;
-  if (page) page.src = url?.startsWith('meow:') ? pageOf(url) : 'page.html';
+  const empty = state.profiles.current === null && !url ? 'private.html' : 'page.html';
+  if (page) page.src = url?.startsWith('meow:') ? pageOf(url) : empty;
 }

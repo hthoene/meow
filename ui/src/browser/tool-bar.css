@@ -80,7 +80,7 @@
   }
 }
 
-.meow-guest {
+.meow-private {
   display: flex;
   align-items: center;
   gap: var(--s2g-space-2);

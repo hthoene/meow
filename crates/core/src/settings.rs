@@ -9,7 +9,10 @@ use meow_ui_protocol::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::modules::{ButtonChoices, Values};
+use crate::{
+    modules::{ButtonChoices, Values},
+    profile::{EMPTY_PAGE, PRIVATE_PAGE},
+};
 
 /// Settings of one profile. New fields need a default, because older files do not have them.
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
@@ -42,7 +45,7 @@ impl Default for Settings {
         Self {
             appearance: Appearance::default(),
             search: SearchSettings::default(),
-            new_tab_address: "about:blank".to_owned(),
+            new_tab_address: EMPTY_PAGE.to_owned(),
             close_window_with_last_tab: true,
             tabs: TabSettings::default(),
             modules: BTreeMap::new(),
@@ -57,15 +60,16 @@ impl Default for Settings {
 }
 
 impl Settings {
-    /// What a guest takes over from the profile that was used last. Nothing they type may leave the computer
+    /// What private windows take over from the profile that was used last. Nothing typed there may leave the computer
     /// before they press Enter.
-    pub(crate) fn for_guest(last: &Self) -> Self {
+    pub(crate) fn for_private_windows(last: &Self) -> Self {
         Self {
             appearance: last.appearance.clone(),
             search: SearchSettings {
                 suggests: false,
                 ..last.search.clone()
             },
+            new_tab_address: PRIVATE_PAGE.to_owned(),
             ..Self::default()
         }
     }

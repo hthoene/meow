@@ -44,7 +44,7 @@ struct Clearing {
 }
 
 impl<E: Engine> Profile<E> {
-    /// Guests have no history.
+    /// Private windows have no history.
     pub(super) fn open_history(&mut self) {
         if self.is_temporary() {
             return;
@@ -59,7 +59,7 @@ impl<E: Engine> Profile<E> {
         self.open_own_page(window, HISTORY_PAGE, "");
     }
 
-    /// Everything of a guest disappears in the end.
+    /// Everything of private windows disappears in the end.
     pub(super) fn ask_what_to_clear(&mut self, window: WindowId) {
         if !self.is_temporary() {
             self.open_settings(window, SettingsPlace::ClearBrowsingData);

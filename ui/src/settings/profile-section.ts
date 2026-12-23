@@ -82,7 +82,7 @@ export class ProfileSection {
     const { all, current, options } = profiles;
     this.#list.replaceChildren(
       ...all.map((profile) => this.#createProfile(profile, profile.id === current, all.length > 1)),
-      this.#createGuest(),
+      this.#createPrivateWindow(),
     );
     if (focused) this.#restoreFocus(focused);
     byId('no-passwords', HTMLElement).hidden = profiles.canProtect;
@@ -210,12 +210,12 @@ export class ProfileSection {
     return this.#profiles?.protected.includes(id) ?? false;
   }
 
-  #createGuest(): HTMLElement {
-    const { guest, guestHint, openGuestWindow } = texts();
-    const open = createButton('guest', openGuestWindow, () => {
-      this.#send({ type: 'openGuestWindow' });
+  #createPrivateWindow(): HTMLElement {
+    const { privateWindow, privateHint, openPrivateWindow } = texts();
+    const open = createButton('private', openPrivateWindow, () => {
+      this.#send({ type: 'openPrivateWindow' });
     });
-    return createProfileRow(createMark(null), [guest], guestHint, [open]);
+    return createProfileRow(createMark(null), [privateWindow], privateHint, [open]);
   }
 
   #createAction(

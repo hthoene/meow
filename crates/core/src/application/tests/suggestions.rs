@@ -6,7 +6,7 @@ use meow_module_api::{
 };
 use serde_json::{Value, json};
 
-use super::{fixture::Fixture, guest::with_guest};
+use super::{fixture::Fixture, private_windows::with_private_window};
 use crate::{Key, NavigationStep, ProfileEvent, TabEvent, engine::TabChange};
 
 fn visit(fixture: &mut Fixture, tab: u32, address: &str, title: &str) {
@@ -183,8 +183,8 @@ fn the_search_engine_only_gets_letters_if_the_user_wants_that() {
 }
 
 #[test]
-fn a_guest_sees_nothing_of_others_and_asks_no_search_engine() {
-    let mut fixture = with_guest();
+fn a_private_window_shows_nothing_of_others_and_asks_no_search_engine() {
+    let mut fixture = with_private_window();
     visit(&mut fixture, 2, "https://lamps.example/", "Lamps");
     set_search(&mut fixture, 3, "duckDuckGo", true);
     fixture.take();

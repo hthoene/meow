@@ -19,14 +19,15 @@ pub(crate) const SCHEME: &str = "meow";
 const MAIN_PAGE: &str = "meow://ui/index.html";
 const PROFILE_CHOICE: &str = "meow://ui/profile-choice.html";
 /// The pages that a tab can show, with their file.
-const PAGES: [(&str, &str); 3] = [
+const PAGES: [(&str, &str); 4] = [
     ("meow://history/", "history.html"),
+    ("meow://private/", "private.html"),
     ("meow://settings/", "settings.html"),
     ("meow://warning/", "warning.html"),
 ];
 
 /// Everything else belongs to modules.
-const HOSTS: [&str; 4] = ["history", "settings", "ui", "warning"];
+const HOSTS: [&str; 5] = ["history", "private", "settings", "ui", "warning"];
 /// Pages of modules find the files of the interface here, because fonts have to come from the same
 /// place as the page.
 const SHARED_FOLDER: &str = "meow/";
