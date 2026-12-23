@@ -226,6 +226,7 @@ function createProfiles(options: URLSearchParams): Profiles {
     current: isGuest ? null : 1,
     all: isGuest ? [] : all.slice(0, count),
     protected: options.has('protected') && !isGuest ? [2] : [],
+    exposed: options.has('exposed') && !isGuest ? [2] : [],
     needsRestart: options.has('restart') ? 1 : null,
     canProtect: !isGuest && options.get('platform') !== 'macOs',
     options: { first: { type: 'last' }, button: 'automatic' },

@@ -129,6 +129,8 @@ pub struct Profiles {
     pub all: Vec<ProfileEntry>,
     /// The ones with a password. Everything about them except their look is encrypted.
     pub protected: Vec<ProfileId>,
+    /// Those of them with an old readable copy that could not be deleted yet.
+    pub exposed: Vec<ProfileId>,
     /// Meow restarts to give this one a password, because the engine needs its files until it ends.
     pub needs_restart: Option<ProfileId>,
     /// Whether profiles can have a password on this system.
@@ -217,6 +219,8 @@ pub struct ProfileChoice {
     pub profiles: Vec<ProfileEntry>,
     /// The ones that ask for a password.
     pub protected: Vec<ProfileId>,
+    /// Those of them with an old readable copy that could not be deleted yet.
+    pub exposed: Vec<ProfileId>,
     /// The profile that was used last.
     pub suggested: ProfileId,
     /// That of the suggested profile, or the usual one as long as it is locked.
@@ -243,6 +247,15 @@ pub enum ProfileStep {
         /// What was wrong with the last password.
         problem: Option<PasswordProblem>,
     },
+    /// Learns that Meow cannot bring the files of a profile to their place yet. They are complete, but
+    /// the profile would open empty.
+    Displaced {
+        profile: ProfileId,
+        /// Another try can take half a minute.
+        is_checking: bool,
+        /// Whether another try did not help either.
+        has_tried: bool,
+    },
     /// Waits while a profile is encrypted or made readable. The window cannot be closed.
     Convert {
         profile: ProfileId,
@@ -256,6 +269,8 @@ pub enum ProfileStep {
         action: PasswordAction,
         problem: PasswordProblem,
     },
+    /// Learns that the profile has its password, but an old readable copy could not be deleted.
+    Exposed { profile: ProfileId },
 }
 
 #[cfg(test)]

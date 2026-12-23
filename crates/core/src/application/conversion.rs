@@ -9,10 +9,15 @@ use std::sync::Arc;
 use meow_files::{Files, PasswordError, Progress, ProtectedFolder};
 use meow_ui_protocol::{Password, PasswordAction, PasswordProblem, ProfileId};
 
-use super::{Application, Shared, chooser::ShownConversion, passwords::describe};
+use super::{
+    Application, Shared,
+    chooser::{Outcome, ShownConversion},
+    passwords::describe,
+};
 use crate::{
     Protection, RestartReason, WindowId,
     engine::Engine,
+    launch::RequestedProfile,
     profile::{Profile, ProfileData},
 };
 
@@ -157,7 +162,7 @@ impl<E: Engine + 'static> Application<E> {
             profile: id,
             action,
             progress: Arc::clone(&progress),
-            problem: None,
+            outcome: None,
         };
         self.with_chooser(|chooser| chooser.show_conversion(shown));
         self.conversion = Some(Conversion {
@@ -245,18 +250,21 @@ impl<E: Engine + 'static> Application<E> {
             ..
         } = conversion;
         let environment = &self.shared.environment;
-        if !reopens {
-        } else if let Some(files) = converted.files {
+        let folder = environment.folders.protected(id);
+        let outcome = match converted.result {
+            // The question about it tells everything.
+            _ if folder.is_displaced() => None,
+            Err(cause) => Some(Outcome::Failed(describe(&cause))),
+            Ok(()) => folder.has_readable_rest().then_some(Outcome::Exposed),
+        };
+        if let Some(files) = converted.files.filter(|_| reopens) {
             let data = ProfileData::unlocked(id, files, environment);
             self.add(data, addresses);
-        } else if environment.folders.protected(id).exists() {
-            self.ask_password(id, addresses);
-        } else {
-            self.add(ProfileData::stored(id, environment), addresses);
+        } else if reopens || folder.is_displaced() {
+            self.open(RequestedProfile::Stored(id), addresses);
         }
-        let problem = converted.result.err().map(|cause| describe(&cause));
         if let Some(chooser) = &mut self.chooser {
-            chooser.end_conversion(problem);
+            chooser.end_conversion(outcome);
         }
         self.show_profiles();
         // The engine would end if this window closed before the others open.

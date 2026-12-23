@@ -196,6 +196,7 @@ export class ProfileSection {
       this.#isProtected(profile.id) ? [name, createLock()] : [name],
       isCurrent ? texts().thisWindow : '',
       actions,
+      this.#profiles?.exposed.includes(profile.id) ? [createRemains()] : [],
     );
   }
 
@@ -241,6 +242,7 @@ function createProfileRow(
   name: (string | HTMLElement)[],
   explanation: string,
   actions: HTMLElement[],
+  remarks: HTMLElement[] = [],
 ): HTMLElement {
   const title = createBox('meow-row-label meow-profile-title');
   const hint = createBox('s2g-form-field-hint');
@@ -249,11 +251,21 @@ function createProfileRow(
   const row = createBox(
     's2g-setting-row meow-profile-row',
     mark,
-    createBox('s2g-setting-row-text', title, hint),
+    createBox('s2g-setting-row-text', title, hint, ...remarks),
     createBox('s2g-setting-row-control meow-profile-actions', ...actions),
   );
   row.role = 'listitem';
   return row;
+}
+
+/** Says beneath the name that readable files of the profile are left. */
+function createRemains(): HTMLElement {
+  const { title, advice } = texts().readableRest;
+  const label = document.createElement('strong');
+  const remains = createBox('s2g-form-field-hint meow-profile-remains');
+  label.textContent = `${title}.`;
+  remains.append(label, ` ${advice}`);
+  return remains;
 }
 
 /** `action` finds the button again after the list was built anew. */

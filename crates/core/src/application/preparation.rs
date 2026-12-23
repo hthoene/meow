@@ -50,8 +50,8 @@ pub(super) enum First {
     Profile(Box<ProfileData>),
     /// The profile gets a password before.
     Unprotected(Protection),
-    /// The user has to enter the password of this profile.
-    Locked(ProfileId),
+    /// The small window asks about this profile first.
+    Waiting(ProfileId),
     /// The user has to choose the profile.
     Ask,
 }
@@ -69,11 +69,13 @@ impl First {
                 let data = ProfileData::temporary(FIRST_TEMPORARY, appearance, environment);
                 Self::Profile(data.into())
             }
-            Some(RequestedProfile::Stored(id)) if environment.folders.protected(id).exists() => {
-                Self::Locked(id)
-            }
             Some(RequestedProfile::Stored(id)) => {
-                Self::Profile(ProfileData::stored(id, environment).into())
+                let folder = environment.folders.protected(id);
+                if folder.exists() || folder.is_displaced() {
+                    Self::Waiting(id)
+                } else {
+                    Self::Profile(ProfileData::stored(id, environment).into())
+                }
             }
         }
     }

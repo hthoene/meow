@@ -33,6 +33,7 @@
         <h1 id="ask-name" class="s2g-typography" data-variant="title"></h1>
         <div id="ask-password" class="meow-choice-part"></div>
         <div id="ask-problem" class="meow-optional meow-choice-part"></div>
+        <div id="ask-remains" class="meow-optional meow-choice-part"></div>
         <div class="meow-choice-actions">
           <button id="leave" class="s2g-button" type="button" data-text="allProfiles"></button>
           <button
@@ -84,12 +85,32 @@
         </label>
         <p class="s2g-typography" data-variant="caption" data-text="conversionHint"></p>
       </section>
-      <section id="failed" class="meow-choice-step" aria-labelledby="failed-title" hidden>
-        <div id="failed-mark"></div>
-        <h1 id="failed-title" class="s2g-typography" data-variant="title"></h1>
-        <div id="failed-problem" class="meow-choice-part"></div>
-        <p class="s2g-typography" data-variant="caption" data-text="conversionUndone"></p>
-        <button id="failed-close" class="s2g-button" type="button" data-text="close"></button>
+      <section id="end" class="meow-choice-step" aria-labelledby="end-title" hidden>
+        <div id="end-mark"></div>
+        <h1 id="end-title" class="s2g-typography" data-variant="title"></h1>
+        <div id="end-notices" class="meow-choice-part meow-choice-notices"></div>
+        <p
+          id="end-undone"
+          class="s2g-typography"
+          data-variant="caption"
+          data-text="conversionUndone"
+        ></p>
+        <button id="end-close" class="s2g-button" type="button" data-text="close"></button>
+      </section>
+      <section id="displaced" class="meow-choice-step" aria-labelledby="displaced-title" hidden>
+        <div id="displaced-mark"></div>
+        <h1 id="displaced-title" class="s2g-typography" data-variant="title"></h1>
+        <div id="displaced-problem" class="meow-choice-part"></div>
+        <div class="meow-choice-actions">
+          <button id="displaced-leave" class="s2g-button" type="button"></button>
+          <button
+            id="displaced-retry"
+            class="s2g-button"
+            type="button"
+            data-variant="primary"
+            data-text="tryAgain"
+          ></button>
+        </div>
       </section>
     </main>
   </body>

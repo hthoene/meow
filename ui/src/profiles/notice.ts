@@ -1,3 +1,5 @@
+import { texts } from '../language.ts';
+
 /** The Notice of the theme. */
 export function createNotice(
   variant: 'warning' | 'error',
@@ -16,4 +18,10 @@ export function createNotice(
   body.textContent = text;
   notice.append(label, body);
   return notice;
+}
+
+/** Says that readable files of a protected profile are left, and what helps. */
+export function createRemainsNotice(): HTMLElement {
+  const { title, advice } = texts().readableRest;
+  return createNotice('warning', title, advice);
 }

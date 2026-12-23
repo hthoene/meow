@@ -52,6 +52,25 @@ impl ProtectedFolder {
         }
     }
 
+    /// Whether the files of the profile could not be brought to their place. It would open empty and save
+    /// nothing. [`ProtectedFolder::recover`] tries it again.
+    pub fn is_displaced(&self) -> bool {
+        if self.exists() {
+            return false;
+        }
+        let has_place = self.readable.is_dir();
+        self.readable.is_file()
+            || self.waiting_folder().exists()
+            || !has_place && self.old_folder().exists()
+    }
+
+    /// Whether a readable copy of a protected profile could not be removed. There is one for a moment
+    /// while the profile is converted.
+    pub fn has_readable_rest(&self) -> bool {
+        let rest = [self.waiting_folder(), self.new_folder()];
+        self.exists() && (self.readable.is_dir() || rest.iter().any(|path| path.exists()))
+    }
+
     /// Everything that may be left of the profile, for removing it.
     pub fn all_paths(&self) -> [PathBuf; 5] {
         [

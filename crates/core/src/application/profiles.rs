@@ -60,13 +60,18 @@ impl<E: Engine + 'static> Application<E> {
             return;
         }
         let data = match requested {
-            RequestedProfile::Stored(id)
-                if self.shared.environment.folders.protected(id).exists() =>
-            {
-                self.ask_password(id, addresses);
-                return;
+            RequestedProfile::Stored(id) => {
+                let folder = self.shared.environment.folders.protected(id);
+                if folder.exists() {
+                    self.ask_password(id, addresses);
+                    return;
+                }
+                if folder.is_displaced() {
+                    self.ask_to_recover(id, addresses);
+                    return;
+                }
+                ProfileData::stored(id, &self.shared.environment)
             }
-            RequestedProfile::Stored(id) => ProfileData::stored(id, &self.shared.environment),
             RequestedProfile::Temporary => {
                 let appearance = self.last_appearance();
                 ProfileData::temporary(self.next_temporary(), appearance, &self.shared.environment)
