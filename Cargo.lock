@@ -1744,7 +1744,7 @@ dependencies = [
 
 [[package]]
 name = "meow"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "meow-addon-runtime",
  "meow-core",
@@ -1762,7 +1762,7 @@ dependencies = [
 
 [[package]]
 name = "meow-addon-file"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "meow-module-api",
  "thiserror 2.0.21",
@@ -1771,7 +1771,7 @@ dependencies = [
 
 [[package]]
 name = "meow-addon-runtime"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "meow-module-api",
  "thiserror 2.0.21",
@@ -1783,7 +1783,7 @@ dependencies = [
 
 [[package]]
 name = "meow-core"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "meow-addon-file",
  "meow-files",
@@ -1802,7 +1802,7 @@ dependencies = [
 
 [[package]]
 name = "meow-engine-cef"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "cef",
  "cef-dll-sys",
@@ -1821,7 +1821,7 @@ dependencies = [
 
 [[package]]
 name = "meow-files"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "aes-siv",
  "argon2",
@@ -1836,7 +1836,7 @@ dependencies = [
 
 [[package]]
 name = "meow-module-ad-blocking"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "adblock",
  "base64 0.23.1",
@@ -1857,7 +1857,7 @@ dependencies = [
 
 [[package]]
 name = "meow-module-dangerous-websites"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "meow-module-api",
  "meow-module-lists",
@@ -1866,7 +1866,7 @@ dependencies = [
 
 [[package]]
 name = "meow-module-lists"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "meow-module-api",
  "serde",
@@ -1877,7 +1877,7 @@ dependencies = [
 
 [[package]]
 name = "meow-module-tidy-tabs"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "meow-module-api",
  "serde",
@@ -1886,7 +1886,7 @@ dependencies = [
 
 [[package]]
 name = "meow-platform"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "arboard",
  "libc",
@@ -1900,7 +1900,7 @@ dependencies = [
 
 [[package]]
 name = "meow-ui-protocol"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -1911,7 +1911,7 @@ dependencies = [
 
 [[package]]
 name = "meow-updater"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "bidiff",
  "bipatch",
@@ -3948,7 +3948,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "bidiff",
  "editpe",

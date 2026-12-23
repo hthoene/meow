@@ -9,8 +9,6 @@ use meow_core::{Certificate, Connection, TabChange, TabEvent, TabId};
 
 use crate::state::State;
 
-/// The part of the status of a certificate that Chromium takes for errors.
-const ERRORS: u32 = 0xff00_ffff;
 /// Between 1601, where Chromium begins to count, and 1970.
 const MICROSECONDS_BEFORE_1970: i64 = 11_644_473_600_000_000;
 
@@ -33,8 +31,10 @@ fn describe(browser: &Browser) -> Option<Connection> {
 }
 
 fn is_secure(status: &Sslstatus) -> bool {
-    status.cert_status().get_raw() & ERRORS == 0
-        && status.content_status() == SslContentStatus::NORMAL_CONTENT
+    // Chromium takes everything outside these bits for errors. The number has a sign on Windows only,
+    // so its type stays open here.
+    let has_errors = status.cert_status().get_raw() & !0x00ff_0000 != 0;
+    !has_errors && status.content_status() == SslContentStatus::NORMAL_CONTENT
 }
 
 fn subject_name(principal: &X509CertPrincipal) -> String {
