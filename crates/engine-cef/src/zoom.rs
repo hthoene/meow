@@ -29,6 +29,9 @@ const WATCH: &str = r"
 
 /// Every step of Chromium's scale makes a page larger by this factor.
 const FACTOR: f64 = 1.2;
+/// The limits of Chromium in percent.
+const SMALLEST: u32 = 25;
+const LARGEST: u32 = 500;
 
 /// Starts to watch a new document, in the process that shows it.
 pub(crate) fn watch(context: &V8Context) {
@@ -81,8 +84,9 @@ fn describe(browser: &Browser) -> Option<Zoom> {
     Some(Zoom {
         percent,
         changed: percent != self::percent(host.default_zoom_level()),
-        can_enlarge: host.can_zoom(ZoomCommand::IN) != 0,
-        can_shrink: host.can_zoom(ZoomCommand::OUT) != 0,
+        // `can_zoom` ends the browser for a window that a page just opened.
+        can_enlarge: percent < LARGEST,
+        can_shrink: percent > SMALLEST,
     })
 }
 
@@ -122,7 +126,7 @@ mod tests {
     #[test]
     fn levels_become_the_percentages_of_chromium() {
         assert_eq!(percent(0.0), 100);
-        for expected in [25_u32, 67, 110, 125, 500] {
+        for expected in [SMALLEST, 67, 110, 125, LARGEST] {
             let level = (f64::from(expected) / 100.0).log(FACTOR);
             assert_eq!(percent(level), expected);
         }

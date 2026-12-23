@@ -1,140 +1,55 @@
 //! What pages may only do with the consent of the user. Chromium would ask in a window of its own.
 
 use cef::{
-    Browser, CefString, ContentSettingTypes as Setting, ImplBrowser, ImplBrowserHost, ImplFrame,
-    ImplPermissionHandler, ImplPermissionPromptCallback, ImplRequestContext, PermissionHandler,
-    PermissionPromptCallback, PermissionRequestResult, PermissionRequestTypes as Type,
-    WrapPermissionHandler, rc::Rc, wrap_permission_handler,
+    Browser, CefString, ImplBrowser, ImplBrowserHost, ImplFrame, ImplPermissionHandler,
+    ImplPermissionPromptCallback, PermissionHandler, PermissionPromptCallback,
+    PermissionRequestResult, PermissionRequestTypes as Type, WrapPermissionHandler, rc::Rc,
+    wrap_permission_handler,
 };
 use meow_core::{
-    Permission, PermissionRequest, PermissionRequestId, PermissionSite, ProfileId, TabEvent, TabId,
+    Permission, PermissionRequest, PermissionRequestId, PermissionSite, TabEvent, TabId,
 };
 
 use crate::{
     client::Role,
+    site_permissions,
     state::{self, State},
 };
 
-/// What Chromium asks for, what that means, and where it keeps the answer. Without a setting, it asks
-/// every time or remembers something else.
-const KNOWN: [(Type, Permission, &[Setting]); 29] = [
-    (
-        Type::CAMERA_STREAM,
-        Permission::Camera,
-        &[Setting::MEDIASTREAM_CAMERA],
-    ),
-    (
-        Type::CAMERA_PAN_TILT_ZOOM,
-        Permission::CameraMovement,
-        &[Setting::CAMERA_PAN_TILT_ZOOM],
-    ),
-    (
-        Type::MIC_STREAM,
-        Permission::Microphone,
-        &[Setting::MEDIASTREAM_MIC],
-    ),
-    (
-        Type::GEOLOCATION,
-        Permission::Location,
-        &[Setting::GEOLOCATION, Setting::GEOLOCATION_WITH_OPTIONS],
-    ),
-    (
-        Type::NOTIFICATIONS,
-        Permission::Notifications,
-        &[Setting::NOTIFICATIONS],
-    ),
-    (
-        Type::CLIPBOARD,
-        Permission::Clipboard,
-        &[Setting::CLIPBOARD_READ_WRITE],
-    ),
-    (Type::MIDI_SYSEX, Permission::Midi, &[Setting::MIDI_SYSEX]),
-    (
-        Type::MULTIPLE_DOWNLOADS,
-        Permission::Downloads,
-        &[Setting::AUTOMATIC_DOWNLOADS],
-    ),
-    (
-        Type::CAPTURED_SURFACE_CONTROL,
-        Permission::SharedTab,
-        &[Setting::CAPTURED_SURFACE_CONTROL],
-    ),
-    (
-        Type::STORAGE_ACCESS,
-        Permission::EmbeddedData,
-        &[Setting::STORAGE_ACCESS],
-    ),
-    (
-        Type::TOP_LEVEL_STORAGE_ACCESS,
-        Permission::EmbeddedData,
-        &[Setting::TOP_LEVEL_STORAGE_ACCESS],
-    ),
-    (Type::DISK_QUOTA, Permission::Storage, &[]),
-    (
-        Type::LOCAL_FONTS,
-        Permission::Fonts,
-        &[Setting::LOCAL_FONTS],
-    ),
-    (
-        Type::HAND_TRACKING,
-        Permission::Hands,
-        &[Setting::HAND_TRACKING],
-    ),
-    (Type::IDENTITY_PROVIDER, Permission::Identity, &[]),
-    (
-        Type::IDLE_DETECTION,
-        Permission::Presence,
-        &[Setting::IDLE_DETECTION],
-    ),
-    (
-        Type::KEYBOARD_LOCK,
-        Permission::Keyboard,
-        &[Setting::KEYBOARD_LOCK],
-    ),
-    (
-        Type::POINTER_LOCK,
-        Permission::Pointer,
-        &[Setting::POINTER_LOCK],
-    ),
-    (
-        Type::PROTECTED_MEDIA_IDENTIFIER,
-        Permission::ProtectedMedia,
-        &[Setting::PROTECTED_MEDIA_IDENTIFIER],
-    ),
-    (Type::REGISTER_PROTOCOL_HANDLER, Permission::Links, &[]),
-    (
-        Type::AR_SESSION,
-        Permission::AugmentedReality,
-        &[Setting::AR],
-    ),
-    (Type::VR_SESSION, Permission::VirtualReality, &[Setting::VR]),
-    (
-        Type::WEB_APP_INSTALLATION,
-        Permission::AppInstallation,
-        &[Setting::WEB_APP_INSTALLATION],
-    ),
-    (
-        Type::WINDOW_MANAGEMENT,
-        Permission::Windows,
-        &[Setting::WINDOW_MANAGEMENT],
-    ),
-    (Type::FILE_SYSTEM_ACCESS, Permission::Files, &[]),
+/// What Chromium asks for, and what that means.
+const KNOWN: [(Type, Permission); 29] = [
+    (Type::CAMERA_STREAM, Permission::Camera),
+    (Type::CAMERA_PAN_TILT_ZOOM, Permission::CameraMovement),
+    (Type::MIC_STREAM, Permission::Microphone),
+    (Type::GEOLOCATION, Permission::Location),
+    (Type::NOTIFICATIONS, Permission::Notifications),
+    (Type::CLIPBOARD, Permission::Clipboard),
+    (Type::MIDI_SYSEX, Permission::Midi),
+    (Type::MULTIPLE_DOWNLOADS, Permission::Downloads),
+    (Type::CAPTURED_SURFACE_CONTROL, Permission::SharedTab),
+    (Type::STORAGE_ACCESS, Permission::EmbeddedData),
+    (Type::TOP_LEVEL_STORAGE_ACCESS, Permission::EmbeddedData),
+    (Type::DISK_QUOTA, Permission::Storage),
+    (Type::LOCAL_FONTS, Permission::Fonts),
+    (Type::HAND_TRACKING, Permission::Hands),
+    (Type::IDENTITY_PROVIDER, Permission::Identity),
+    (Type::IDLE_DETECTION, Permission::Presence),
+    (Type::KEYBOARD_LOCK, Permission::Keyboard),
+    (Type::POINTER_LOCK, Permission::Pointer),
+    (Type::PROTECTED_MEDIA_IDENTIFIER, Permission::ProtectedMedia),
+    (Type::REGISTER_PROTOCOL_HANDLER, Permission::Links),
+    (Type::AR_SESSION, Permission::AugmentedReality),
+    (Type::VR_SESSION, Permission::VirtualReality),
+    (Type::WEB_APP_INSTALLATION, Permission::AppInstallation),
+    (Type::WINDOW_MANAGEMENT, Permission::Windows),
+    (Type::FILE_SYSTEM_ACCESS, Permission::Files),
     (
         Type::LOCAL_NETWORK_ACCESS_DEPRECATED,
         Permission::LocalNetwork,
-        &[Setting::LOCAL_NETWORK_ACCESS],
     ),
-    (
-        Type::LOCAL_NETWORK,
-        Permission::LocalNetwork,
-        &[Setting::LOCAL_NETWORK],
-    ),
-    (
-        Type::LOOPBACK_NETWORK,
-        Permission::ThisComputer,
-        &[Setting::LOOPBACK_NETWORK],
-    ),
-    (Type::SENSORS, Permission::Sensors, &[Setting::SENSORS]),
+    (Type::LOCAL_NETWORK, Permission::LocalNetwork),
+    (Type::LOOPBACK_NETWORK, Permission::ThisComputer),
+    (Type::SENSORS, Permission::Sensors),
 ];
 
 /// A question of Chromium that waits for an answer.
@@ -149,10 +64,10 @@ fn read(request: u32) -> Option<(Vec<Permission>, bool)> {
     let mut rest = request;
     let mut permissions = Vec::new();
     let mut is_kept = true;
-    for (kind, permission, settings) in KNOWN {
+    for (kind, permission) in KNOWN {
         if request & bits(kind) != 0 {
             rest &= !bits(kind);
-            is_kept &= !settings.is_empty();
+            is_kept &= site_permissions::is_kept(permission);
             if !permissions.contains(&permission) {
                 permissions.push(permission);
             }
@@ -217,29 +132,6 @@ impl State {
         };
         if let Some(prompt) = self.take_prompt(tab, id) {
             prompt.callback.cont(result);
-        }
-    }
-
-    pub(crate) fn forget_permissions(
-        &self,
-        profile: ProfileId,
-        site: &PermissionSite,
-        permissions: &[Permission],
-    ) {
-        let Some(profile) = self.profile(profile) else {
-            return;
-        };
-        let (origin, page) = (&*site.origin, &*site.page);
-        let (origin, page) = (CefString::from(origin), CefString::from(page));
-        for (_, permission, settings) in KNOWN {
-            for setting in settings
-                .iter()
-                .filter(|_| permissions.contains(&permission))
-            {
-                // Also works for settings with details, unlike `set_content_setting`, which ends the browser.
-                let context = profile.context();
-                context.set_website_setting(Some(&origin), Some(&page), *setting, None);
-            }
         }
     }
 }

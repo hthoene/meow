@@ -28,6 +28,7 @@ mod tabs;
 mod tidying;
 mod unused;
 mod warnings;
+mod websites;
 
 use std::rc::Rc;
 

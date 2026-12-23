@@ -44,7 +44,7 @@ impl Fixture {
         }
     }
 
-    fn visit(&mut self, address: &str) {
+    pub(super) fn visit(&mut self, address: &str) {
         let step = NavigationStep::Committed {
             address: address.to_owned(),
             transition: meow_module_api::tabs::Transition::Link,
@@ -52,7 +52,7 @@ impl Fixture {
         self.tab(1, TabEvent::Navigation(step));
     }
 
-    fn request(&mut self, id: u64, origin: &str) {
+    pub(super) fn request(&mut self, id: u64, origin: &str) {
         let request = PermissionRequest {
             id: PermissionRequestId(id),
             site: PermissionSite {

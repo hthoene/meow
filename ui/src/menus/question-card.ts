@@ -3,8 +3,8 @@ import { activeTab, applyEvent } from '../browser/state.ts';
 import { byId, createIcon, setText } from '../dom.ts';
 import { connectHost } from '../host.ts';
 import { applyLanguage, texts } from '../language.ts';
-import type { BrowserState, PageQuestion, WebsiteName } from '../protocol.ts';
-import { fullName, wishesOf } from '../question.ts';
+import type { BrowserState, PageQuestion } from '../protocol.ts';
+import { createName, fullName, wishesOf } from '../question.ts';
 
 const card = byId('card', HTMLElement);
 const remember = byId('remember', HTMLInputElement);
@@ -35,7 +35,9 @@ function answer(allow: boolean): void {
 
 function show({ website, around, topic }: PageQuestion): void {
   const all = texts();
-  byId('website', HTMLElement).replaceChildren(...nameOf(website));
+  byId('website', HTMLElement).replaceChildren(
+    ...createName(website ?? { before: '', domain: all.thisPage }),
+  );
   const page = byId('around', HTMLElement);
   page.hidden = around === null;
   setText(page, around ? all.embeddedIn(fullName(around)) : '');
@@ -55,12 +57,6 @@ function show({ website, around, topic }: PageQuestion): void {
   card.hidden = false;
   // No button has the focus, so that a key meant for the page decides nothing.
   card.focus();
-}
-
-function nameOf(website: WebsiteName | null): (Element | string)[] {
-  const strong = document.createElement('strong');
-  strong.textContent = website?.domain ?? texts().thisPage;
-  return [website?.before ?? '', strong];
 }
 
 function createWish(icon: string, text: string, details?: string): HTMLElement {

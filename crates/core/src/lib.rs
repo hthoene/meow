@@ -50,9 +50,10 @@ pub use file_opener::FileOpener;
 pub use folders::{Folders, ProfileFolder};
 pub use launch::{Launch, Protection};
 pub use meow_ui_protocol::{
-    Anchor, ConnectionPrivacy, Danger, DownloadFailure, DownloadId, DownloadSettings, ExtensionId,
-    FindResult, HttpsMode, Menu, Password, Permission, Platform, ProfileEntry, ProfileId, Rect,
-    SecureDns, Site, TabId, UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings,
+    Anchor, BlockedPopup, Certificate, Connection, ConnectionPrivacy, Danger, Decision,
+    DownloadFailure, DownloadId, DownloadSettings, ExtensionId, FindResult, HttpsMode, Menu,
+    PageAddress, Password, Permission, Platform, PopupId, ProfileEntry, ProfileId, Rect, SecureDns,
+    Site, SitePermission, TabId, UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings,
     UpdateStatus, WebsitePrivacy, WindowState, Zoom, ZoomStep,
 };
 pub use modules::{Additions, IsolatedScript, Kept, OwnFile, OwnPages, WebHooks};

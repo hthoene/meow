@@ -1,0 +1,109 @@
+@import url('./card.css');
+@import url('@slop2gether/theme/components/select.css');
+
+/* Its beginning can be chosen freely to look like another website. */
+#name {
+  color: var(--s2g-text-secondary);
+  font-weight: inherit;
+
+  & > strong {
+    color: var(--s2g-text);
+  }
+}
+
+.meow-connection,
+.meow-card-back {
+  border: 0;
+  border-radius: var(--s2g-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+
+  &:enabled:hover {
+    background: var(--s2g-accent-soft);
+    color: var(--s2g-accent-text);
+
+    & > :is(svg, small) {
+      color: inherit;
+    }
+  }
+
+  &:focus-visible {
+    outline: var(--s2g-focus-width) solid var(--s2g-accent-text);
+    outline-offset: calc(-1 * var(--s2g-focus-width));
+  }
+}
+
+.meow-connection {
+  inline-size: 100%;
+
+  & > small {
+    color: var(--s2g-text-muted);
+    font-size: var(--s2g-font-size-sm);
+  }
+
+  /* Without a certificate there is nothing to open. */
+  &:disabled > small,
+  &:disabled > small + svg {
+    display: none;
+  }
+
+  &[data-insecure],
+  &[data-insecure] > #connection-icon {
+    color: var(--s2g-attention-text);
+  }
+}
+
+.meow-permission > .s2g-select {
+  flex: none;
+  justify-content: end;
+
+  /* The list of choices is as wide, and needs space for the longest one. */
+  inline-size: 9rem;
+  min-block-size: var(--card-row);
+  margin-inline-end: calc(-1 * var(--s2g-space-3));
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--s2g-text-secondary);
+
+  &:hover {
+    color: var(--s2g-text);
+  }
+}
+
+.meow-card-back {
+  display: flex;
+  align-items: center;
+  gap: var(--s2g-space-1);
+  min-block-size: var(--card-row);
+  padding-inline: var(--s2g-space-2) var(--s2g-space-3);
+  color: var(--s2g-text-secondary);
+  font-size: var(--s2g-font-size-sm);
+  font-weight: var(--s2g-weight-medium);
+}
+
+.meow-card-facts {
+  margin: 0;
+
+  & > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s2g-space-3);
+    min-block-size: var(--card-row);
+    padding-inline: var(--s2g-space-3);
+  }
+
+  & dt {
+    flex: none;
+    color: var(--s2g-text-secondary);
+  }
+
+  & dd {
+    min-inline-size: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+    text-align: end;
+  }
+}

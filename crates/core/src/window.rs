@@ -15,6 +15,8 @@ pub(crate) enum MenuTopic {
     Tabs(TabMenuTopic),
     Bookmarks(BookmarkMenuTopic),
     Question(QuestionCard),
+    Website,
+    Popups,
 }
 
 /// The card with the question of a page.

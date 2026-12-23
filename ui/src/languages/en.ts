@@ -4,6 +4,7 @@ import { downloads } from './downloads-en.ts';
 import { mainMenu } from './main-menu-en.ts';
 import { passwords } from './passwords-en.ts';
 import { questions } from './questions-en.ts';
+import { websites } from './websites-en.ts';
 
 /** The texts every language has to provide. */
 export type Texts = typeof en;
@@ -230,6 +231,7 @@ export const en = {
   ...bookmarks,
   ...mainMenu,
   ...questions,
+  ...websites,
   ...downloads,
   ...addOns,
   ...passwords,

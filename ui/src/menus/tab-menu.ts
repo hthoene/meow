@@ -1,4 +1,4 @@
-import { splitAddress } from '../browser/address.ts';
+import { isWebsite, splitAddress } from '../browser/address.ts';
 import { texts } from '../language.ts';
 import type { ClosedTab, TabMenuContent, TabMenuTopic, UiCommand } from '../protocol.ts';
 import { Menu } from './menu.ts';
@@ -63,10 +63,10 @@ function createBack(): HTMLElement {
 }
 
 function createClosed({ id, title, url }: ClosedTab): HTMLElement {
-  const { host } = splitAddress(url);
+  const { host } = isWebsite(url) ? new URL(url) : splitAddress(url, null);
   const entry = createEntry(title || url, { type: 'reopenTab', id });
   const website = document.createElement('small');
-  website.textContent = host;
+  website.textContent = host.replace(/^www\./, '');
   entry.title = url;
   if (host) entry.append(website);
   return entry;

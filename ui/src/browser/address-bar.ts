@@ -1,21 +1,24 @@
 import { byId, setText } from '../dom.ts';
 import type { SendCommand } from '../host.ts';
-import type { BrowserState, TabId } from '../protocol.ts';
-import { isInsecure, splitAddress } from './address.ts';
+import type { BrowserState, TabId, UiEvent, WebsiteName } from '../protocol.ts';
+import { splitAddress } from './address.ts';
 import { activeTab } from './state.ts';
+import { WebsiteSign } from './website-sign.ts';
 
 /** Shows the address of the active tab and keeps unfinished input for each tab. */
 export class AddressBar {
   readonly #form = byId('address-form', HTMLFormElement);
   readonly #input = byId('address', HTMLInputElement);
   readonly #display = byId('address-display', HTMLElement);
-  readonly #warning = byId('address-warning', HTMLElement);
+  readonly #sign: WebsiteSign;
   readonly #drafts = new Map<TabId, string>();
   #tab: TabId | null = null;
   #url = '';
+  #website: WebsiteName | null = null;
   #entered = false;
 
   constructor(send: SendCommand) {
+    this.#sign = new WebsiteSign(send);
     this.#input.addEventListener('input', () => {
       if (this.#tab !== null) this.#drafts.set(this.#tab, this.#input.value);
       this.#showState();
@@ -53,8 +56,9 @@ export class AddressBar {
     });
   }
 
-  render(state: BrowserState): void {
+  render(state: BrowserState, event: UiEvent): void {
     const tab = activeTab(state);
+    this.#sign.render(tab, event);
     const id = tab?.id ?? null;
     const url = tab?.url ?? '';
     for (const draft of this.#drafts.keys()) {
@@ -64,6 +68,7 @@ export class AddressBar {
     const switched = id !== this.#tab;
     this.#tab = id;
     this.#url = url;
+    this.#website = tab?.website ?? null;
     this.#input.disabled = id === null;
     this.#showValue();
     if (switched && document.activeElement === this.#input) this.#input.select();
@@ -91,8 +96,8 @@ export class AddressBar {
   #showState(): void {
     const editing = this.#input.value !== this.#url;
     this.#form.toggleAttribute('data-editing', editing);
-    this.#warning.hidden = editing || !isInsecure(this.#url);
-    const { before, host, after } = splitAddress(this.#url);
+    this.#sign.showEditing(editing);
+    const { before, host, after } = splitAddress(this.#url, this.#website);
     const [prefix, site, path] = this.#display.children;
     if (prefix) setText(prefix, before);
     if (site) setText(site, host);

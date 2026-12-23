@@ -59,6 +59,8 @@ impl<E: Engine> Profile<E> {
             Some(MenuTopic::Main) if is_open => Some(ShownMenu::Main),
             Some(MenuTopic::Zoom) if is_open => Some(ShownMenu::Zoom),
             Some(MenuTopic::Question(_)) if is_open => Some(ShownMenu::Question),
+            Some(MenuTopic::Website) if is_open => Some(ShownMenu::Website),
+            Some(MenuTopic::Popups) if is_open => Some(ShownMenu::Popups),
             Some(MenuTopic::Bookmarks(topic)) if is_open => {
                 Some(ShownMenu::Bookmarks { topic: *topic })
             }

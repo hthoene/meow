@@ -7,6 +7,7 @@ export const questions: typeof english = {
     microphone: 'Dein Mikrofon verwenden',
     location: 'Deinen Standort erfahren',
     notifications: 'Mitteilungen anzeigen',
+    popups: 'Von sich aus Fenster öffnen',
     clipboard: 'Kopierte Texte und Bilder sehen',
     midi: 'Deine MIDI-Geräte steuern',
     downloads: 'Mehrere Dateien herunterladen',

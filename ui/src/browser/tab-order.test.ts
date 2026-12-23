@@ -17,6 +17,9 @@ function tab(id: number, group: string | null = null, icon: string | null = null
     pinned: false,
     group,
     question: null,
+    website: null,
+    connection: null,
+    blockedPopups: [],
     zoom: { percent: 100, changed: false, canEnlarge: true, canShrink: true },
   };
 }

@@ -30,8 +30,9 @@ pub use self::{
     tool::EngineTool,
 };
 use crate::{
-    Anchor, Backdrop, ConnectionPrivacy, DownloadId, DownloadSettings, ExtensionId, Kept, Menu,
-    OwnPages, Permission, ProfileId, Rect, TabId, WebHooks, WebsitePrivacy, ZoomStep,
+    Anchor, Backdrop, Certificate, ConnectionPrivacy, DownloadId, DownloadSettings, ExtensionId,
+    Kept, Menu, OwnPages, Permission, PopupId, ProfileId, Rect, SitePermission, TabId, WebHooks,
+    WebsitePrivacy, ZoomStep,
 };
 
 /// The websites that a module may work on.
@@ -166,6 +167,21 @@ pub trait Engine {
         site: &PermissionSite,
         permissions: &[Permission],
     );
+    /// Decides a permission for good, or lets the website ask again.
+    fn decide_permission(
+        &self,
+        profile: ProfileId,
+        site: &PermissionSite,
+        permission: SitePermission,
+    );
+    /// What is decided for the website of this page. Everything else has its default.
+    fn permissions(&self, profile: ProfileId, page: &str) -> Vec<SitePermission>;
+    /// The same for all websites, unless the profile is temporary.
+    fn decided_permissions(&self, profile: ProfileId) -> Vec<(PermissionSite, SitePermission)>;
+    /// Who vouches for the page of a tab.
+    fn certificate(&self, tab: TabId) -> Option<Certificate>;
+    /// Opens the window of a [`TabEvent::PopupBlocked`], connected to the page if that is still there.
+    fn open_blocked_popup(&self, tab: TabId, popup: PopupId);
     /// Creates the hidden find bar of a tab, which is a page of the interface.
     fn open_find_bar(&self, tab: TabId);
     /// Shows the bar above the page in this size, or smaller if the page is narrow, and gives it the

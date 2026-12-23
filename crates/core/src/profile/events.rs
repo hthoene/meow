@@ -102,6 +102,9 @@ impl<E: Engine> Profile<E> {
             } => self.ask_for_program(tab, address, &page, is_clicked),
             TabEvent::PermissionRequested(request) => self.ask_for_permission(tab, request),
             TabEvent::PermissionWithdrawn(request) => self.withdraw_permission(tab, request),
+            TabEvent::PopupBlocked(popup) => {
+                self.update_tab(tab, |tab| tab.blocked_popups.push(popup));
+            }
             TabEvent::PageMessage { module, message } => self.receive_message(&module, message),
             TabEvent::MenuChosen { choice, target } => self.choose_from_menu(tab, choice, target),
             TabEvent::FindRequested(step) => self.request_find(tab, step),
