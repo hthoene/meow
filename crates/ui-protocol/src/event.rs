@@ -3,9 +3,9 @@ use serde::{Deserialize, Serialize};
 use crate::{
     AddOn, AddOnInstallation, Appearance, BookmarkBar, BookmarkMenu, BookmarkMenuTopic,
     BrowserState, Download, DownloadSettings, ExtensionAction, ExtensionSettings,
-    ExternalExtension, HistoryList, Menu, ModuleButton, ModuleSettings, PageAddress,
-    PasswordAction, PasswordProblem, Privacy, ProfileChoice, Profiles, ShownMenu, Tab, TabId,
-    TabMenu, TabPlace, TabSettings, TimeSpan, Updates, Warning, WarningId, WindowState,
+    ExternalExtension, FindBar, FindResult, HistoryList, Menu, ModuleButton, ModuleSettings,
+    PageAddress, PasswordAction, PasswordProblem, Privacy, ProfileChoice, Profiles, ShownMenu, Tab,
+    TabId, TabMenu, TabPlace, TabSettings, TimeSpan, Updates, Warning, WarningId, WindowState,
 };
 
 /// What the core reports to the interface.
@@ -155,6 +155,19 @@ pub enum UiEvent {
     BrowsingDataCleared {
         /// Whether everything is gone that the user chose.
         is_complete: bool,
+    },
+    /// The answer to [`FindCommand::Describe`](crate::FindCommand::Describe).
+    FindBar {
+        bar: Box<FindBar>,
+    },
+    /// The page of this tab answered the search, or has no answer any more.
+    FindResultChanged {
+        id: TabId,
+        result: Option<FindResult>,
+    },
+    /// The user asked for the find bar of this tab again. It selects its text.
+    FindBarFocused {
+        id: TabId,
     },
     /// The whole state of the window that asks for a profile, sent in answer to
     /// [`UiCommand::Ready`](crate::UiCommand::Ready) and after every change.

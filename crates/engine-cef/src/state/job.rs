@@ -1,0 +1,117 @@
+//! Work for the UI thread that has to wait until CEF is done with the current call.
+
+use std::sync::Arc;
+
+use cef::{Browser, ImplTask, Task, ThreadId, WrapTask, post_delayed_task, rc::Rc, wrap_task};
+use meow_core::{
+    DownloadId, EngineEvent, EngineTool, Extension, ProfileEvent, ProfileId, TabId, WindowId,
+};
+
+use super::{State, with};
+use crate::{
+    downloads::Found, extensions, find_bar::FindBar, hidden_page, popup, release::Released,
+    window::BrowserWindow,
+};
+
+#[derive(Clone)]
+pub(crate) enum Job {
+    BeginProfile(ProfileId),
+    Layout(WindowId),
+    HideBackground,
+    ReportWindow(WindowId),
+    ShowPopup(WindowId),
+    ClosePopup(WindowId),
+    RemoveFindBar(TabId, FindBar),
+    FindExtensions(ProfileId),
+    ReportExtensions(ProfileId, Vec<Extension>),
+    TakeOverNewTab(Browser),
+    FinishCall(u32, hidden_page::Outcome),
+    ExpireCall(u32),
+    DropQuestion(i32),
+    EndQuiet(TabId, i32),
+    ReportOpened(TabId),
+    StartTool(TabId, EngineTool),
+    CloseWindow {
+        id: WindowId,
+        force: bool,
+    },
+    ReleaseTabs(ProfileId),
+    ExpectDownload(ProfileId, DownloadId),
+    DownloadsFound(ProfileId, Vec<Found>),
+    EndRelease(Released),
+    KeepFirstProfile,
+    /// Reports what happened on another thread.
+    Emit(Arc<dyn Fn() -> EngineEvent>),
+}
+
+pub(crate) fn post(job: Job) {
+    post_delayed(job, 0);
+}
+
+/// Can be called on every thread.
+pub(crate) fn post_delayed(job: Job, delay_milliseconds: i64) {
+    post_delayed_task(
+        ThreadId::UI,
+        Some(&mut RunJob::new(job)),
+        delay_milliseconds,
+    );
+}
+
+impl State {
+    /// What it is for may be gone by now.
+    fn run(&self, job: &Job) {
+        let for_window = |id: &WindowId, action: fn(&Self, &BrowserWindow)| {
+            if let Some(window) = self.window(*id) {
+                action(self, &window);
+            }
+        };
+        match job {
+            Job::BeginProfile(id) => self.begin_profile(*id),
+            Job::Layout(id) => for_window(id, Self::layout),
+            Job::HideBackground => self.hide_background(),
+            Job::ReportWindow(id) => for_window(id, Self::report_window),
+            Job::ShowPopup(id) => for_window(id, |_, window| popup::show(window)),
+            Job::ClosePopup(id) => for_window(id, |_, window| popup::close(window)),
+            Job::RemoveFindBar(tab, bar) => self.remove_find_bar(*tab, bar),
+            Job::FindExtensions(id) => {
+                if let Some(profile) = self.profile(*id) {
+                    extensions::find(&profile);
+                }
+            }
+            Job::ReportExtensions(id, extensions) => {
+                let event = ProfileEvent::ExtensionsChanged(extensions.clone());
+                self.emit_for_profile(*id, event);
+            }
+            Job::TakeOverNewTab(browser) => self.take_over_new_tab(browser),
+            Job::FinishCall(number, outcome) => self.finish_call(*number, outcome),
+            Job::ExpireCall(number) => self.expire_call(*number),
+            Job::DropQuestion(number) => self.receive_answer(*number, true),
+            Job::EndQuiet(tab, number) => self.expire_quiet(*tab, *number),
+            Job::ReportOpened(id) => self.report_unknown_tab(*id),
+            Job::StartTool(tab, tool) => self.start_tool(*tab, *tool),
+            Job::CloseWindow { id, force } => {
+                if let Some(window) = self.window(*id) {
+                    self.close_window(&window, *force);
+                }
+            }
+            Job::ReleaseTabs(profile) => self.release_tabs(*profile),
+            Job::ExpectDownload(profile, id) => self.expect_download(*profile, *id),
+            Job::DownloadsFound(profile, found) => self.downloads_found(*profile, found),
+            Job::EndRelease(released) => self.end_release(released),
+            Job::KeepFirstProfile => self.first_profile.keep(),
+            Job::Emit(event) => self.emit(event()),
+        }
+    }
+}
+
+wrap_task! {
+    struct RunJob {
+        job: Job,
+    }
+
+    impl Task {
+        fn execute(&self) {
+            with(|state| state.run(&self.job));
+        }
+    }
+}

@@ -9,7 +9,7 @@ use meow_module_api::{
 use meow_ui_protocol::Zoom;
 
 use super::{ClickTarget, DownloadReport, MenuChoice, MenuEntry, WindowId};
-use crate::{Extension, ExtensionId, KeyPress, ProfileId, TabId, WindowState, address};
+use crate::{Extension, ExtensionId, FindResult, KeyPress, ProfileId, TabId, WindowState, address};
 
 /// Receives the events of an [`Engine`](crate::Engine) on the UI thread.
 pub trait EventHandler {
@@ -151,6 +151,15 @@ pub enum WindowEvent {
     Closed,
 }
 
+/// Where a search takes the page.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FindStep {
+    /// The page stays where it is.
+    Stay,
+    Next,
+    Previous,
+}
+
 /// Something that concerns one tab.
 #[derive(PartialEq)]
 pub enum TabEvent {
@@ -197,6 +206,10 @@ pub enum TabEvent {
         choice: MenuChoice,
         target: ClickTarget,
     },
+    /// The user wants to search the page, or to go on with the last search.
+    FindRequested(FindStep),
+    /// The page answered a search. While it still counts, more answers follow.
+    FindResult(FindResult),
     /// The own page of a module sent something to it.
     ModulePageMessage {
         address: String,
@@ -323,6 +336,8 @@ impl fmt::Debug for TabEvent {
             Self::PageBlocked { .. } => "PageBlocked",
             Self::PageMessage { .. } => "PageMessage",
             Self::MenuChosen { .. } => "MenuChosen",
+            Self::FindRequested(_) => "FindRequested",
+            Self::FindResult(_) => "FindResult",
             Self::ModulePageMessage { .. } => "ModulePageMessage",
         })
     }

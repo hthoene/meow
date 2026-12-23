@@ -4,7 +4,7 @@ use cef::{ImplBrowser, ImplBrowserHost, ImplView, ImplWindow, WindowOpenDisposit
 use meow_core::{EngineTool, TabId};
 
 use crate::{
-    chrome_keys::{FIND, FULLSCREEN, PRINT},
+    chrome_keys::{FULLSCREEN, PRINT},
     state::{Job, State, post},
 };
 
@@ -13,7 +13,6 @@ const MANAGE_EXTENSIONS: i32 = 40022;
 
 const fn command(tool: EngineTool) -> i32 {
     match tool {
-        EngineTool::Find => FIND,
         EngineTool::Print => PRINT,
         EngineTool::FullScreen => FULLSCREEN,
         EngineTool::Extensions => MANAGE_EXTENSIONS,
@@ -22,7 +21,7 @@ const fn command(tool: EngineTool) -> i32 {
 
 impl State {
     pub(crate) fn open_tool(&self, tab: TabId, tool: EngineTool) {
-        // The user goes on there, for example with the text to look for.
+        // The user goes on there, for example with the printer to choose.
         if let Some(window) = self.tab_window(tab) {
             window.activate();
         }

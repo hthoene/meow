@@ -66,6 +66,7 @@ wrap_display_handler! {
                 Role::ExtensionPopup(_)
                 | Role::HiddenPage(_)
                 | Role::DownloadPage(_)
+                | Role::FindBar(_)
                 | Role::Interface(_)
                 | Role::Chrome => {}
             }
@@ -268,6 +269,7 @@ wrap_request_handler! {
                 | Role::ExtensionPopup(_)
                 | Role::Menu(_)
                 | Role::Panel(_)
+                | Role::FindBar(_)
                 | Role::HiddenPage(_)
                 | Role::DownloadPage(_) => false,
             };

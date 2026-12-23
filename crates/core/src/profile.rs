@@ -6,6 +6,7 @@ mod commands;
 mod downloads;
 mod events;
 mod external_extensions;
+mod find_bar;
 mod groups;
 mod history;
 mod main_menu;
@@ -32,7 +33,7 @@ use std::rc::Rc;
 
 use meow_files::Files;
 use meow_module_api::tabs::Timestamp;
-use meow_ui_protocol::{Appearance, Privacy, TabId, UiEvent, WebsitePrivacy};
+use meow_ui_protocol::{Appearance, FindText, Privacy, TabId, UiEvent, WebsitePrivacy};
 use tracing::error;
 
 pub(crate) use self::events::addresses;
@@ -152,6 +153,8 @@ pub(crate) struct Profile<E: Engine> {
     memory: Memory,
     pinned_tabs: PinnedTabs,
     tidying: Tidying,
+    /// What the user looked for last, in any tab.
+    last_search: FindText,
     /// The last [`OpenTab::key`](crate::tabs::OpenTab::key).
     last_key: u64,
     /// Addresses of the windows that open as soon as the engine is ready, or none if it is. The
@@ -186,6 +189,7 @@ impl<E: Engine> Profile<E> {
             memory: Memory::default(),
             pinned_tabs: PinnedTabs::default(),
             tidying: Tidying::default(),
+            last_search: FindText::default(),
             last_key: 0,
             requested: Some(Vec::new()),
             is_deleted: false,

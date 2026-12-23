@@ -22,8 +22,8 @@ use meow_module_api::{
 pub use self::{
     download::{DownloadReport, DownloadRequest, DownloadStatus},
     event::{
-        Arguments, EngineEvent, EventHandler, NavigationStep, NewTab, PagePlace, ProfileEvent,
-        Reminder, TabChange, TabEvent, WindowEvent,
+        Arguments, EngineEvent, EventHandler, FindStep, NavigationStep, NewTab, PagePlace,
+        ProfileEvent, Reminder, TabChange, TabEvent, WindowEvent,
     },
     menu::{ClickTarget, MediaKind, MenuAction, MenuChoice, MenuEntry},
     tool::EngineTool,
@@ -159,6 +159,19 @@ pub trait Engine {
     /// a [`TabEvent::FellAsleep`] if that worked.
     fn sleep_tab(&self, tab: TabId);
     fn stop(&self, tab: TabId);
+    /// Creates the hidden find bar of a tab, which is a page of the interface.
+    fn open_find_bar(&self, tab: TabId);
+    /// Shows the bar above the page in this size, or smaller if the page is narrow, and gives it the
+    /// keyboard focus.
+    fn show_find_bar(&self, tab: TabId, width: f64, height: f64);
+    /// Gives the keyboard focus to the bar if it is visible.
+    fn focus_find_bar(&self, tab: TabId);
+    /// Removes the bar and ends the search. If the bar had the keyboard focus, the page gets it.
+    fn close_find_bar(&self, tab: TabId);
+    /// Marks all matches on the page. The results arrive as a [`TabEvent::FindResult`].
+    fn find(&self, tab: TabId, text: &str, step: FindStep);
+    /// Removes the marks of the search.
+    fn stop_finding(&self, tab: TabId);
     /// Changes the size of the page. The effect comes back as a [`TabChange::Zoom`].
     fn zoom(&self, tab: TabId, step: ZoomStep);
     /// Opens a tool for the page of a visible tab, or beside it.

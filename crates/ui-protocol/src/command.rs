@@ -3,10 +3,10 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Appearance, BookmarkCommand, BrowsingDataCommand, ClosedTabId, DownloadAction, DownloadId,
-    DownloadSettings, ExtensionId, ExtensionSettings, GroupName, HistoryCommand, MainMenuEntry,
-    Password, Privacy, ProfileId, ProfileLook, ProfileOptions, SettingValue, TabId, TabMenuTopic,
-    TabSettings, UpdateSettings, WarningId, ZoomStep,
+    Anchor, Appearance, BookmarkCommand, BrowsingDataCommand, ClosedTabId, DownloadAction,
+    DownloadId, DownloadSettings, ExtensionId, ExtensionSettings, FindCommand, GroupName,
+    HistoryCommand, MainMenuEntry, Menu, Password, Privacy, ProfileId, ProfileLook, ProfileOptions,
+    SettingValue, TabId, TabMenuTopic, TabSettings, UpdateSettings, WarningId, ZoomStep,
 };
 
 /// What someone typed into the address bar. `Debug` hides it to keep it out of logs.
@@ -18,27 +18,6 @@ impl fmt::Debug for AddressInput {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("AddressInput(..)")
     }
-}
-
-/// A position inside the interface, in CSS pixels.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(test, derive(ts_rs::TS))]
-pub struct Rect {
-    pub x: f64,
-    pub y: f64,
-    pub width: f64,
-    pub height: f64,
-}
-
-/// The button that opens a menu or the popup of an extension.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(test, derive(ts_rs::TS))]
-#[serde(rename_all = "camelCase")]
-pub struct Anchor {
-    pub button: Rect,
-    /// When the mouse went down on the button, in milliseconds since 1970. If that took the focus
-    /// from what is open below the button, the click only closes it. `None` always opens it.
-    pub pressed_at: Option<f64>,
 }
 
 /// Where the page with the settings opens.
@@ -55,33 +34,6 @@ pub enum SettingsPlace {
     Updates,
     /// The question what to clear, on the page about privacy.
     ClearBrowsingData,
-}
-
-/// A menu that opens as a page of its own, above the website.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(test, derive(ts_rs::TS))]
-#[serde(rename_all = "camelCase")]
-pub enum Menu {
-    /// Everything that has no button of its own.
-    Main,
-    /// The size of the visible page.
-    Zoom,
-    Profiles,
-    /// The version that waits for the user.
-    Update,
-    /// The menus of the tab bar, about what [`UiCommand::OpenTabMenu`] says.
-    Tabs,
-    Downloads,
-    /// The downloads with the question whether to cancel them, because the last window closes.
-    CloseWithDownloads,
-    /// The same before a restart into a new version.
-    RestartWithDownloads,
-    /// The menus with bookmarks, about what [`BookmarkCommand::OpenMenu`] says.
-    Bookmarks,
-    /// Bookmarks below their folder in the bookmarks bar.
-    BookmarkFolder,
-    /// What the user can do with an entry of the bookmarks bar.
-    BookmarkActions,
 }
 
 /// What the interface asks the core to do. Commands have no direct answer. Their effect comes
@@ -327,6 +279,11 @@ pub enum UiCommand {
     },
     BrowsingData {
         command: BrowsingDataCommand,
+    },
+    /// Comes from the find bar of this tab.
+    Find {
+        id: TabId,
+        command: FindCommand,
     },
     /// Brings the last window of a profile to the front, or opens one. If the profile is locked, a
     /// small window asks for the password first.

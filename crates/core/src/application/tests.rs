@@ -4,6 +4,7 @@ mod buttons;
 mod downloads;
 mod external_extensions;
 mod fake_engine;
+mod find_bar;
 mod fixture;
 mod groups;
 mod guest;

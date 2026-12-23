@@ -81,6 +81,7 @@ impl<E: Engine> Profile<E> {
             UiCommand::Bookmarks { command } => self.bookmark_command(window, command),
             UiCommand::History { command } => self.history_command(window, command),
             UiCommand::BrowsingData { command } => self.browsing_data_command(window, command),
+            UiCommand::Find { id, command } => self.find_command(id, command),
             // The application handles these, because they concern other profiles as well.
             UiCommand::SetPrivacy { .. }
             | UiCommand::SwitchProfile { .. }
