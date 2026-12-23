@@ -151,7 +151,7 @@ fn check_shared_files(folder: &Path) -> Result<(), Error> {
     check_absent(folder, &[SET_COOKIE, SHOW_COOKIE], is_shared)
 }
 
-/// None of the texts may be in a file. `is_checked` gets the names of files and folders.
+/// None of the texts may be in a file or its name. `is_checked` gets the names of files and folders.
 pub(super) fn check_absent(
     folder: &Path,
     texts: &[&str],
@@ -159,25 +159,33 @@ pub(super) fn check_absent(
 ) -> Result<(), Error> {
     for name in files::names(folder)? {
         let path = folder.join(&name);
-        if !is_checked(&name.to_string_lossy()) {
+        let name = name.to_string_lossy();
+        if !is_checked(&name) {
             continue;
         }
-        if path.is_dir() {
+        let is_in_name = texts.iter().any(|text| name.contains(text));
+        if !is_in_name && path.is_dir() {
             check_absent(&path, texts, is_checked)?;
-        } else if path.is_file() {
-            let content = files::read_bytes(&path)?;
-            let has = |text: &&str| {
-                content
-                    .windows(text.len())
-                    .any(|part| part == text.as_bytes())
+        } else {
+            let content = if path.is_file() {
+                files::read_bytes(&path)?
+            } else {
+                Vec::new()
             };
-            if texts.iter().any(has) {
+            if is_in_name || texts.iter().any(|text| contains(&content, text)) {
                 let name = path.display();
                 return Err(Error::Smoke(format!("no visited address in {name}")));
             }
         }
     }
     Ok(())
+}
+
+/// Whether a text is there as UTF-8 or as UTF-16, which Windows and parts of Chromium use.
+fn contains(content: &[u8], text: &str) -> bool {
+    let wide: Vec<u8> = text.encode_utf16().flat_map(u16::to_le_bytes).collect();
+    let has = |wanted: &[u8]| content.windows(wanted.len()).any(|part| part == wanted);
+    has(text.as_bytes()) || has(&wide)
 }
 
 pub(super) fn expect(start: &Start<'_>, address: &str) -> Result<(), Error> {

@@ -1,6 +1,6 @@
 //! What the browser does for modules, and what it tells them.
 
-use std::sync::mpsc::Sender;
+use std::{collections::HashMap, iter, sync::mpsc::Sender};
 
 use meow_module_api::{
     Event, EventKind,
@@ -14,7 +14,7 @@ use tracing::warn;
 
 use super::Profile;
 use crate::{
-    Engine, ModulePlace, NavigationStep, PageCommand, WindowId,
+    Engine, Kept, ModulePlace, NavigationStep, PageCommand, WindowId,
     modules::{
         TabAction, Task, from_protocol, no_access, to_module, window_from_module, window_to_module,
     },
@@ -40,7 +40,6 @@ impl<E: Engine> Profile<E> {
             match task {
                 Task::OpenTab { tab, opened } => self.open_tab_for_module(&tab, &opened),
                 Task::ChangeTab(tab, action) => self.change_tab_for_module(tab, action),
-                Task::GatherTabs { tabs, name } => self.gather(tabs, name),
                 Task::CloseUnused {
                     tabs,
                     notice_minutes,
@@ -49,14 +48,19 @@ impl<E: Engine> Profile<E> {
                     module,
                     tab,
                     command,
-                } => self.run_in_page(module, tab, command),
+                    kept,
+                } => self.run_in_page(module, tab, command, kept),
                 Task::UpdatePageScripts => self.engine().update_isolated_scripts(self.id()),
                 Task::SetCommandState {
                     module,
                     command,
                     tab,
                     state,
-                } => self.change_command_state(module, command, tab, state),
+                    kept,
+                } => {
+                    let state = state.map(|state| (state, kept));
+                    self.change_command_state(module, command, tab, state);
+                }
                 Task::ModuleEnded { module } => {
                     self.data.modules.remove_buttons(module);
                     self.engine().update_isolated_scripts(self.id());
@@ -67,10 +71,11 @@ impl<E: Engine> Profile<E> {
                     module,
                     id,
                     request,
+                    kept,
                 } => {
                     self.data.modules.expect_fetch(id, module);
                     let sites = self.data.modules.sites(module);
-                    self.engine().fetch(self.id(), id, request, sites);
+                    self.engine().fetch(self.id(), id, request, sites, kept);
                 }
                 Task::StartDownload { address, started } => {
                     self.start_download_for_module(address, started);
@@ -123,7 +128,7 @@ impl<E: Engine> Profile<E> {
         self.move_before(tab, before);
     }
 
-    fn run_in_page(&mut self, module: usize, tab: TabId, command: PageCommand) {
+    fn run_in_page(&mut self, module: usize, tab: TabId, command: PageCommand, kept: Kept) {
         let address = self.tab(tab).map(|tab| tab.shown.url.as_str());
         let is_allowed = address.is_some_and(|address| self.data.modules.may_see(module, address));
         let run = match &command {
@@ -143,7 +148,7 @@ impl<E: Engine> Profile<E> {
             }
         } else if let Some((id, _)) = self.data.modules.stored_values(module) {
             let sites = self.data.modules.sites(module);
-            self.engine().run_in_page(tab, &id, sites, command);
+            self.engine().run_in_page(tab, &id, sites, command, kept);
         }
     }
 
@@ -276,9 +281,34 @@ impl<E: Engine> Profile<E> {
 
     pub(super) fn tell_modules_moved(&self, tab: TabId, index: usize) {
         self.data.modules.tabs().move_to(tab, index);
+        self.tell_position(tab);
+    }
+
+    fn tell_position(&self, tab: TabId) {
         self.publish_tab(EventKind::TabUpdated, tab, |info| {
             Event::TabUpdated(TabUpdate::new(info, vec![TabChange::Position]))
         });
+    }
+
+    /// Tells about those that have another neighbour on their left than `before`.
+    pub(super) fn tell_modules_arranged(
+        &self,
+        window: WindowId,
+        before: &[TabId],
+        tabs: &[OpenTab],
+    ) {
+        self.data.modules.tabs().arrange(window, tabs);
+        let neighbours = |ids: &[TabId]| -> HashMap<TabId, Option<TabId>> {
+            let left = iter::once(None).chain(ids.iter().copied().map(Some));
+            ids.iter().copied().zip(left).collect()
+        };
+        let before = neighbours(before);
+        let after: Vec<_> = tabs.iter().map(OpenTab::id).collect();
+        for (tab, left) in neighbours(&after) {
+            if before.get(&tab) != Some(&left) {
+                self.tell_position(tab);
+            }
+        }
     }
 
     pub(super) fn tell_modules_activated(&self, window: WindowId, tab: TabId) {

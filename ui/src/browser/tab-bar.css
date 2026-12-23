@@ -21,6 +21,7 @@
 }
 
 .meow-tabs {
+  position: relative;
   display: flex;
   flex: 0 1 auto;
   min-inline-size: 0;
@@ -34,7 +35,9 @@
 .meow-tab {
   position: relative;
   display: flex;
-  flex: 1 1 var(--tab-width);
+
+  /* Groups shrink a little less. Below 1 in total, the row would not shrink enough. */
+  flex: 1 100 var(--tab-width);
   align-items: center;
   box-sizing: border-box;
   min-inline-size: var(--tab-min-width);
@@ -104,7 +107,7 @@
 }
 
 .meow-tab:is(:hover, :has(> [aria-selected='true'])) + .meow-tab::before,
-.meow-tabs[data-dragging] > .meow-tab::before {
+.meow-tabs[data-dragging] .meow-tab::before {
   opacity: 0;
 }
 
@@ -120,8 +123,16 @@
   }
 
   /* Leaves room for the close button while it is visible. */
-  .meow-tab:is([data-pinned], :hover, :has(:focus-visible), :has(> [aria-selected='true'])) & {
-    margin-inline-end: var(--s2g-space-6);
+  .meow-tab:not(.meow-group-head):is(
+      [data-pinned],
+      :hover,
+      :has(:focus-visible),
+      :has(> [aria-selected='true'])
+    )
+    & {
+    @container tab (inline-size >= 5.5rem) {
+      margin-inline-end: var(--s2g-space-6);
+    }
   }
 }
 
@@ -222,34 +233,6 @@
     justify-content: center;
     padding: 0;
   }
-
-  & .meow-tab-title {
-    display: none;
-  }
-}
-
-/* Several tabs of a website at one place. */
-.meow-tab-count {
-  flex: none;
-  box-sizing: border-box;
-  min-inline-size: var(--s2g-space-5);
-  padding-inline: var(--s2g-space-1);
-  border-radius: var(--s2g-radius-pill);
-  background: var(--s2g-surface-sunken);
-  color: var(--s2g-text-secondary);
-  font-size: var(--s2g-font-size-sm);
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
-
-/* Icon and number are enough, except in a list at the side. */
-:root:not([data-side-tabs]) .meow-tab[data-gathered] {
-  flex: none;
-  inline-size: auto;
-  min-inline-size: 0;
-  contain: none;
-  container-type: normal;
-  content-visibility: visible;
 
   & .meow-tab-title {
     display: none;

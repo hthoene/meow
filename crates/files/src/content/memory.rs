@@ -28,6 +28,7 @@ pub(super) enum End {
 impl Memory {
     pub(super) fn forget(&mut self) {
         self.last = None;
+        self.end = End::Unknown;
         self.ahead.forget();
     }
 

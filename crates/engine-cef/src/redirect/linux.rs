@@ -1,6 +1,7 @@
 //! Linux: Chromium calls the C library through a table in libcef.so, where our functions take over.
 
 mod descriptors;
+mod direct_calls;
 mod files;
 mod folders;
 mod library;
@@ -10,6 +11,9 @@ mod processes;
 mod status;
 mod streams;
 mod temporary;
+#[cfg(test)]
+#[expect(unsafe_code, reason = "calls what replaces the C library")]
+mod tests;
 
 use std::{ffi::c_int, io, ptr::null_mut};
 
@@ -63,6 +67,7 @@ pub(super) fn remove_reports() -> io::Result<()> {
 fn all_replacements() -> Vec<Replacement> {
     [
         descriptors::REPLACEMENTS,
+        direct_calls::REPLACEMENTS,
         files::REPLACEMENTS,
         folders::REPLACEMENTS,
         mapping::REPLACEMENTS,

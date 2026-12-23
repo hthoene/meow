@@ -1,20 +1,21 @@
 //! Reads and writes an encrypted file as if it were a normal one.
 
+mod damage;
+mod end;
 mod memory;
 mod sealing;
 
 use std::{
     cell::RefCell,
     io,
-    sync::{Mutex, MutexGuard, OnceLock, PoisonError, RwLock},
+    sync::{Mutex, MutexGuard, OnceLock, PoisonError, RwLock, atomic::AtomicBool},
 };
 
-use self::memory::{End, Memory};
+use self::memory::Memory;
 use crate::{
     block::{
         BLOCK_BYTES, EXTRA_BYTES, HEADER_BYTES, HeaderStart, NONCE_BYTES, SEALED_BYTES,
         block_offset, block_start, header, header_start, length_in, locate, physical_size,
-        visible_size,
     },
     key::{FileId, FileKey, ProfileKey, broken, fill_random},
     read_ahead::AHEAD_BLOCKS,
@@ -37,6 +38,8 @@ pub struct Content {
     id: OnceLock<FileId>,
     key: OnceLock<FileKey>,
     memory: Mutex<Memory>,
+    /// Whether the log already tells about a damaged block.
+    is_damaged: AtomicBool,
 }
 
 thread_local! {
@@ -52,13 +55,15 @@ impl std::fmt::Debug for Content {
 }
 
 impl Content {
-    /// For a file that another process opened.
+    /// For a file that another process opened, and that others can change as well.
     pub fn received(id: FileId, key: FileKey) -> Self {
-        Self {
+        let received = Self {
             id: id.into(),
             key: key.into(),
             ..Self::default()
-        }
+        };
+        received.share();
+        received
     }
 
     /// Finds out the key. An empty file gets one if it is open for writing, so that every process
@@ -73,11 +78,10 @@ impl Content {
             return Ok(());
         }
         let _writing = self.access.write().unwrap_or_else(PoisonError::into_inner);
-        let mut start = [0; HEADER_BYTES];
-        let length = file.read_at(&mut start, 0)?;
-        let id = match header_start(start.get(..length).unwrap_or_default()) {
+        let id = match read_header(file)? {
             HeaderStart::Encrypted(id) => id,
             HeaderStart::Empty if can_write => {
+                file.set_size(0)?;
                 let mut id = FileId::default();
                 fill_random(&mut id)?;
                 file.write_at(&header(&id), 0)?;
@@ -90,6 +94,19 @@ impl Content {
         // Only one thread gets here.
         let _new = self.id.set(id).is_ok() && self.key.set(key).is_ok();
         Ok(())
+    }
+
+    /// Like [`Content::prepare`] for a file that is open for writing and loses its content. It does not
+    /// matter whether that is damaged.
+    pub fn prepare_emptied(&self, profile: &ProfileKey, file: &impl RawFile) -> io::Result<()> {
+        if let Err(cause) = self.prepare(profile, file, true) {
+            if cause.kind() != io::ErrorKind::InvalidData {
+                return Err(cause);
+            }
+            file.set_size(0)?;
+            self.prepare(profile, file, true)?;
+        }
+        self.resize(file, 0)
     }
 
     /// Whether the key is known. Otherwise the file was empty and could only be read.
@@ -147,63 +164,6 @@ impl Content {
         self.key.get().ok_or_else(broken)
     }
 
-    fn visible_size(&self, file: &impl RawFile) -> io::Result<u64> {
-        let physical = file.size()?;
-        if physical > 0 && self.key.get().is_none() {
-            return Err(broken());
-        }
-        match self.check_end(file, physical)? {
-            End::Torn {
-                block,
-                physical: torn,
-            } if torn == physical => Ok(block_start(block)),
-            _ => Ok(visible_size(physical)),
-        }
-    }
-
-    /// Looks at the last block once.
-    fn check_end(&self, file: &impl RawFile, physical: u64) -> io::Result<End> {
-        let mut memory = self.memory();
-        let visible = visible_size(physical);
-        if !matches!(memory.end, End::Unknown) || visible == 0 {
-            return Ok(memory.end);
-        }
-        let (block, _) = locate(visible - 1);
-        let mut sealed = vec![0; SEALED_BYTES];
-        let length = file.read_at(&mut sealed, block_offset(block))?;
-        sealed.truncate(length);
-        let text = self.key()?.open_block(block, &mut sealed);
-        memory.end = match text {
-            Ok(text) => {
-                if !memory.is_shared {
-                    memory.last = Some((block, text.to_owned()));
-                }
-                End::Sound
-            }
-            Err(_) => End::Torn { block, physical },
-        };
-        Ok(memory.end)
-    }
-
-    /// Returns the size, after a torn end was cut off.
-    fn begin_change(&self, file: &impl RawFile) -> io::Result<u64> {
-        let physical = file.size()?;
-        let end = self.check_end(file, physical)?;
-        let mut memory = self.memory();
-        memory.end = End::Sound;
-        memory.ahead.forget();
-        match end {
-            End::Torn {
-                block,
-                physical: torn,
-            } if torn == physical => {
-                file.set_size(block_offset(block))?;
-                Ok(block_start(block))
-            }
-            _ => Ok(visible_size(physical)),
-        }
-    }
-
     fn read_blocks(
         &self,
         file: &impl RawFile,
@@ -217,11 +177,7 @@ impl Content {
             return Ok(0);
         };
         let Some(key) = self.key.get() else {
-            return if file.size()? == 0 {
-                Ok(0)
-            } else {
-                Err(broken())
-            };
+            return check_empty(file).map(|()| 0);
         };
         let (first, skipped) = locate(offset);
         let (mut last, _) = locate(offset + last_byte);
@@ -236,7 +192,7 @@ impl Content {
                 is_ahead = true;
             }
         }
-        let text = Self::open_blocks(key, file, first, last)?;
+        let text = self.open_blocks(key, file, first, last)?;
         let wanted = text.get(skipped..).unwrap_or_default();
         let length = wanted.len().min(output.len());
         for (output, byte) in output.iter_mut().zip(wanted) {
@@ -251,6 +207,7 @@ impl Content {
 
     /// Returns the content of these blocks, or less if the file ends before.
     fn open_blocks(
+        &self,
         key: &FileKey,
         file: &impl RawFile,
         first: u64,
@@ -270,17 +227,20 @@ impl Content {
                 break;
             }
             let sealed = buffer.get_mut(start..sealed_end).unwrap_or_default();
-            let Ok(text) = key.open_block(block, sealed) else {
-                let is_last = file.size()? <= block_offset(block + 1);
-                if is_last {
-                    break;
-                }
-                return Err(broken());
-            };
-            let text_length = text.len();
-            let text_start = start + NONCE_BYTES;
-            buffer.copy_within(text_start..text_start + text_length, end);
-            end += text_length;
+            if let Ok(text) = key.open_block(block, sealed) {
+                let text_length = text.len();
+                let text_start = start + NONCE_BYTES;
+                buffer.copy_within(text_start..text_start + text_length, end);
+                end += text_length;
+                continue;
+            }
+            if file.size()? <= block_offset(block + 1) {
+                break;
+            }
+            let text = self.open_damaged(key, file, block)?;
+            let place = buffer.get_mut(end..end + BLOCK_BYTES);
+            place.ok_or_else(broken)?.copy_from_slice(&text);
+            end += BLOCK_BYTES;
         }
         buffer.truncate(end);
         Ok(buffer)
@@ -298,14 +258,18 @@ impl Content {
         file: &impl RawFile,
         bytes: &[u8],
         offset: u64,
-        mut size: u64,
+        size: u64,
     ) -> io::Result<()> {
         if bytes.is_empty() {
             return Ok(());
         }
         if offset > size {
             self.resize_blocks(file, size, offset)?;
-            size = offset;
+            let written = self.write_blocks(file, bytes, offset, offset);
+            if written.is_err() {
+                self.resize_blocks(file, offset, size)?;
+            }
+            return written;
         }
         let key = self.key()?;
         let end = offset + u64::try_from(bytes.len()).map_err(|_| broken())?;
@@ -338,10 +302,14 @@ impl Content {
             }
         }
         self.memory().replace_last(None);
-        file.write_at(&output, block_offset(first))?;
-        self.memory().replace_last(new_last);
+        let written = file.write_at(&output, block_offset(first));
+        if written.is_err() {
+            self.restore_end(file, &mut output, first, size);
+        } else {
+            self.memory().replace_last(new_last);
+        }
         keep_buffer(output);
-        Ok(())
+        written
     }
 
     fn resize_blocks(&self, file: &impl RawFile, old: u64, new: u64) -> io::Result<()> {
@@ -358,12 +326,35 @@ impl Content {
         };
         self.memory().replace_last(None);
         if let Some(text) = text {
+            let edge_end = block_offset(edge + 1);
+            if edge_end < physical_size(old) {
+                // Only the last block can be cut off if a crash leaves it unreadable.
+                file.set_size(edge_end)?;
+            }
             let text = text.get(..length_in(new, edge)).unwrap_or_default();
             let mut sealed = Vec::with_capacity(SEALED_BYTES);
             self.key()?.seal_block(edge, text, &mut sealed)?;
-            file.write_at(&sealed, block_offset(edge))?;
+            let written = file.write_at(&sealed, block_offset(edge));
+            if written.is_err() {
+                self.restore_end(file, &mut sealed, edge, old.min(block_start(edge + 1)));
+                return written;
+            }
         }
         file.set_size(physical_size(new))
+    }
+}
+
+fn read_header(file: &impl RawFile) -> io::Result<HeaderStart> {
+    let mut start = [0; HEADER_BYTES];
+    let length = file.read_at(&mut start, 0)?;
+    Ok(header_start(start.get(..length).unwrap_or_default()))
+}
+
+/// Fails if somebody has written to the file since it was empty.
+fn check_empty(file: &impl RawFile) -> io::Result<()> {
+    match read_header(file)? {
+        HeaderStart::Empty => Ok(()),
+        HeaderStart::Encrypted(_) | HeaderStart::Foreign => Err(broken()),
     }
 }
 

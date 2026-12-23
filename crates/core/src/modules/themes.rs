@@ -109,8 +109,7 @@ impl Themes for ModuleHost {
     fn activate(&self, id: &str) -> Result<()> {
         let known = MODES.iter().find(|(_, known)| *known == id);
         let (mode, _) = known.ok_or_else(|| Error::not_found("the theme"))?;
-        self.shared.mailbox.post(Task::SetColorMode(*mode));
-        Ok(())
+        self.post(0, Task::SetColorMode(*mode))
     }
 
     fn save(&self, _theme: Theme) -> Result<()> {

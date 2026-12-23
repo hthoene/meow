@@ -1,11 +1,12 @@
 //! The add-ons on the disk.
 //!
 //! Each is one file with its identifier as the name. A new version replaces it in one step, so a crash or
-//! a full disk leaves the old one. A file is renamed before anything of a removed add-on is deleted. If that
+//! a full disk leaves the old one. Next to it is a folder with its compiled code. A file is renamed before anything of a removed add-on is deleted. If that
 //! is interrupted, the next start continues.
 
 use std::{
     io,
+    path::PathBuf,
     sync::{
         Arc,
         mpsc::{Sender, channel},
@@ -21,6 +22,8 @@ use tracing::{error, warn};
 use super::StoredAddOn;
 use crate::modules::ModuleStorage;
 
+/// The folder with the compiled code. It can be made again from the file at any time.
+const COMPILED: &str = "compiled";
 const NEW: &str = "new";
 const REMOVED: &str = "removed";
 
@@ -133,6 +136,7 @@ pub(crate) fn load(folder: &Files, data: &Files) -> Vec<StoredAddOn> {
             }
             REMOVED => finish_removal(folder, data, id),
             NEW => folder.remove_file(&entry.name),
+            COMPILED if !may_keep_compiled(folder, id) => remove_folder(folder, &entry.name),
             _ => Ok(()),
         };
         if let Err(cause) = cleaned {
@@ -153,6 +157,13 @@ pub(crate) struct StoredAddOnFile {
 impl StoredAddOnFile {
     pub(super) fn read(&self) -> io::Result<Vec<u8>> {
         self.folder.read(&self.name)
+    }
+
+    /// Where its compiled code may stay.
+    pub(super) fn compiled(&self) -> Option<PathBuf> {
+        let (id, _) = self.name.rsplit_once('.')?;
+        let is_allowed = may_keep_compiled(&self.folder, id);
+        is_allowed.then(|| self.folder.path(name(id, COMPILED)).ok())?
     }
 
     pub(super) fn open(&self) -> io::Result<AddOnFile> {
@@ -201,11 +212,21 @@ fn finish_earlier_removal(folder: &Files, data: &Files, id: &str) -> io::Result<
 }
 
 fn finish_removal(folder: &Files, data: &Files, id: &str) -> io::Result<()> {
-    match data.remove_folder(id) {
-        Err(cause) if cause.kind() != io::ErrorKind::NotFound => return Err(cause),
-        _ => {}
-    }
+    remove_folder(data, id)?;
+    remove_folder(folder, &name(id, COMPILED))?;
     folder.remove_file(name(id, REMOVED))
+}
+
+fn remove_folder(files: &Files, name: &str) -> io::Result<()> {
+    match files.remove_folder(name) {
+        Err(cause) if cause.kind() != io::ErrorKind::NotFound => Err(cause),
+        _ => Ok(()),
+    }
+}
+
+/// Compiled code is always readable, and would tell which add-ons a protected profile has.
+fn may_keep_compiled(folder: &Files, id: &str) -> bool {
+    folder.encryption().is_none() && folder.exists(name(id, EXTENSION))
 }
 
 /// Identifiers contain dots, so nothing in them may be mistaken for the extension.

@@ -5,11 +5,14 @@ mod commands;
 mod downloads;
 mod events;
 mod external_extensions;
+mod groups;
 mod module_buttons;
 mod module_commands;
 mod module_pages;
 mod modules;
 mod open_tabs;
+mod pinned_tabs;
+mod reopening;
 mod session;
 mod settings_page;
 mod shortcuts;
@@ -31,6 +34,7 @@ use self::{
     add_ons::ProfileAddOns,
     downloads::ProfileDownloads,
     external_extensions::ExtensionChanges,
+    pinned_tabs::PinnedTabs,
     session::{Memory, Saved},
     tidying::Tidying,
     warnings::Warnings,
@@ -130,6 +134,7 @@ pub(crate) struct Profile<E: Engine> {
     /// The one that was used last comes first.
     windows: Vec<Window>,
     memory: Memory,
+    pinned_tabs: PinnedTabs,
     tidying: Tidying,
     /// The last [`OpenTab::key`](crate::tabs::OpenTab::key).
     last_key: u64,
@@ -160,6 +165,7 @@ impl<E: Engine> Profile<E> {
             downloads: ProfileDownloads::default(),
             windows: Vec::new(),
             memory: Memory::default(),
+            pinned_tabs: PinnedTabs::default(),
             tidying: Tidying::default(),
             last_key: 0,
             requested: Some(Vec::new()),

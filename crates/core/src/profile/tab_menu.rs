@@ -1,10 +1,7 @@
 //! The menus of the tab bar.
 
-use std::cmp::Reverse;
-
 use meow_ui_protocol::{
-    Anchor, EntryName, GatheredTab, Menu, PageAddress, TabId, TabMenu, TabMenuContent,
-    TabMenuTopic, UiCommand, UiEvent,
+    Anchor, Menu, TabId, TabMenu, TabMenuContent, TabMenuTopic, UiCommand, UiEvent,
 };
 
 use super::Profile;
@@ -26,7 +23,7 @@ impl<E: Engine> Profile<E> {
         }
     }
 
-    /// The user chose a tab in the bar or in the list of an entry.
+    /// The user chose a tab in the bar.
     pub(super) fn activate_from_bar(&mut self, window: WindowId, tab: TabId) {
         self.close_tab_menu(window);
         self.activate(tab);
@@ -65,7 +62,7 @@ impl<E: Engine> Profile<E> {
                     id: *id,
                     pinned: tabs.get(*id)?.shown.pinned,
                     has_others: others.any(|tab| !tab.shown.pinned),
-                    has_next: next.any(|tab| !tab.shown.pinned && tab.is_in_bar()),
+                    has_next: next.any(|tab| !tab.shown.pinned),
                     can_reopen,
                 }
             }
@@ -73,26 +70,6 @@ impl<E: Engine> Profile<E> {
             TabMenuTopic::RecentlyClosed => TabMenuContent::RecentlyClosed {
                 tabs: self.memory.closed.describe(),
             },
-            TabMenuTopic::Gathered { name } => TabMenuContent::Gathered {
-                name: name.clone(),
-                tabs: self.gathered_tabs(window, name)?,
-            },
         })
-    }
-
-    /// None if the entry is gone.
-    fn gathered_tabs(&self, window: WindowId, name: &EntryName) -> Option<Vec<GatheredTab>> {
-        let tabs = self.window(window)?.tabs.all().iter();
-        let mut tabs: Vec<_> = tabs
-            .filter(|tab| tab.shown.gathered.as_ref() == Some(name))
-            .collect();
-        tabs.sort_by_key(|tab| Reverse(tab.last_used));
-        let tabs = tabs.into_iter().map(|tab| GatheredTab {
-            id: tab.id(),
-            title: tab.shown.title.clone(),
-            url: PageAddress(tab.shown.url.clone()),
-        });
-        let tabs: Vec<_> = tabs.collect();
-        (!tabs.is_empty()).then_some(tabs)
     }
 }

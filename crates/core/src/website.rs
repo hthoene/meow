@@ -2,6 +2,9 @@
 
 use std::net::IpAddr;
 
+use meow_ui_protocol::GroupName;
+use url::Url;
+
 /// The host in a web address, without user, password and port. Empty if there is none.
 pub fn host_of(address: &str) -> &str {
     let rest = address.split_once("://").map_or("", |(_, rest)| rest);
@@ -11,6 +14,19 @@ pub fn host_of(address: &str) -> &str {
         Some((name, port)) if port.bytes().all(|byte| byte.is_ascii_digit()) => name,
         _ => host,
     }
+}
+
+/// The website of a page, whose tabs form a group. It differs for each port of the same computer.
+pub(crate) fn website(address: &str) -> Option<GroupName> {
+    let url = Url::parse(address).ok()?;
+    let host = url
+        .host_str()
+        .filter(|_| matches!(url.scheme(), "http" | "https"))?;
+    let host = host.strip_prefix("www.").unwrap_or(host);
+    Some(GroupName(match url.port() {
+        Some(port) => format!("{host}:{port}"),
+        None => host.to_owned(),
+    }))
 }
 
 /// Whether two hosts belong to different websites, which are registrable domains.
@@ -42,6 +58,22 @@ mod tests {
         assert_eq!(host_of("http://[::1]/"), "[::1]");
         assert_eq!(host_of("https://example.org?a://b"), "example.org");
         assert_eq!(host_of("about:blank"), "");
+    }
+
+    #[test]
+    fn each_port_of_a_computer_is_a_website() {
+        let name = |address| website(address).map(|name| name.0);
+        assert_eq!(
+            name("http://localhost:3000/a").as_deref(),
+            Some("localhost:3000")
+        );
+        assert_eq!(
+            name("https://www.example.org/").as_deref(),
+            Some("example.org")
+        );
+        for other in ["about:blank", "file:///home", "chrome://version", ""] {
+            assert_eq!(name(other), None);
+        }
     }
 
     #[test]

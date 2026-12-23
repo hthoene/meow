@@ -10,6 +10,8 @@ use std::{
     thread,
 };
 
+use tracing::warn;
+
 use crate::{
     block::BLOCK_BYTES,
     files::{Files, OpenFile},
@@ -45,7 +47,8 @@ impl Progress {
     }
 }
 
-/// Everything except for caches is on the disk once this returns.
+/// Everything except for caches is on the disk once this returns. What a power loss has damaged in an
+/// encrypted file becomes zeros, because nobody can read it any more and the rest must not be lost.
 pub(crate) fn convert(from: &Files, to: &Files, progress: &Progress) -> io::Result<()> {
     let mut found = Found::default();
     find(from, Path::new(""), &mut found)?;
@@ -76,7 +79,8 @@ pub(crate) fn convert(from: &Files, to: &Files, progress: &Progress) -> io::Resu
     for folder in &found.folders {
         sync_folder(&to.path(folder)?);
     }
-    Ok(())
+    to.encryption()
+        .map_or(Ok(()), |encryption| encryption.folder.sync_long_names())
 }
 
 #[derive(Default)]
@@ -102,7 +106,13 @@ fn find(files: &Files, folder: &Path, found: &mut Found) -> io::Result<()> {
 }
 
 fn copy(from: &Files, to: &Files, path: &Path, progress: &Progress) -> io::Result<()> {
-    let source = from.open(path)?;
+    let source = match from.open(path) {
+        Err(cause) if cause.kind() == io::ErrorKind::InvalidData => {
+            warn!("a damaged file of a profile is left out");
+            return Ok(());
+        }
+        source => source?,
+    };
     let target = to.create(path)?;
     let mut buffer = vec![0; CHUNK_BYTES.min(size(&source)?)];
     let mut offset = 0;

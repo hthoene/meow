@@ -25,9 +25,11 @@ impl<E: Engine> Profile<E> {
             | UiCommand::CloseTabsAfter { .. }
             | UiCommand::ReopenTab { .. }) => self.menu_command(window, &command),
             command @ (UiCommand::ActivateTab { .. }
+            | UiCommand::ActivateGroup { .. }
             | UiCommand::SetTabBarBusy { .. }
             | UiCommand::ReturnTidiedTabs
             | UiCommand::MoveTab { .. }
+            | UiCommand::MoveGroup { .. }
             | UiCommand::OpenTabMenu { .. }
             | UiCommand::DescribeTabMenu { .. }
             | UiCommand::SetTabSettings { .. }) => self.bar_command(window, command),
@@ -134,9 +136,11 @@ impl<E: Engine> Profile<E> {
     fn bar_command(&mut self, window: WindowId, command: UiCommand) {
         match command {
             UiCommand::ActivateTab { id } => self.activate_from_bar(window, id),
+            UiCommand::ActivateGroup { name } => self.activate_group(window, &name),
             UiCommand::SetTabBarBusy { busy } => self.set_tab_bar_busy(window, busy),
             UiCommand::ReturnTidiedTabs => self.return_tidied(window),
             UiCommand::MoveTab { id, before } => self.move_before(id, before),
+            UiCommand::MoveGroup { name, before } => self.move_group(window, &name, before),
             UiCommand::OpenTabMenu { topic, anchor } => self.open_tab_menu(window, topic, anchor),
             UiCommand::DescribeTabMenu { topic } => self.describe_tab_menu(window, topic),
             UiCommand::SetTabSettings { settings } => self.set_tab_settings(settings),

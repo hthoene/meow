@@ -20,13 +20,13 @@ use meow_module_api::{
 pub use self::{
     download::{DownloadReport, DownloadRequest, DownloadStatus},
     event::{
-        Arguments, EngineEvent, EventHandler, NavigationStep, NewTab, ProfileEvent, TabChange,
-        TabEvent, WindowEvent,
+        Arguments, EngineEvent, EventHandler, NavigationStep, NewTab, ProfileEvent, Reminder,
+        TabChange, TabEvent, WindowEvent,
     },
     menu::{ClickTarget, MediaKind, MenuAction, MenuChoice, MenuEntry},
 };
 use crate::{
-    Anchor, ConnectionPrivacy, DownloadId, DownloadSettings, ExtensionId, Menu, OwnPages,
+    Anchor, ConnectionPrivacy, DownloadId, DownloadSettings, ExtensionId, Kept, Menu, OwnPages,
     ProfileId, TabId, WebHooks, WebsitePrivacy,
 };
 
@@ -61,7 +61,7 @@ pub trait Engine {
     /// Like [`Engine::waker`] for what belongs to no profile. It leads to an [`EngineEvent::Woken`].
     fn application_waker(&self) -> Box<dyn Fn() + Send + Sync>;
     /// Leads to a [`ProfileEvent::Reminded`] after this time.
-    fn remind(&self, profile: ProfileId, delay: Duration);
+    fn remind(&self, profile: ProfileId, reminder: Reminder, delay: Duration);
     /// The result of [`WebHooks::isolated_scripts`] is another one. Pages change with their next load.
     fn update_isolated_scripts(&self, profile: ProfileId);
     /// Only for what the user decided. It ends with a [`ProfileEvent::ExtensionsChanged`] or a
@@ -69,7 +69,17 @@ pub trait Engine {
     fn set_extension_enabled(&self, profile: ProfileId, extension: &ExtensionId, enabled: bool);
     /// Sends a request without cookies, which redirects may only lead to these websites. It ends with a
     /// [`ProfileEvent::FetchFinished`].
-    fn fetch(&self, profile: ProfileId, id: FetchId, request: FetchRequest, sites: Sites);
+    ///
+    /// `kept` grows with the answer. If it cannot, the request ends with
+    /// [`ErrorKind::LimitExceeded`](meow_module_api::ErrorKind::LimitExceeded).
+    fn fetch(
+        &self,
+        profile: ProfileId,
+        id: FetchId,
+        request: FetchRequest,
+        sites: Sites,
+        kept: Kept,
+    );
     fn cancel_fetch(&self, profile: ProfileId, id: FetchId);
     /// Applies to downloads that begin from now on. It ends with a [`ProfileEvent::DownloadFolder`].
     fn set_download_settings(&self, profile: ProfileId, settings: &DownloadSettings);
@@ -100,8 +110,9 @@ pub trait Engine {
     fn open_menu(&self, window: WindowId, menu: Menu, anchor: Anchor);
     /// Opens the page of a module in the same way.
     fn open_panel(&self, window: WindowId, address: &str, anchor: Anchor);
-    /// Sends a message to a page of this module, unless something else is there by now.
-    fn send_to_module_page(&self, place: ModulePlace, module: &str, message: &str);
+    /// Sends a message to a page of this module, unless something else is there by now. `kept` is dropped once
+    /// the page has it.
+    fn send_to_module_page(&self, place: ModulePlace, module: &str, message: &str, kept: Arc<Kept>);
     /// Closes the popup of an extension, the menu or the panel, if one is open.
     fn close_popup(&self, window: WindowId);
     /// Like [`Engine::set_extension_enabled`], but the engine first asks the user in this window to
@@ -136,7 +147,8 @@ pub trait Engine {
     /// Saves an address as a file, with the logins of the profile the tab belongs to.
     fn download(&self, tab: TabId, address: &str);
     /// Does something for a module in the page of a tab, unless the tab shows none of these websites by then.
-    fn run_in_page(&self, tab: TabId, module: &str, sites: Sites, command: PageCommand);
+    /// `kept` is dropped once that is done.
+    fn run_in_page(&self, tab: TabId, module: &str, sites: Sites, command: PageCommand, kept: Kept);
 }
 
 /// What the interface shows in a new window.

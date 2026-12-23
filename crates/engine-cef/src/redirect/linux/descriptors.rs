@@ -1,7 +1,7 @@
 //! Which descriptors lead to encrypted files, also after they were copied, sent or closed.
 
 use std::{
-    ffi::{CStr, c_char, c_int, c_long, c_void},
+    ffi::{CStr, c_char, c_int},
     io,
     os::fd::RawFd,
     sync::{
@@ -27,8 +27,6 @@ pub(super) const REPLACEMENTS: &[Replacement] = replacements![
     c"dup2": dup2,
     c"fcntl": fcntl,
     c"fcntl64": fcntl,
-    c"syscall": syscall,
-    c"dlsym": dlsym,
     c"sendmsg": sendmsg,
     c"recvmsg": recvmsg,
 ];
@@ -80,7 +78,7 @@ fn is_file(status: &stat64) -> bool {
 }
 
 fn identity(status: &stat64) -> Identity {
-    (status.st_dev, status.st_ino)
+    (status.st_dev, status.st_ino.into())
 }
 
 /// The system may do less than asked for, or nothing because of a signal.
@@ -196,10 +194,9 @@ fn try_adopt(descriptor: RawFd, flags: c_int, target: &Target) -> io::Result<()>
     }
     let can_write = flags & libc::O_ACCMODE != libc::O_RDONLY;
     let appends = flags & libc::O_APPEND != 0;
-    let open = OpenFile::new(&target.place, identity(&status), &file, appends, can_write)?;
-    if flags & libc::O_TRUNC != 0 && can_write {
-        open.content()?.resize(&file, 0)?;
-    }
+    let is_emptied = flags & libc::O_TRUNC != 0;
+    let (place, identity) = (&target.place, identity(&status));
+    let open = OpenFile::new(place, identity, &file, appends, can_write, is_emptied)?;
     remember(descriptor, Arc::new(open))
 }
 
@@ -255,26 +252,6 @@ unsafe extern "C" fn fcntl(descriptor: c_int, command: c_int, argument: usize) -
     }
 }
 
-/// Chromium closes descriptors directly after it started a process.
-#[expect(unsafe_code, reason = "replaces a function of the C library")]
-unsafe extern "C" fn syscall(
-    number: c_long,
-    first: usize,
-    second: usize,
-    third: usize,
-    fourth: usize,
-    fifth: usize,
-    sixth: usize,
-) -> c_long {
-    if number == libc::SYS_close
-        && let Ok(descriptor) = c_int::try_from(first)
-    {
-        return close(descriptor).into();
-    }
-    // SAFETY: Chromium passes what the call needs. The others are ignored.
-    unsafe { libc::syscall(number, first, second, third, fourth, fifth, sixth) }
-}
-
 /// Whether Chromium closes files with [`close`]. Otherwise the number of a closed file could belong to
 /// something else later, which would then be encrypted.
 static KNOWS_CLOSE: AtomicBool = AtomicBool::new(false);
@@ -282,18 +259,6 @@ static KNOWS_CLOSE: AtomicBool = AtomicBool::new(false);
 /// Chromium looked for `close` before, and that place leads here now.
 pub(super) fn confirm_close() {
     KNOWS_CLOSE.store(true, Relaxed);
-}
-
-/// Chromium has a function `close` of its own, which looks for the one of the C library here.
-#[expect(unsafe_code, reason = "replaces a function of the C library")]
-unsafe extern "C" fn dlsym(library: *mut c_void, name: *const c_char) -> *mut c_void {
-    // SAFETY: Names end with a zero.
-    if unsafe { CStr::from_ptr(name) } == c"close" {
-        KNOWS_CLOSE.store(true, Relaxed);
-        return close as *mut c_void;
-    }
-    // SAFETY: Chromium passes valid arguments.
-    unsafe { libc::dlsym(library, name) }
 }
 
 /// Files can go to another process, for example those of a page.

@@ -14,7 +14,7 @@ use cef::{
     wrap_render_process_handler, wrap_v8_handler,
 };
 
-use crate::{documents::Documents, interface, page_scheme, page_use};
+use crate::{deliveries, documents::Documents, interface, page_scheme, page_use};
 
 const MESSAGE: &str = "meow";
 const SEND: &str = "send";
@@ -64,7 +64,8 @@ wrap_render_process_handler! {
             _source: ProcessId,
             message: Option<&mut ProcessMessage>,
         ) -> i32 {
-            page_use::answer(frame.as_deref(), message.as_deref()).into()
+            let (frame, message) = (frame.as_deref(), message.as_deref());
+            (page_use::answer(frame, message) || deliveries::confirm(frame, message)).into()
         }
     }
 }
@@ -158,11 +159,13 @@ pub(crate) fn deliver(frame: &Frame, message: &str) {
     }
 }
 
-/// Hands a message over to a page of this module, unless something else is there by now.
-pub(crate) fn deliver_to_module(frame: &Frame, module: &str, message: &str) {
-    if interface::host(&address(frame)) == Some(module) && !is_interface(frame) {
+/// Hands a message over to a page of this module. Returns false if something else is there by now.
+pub(crate) fn deliver_to_module(frame: &Frame, module: &str, message: &str) -> bool {
+    let is_there = interface::host(&address(frame)) == Some(module) && !is_interface(frame);
+    if is_there {
         run(frame, message);
     }
+    is_there
 }
 
 fn run(frame: &Frame, message: &str) {

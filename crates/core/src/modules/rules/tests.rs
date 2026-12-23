@@ -59,7 +59,7 @@ fn decide(rules: Vec<Rule>, url: &str, change: impl FnOnce(&mut Request<'_>)) ->
     request.initiator_host = Some("www.news.example");
     change(&mut request);
     let mut all = Rules::default();
-    all.set("test", RuleSet::new(rules).unwrap());
+    all.set("test", RuleSet::new(rules, Kept::default()).unwrap());
     all.on_request(&request, &RequestAddress::new(url))
 }
 
@@ -107,7 +107,7 @@ fn rules_without_effect_are_refused() {
         name: "Server".to_owned(),
     };
     let headers = rule("", RuleAction::ResponseHeaders(vec![change]));
-    assert!(RuleSet::new(vec![headers]).is_err());
+    assert!(RuleSet::new(vec![headers], Kept::default()).is_err());
     let target = RuleAction::Redirect("javascript:1".to_owned());
-    assert!(RuleSet::new(vec![rule("", target)]).is_err());
+    assert!(RuleSet::new(vec![rule("", target)], Kept::default()).is_err());
 }

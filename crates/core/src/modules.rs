@@ -5,6 +5,7 @@
 //! that open, requests and new documents, are in [`WebHooks`].
 
 mod add_ons;
+mod allowance;
 mod buttons;
 mod download_list;
 mod gaps;
@@ -26,6 +27,7 @@ mod tab_list;
 mod themes;
 mod timers;
 mod web_hooks;
+mod weight;
 mod worker;
 
 use std::{
@@ -57,6 +59,7 @@ use self::{
     worker::Message,
 };
 pub(crate) use self::{
+    allowance::Allowance,
     buttons::ButtonChoices,
     download_list::to_module as download_to_module,
     host::no_access,
@@ -67,6 +70,7 @@ pub(crate) use self::{
     tab_list::{to_module, window_from_module, window_to_module},
 };
 pub use self::{
+    allowance::Kept,
     own_pages::{OwnFile, OwnPages},
     web_hooks::{Additions, IsolatedScript, WebHooks},
 };
@@ -219,13 +223,13 @@ impl Modules {
     pub(crate) fn publish(&self, event: &Event) {
         let modules = self.running.values();
         for module in modules.filter(|module| module.wants(event.kind())) {
-            module.send(Message::Event(event.clone()));
+            module.tell(event.clone());
         }
     }
 
     pub(crate) fn send(&self, module: usize, event: Event) {
         if let Some(module) = self.running.get(&module) {
-            module.send(Message::Event(event));
+            module.tell(event);
         }
     }
 

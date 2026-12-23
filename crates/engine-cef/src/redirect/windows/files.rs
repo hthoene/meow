@@ -174,11 +174,10 @@ fn adopt(
     };
     let place = &target.place;
     let open = if access.has_content() {
-        let open = OpenFile::new(place, identity, &file, access.appends, access.can_write)?;
-        if is_emptied && access.can_write {
-            open.content()?.resize(&file, 0)?;
-        }
-        open
+        let Access {
+            appends, can_write, ..
+        } = *access;
+        OpenFile::new(place, identity, &file, appends, can_write, is_emptied)?
     } else {
         OpenFile::without_content(place)
     };

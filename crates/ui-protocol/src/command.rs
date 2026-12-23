@@ -4,8 +4,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     Appearance, ClosedTabId, DownloadAction, DownloadId, DownloadSettings, ExtensionId,
-    ExtensionSettings, Password, Privacy, ProfileId, ProfileLook, ProfileOptions, SettingValue,
-    TabId, TabMenuTopic, TabSettings, UpdateSettings, WarningId,
+    ExtensionSettings, GroupName, Password, Privacy, ProfileId, ProfileLook, ProfileOptions,
+    SettingValue, TabId, TabMenuTopic, TabSettings, UpdateSettings, WarningId,
 };
 
 /// What someone typed into the address bar. `Debug` hides it to keep it out of logs.
@@ -102,11 +102,21 @@ pub enum UiCommand {
     ActivateTab {
         id: TabId,
     },
+    /// Shows the tab of a group that was used last.
+    ActivateGroup {
+        name: GroupName,
+    },
     /// Puts a tab in front of another one, or at the end. The core always answers with
     /// [`UiEvent::TabMoved`](crate::UiEvent::TabMoved) while the tab is open, even if it stays where
     /// it is because `before` was closed.
     MoveTab {
         id: TabId,
+        before: Option<TabId>,
+    },
+    /// Puts a group with all its tabs in front of another tab, or at the end. The core always answers
+    /// with [`UiEvent::TabsArranged`](crate::UiEvent::TabsArranged) while the group exists.
+    MoveGroup {
+        name: GroupName,
         before: Option<TabId>,
     },
     PinTab {

@@ -122,7 +122,8 @@ wrap_scheme_handler_factory! {
                 let file = self.own_pages.answer(&address)?;
                 // The toolbar shows icons of modules.
                 let resource = Arc::new(file.resource);
-                return Some(Answer::create(resource, Some(MAIN_PAGE), file.policy));
+                let kept = Arc::new(file.kept);
+                return Some(Answer::create(resource, Some(MAIN_PAGE), file.policy, kept));
             };
             // CEF copies the data.
             let stream = stream_reader_create_for_data(content.as_ptr().cast_mut(), content.len())?;

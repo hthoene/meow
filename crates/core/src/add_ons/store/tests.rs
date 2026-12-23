@@ -1,5 +1,6 @@
 use std::{fs, path::PathBuf};
 
+use meow_files::ProtectedFolder;
 use serde_json::json;
 use tempfile::TempDir;
 
@@ -53,6 +54,9 @@ fn the_next_start_finishes_what_a_crash_interrupted() {
     fs::create_dir_all(add_ons(&folder)).unwrap();
     fs::write(add_ons(&folder).join("example.notes.removed"), "").unwrap();
     fs::write(add_ons(&folder).join("other.new"), "half").unwrap();
+    for compiled in ["example.notes.compiled", "other.compiled"] {
+        fs::create_dir(add_ons(&folder).join(compiled)).unwrap();
+    }
 
     assert!(versions(&folder).is_empty());
     assert!(!data.exists());
@@ -84,4 +88,24 @@ fn a_damaged_file_stays_visible_under_its_name() {
     // Nobody can pass off one add-on as another by renaming its file.
     install(&folder, pack(&json!({"id": "other"}), &[])).unwrap();
     assert!(load(&stored(&folder), &modules(&folder))[0].is_damaged);
+}
+
+#[test]
+fn compiled_code_tells_nothing_about_a_protected_profile() {
+    let folder = tempfile::tempdir().unwrap();
+    install(&folder, pack(&json!({}), &[])).unwrap();
+    let readable = &load(&stored(&folder), &modules(&folder))[0];
+    let compiled = add_ons(&folder).join("example.notes.compiled");
+    assert_eq!(readable.file.compiled(), Some(compiled));
+
+    let protected = ["readable", "protected"].map(|name| folder.path().join(name));
+    let [readable, protected] = protected;
+    let files = ProtectedFolder::new(readable, protected);
+    let files = files.create("correct horse").unwrap();
+    replace(&files, ID, &pack(&json!({}), &[])).unwrap();
+    files.create_folder("example.notes.compiled").unwrap();
+    let found = &load(&files, &files.folder("modules"))[0];
+    assert!(!found.is_damaged);
+    assert_eq!(found.file.compiled(), None);
+    assert!(!files.exists("example.notes.compiled"));
 }

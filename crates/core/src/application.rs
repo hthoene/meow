@@ -203,7 +203,7 @@ impl<E: Engine + 'static> Application<E> {
         {
             match event {
                 ProfileEvent::Ready => chooser.ready(),
-                ProfileEvent::Reminded => chooser.show_progress(),
+                ProfileEvent::Reminded(_) => chooser.show_progress(),
                 _ => {}
             }
             self.chooser.take_if(|chooser| chooser.is_closed());

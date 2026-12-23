@@ -69,7 +69,9 @@ tempfile = "3.27.0"
 thiserror = "2.0.17"
 ts-rs = { version = "12.0.1", features = ["no-serde-warnings"] }
 # Runs external add-ons: compiled to machine code and isolated from the browser.
-wasmtime = { version = "52.0.0", default-features = false, features = ["component-model", "cranelift", "runtime", "std"] }
+# The same version that wasmtime reads add-ons with.
+wasmparser = { version = "0.264.0", default-features = false, features = ["component-model", "simd", "std"] }
+wasmtime = { version = "52.0.0", default-features = false, features = ["cache", "component-model", "cranelift", "runtime", "std"] }
 wit-component = { version = "0.264.0", features = ["semver-check"] }
 wit-parser = "0.264.0"
 # Shows the dialog of each system in which the user chooses a folder.

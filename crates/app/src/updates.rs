@@ -14,7 +14,7 @@ use std::{
 };
 
 use meow_core::{
-    Protection, RestartReason, UpdateChannel, UpdateMode, UpdateObstacle, UpdateService,
+    Password, Protection, RestartReason, UpdateChannel, UpdateMode, UpdateObstacle, UpdateService,
     UpdateSettings, UpdateStatus,
 };
 use meow_updater::{
@@ -26,8 +26,6 @@ use tracing::{error, info, warn};
 /// Public minisign keys, set when a release is built. Without one, Meow does not look for updates.
 const KEYS: Option<&str> = option_env!("MEOW_UPDATE_KEYS");
 const ADDRESS: &str = "https://github.com/hthoene/meow/releases/download";
-
-const LONGEST_PASSWORD: u64 = 1 << 20;
 
 /// The installation this browser was started from.
 struct Installed {
@@ -198,10 +196,10 @@ fn applies_again(argument: &OsString) -> bool {
 
 /// The password that [`Restart`] hands over. Nobody else can read it on the way.
 pub(crate) fn receive_password() -> io::Result<String> {
+    // One more than allowed, so that a longer one is refused instead of cut.
+    let limit = u64::try_from(Password::MAX_BYTES + 1).unwrap_or(u64::MAX);
     let mut password = String::new();
-    io::stdin()
-        .take(LONGEST_PASSWORD)
-        .read_to_string(&mut password)?;
+    io::stdin().take(limit).read_to_string(&mut password)?;
     Ok(password)
 }
 

@@ -14,6 +14,7 @@ mod add_on;
 mod bindings;
 mod convert;
 mod event;
+mod outline;
 mod parse;
 mod runtime;
 mod services;

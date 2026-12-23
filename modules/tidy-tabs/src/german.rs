@@ -14,17 +14,8 @@ pub(crate) fn german() -> Translation {
 const TEXTS: &[(&str, &str)] = &[
     ("Tidying up", "Aufräumen"),
     (
-        "Tabs that you no longer use move together, fall asleep and close after a while.",
-        "Tabs, die du nicht mehr benutzt, rücken zusammen, schlafen ein und schließen sich nach einer Weile.",
-    ),
-    ("Gather unused tabs", "Unbenutzte Tabs sammeln"),
-    (
-        "Tabs of the same website share one entry in the tab bar. A click on it lists them.",
-        "Tabs derselben Website teilen sich einen Eintrag in der Tab-Leiste. Ein Klick darauf listet sie auf.",
-    ),
-    (
-        "Gather after hours without use",
-        "Sammeln nach Stunden ohne Nutzung",
+        "Tabs that you no longer use fall asleep and close after a while.",
+        "Tabs, die du nicht mehr benutzt, schlafen ein und schließen sich nach einer Weile.",
     ),
     (
         "Of a break without Meow, only half an hour counts.",

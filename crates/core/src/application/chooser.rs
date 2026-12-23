@@ -16,7 +16,7 @@ use zeroize::Zeroizing;
 use super::Shared;
 use crate::{
     Settings, WindowId,
-    engine::{Engine, NewProfile, WindowContent, WindowEvent},
+    engine::{Engine, NewProfile, Reminder, WindowContent, WindowEvent},
 };
 
 /// How often the window shows the progress.
@@ -189,7 +189,9 @@ impl<E: Engine> Chooser<E> {
     pub(super) fn show_progress(&self) {
         if self.is_converting() {
             self.show_choice();
-            self.shared.engine.remind(self.id, PROGRESS);
+            self.shared
+                .engine
+                .remind(self.id, Reminder::ShowProgress, PROGRESS);
         }
     }
 

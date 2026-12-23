@@ -1,22 +1,23 @@
 //! What modules do to web pages, in the form the threads of the engine use it.
 
+mod hooks;
+
 use std::{
     cell::LazyCell,
-    collections::{BTreeMap, HashMap},
+    collections::HashMap,
     sync::{Arc, PoisonError, RwLock},
     time::{Duration, Instant},
 };
 
 use meow_module_api::{
     UrlPattern,
-    host::Guarded,
     navigation::{NavigationGuard, Visit, Warning},
     network::{Request, RequestAction, RequestFilter, ResourceKind, Response, ResponseAction},
-    pages::{Document, DocumentHook, PageScript, RunAt, ScriptWorld},
+    pages::{Document, DocumentHook, RunAt, ScriptWorld},
 };
-use tracing::error;
 
-use super::rules::{RequestAddress, RuleSet, Rules};
+pub(crate) use self::hooks::{Hooks, matches_any};
+use super::rules::RequestAddress;
 
 /// The filters, hooks and page scripts of all modules.
 ///
@@ -34,28 +35,6 @@ impl std::fmt::Debug for WebHooks {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         formatter.debug_struct("WebHooks").finish_non_exhaustive()
     }
-}
-
-/// What one module does to web pages.
-#[derive(Clone)]
-pub(crate) struct Hooks {
-    /// The number of the module, which another start of it does not share.
-    index: usize,
-    module: Arc<str>,
-    sites: Arc<[UrlPattern]>,
-    filter: Option<Arc<Guarded<dyn RequestFilter>>>,
-    wants_responses: bool,
-    rules: Rules,
-    guard: Option<Arc<Guarded<dyn NavigationGuard>>>,
-    document_hook: Option<Arc<Guarded<dyn DocumentHook>>>,
-    scripts: BTreeMap<String, Arc<StoredScript>>,
-}
-
-/// A script or style for every page with a certain address.
-struct StoredScript {
-    rules: PageScript,
-    script: Arc<str>,
-    style: Arc<str>,
 }
 
 /// What belongs into a document before it is shown.
@@ -230,17 +209,7 @@ impl WebHooks {
 
     pub(crate) fn add(&self, index: usize, module: Arc<str>, sites: Arc<[UrlPattern]>) {
         self.change(|modules| {
-            modules.push(Hooks {
-                index,
-                module,
-                sites,
-                filter: None,
-                wants_responses: false,
-                rules: Rules::default(),
-                guard: None,
-                document_hook: None,
-                scripts: BTreeMap::new(),
-            });
+            modules.push(Hooks::new(index, module, sites));
         });
     }
 
@@ -272,76 +241,6 @@ impl WebHooks {
         let modules = self.modules.read().unwrap_or_else(PoisonError::into_inner);
         modules.clone()
     }
-}
-
-impl Hooks {
-    pub(crate) fn set_filter(&mut self, filter: Option<Arc<dyn RequestFilter>>) {
-        self.filter = filter.map(|filter| Arc::new(Guarded::new(filter)));
-        let filter = self.filter.as_ref();
-        self.wants_responses = filter.is_some_and(|filter| filter.wants_responses());
-    }
-
-    pub(crate) fn set_rules(&mut self, name: &str, rules: RuleSet) {
-        self.rules.set(name, rules);
-    }
-
-    pub(crate) fn set_guard(&mut self, guard: Option<Arc<dyn NavigationGuard>>) {
-        self.guard = guard.map(|guard| Arc::new(Guarded::new(guard)));
-    }
-
-    pub(crate) fn set_document_hook(&mut self, hook: Option<Arc<dyn DocumentHook>>) {
-        self.document_hook = hook.map(|hook| Arc::new(Guarded::new(hook)));
-    }
-
-    pub(crate) fn add_script(&mut self, script: PageScript) {
-        let stored = StoredScript {
-            script: script.script.as_str().into(),
-            style: script.style.as_str().into(),
-            rules: script,
-        };
-        self.scripts
-            .insert(stored.rules.id.clone(), Arc::new(stored));
-    }
-
-    /// Returns whether there was such a script.
-    pub(crate) fn remove_script(&mut self, id: &str) -> bool {
-        self.scripts.remove(id).is_some()
-    }
-
-    /// Undoes everything, because the module has ended.
-    pub(crate) fn clear(&mut self) {
-        self.set_filter(None);
-        self.rules = Rules::default();
-        self.guard = None;
-        self.document_hook = None;
-        self.scripts.clear();
-    }
-
-    fn may_see(&self, address: &str) -> bool {
-        matches_any(&self.sites, address)
-    }
-
-    /// Calls a hook, and reports the call in which it breaks.
-    fn watch<H: ?Sized, T>(&self, hook: &Guarded<H>, call: impl FnOnce(&Guarded<H>) -> T) -> T {
-        let had_failed = hook.has_failed();
-        let result = call(hook);
-        if !had_failed && hook.has_failed() {
-            error!(module = %self.module, "a hook for web pages panicked and is switched off");
-        }
-        result
-    }
-}
-
-impl StoredScript {
-    fn fits(&self, document: &Document<'_>) -> bool {
-        (document.main_frame || self.rules.all_frames)
-            && matches_any(&self.rules.matches, document.url)
-            && !matches_any(&self.rules.excludes, document.url)
-    }
-}
-
-pub(crate) fn matches_any(patterns: &[UrlPattern], address: &str) -> bool {
-    patterns.iter().any(|pattern| pattern.matches(address))
 }
 
 /// The page that is responsible for a request.

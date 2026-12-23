@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use meow_module_api::tabs::Timestamp;
-use meow_ui_protocol::{EntryName, TabId};
+use meow_ui_protocol::TabId;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::{route::Wanted, tabs::OpenTab};
@@ -36,7 +36,6 @@ pub(crate) struct SavedTab {
     pub(crate) icon: Option<String>,
     pub(crate) pinned: bool,
     pub(crate) last_used: Timestamp,
-    pub(crate) gathered: Option<EntryName>,
 }
 
 impl SavedTab {
@@ -54,7 +53,6 @@ impl SavedTab {
             icon: shown.icon.clone(),
             pinned: shown.pinned,
             last_used: tab.last_used,
-            gathered: shown.gathered.clone(),
         })
     }
 
@@ -69,7 +67,6 @@ impl SavedTab {
         tab.shown.title = self.title;
         tab.shown.icon = self.icon;
         tab.shown.pinned = self.pinned;
-        tab.shown.gathered = self.gathered;
         if self.asked.is_some() {
             tab.route.asked = self.asked;
         }
@@ -107,8 +104,6 @@ struct TabEntry {
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pinned: bool,
     last_used: u64,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    gathered: Option<EntryName>,
 }
 
 impl Serialize for Session {
@@ -128,7 +123,6 @@ impl Serialize for Session {
             }),
             pinned: tab.pinned,
             last_used: tab.last_used.0,
-            gathered: tab.gathered.clone(),
         };
         let windows = self.windows.iter().map(|window| WindowEntry {
             active: window.active,
@@ -156,7 +150,6 @@ impl<'de> Deserialize<'de> for Session {
             icon: entry.icon.and_then(|icon| icons.get(icon).cloned()),
             pinned: entry.pinned,
             last_used: Timestamp(entry.last_used),
-            gathered: entry.gathered,
         };
         let windows = file.windows.into_iter().map(|window| SavedWindow {
             active: window.active,
@@ -183,7 +176,6 @@ mod tests {
             icon: icon.map(str::to_owned),
             pinned: key == 1,
             last_used: Timestamp(key * 10),
-            gathered: (key == 3).then(|| EntryName("example.org".to_owned())),
         };
         let window = SavedWindow {
             tabs: vec![tab(1, Some("data:a")), tab(2, Some("data:a")), tab(3, None)],
@@ -205,7 +197,6 @@ mod tests {
         let last = &window.tabs[2];
         assert_eq!(last.asked.as_deref(), Some("https://example.org/"));
         assert_eq!(window.tabs[0].asked, None);
-        assert!(last.gathered.is_some() && window.tabs[0].gathered.is_none());
         assert_eq!(
             (last.key, last.last_used, last.pinned),
             (3, Timestamp(30), false)

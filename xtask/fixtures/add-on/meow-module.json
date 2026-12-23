@@ -1,0 +1,11 @@
+{
+  "id": "smoke.add-on",
+  "name": "Smoke test",
+  "version": "1.0.0",
+  "api": "1.0",
+  "permissions": ["tabs", "pages"],
+  "sites": ["http://localhost/*"],
+  "contributes": {
+    "pages": [{ "path": "index", "title": "Smoke test", "file": "index.html" }]
+  }
+}

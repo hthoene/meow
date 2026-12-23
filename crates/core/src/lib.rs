@@ -35,8 +35,8 @@ pub use clock::{Clock, system_time};
 pub use engine::{
     Arguments, ClickTarget, DownloadReport, DownloadRequest, DownloadStatus, Engine, EngineEvent,
     EngineFolders, EventHandler, Insets, MediaKind, MenuAction, MenuChoice, MenuEntry, ModulePlace,
-    NavigationStep, NewProfile, NewTab, PageCommand, ProfileEvent, Sites, TabChange, TabEvent,
-    WindowContent, WindowEvent, WindowId,
+    NavigationStep, NewProfile, NewTab, PageCommand, ProfileEvent, Reminder, Sites, TabChange,
+    TabEvent, WindowContent, WindowEvent, WindowId,
 };
 pub use extension::{Extension, ExtensionSource, ExtensionStatus, ManifestError};
 pub use file_opener::FileOpener;
@@ -44,11 +44,11 @@ pub use folders::{Folders, ProfileFolder};
 pub use launch::{Launch, Protection};
 pub use meow_ui_protocol::{
     Anchor, ConnectionPrivacy, Danger, DownloadFailure, DownloadId, DownloadSettings, ExtensionId,
-    HttpsMode, Menu, Platform, ProfileEntry, ProfileId, Rect, SecureDns, Site, TabId,
+    HttpsMode, Menu, Password, Platform, ProfileEntry, ProfileId, Rect, SecureDns, Site, TabId,
     UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings, UpdateStatus, WebsitePrivacy,
     WindowState,
 };
-pub use modules::{Additions, IsolatedScript, OwnFile, OwnPages, WebHooks};
+pub use modules::{Additions, IsolatedScript, Kept, OwnFile, OwnPages, WebHooks};
 pub use settings::{ApplicationSettings, Settings};
 pub use shortcut::{Key, KeyPress};
 pub use store::{Configuration, Store};

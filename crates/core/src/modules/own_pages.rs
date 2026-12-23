@@ -5,7 +5,7 @@ use std::sync::{Arc, PoisonError, RwLock};
 use meow_module_api::{Manifest, pages::Resource};
 use serde_json::json;
 
-use super::themes::ActiveTheme;
+use super::{allowance::Kept, themes::ActiveTheme};
 use crate::add_ons::ModuleSource;
 
 /// Module pages have the address `meow://<module>/<path>`, so these names are taken.
@@ -28,6 +28,8 @@ pub struct OwnFile {
     pub resource: Resource,
     /// The content security policy, if it needs one.
     pub policy: Option<&'static str>,
+    /// Belongs to the file as long as it is in memory.
+    pub kept: Kept,
 }
 
 /// Pages of add-ons must not get around the permissions of their add-on, which the user agreed to. So they
@@ -58,8 +60,12 @@ impl OwnPages {
         };
         let mut modules = modules.iter();
         let (source, manifest) = modules.find(|(_, manifest)| manifest.id == module)?;
+        let resource = self.find(source, manifest, path)?;
+        // A page can ask for many files and never read them.
+        let kept = source.allowance().pass(resource.body.len()).ok()?;
         Some(OwnFile {
-            resource: self.find(source, manifest, path)?,
+            resource,
+            kept,
             policy: source.is_add_on().then_some(ADD_ON_POLICY),
         })
     }

@@ -1,7 +1,8 @@
 //! A profile with a password on the disk, and the steps that lead there and back.
 //!
 //! Each step replaces a folder or file as a whole. After a crash, [`ProtectedFolder::recover`] finds
-//! either the readable profile or the protected one complete, and removes the other one.
+//! either the readable profile or the protected one complete, and removes the other one. That can be
+//! interrupted as well, so it never takes a folder for complete that it may have begun to remove.
 
 use std::{
     fs, io,
@@ -99,11 +100,12 @@ impl ProtectedFolder {
         });
         match result {
             Ok(files) => {
-                remove_later(&waiting);
+                self.remove_rest_later();
                 Ok(self.locate(files))
             }
             Err(cause) => {
-                self.recover()?;
+                self.settle()?;
+                self.remove_rest_later();
                 Err(cause)
             }
         }
@@ -121,39 +123,64 @@ impl ProtectedFolder {
                 convert(&encrypted_files(&old, key), &files, progress)?;
                 sync_folder(&new);
                 // From here on, the readable files count.
-                fs::rename(&new, self.waiting_folder())
+                take(&new, &self.waiting_folder())
             })
             .map_err(Into::into);
-        self.recover()?;
+        self.settle()?;
+        self.remove_rest_later();
         result
     }
 
     /// Finishes or reverts what a crash interrupted. Nobody may use the profile.
     pub fn recover(&self) -> io::Result<()> {
+        self.settle()?;
+        self.remove_rest()
+    }
+
+    /// Brings the complete profile to its place.
+    fn settle(&self) -> io::Result<()> {
         let (waiting, old) = (self.waiting_folder(), self.old_folder());
-        remove(&self.new_folder())?;
-        if old.exists() && !waiting.exists() && !self.exists() {
-            fs::rename(&old, &self.protected)?;
+        // A readable profile gets to its place only after it was complete. The old one is only a rest
+        // then, and parts of it may be gone.
+        if old.exists() && !waiting.exists() && !self.exists() && !self.readable.is_dir() {
+            take(&old, &self.protected)?;
         }
         if self.exists() {
-            remove(&waiting)?;
             if self.readable.is_dir() {
                 remove(&self.readable)?;
             }
-            self.block_readable()?;
-        } else {
-            if waiting.exists() {
-                remove(&self.readable)?;
-                fs::rename(waiting, &self.readable)?;
-            } else if self.readable.is_file() {
-                remove(&self.readable)?;
-            }
-            if let Some(folder) = self.readable.parent() {
-                sync_folder(folder);
-            }
+            return self.block_readable();
         }
-        // Only now, because the readable files have to be in their place.
-        remove(&old)
+        if waiting.exists() {
+            remove(&self.readable)?;
+            if let Err(cause) = take(&waiting, &self.readable) {
+                // Otherwise the profile would open without its files.
+                self.block_readable()?;
+                return Err(cause);
+            }
+        } else if self.readable.is_file() {
+            remove(&self.readable)?;
+        }
+        if let Some(folder) = self.readable.parent() {
+            sync_folder(folder);
+        }
+        Ok(())
+    }
+
+    /// Removes everything that is left besides the profile in its place.
+    fn remove_rest(&self) -> io::Result<()> {
+        let rest = [self.waiting_folder(), self.new_folder(), self.old_folder()];
+        rest.iter()
+            .map(|path| remove(path))
+            .fold(Ok(()), Result::and)
+    }
+
+    /// Does not give up at once, because the rest can be readable. If it fails, the next
+    /// [`ProtectedFolder::recover`] does it.
+    fn remove_rest_later(&self) {
+        if let Err(cause) = repeat_while_in_use(|| self.remove_rest()) {
+            warn!(kind = ?cause.kind(), "old files of a profile stay until the next start");
+        }
     }
 
     fn locked_key(&self) -> Result<LockedKey, PasswordError> {
@@ -167,7 +194,7 @@ impl ProtectedFolder {
     /// From here on, the encrypted files count.
     fn finish_protection(&self, new: &Path) -> io::Result<()> {
         sync_folder(new);
-        fs::rename(new, &self.protected)?;
+        take(new, &self.protected)?;
         if let Some(folder) = self.protected.parent() {
             sync_folder(folder);
         }
@@ -233,10 +260,14 @@ fn store_key(folder: &Path, key: &ProfileKey, password: &str) -> Result<(), Pass
 /// Moves a folder away so that nobody can open its files any more. Windows refuses it as long as one is
 /// open, and other programs often look at new files for a moment.
 fn take(from: &Path, to: &Path) -> io::Result<()> {
+    repeat_while_in_use(|| fs::rename(from, to))
+}
+
+fn repeat_while_in_use(action: impl Fn() -> io::Result<()>) -> io::Result<()> {
     const PATIENCE: Duration = Duration::from_secs(30);
     let start = Instant::now();
     loop {
-        match fs::rename(from, to) {
+        match action() {
             Err(cause) if is_in_use(&cause) && start.elapsed() < PATIENCE => {
                 thread::sleep(Duration::from_millis(100));
             }
@@ -276,13 +307,6 @@ fn remove(path: &Path) -> io::Result<()> {
     match removed {
         Err(cause) if cause.kind() != io::ErrorKind::NotFound => Err(cause),
         _ => Ok(()),
-    }
-}
-
-/// Removes what is left over. If that fails, the next [`ProtectedFolder::recover`] does it.
-fn remove_later(path: &Path) {
-    if let Err(cause) = remove(path) {
-        warn!(kind = ?cause.kind(), "old files of a profile stay until the next start");
     }
 }
 

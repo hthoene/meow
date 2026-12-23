@@ -10,6 +10,7 @@ use crate::{
     engine::{Engine, NewTab},
     route::Wanted,
     tabs::Place,
+    website::website,
 };
 
 impl<E: Engine> Profile<E> {
@@ -138,7 +139,11 @@ impl<E: Engine> Profile<E> {
             self.engine().close_tab(new.id);
             self.show_open(open, Some(window));
         } else {
-            let tab = self.describe_new_tab(new.id, "");
+            let mut tab = self.describe_new_tab(new.id, "");
+            tab.website = match &new.link {
+                Some(link) => website(link),
+                None => self.tab(opener).and_then(|opener| opener.website.clone()),
+            };
             self.add(window, tab, Place::After(opener), new.foreground);
         }
     }

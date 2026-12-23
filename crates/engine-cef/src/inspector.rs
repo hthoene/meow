@@ -11,7 +11,7 @@ use cef::{
     Browser, DevToolsMessageObserver, ImplBrowser, ImplBrowserHost, ImplDevToolsMessageObserver,
     Registration, WrapDevToolsMessageObserver, rc::Rc, wrap_dev_tools_message_observer,
 };
-use meow_core::{IsolatedScript, PageCommand, ProfileEvent, TabId};
+use meow_core::{IsolatedScript, Kept, PageCommand, ProfileEvent, TabId};
 use meow_module_api::{
     Error, ErrorKind, UrlPattern,
     pages::{ScriptResult, ScriptRunId, ScriptWorld},
@@ -54,7 +54,8 @@ enum Question {
     CreateWorld {
         module: String,
     },
-    Run(ScriptRunId),
+    /// With what the module handed over for it, which Chromium keeps until then.
+    Evaluate(Option<ScriptRunId>, Kept),
     /// One of the steps to find out whether the page plays or records something.
     Media(media::Look),
 }
@@ -75,6 +76,7 @@ enum World {
 struct Code {
     text: String,
     run: Option<ScriptRunId>,
+    kept: Kept,
 }
 
 impl Inspector {
@@ -151,7 +153,7 @@ impl Inspector {
         }
     }
 
-    fn evaluate(&mut self, code: &Code, context: Option<&Value>) {
+    fn evaluate(&mut self, code: Code, context: Option<&Value>) {
         let mut parameters = json!({
             "expression": code.text,
             "awaitPromise": code.run.is_some(),
@@ -160,7 +162,8 @@ impl Inspector {
         if let (Some(context), Some(parameters)) = (context, parameters.as_object_mut()) {
             parameters.insert("contextId".to_owned(), context.clone());
         }
-        self.ask("Runtime.evaluate", &parameters, code.run.map(Question::Run));
+        let question = Question::Evaluate(code.run, code.kept);
+        self.ask("Runtime.evaluate", &parameters, Some(question));
     }
 
     /// Runs code in the environment of a module, and creates that first if the page has none.
@@ -169,7 +172,7 @@ impl Inspector {
             Some(World::Creating(waiting)) => waiting.push(code),
             Some(World::Ready(context)) => {
                 let context = context.clone();
-                self.evaluate(&code, Some(&context));
+                self.evaluate(code, Some(&context));
             }
             None => {
                 let module = module.to_owned();
@@ -214,12 +217,12 @@ impl Inspector {
                 let world = World::Ready(context.clone());
                 if let Some(World::Creating(waiting)) = self.worlds.insert(module, world) {
                     for code in waiting {
-                        self.evaluate(&code, Some(&context));
+                        self.evaluate(code, Some(&context));
                     }
                 }
             }
-            Question::Run(run) => {
-                let result = ScriptResult::new(run, outcome(succeeded, answer));
+            Question::Evaluate(run, _kept) => {
+                let result = ScriptResult::new(run?, outcome(succeeded, answer));
                 return Some(Outcome::Script(result));
             }
             Question::Media(look) => return self.continue_look(look, answer),
@@ -233,8 +236,8 @@ impl Inspector {
         let mut interrupted = Vec::new();
         self.waiting.retain(|_, question| match question {
             Question::AddScript(_) => true,
-            Question::Run(run) => {
-                interrupted.push(*run);
+            Question::Evaluate(run, _) => {
+                interrupted.extend(*run);
                 false
             }
             Question::FindFrame { .. } | Question::CreateWorld { .. } | Question::Media(_) => false,
@@ -290,6 +293,7 @@ impl State {
         module: &str,
         sites: &[UrlPattern],
         command: PageCommand,
+        kept: Kept,
     ) {
         let Some(browser) = self.tab_browser(tab) else {
             return;
@@ -302,8 +306,9 @@ impl State {
                 let code = Code {
                     text: guard + &run.script,
                     run: Some(id),
+                    kept,
                 };
-                self.with_inspector(tab, |inspector| inspector.evaluate(&code, None));
+                self.with_inspector(tab, |inspector| inspector.evaluate(code, None));
                 return;
             }
             PageCommand::Run { id, run } => (run.script, Some(id)),
@@ -312,7 +317,7 @@ impl State {
             PageCommand::Message(json) => (page_code::receive(&json), None),
         };
         let text = guard + &text;
-        let code = Code { text, run };
+        let code = Code { text, run, kept };
         self.with_inspector(tab, |inspector| inspector.evaluate_isolated(module, code));
     }
 
