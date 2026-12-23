@@ -1,4 +1,4 @@
-//! The context menu of pages: Chrome's own entries, and those of modules below.
+//! The context menu of pages: the useful entries of Chrome, and those of modules below.
 
 use cef::{
     Browser, CefString, ContextMenuHandler, ContextMenuMediaType, ContextMenuParams, EventFlags,
@@ -9,7 +9,7 @@ use meow_core::{
     ClickTarget, MediaKind, MenuAction, MenuChoice, MenuEntry, PagePlace, TabEvent, TabId,
 };
 
-use crate::{client::Role, commands::source_address, state};
+use crate::{chrome_entries, client::Role, commands::source_address, state};
 
 // From `cef_command_ids.h`, which the crate does not contain.
 const OPEN_LINK_PRIVATELY: i32 = 50102;
@@ -43,6 +43,7 @@ wrap_context_menu_handler! {
             let (Some(params), Some(model)) = (params, model) else {
                 return;
             };
+            chrome_entries::tidy(model);
             // Chrome's title promises a window that Meow does not have.
             let title = state::with(|state| state.private_link_title(self.tab)).flatten();
             match title {

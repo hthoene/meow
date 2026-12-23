@@ -31,7 +31,8 @@ impl Fixture {
     }
 
     fn answer_program(&mut self, open: bool) -> Vec<String> {
-        self.answer_question(open, false);
+        let answer = if open { "accept" } else { "decline" };
+        self.reply(&json!({"type": answer}));
         OPENED.take()
     }
 

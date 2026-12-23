@@ -41,6 +41,19 @@ export const questions = {
   openLink: 'Open a link',
   noProgram: 'No program on this computer can open it.',
   rememberDecision: 'Remember for this website',
+  /** What is before and behind the name of a website. */
+  titles: {
+    message: ['', ' says'],
+    leave: ['Leave ', '?'],
+    signIn: ['Sign in to ', ''],
+    signInToProxy: ['Sign in to the proxy ', ''],
+  } satisfies Record<string, readonly [string, string]>,
+  leaveHint: 'What you changed on this page may not be saved.',
+  leave: 'Leave',
+  stay: 'Stay',
+  confirm: 'OK',
+  signInName: 'Name',
+  signIn: 'Sign in',
   block: 'Block',
   allow: 'Allow',
 };

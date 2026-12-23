@@ -11,7 +11,7 @@ use meow_core::{ProfileId, TabEvent, TabId, WindowId};
 use super::text;
 use crate::{
     state::{Job, State, close_browser, post},
-    tab::{EMPTY_PAGE, Tab},
+    tab::{EMPTY_PAGE, End, Tab},
     window::BrowserWindow,
 };
 
@@ -28,7 +28,7 @@ impl State {
         let page = page.filter(|page| !force && !text(&page.url()).is_empty());
         if let Some(page) = page {
             if let Some(tab) = self.tabs.borrow_mut().iter_mut().find(|tab| tab.id == id) {
-                tab.is_leaving = true;
+                tab.end = Some(End::LeavePage);
             }
             // The page may ask the user to stay, as if the tab really closed.
             page.load_url(Some(&CefString::from(EMPTY_PAGE)));
@@ -44,7 +44,7 @@ impl State {
         let is_leaving = {
             let mut tabs = self.tabs.borrow_mut();
             let tab = tabs.iter_mut().find(|tab| tab.id == id);
-            tab.is_some_and(|tab| std::mem::take(&mut tab.is_leaving))
+            tab.is_some_and(|tab| tab.end.take_if(|end| *end == End::LeavePage).is_some())
         };
         if is_leaving && address == EMPTY_PAGE {
             self.hide_closed_tab(id);

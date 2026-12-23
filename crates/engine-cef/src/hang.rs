@@ -82,6 +82,9 @@ impl State {
     /// Whether the page waits for the user, for example because of a question or while it prints.
     fn is_held_up(&self, tab: TabId) -> bool {
         let host = self.tab_browser(tab).and_then(|browser| browser.host());
+        if self.is_waiting_for_user(tab) {
+            return true;
+        }
         // Chrome only prints pages without a window above them.
         host.is_none_or(|host| {
             host.has_dev_tools() != 0 || host.can_execute_chrome_command(PRINT) == 0

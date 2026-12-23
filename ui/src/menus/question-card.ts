@@ -3,8 +3,9 @@ import { activeTab, applyEvent } from '../browser/state.ts';
 import { byId, createIcon, setText } from '../dom.ts';
 import { connectHost } from '../host.ts';
 import { applyLanguage, texts } from '../language.ts';
-import type { BrowserState, PageQuestion } from '../protocol.ts';
-import { createName, fullName, wishesOf } from '../question.ts';
+import type { BrowserState, PageQuestion, QuestionAnswer } from '../protocol.ts';
+import { createName, fullName, isDialog, wishesOf } from '../question.ts';
+import { Dialog } from './dialog.ts';
 
 const card = byId('card', HTMLElement);
 const remember = byId('remember', HTMLInputElement);
@@ -19,21 +20,29 @@ const send = connectHost((event) => {
   applyLanguage(state.appearance.language);
   // The browser closes the card with its question, and opens another one for the next.
   shown ??= activeTab(state)?.question ?? null;
-  if (shown) show(shown);
+  if (shown && !dialog.show(shown, activeTab(state))) show(shown);
 });
+const dialog = new Dialog(answer);
 byId('decline', HTMLButtonElement).addEventListener('click', () => {
-  answer(false);
+  decide(false);
 });
 byId('allow', HTMLButtonElement).addEventListener('click', () => {
-  answer(true);
+  decide(true);
 });
 send({ type: 'ready' });
 
-function answer(allow: boolean): void {
-  if (shown) send({ type: 'answerQuestion', id: shown.id, allow, remember: remember.checked });
+function decide(allow: boolean): void {
+  if (shown?.topic.type === 'permissions')
+    answer({ type: 'permission', allow, remember: remember.checked });
+  else answer({ type: allow ? 'accept' : 'decline' });
+}
+
+function answer(given: QuestionAnswer): void {
+  if (shown) send({ type: 'answerQuestion', id: shown.id, answer: given });
 }
 
 function show({ website, around, topic }: PageQuestion): void {
+  if (isDialog(topic)) return;
   const all = texts();
   byId('website', HTMLElement).replaceChildren(
     ...createName(website ?? { before: '', domain: all.thisPage }),

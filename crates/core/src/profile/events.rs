@@ -119,6 +119,8 @@ impl<E: Engine> Profile<E> {
             } => self.ask_for_program(tab, address, &page, is_clicked),
             TabEvent::PermissionRequested(request) => self.ask_for_permission(tab, request),
             TabEvent::PermissionWithdrawn(request) => self.withdraw_permission(tab, request),
+            TabEvent::DialogRequested(request) => self.open_dialog(tab, request),
+            TabEvent::DialogWithdrawn(dialog) => self.withdraw_dialog(tab, dialog),
             TabEvent::PopupBlocked(popup) => {
                 self.update_tab(tab, |tab| tab.blocked_popups.push(popup));
             }

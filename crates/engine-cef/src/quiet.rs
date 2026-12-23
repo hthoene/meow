@@ -3,16 +3,12 @@
 
 use std::time::Duration;
 
-use cef::{
-    Browser, CefString, CefStringList, ImplBrowser, ImplJsdialogCallback, ImplJsdialogHandler,
-    JsdialogCallback, JsdialogHandler, WrapJsdialogHandler, rc::Rc, wrap_jsdialog_handler,
-};
+use cef::{Browser, CefString, CefStringList, ImplBrowser};
 use meow_core::{TabEvent, TabId};
 
 use crate::{
-    client::Role,
     page_use,
-    state::{self, Job, State, close_browser, post_delayed},
+    state::{Job, State, close_browser, post_delayed},
 };
 
 /// Pages in the background need a moment to answer.
@@ -163,31 +159,5 @@ impl State {
         let mut quiet = self.quiet_tabs.borrow_mut();
         let position = quiet.iter().position(|quiet| quiet.tab == tab)?;
         Some(quiet.remove(position))
-    }
-}
-
-// Leaves all dialogs to Chrome, except for the question whether to leave a page that Meow wants to
-// change on its own. The answer is no then.
-wrap_jsdialog_handler! {
-    pub(crate) struct Dialogs {
-        role: Role,
-    }
-
-    impl JsdialogHandler {
-        fn on_before_unload_dialog(
-            &self,
-            _browser: Option<&mut Browser>,
-            _text: Option<&CefString>,
-            _is_reload: i32,
-            callback: Option<&mut JsdialogCallback>,
-        ) -> i32 {
-            let Role::Tab(tab) = self.role else { return 0 };
-            let stays = state::with(|state| state.end_quiet(tab)) == Some(true);
-            if let Some(callback) = callback.filter(|_| stays) {
-                callback.cont(0, None);
-                return 1;
-            }
-            0
-        }
     }
 }

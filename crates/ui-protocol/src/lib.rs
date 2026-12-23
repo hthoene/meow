@@ -78,7 +78,9 @@ pub use profile::{
     ProfileEntry, ProfileId, ProfileLook, ProfileName, ProfileOptions, ProfileStep, ProfileSymbol,
     Profiles,
 };
-pub use question::{PageQuestion, Permission, QuestionId, QuestionTopic};
+pub use question::{
+    MessageReply, PageQuestion, PageText, Permission, QuestionAnswer, QuestionId, QuestionTopic,
+};
 pub use search::{InvalidSearchAddress, SearchAddress, SearchEngine, SearchSettings};
 pub use state::{BrowserState, Platform, WindowState};
 pub use suggestion::{Suggestion, SuggestionCommand, SuggestionKind, SuggestionList};

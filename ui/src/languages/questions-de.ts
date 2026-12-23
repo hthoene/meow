@@ -38,6 +38,18 @@ export const questions: typeof english = {
   openLink: 'Einen Link öffnen',
   noProgram: 'Kein Programm auf diesem Computer kann ihn öffnen.',
   rememberDecision: 'Für diese Website merken',
+  titles: {
+    message: ['', ' sagt'],
+    leave: ['', ' verlassen?'],
+    signIn: ['Bei ', ' anmelden'],
+    signInToProxy: ['Beim Proxy ', ' anmelden'],
+  },
+  leaveHint: 'Was du auf dieser Seite geändert hast, wird vielleicht nicht gespeichert.',
+  leave: 'Verlassen',
+  stay: 'Bleiben',
+  confirm: 'OK',
+  signInName: 'Name',
+  signIn: 'Anmelden',
   block: 'Blockieren',
   allow: 'Erlauben',
 };

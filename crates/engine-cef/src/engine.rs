@@ -1,13 +1,13 @@
 use std::{path::Path, rc::Rc, sync::Arc, time::Duration};
 
-use cef::{Browser, ImplBrowser};
+use cef::ImplBrowser;
 use meow_core::{
-    Anchor, Backdrop, BrowsingData, Certificate, ConnectionPrivacy, DownloadId, DownloadRequest,
-    DownloadSettings, Engine, EngineEvent, EngineTool, ExtensionId, FindStep, Insets, Kept, Menu,
-    ModulePlace, NewProfile, PageAction, PageCommand, Permission, PermissionRequestId,
-    PermissionSite, PopupId, ProfileEvent, ProfileId, Rect, Reminder, SitePermission, Sites,
-    SuggestionWindow, TabId, TimeSpan, WebsitePrivacy, WindowContent, WindowId, WindowPlace,
-    ZoomStep,
+    Anchor, Backdrop, BrowsingData, Certificate, ConnectionPrivacy, DialogId, DownloadId,
+    DownloadRequest, DownloadSettings, Engine, EngineEvent, EngineTool, ExtensionId, FindStep,
+    Insets, Kept, Menu, ModulePlace, NewProfile, PageAction, PageCommand, Permission,
+    PermissionRequestId, PermissionSite, PopupId, ProfileEvent, ProfileId, QuestionAnswer, Rect,
+    Reminder, SitePermission, Sites, SuggestionWindow, TabId, TimeSpan, WebsitePrivacy,
+    WindowContent, WindowId, WindowPlace, ZoomStep,
 };
 use meow_module_api::{
     network::{FetchId, FetchRequest},
@@ -50,12 +50,6 @@ impl CefEngine {
     fn with_window(&self, window: WindowId, action: impl FnOnce(&BrowserWindow)) {
         if let Some(window) = self.state.window(window) {
             action(&window);
-        }
-    }
-
-    fn with_browser(&self, tab: TabId, action: impl FnOnce(&Browser)) {
-        if let Some(browser) = self.state.tab_browser(tab) {
-            action(&browser);
         }
     }
 }
@@ -276,15 +270,15 @@ impl Engine for CefEngine {
     }
 
     fn go_back(&self, tab: TabId) {
-        self.with_browser(tab, ImplBrowser::go_back);
+        self.state.leave_page(tab, ImplBrowser::go_back);
     }
 
     fn go_forward(&self, tab: TabId) {
-        self.with_browser(tab, ImplBrowser::go_forward);
+        self.state.leave_page(tab, ImplBrowser::go_forward);
     }
 
     fn reload(&self, tab: TabId) {
-        self.with_browser(tab, ImplBrowser::reload);
+        self.state.leave_page(tab, ImplBrowser::reload);
     }
 
     fn reload_unless_edited(&self, tab: TabId) {
@@ -304,11 +298,15 @@ impl Engine for CefEngine {
     }
 
     fn stop(&self, tab: TabId) {
-        self.with_browser(tab, ImplBrowser::stop_load);
+        self.state.with_browser(tab, ImplBrowser::stop_load);
     }
 
     fn answer_permission(&self, tab: TabId, request: PermissionRequestId, allow: bool) {
         self.state.answer_permission(tab, request, allow);
+    }
+
+    fn answer_dialog(&self, tab: TabId, dialog: DialogId, answer: &QuestionAnswer) {
+        self.state.answer_dialog(tab, dialog, answer);
     }
 
     fn forget_permissions(
@@ -365,7 +363,8 @@ impl Engine for CefEngine {
     }
 
     fn zoom(&self, tab: TabId, step: ZoomStep) {
-        self.with_browser(tab, |browser| zoom::change(browser, step));
+        self.state
+            .with_browser(tab, |browser| zoom::change(browser, step));
     }
 
     fn control_page(&self, tab: TabId, action: PageAction) {

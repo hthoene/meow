@@ -66,6 +66,7 @@ impl State {
         };
         for (tab, is_asleep) in tabs.iter().zip(asleep) {
             if *is_asleep == Value::Bool(true) {
+                self.dismiss_dialogs(*tab);
                 self.emit_for_tab(*tab, TabEvent::FellAsleep);
             }
         }
