@@ -43,7 +43,11 @@ impl<E: Engine> Profile<E> {
             UiCommand::AnswerProgramQuestion { id, open } => self.answer_program(id, open),
             UiCommand::OpenSettings { place } => self.open_settings(window, place),
             UiCommand::OpenMenu { menu, anchor } => {
-                let topic = (menu == Menu::Main).then_some(MenuTopic::Main);
+                let topic = match menu {
+                    Menu::Main => Some(MenuTopic::Main),
+                    Menu::Zoom => Some(MenuTopic::Zoom),
+                    _ => None,
+                };
                 self.open_menu(window, menu, topic, anchor);
             }
             UiCommand::ChooseMainMenuEntry { entry } => self.choose_from_main_menu(window, entry),

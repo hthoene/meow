@@ -49,10 +49,15 @@ pub(crate) fn create_view(
     address: &str,
     style: RuntimeStyle,
 ) -> Option<BrowserView> {
+    let settings = BrowserSettings {
+        // The address bar shows the zoom. Windows that a page opens take this over.
+        chrome_zoom_bubble: cef::State::DISABLED,
+        ..BrowserSettings::default()
+    };
     let view = browser_view_create(
         Some(&mut MeowClient::new(role, profile.hooks.clone())),
         Some(&CefString::from(address)),
-        Some(&BrowserSettings::default()),
+        Some(&settings),
         None,
         Some(&mut profile.context()),
         Some(&mut TabView::new(style)),

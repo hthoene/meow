@@ -62,6 +62,8 @@ pub enum SettingsPlace {
 pub enum Menu {
     /// Everything that has no button of its own.
     Main,
+    /// The size of the visible page.
+    Zoom,
     Profiles,
     /// The version that waits for the user.
     Update,

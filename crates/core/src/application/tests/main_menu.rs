@@ -33,6 +33,12 @@ fn the_interface_shows_the_size_of_a_page_only_when_it_changes() {
     let mut fixture = Fixture::new();
     fixture.send(&json!({"type": "zoom", "id": 1, "step": "enlarge"}));
     assert_eq!(fixture.calls(), ["Enlarge 1"]);
+    fixture.send(&json!({"type": "openMenu", "menu": "zoom", "anchor": anchor()}));
+    fixture.window(1, WindowEvent::PopupChanged { is_open: true });
+    let (calls, messages) = fixture.take();
+    assert_eq!(calls, ["menu Zoom in 1"]);
+    assert_eq!(messages[0]["menu"], json!({"type": "zoom"}));
+
     let zoom = Zoom {
         percent: 110,
         changed: true,

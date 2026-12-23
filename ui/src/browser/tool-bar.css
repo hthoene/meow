@@ -267,7 +267,7 @@
   font-size: var(--s2g-font-size-sm);
   font-weight: var(--s2g-weight-medium);
 
-  &:hover {
+  &:is(:hover, [data-open]) {
     background: var(--s2g-surface-raised);
     color: var(--s2g-text);
   }
