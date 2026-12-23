@@ -5,9 +5,9 @@ use serde::{Deserialize, Serialize};
 use crate::{
     Anchor, Appearance, BookmarkCommand, BrowsingDataCommand, ClosedTabId, DownloadAction,
     DownloadId, DownloadSettings, ExtensionId, ExtensionSettings, FindCommand, GroupName,
-    HistoryCommand, MainMenuEntry, Menu, Password, Privacy, ProfileId, ProfileLook, ProfileOptions,
-    QuestionId, Rect, SearchSettings, SettingValue, SuggestionCommand, TabId, TabMenuTopic,
-    TabSettings, UpdateSettings, WarningId, WebsiteCommand, ZoomStep,
+    HistoryCommand, MainMenuEntry, Menu, PageAction, Password, Privacy, ProfileId, ProfileLook,
+    ProfileOptions, QuestionId, Rect, SearchSettings, SettingValue, SuggestionCommand, TabId,
+    TabMenuTopic, TabSettings, UpdateSettings, WarningId, WebsiteCommand, ZoomStep,
 };
 
 /// What someone typed into the address bar. `Debug` hides it to keep it out of logs.
@@ -149,6 +149,10 @@ pub enum UiCommand {
     Zoom {
         id: TabId,
         step: ZoomStep,
+    },
+    ControlPage {
+        id: TabId,
+        action: PageAction,
     },
     /// The user chose an entry of the main menu, which closes.
     ChooseMainMenuEntry {

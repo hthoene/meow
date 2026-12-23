@@ -58,7 +58,7 @@ pub use launch::{Launch, Protection};
 pub use meow_ui_protocol::{
     Anchor, BlockedPopup, BrowsingData, Certificate, Connection, ConnectionPrivacy, Danger,
     Decision, DefaultBrowser, DownloadFailure, DownloadId, DownloadSettings, ExtensionId,
-    FindResult, HttpsMode, Menu, PageAddress, Password, Permission, Platform, PopupId,
+    FindResult, HttpsMode, Menu, PageAction, PageAddress, Password, Permission, Platform, PopupId,
     ProfileEntry, ProfileId, Rect, SecureDns, Site, SitePermission, TabId, TimeSpan, UpdateChannel,
     UpdateMode, UpdateObstacle, UpdateSettings, UpdateStatus, WebsitePrivacy, WindowState, Zoom,
     ZoomStep,

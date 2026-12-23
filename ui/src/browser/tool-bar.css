@@ -116,15 +116,18 @@
 }
 
 /* Always there for screen readers, but without a gap of its own as long as it says nothing. */
-.meow-tidied:has(> [hidden]) {
+.meow-notice:has(> [hidden]) {
   position: absolute;
 }
 
 /* Quiet, because nobody has to do anything about it. */
-.meow-tidied-content {
+.meow-notice-content {
   display: flex;
   align-items: center;
   gap: var(--s2g-space-1);
+
+  /* As far from the address as from its buttons. */
+  padding-inline-start: var(--s2g-space-2);
   color: var(--s2g-text-muted);
   font-size: var(--s2g-font-size-sm);
   white-space: nowrap;
@@ -133,6 +136,15 @@
 
   &[hidden] {
     display: none;
+  }
+
+  /* The text is as far from the first button as that is from the next. */
+  &:has(> .meow-plain-button) {
+    gap: 0;
+  }
+
+  & > .meow-plain-button:first-of-type {
+    margin-inline-start: var(--s2g-space-2);
   }
 }
 
@@ -145,6 +157,10 @@
 
   &:hover {
     background: var(--s2g-surface);
+  }
+
+  &.meow-plain-button {
+    color: var(--s2g-text);
   }
 }
 

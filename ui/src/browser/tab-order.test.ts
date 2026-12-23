@@ -21,12 +21,16 @@ function tab(id: number, group: string | null = null, icon: string | null = null
     connection: null,
     blockedPopups: [],
     zoom: { percent: 100, changed: false, canEnlarge: true, canShrink: true },
+    media: { audible: false, muted: false, camera: false, microphone: false },
+    unresponsive: false,
   };
 }
 
 const describe = (items: Item[]) =>
   items.map((item) =>
-    isGroup(item) ? [item.name, item.icon, item.count, item.tabs.map(({ id }) => id)] : item.id,
+    isGroup(item)
+      ? [item.name, item.icon, item.members.length, item.tabs.map(({ id }) => id)]
+      : item.id,
   );
 
 test('tabs of a group share one place and only an open group shows them', () => {

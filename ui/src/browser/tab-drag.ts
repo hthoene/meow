@@ -122,8 +122,10 @@ export class TabDrag {
     // The transition needs a drawn start.
     this.#list.getBoundingClientRect();
     for (const tab of tabs) tab.style.removeProperty('transition');
+    // A tab that is only pressed does not follow the pointer yet.
+    const dragged = this.active ? this.#drag?.tab : null;
     for (const { tab, end } of moved) {
-      if (tab !== this.#drag?.tab) tab.style.translate = end;
+      if (tab !== dragged) tab.style.translate = end;
     }
     this.redraw();
   }

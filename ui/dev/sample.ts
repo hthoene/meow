@@ -16,9 +16,8 @@ import type {
   UpdateObstacle,
   UpdateStatus,
   Updates,
-  Zoom,
-  ZoomStep,
 } from '../src/protocol.ts';
+import { addPageStates, quietPage, zoomOf } from './page-state.ts';
 import { createQuestion } from './questions.ts';
 import { aboutPage, createPopups } from './websites.ts';
 
@@ -58,25 +57,8 @@ export function createTab(title: string, url: string, icon: string | null = null
     ...aboutPage(url),
     blockedPopups: [],
     zoom: zoomOf(100),
+    ...quietPage,
   };
-}
-
-/** The sizes that Chromium offers next to the usual one. */
-const ZOOMS = [50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200];
-
-function zoomOf(percent: number): Zoom {
-  return {
-    percent,
-    changed: percent !== 100,
-    canEnlarge: percent !== ZOOMS.at(-1),
-    canShrink: percent !== ZOOMS[0],
-  };
-}
-
-export function changeZoom({ percent }: Zoom, step: ZoomStep): Zoom {
-  if (step === 'reset') return zoomOf(100);
-  const next = ZOOMS[ZOOMS.indexOf(percent) + (step === 'enlarge' ? 1 : -1)];
-  return zoomOf(next ?? percent);
 }
 
 export function openTab(state: BrowserState, tab: Tab): void {
@@ -147,6 +129,7 @@ export function createState(options: URLSearchParams): BrowserState {
       blockedPopups: createPopups(Number(options.get('blocked') ?? '0')),
       zoom: zoomOf(Number(options.get('zoom') ?? '100')),
     });
+  addPageStates(tabs, options);
   return {
     platform: (options.get('platform') ?? 'windows') as BrowserState['platform'],
     window: { maximized: false, focused: true, hiddenEdge: 0 },

@@ -1,13 +1,12 @@
-//! Reports what pages do: address, title, icon and loading state.
+//! Follows the way of a tab from page to page.
 
-use std::{mem::take, sync::Arc};
+use std::sync::Arc;
 
 use cef::{
-    Browser, CefString, CefStringList, DisplayHandler, Errorcode, Frame, ImplBrowser,
-    ImplDisplayHandler, ImplFrame, ImplLoadHandler, ImplRequest, ImplRequestHandler, LoadHandler,
-    Request, RequestHandler, ResourceRequestHandler, Size, TerminationStatus, TransitionType,
-    WindowOpenDisposition, WrapDisplayHandler, WrapLoadHandler, WrapRequestHandler, rc::Rc,
-    wrap_display_handler, wrap_load_handler, wrap_request_handler,
+    Browser, CefString, Errorcode, Frame, ImplBrowser, ImplFrame, ImplLoadHandler, ImplRequest,
+    ImplRequestHandler, LoadHandler, Request, RequestHandler, ResourceRequestHandler,
+    TerminationStatus, TransitionType, UnresponsiveProcessCallback, WindowOpenDisposition,
+    WrapLoadHandler, WrapRequestHandler, rc::Rc, wrap_load_handler, wrap_request_handler,
 };
 use meow_core::{EngineEvent, NavigationStep, TabChange, TabEvent, TabId};
 use meow_module_api::tabs::Transition;
@@ -15,101 +14,20 @@ use tracing::warn;
 
 use crate::{
     canvas::Canvas,
-    chrome_windows, click,
+    chrome_windows,
     client::Role,
     hooks::Hooks,
-    icon, interface, page_scheme, popup, programs,
+    interface, page_scheme, popup, programs,
     state::{self, Job, post},
     web_requests,
 };
 
-fn report(tab: TabId, change: TabChange) {
+pub(crate) fn report(tab: TabId, change: TabChange) {
     state::with(|state| state.emit_for_tab(tab, TabEvent::Changed(change)));
 }
 
 fn report_step(tab: TabId, step: NavigationStep) {
     state::with(|state| state.emit_for_tab(tab, TabEvent::Navigation(step)));
-}
-
-wrap_display_handler! {
-    pub(crate) struct Display {
-        role: Role,
-    }
-
-    impl DisplayHandler {
-        fn on_address_change(
-            &self,
-            browser: Option<&mut Browser>,
-            frame: Option<&mut Frame>,
-            address: Option<&CefString>,
-        ) {
-            let (Some(browser), Some(address)) = (browser, address) else {
-                return;
-            };
-            if frame.is_none_or(|frame| frame.is_main() == 0) {
-                return;
-            }
-            let address = address.to_string();
-            match self.role {
-                Role::Tab(tab) => {
-                    state::with(|state| state.leave_closed_tab(tab, &address));
-                    report(tab, TabChange::Address(address));
-                    state::with(|state| state.report_connection(tab));
-                }
-                Role::ExtensionPopup(window) if popup::is_missing(&address) => {
-                    click::dispatch(window, browser);
-                }
-                Role::ExtensionPopup(_) if !popup::is_first_page(&address) => {
-                    popup::follow_page_size(browser);
-                }
-                Role::Menu(window) | Role::Panel(window) => {
-                    popup::follow_menu_size(window, browser);
-                }
-                Role::ExtensionPopup(_)
-                | Role::HiddenPage(_)
-                | Role::DownloadPage(_)
-                | Role::Suggestions(_)
-                | Role::FindBar(_)
-                | Role::Interface(_)
-                | Role::Chrome => {}
-            }
-        }
-
-        fn on_title_change(&self, _browser: Option<&mut Browser>, title: Option<&CefString>) {
-            if let (Role::Tab(tab), Some(title)) = (self.role, title) {
-                state::with(|state| state.show_title(tab, title));
-                report(tab, TabChange::Title(title.to_string()));
-            }
-        }
-
-        fn on_favicon_urlchange(
-            &self,
-            browser: Option<&mut Browser>,
-            addresses: Option<&mut CefStringList>,
-        ) {
-            let Role::Tab(tab) = self.role else { return };
-            let best = addresses.and_then(|addresses| take(addresses).into_iter().next());
-            match (best, browser) {
-                (Some(address), Some(browser)) => icon::download(browser, tab, &address),
-                _ => report(tab, TabChange::Icon(None)),
-            }
-        }
-
-        fn on_auto_resize(&self, _browser: Option<&mut Browser>, size: Option<&Size>) -> i32 {
-            let (Role::ExtensionPopup(id) | Role::Menu(id) | Role::Panel(id), Some(size)) =
-                (self.role, size)
-            else {
-                return 0;
-            };
-            if let Some(window) = state::with(|state| state.window(id)).flatten() {
-                popup::resize(&window, size);
-                if self.role != Role::ExtensionPopup(id) {
-                    popup::show_filled(&window, size);
-                }
-            }
-            1
-        }
-    }
 }
 
 wrap_load_handler! {
@@ -150,6 +68,8 @@ wrap_load_handler! {
                 state::with(|state| {
                     state.end_quiet(tab);
                     state.page_replaced(tab);
+                    state.page_responds(tab);
+                    state.withdraw_media_prompts(tab);
                     state.forget_popups(tab);
                 });
                 let address = CefString::from(&frame.url()).to_string();
@@ -182,9 +102,9 @@ wrap_load_handler! {
                         state::with(|state| state.run_call(number, browser, frame));
                     }
                 }
-                (Role::DownloadPage(profile), _) => {
+                (Role::BackgroundPage(profile, subject), _) => {
                     if let Some(browser) = browser {
-                        state::with(|state| state.watch_downloads(profile, browser));
+                        state::with(|state| state.run_background_page(profile, subject, browser));
                     }
                 }
                 (Role::Tab(tab), Some(frame)) if frame.is_main() != 0 => {
@@ -287,7 +207,7 @@ wrap_request_handler! {
                 | Role::Suggestions(_)
                 | Role::FindBar(_)
                 | Role::HiddenPage(_)
-                | Role::DownloadPage(_) => false,
+                | Role::BackgroundPage(..) => false,
             };
             cancel.into()
         }
@@ -336,6 +256,23 @@ wrap_request_handler! {
             1
         }
 
+        /// Otherwise Chrome would open a window about it.
+        fn on_render_process_unresponsive(
+            &self,
+            _browser: Option<&mut Browser>,
+            _callback: Option<&mut UnresponsiveProcessCallback>,
+        ) -> i32 {
+            let Role::Tab(tab) = self.role else { return 0 };
+            state::with(|state| state.page_hangs(tab));
+            1
+        }
+
+        fn on_render_process_responsive(&self, _browser: Option<&mut Browser>) {
+            if let Role::Tab(tab) = self.role {
+                state::with(|state| state.page_responds(tab));
+            }
+        }
+
         fn on_render_process_terminated(
             &self,
             browser: Option<&mut Browser>,
@@ -346,6 +283,9 @@ wrap_request_handler! {
             warn!(role = ?self.role, status = ?status.as_ref(), code, "a page crashed");
             if let Some(browser) = browser.map(|browser| browser.identifier()) {
                 state::with(|state| state.deliveries.borrow_mut().forget(browser));
+            }
+            if let Role::Tab(tab) = self.role {
+                state::with(|state| state.page_ended(tab));
             }
         }
     }

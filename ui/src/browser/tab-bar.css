@@ -123,7 +123,7 @@
   }
 
   /* Leaves room for the close button while it is visible. */
-  .meow-tab:not(.meow-group-head):is(
+  .meow-tab:not(.meow-group-head, [data-signs]):is(
       [data-pinned],
       :hover,
       :has(:focus-visible),
