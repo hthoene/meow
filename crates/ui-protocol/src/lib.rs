@@ -9,6 +9,7 @@ mod appearance;
 mod bookmark;
 mod browsing_data;
 mod command;
+mod default_browser;
 mod download;
 mod event;
 mod extension;
@@ -45,6 +46,7 @@ pub use bookmark::{
 };
 pub use browsing_data::{BrowsingData, BrowsingDataCommand, TimeSpan};
 pub use command::{AddressInput, SettingsPlace, UiCommand};
+pub use default_browser::DefaultBrowser;
 pub use download::{
     Danger, Download, DownloadAction, DownloadButton, DownloadFailure, DownloadId,
     DownloadSettings, DownloadState,

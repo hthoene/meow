@@ -34,6 +34,8 @@ pub enum Error {
     Start { version: Version, source: io::Error },
     #[error("the browser does not become usable")]
     Hangs,
+    #[error("cannot register Meow as a browser: {0}")]
+    Registration(#[source] io::Error),
     #[error("the launcher does not understand its arguments")]
     Usage,
 }

@@ -306,7 +306,8 @@ impl<E: Engine> Profile<E> {
             requested.push(addresses);
             return;
         }
-        let window = self.engine().open_window(self.id(), WindowContent::Browser);
+        let content = WindowContent::Browser;
+        let window = self.engine().open_window(self.id(), content, None);
         self.windows.insert(0, Window::new(window));
         if addresses.is_empty() {
             self.open_new_tab_page(window);
@@ -350,7 +351,7 @@ impl<E: Engine> Profile<E> {
         self.send(&[window], event);
     }
 
-    fn emit_to_all(&self, event: &UiEvent) {
+    pub(crate) fn emit_to_all(&self, event: &UiEvent) {
         let windows: Vec<_> = self.windows.iter().map(|window| window.id).collect();
         self.send(&windows, event);
     }

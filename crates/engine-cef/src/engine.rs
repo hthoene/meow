@@ -6,7 +6,7 @@ use meow_core::{
     DownloadSettings, Engine, EngineEvent, EngineTool, ExtensionId, FindStep, Insets, Kept, Menu,
     ModulePlace, NewProfile, PageCommand, Permission, PermissionRequestId, PermissionSite, PopupId,
     ProfileEvent, ProfileId, Rect, Reminder, SitePermission, Sites, SuggestionWindow, TabId,
-    TimeSpan, WebsitePrivacy, WindowContent, WindowId, ZoomStep,
+    TimeSpan, WebsitePrivacy, WindowContent, WindowId, WindowPlace, ZoomStep,
 };
 use meow_module_api::{
     network::{FetchId, FetchRequest},
@@ -159,8 +159,13 @@ impl Engine for CefEngine {
         self.state.measure_cache(profile);
     }
 
-    fn open_window(&self, profile: ProfileId, content: WindowContent) -> WindowId {
-        self.state.open_window(profile, content)
+    fn open_window(
+        &self,
+        profile: ProfileId,
+        content: WindowContent,
+        place: Option<WindowPlace>,
+    ) -> WindowId {
+        self.state.open_window(profile, content, place)
     }
 
     fn show_window(&self, window: WindowId) {
@@ -252,9 +257,8 @@ impl Engine for CefEngine {
 
     fn remove_extension(&self, window: WindowId, extension: &ExtensionId) {
         self.with_window(window, |known| {
-            let change = Change::Remove { asks_in: window };
-            self.state
-                .change_extension(known.profile.id, extension, change);
+            let (profile, change) = (known.profile.id, Change::Remove { asks_in: window });
+            self.state.change_extension(profile, extension, change);
         });
     }
 

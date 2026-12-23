@@ -13,6 +13,7 @@ use crate::{
     error::{Error, IoContext},
     files,
     launch::AFTER_EXIT,
+    registration,
     state::State,
 };
 
@@ -101,6 +102,30 @@ impl Installation {
         self.write_state(&state)
     }
 
+    /// Tells the system that this installation contains a browser, so that the user can choose it for
+    /// links. Returns whether that was new. Another installation keeps its place while it exists. Only
+    /// Windows needs this.
+    pub fn offer_browser(&self, running: &Version) -> Result<bool, Error> {
+        if !registration::is_due(&self.launcher()) {
+            return Ok(false);
+        }
+        // After an update, an older launcher is still in place. It might neither open links safely nor
+        // remove the registration again.
+        self.renew_launcher(running)?;
+        self.register()?;
+        Ok(true)
+    }
+
+    /// The same for an installer, which replaces what another installation has registered.
+    pub(crate) fn register(&self) -> Result<(), Error> {
+        registration::register(&self.launcher()).map_err(Error::Registration)
+    }
+
+    /// Called before an installer replaces or removes the files.
+    pub(crate) fn prepare_uninstall(&self) -> Result<(), Error> {
+        registration::remove_for_old_uninstaller(&self.launcher()).map_err(Error::Registration)
+    }
+
     /// Starts Meow again once this browser has ended, with the new version if there is one.
     pub fn restart(&self) -> Command {
         let mut command = Command::new(self.launcher());
@@ -168,6 +193,7 @@ impl Installation {
         let Some(new) = files::read_if_exists(&path)? else {
             return Ok(());
         };
+        let _turn = self.lock_state()?;
         let launcher = self.launcher();
         if files::read_if_exists(&launcher)?.as_ref() == Some(&new) {
             return Ok(());

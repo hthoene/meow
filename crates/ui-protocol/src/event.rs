@@ -2,11 +2,11 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     AddOn, AddOnInstallation, Appearance, BookmarkBar, BookmarkMenu, BookmarkMenuTopic,
-    BrowserState, DecidedWebsite, Download, DownloadSettings, ExtensionAction, ExtensionSettings,
-    ExternalExtension, FindBar, FindResult, HistoryList, Menu, ModuleButton, ModuleSettings,
-    PageAddress, PasswordAction, PasswordProblem, Privacy, ProfileChoice, Profiles, SearchSettings,
-    ShownMenu, SuggestionList, Tab, TabId, TabMenu, TabPlace, TabSettings, TimeSpan, Updates,
-    Warning, WarningId, WebsiteDetails, WindowState,
+    BrowserState, DecidedWebsite, DefaultBrowser, Download, DownloadSettings, ExtensionAction,
+    ExtensionSettings, ExternalExtension, FindBar, FindResult, HistoryList, Menu, ModuleButton,
+    ModuleSettings, PageAddress, PasswordAction, PasswordProblem, Privacy, ProfileChoice, Profiles,
+    SearchSettings, ShownMenu, SuggestionList, Tab, TabId, TabMenu, TabPlace, TabSettings,
+    TimeSpan, Updates, Warning, WarningId, WebsiteDetails, WindowState,
 };
 
 /// What the core reports to the interface.
@@ -103,6 +103,9 @@ pub enum UiEvent {
     },
     UpdatesChanged {
         updates: Updates,
+    },
+    DefaultBrowserChanged {
+        browser: DefaultBrowser,
     },
     /// The list of downloads, the newest first.
     DownloadsChanged {

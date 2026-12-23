@@ -13,8 +13,8 @@ use super::{
     WindowId,
 };
 use crate::{
-    Extension, ExtensionId, FindCommand, FindResult, KeyPress, ProfileId, TabId, WindowState,
-    address,
+    Extension, ExtensionId, FindCommand, FindResult, KeyPress, ProfileId, TabId, WindowPlace,
+    WindowState, address,
 };
 
 /// Receives the events of an [`Engine`](crate::Engine) on the UI thread.
@@ -149,6 +149,8 @@ pub enum WindowEvent {
     /// A key combination that [`EventHandler::uses_key`] wants.
     Shortcut(KeyPress),
     Changed(WindowState),
+    /// The user moved the visible window or changed its size.
+    Placed(WindowPlace),
     /// Whether something is visible now below a button: a menu, a panel or the popup of an extension.
     PopupChanged {
         is_open: bool,
@@ -336,6 +338,7 @@ impl fmt::Debug for WindowEvent {
             Self::PanelMessage { .. } => "PanelMessage",
             Self::Shortcut(_) => "Shortcut",
             Self::Changed(_) => "Changed",
+            Self::Placed(_) => "Placed",
             Self::PopupChanged { .. } => "PopupChanged",
             Self::CloseRequested => "CloseRequested",
             Self::Closed => "Closed",

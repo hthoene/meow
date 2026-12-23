@@ -31,6 +31,31 @@ impl<E: Engine + 'static> Application<E> {
         let changed = self.shared.engine.application_waker();
         let mut service = self.shared.update_service.borrow_mut();
         service.start(&settings, changed);
+        drop(service);
+        self.offer_browser();
+    }
+
+    pub(super) fn update_command(&mut self, position: usize, window: WindowId, command: UiCommand) {
+        match command {
+            UiCommand::SetUpdateSettings { settings } => self.set_update_settings(settings),
+            UiCommand::CheckForUpdate => self.shared.update_service.borrow().check(),
+            UiCommand::InstallUpdate => {
+                self.shared.engine.close_popup(window);
+                self.shared.update_service.borrow().install();
+            }
+            UiCommand::RestartToUpdate => {
+                self.shared.engine.close_popup(window);
+                self.restart_to_update(position, window);
+            }
+            UiCommand::CancelDownloadsAndRestart => {
+                self.shared.engine.close_popup(window);
+                for profile in &self.profiles {
+                    profile.cancel_downloads();
+                }
+                self.close_to_update();
+            }
+            _ => {}
+        }
     }
 
     pub(super) fn set_update_settings(&mut self, changed: UpdateSettings) {
