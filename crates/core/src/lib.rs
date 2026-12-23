@@ -5,6 +5,7 @@
 mod add_ons;
 mod address;
 mod application;
+mod backdrop;
 mod bookmarks;
 mod clock;
 mod closed_tabs;
@@ -38,6 +39,7 @@ mod writer;
 
 pub use add_ons::{AddOnFault, AddOnRunner, ReadComponent};
 pub use application::{Application, Environment, Preparation};
+pub use backdrop::Backdrop;
 pub use clock::{Clock, system_time};
 pub use engine::{
     Arguments, ClickTarget, DownloadReport, DownloadRequest, DownloadStatus, Engine, EngineEvent,
@@ -51,9 +53,10 @@ pub use file_opener::FileOpener;
 pub use folders::{Folders, ProfileFolder};
 pub use launch::{Launch, Protection};
 pub use meow_ui_protocol::{
-    Anchor, BrowsingData, ConnectionPrivacy, Danger, DownloadFailure, DownloadId, DownloadSettings,
-    ExtensionId, FindResult, HttpsMode, Menu, Password, Permission, Platform, ProfileEntry,
-    ProfileId, Rect, SecureDns, Site, TabId, TimeSpan, UpdateChannel, UpdateMode, UpdateObstacle,
+    Anchor, BlockedPopup, BrowsingData, Certificate, Connection, ConnectionPrivacy, Danger,
+    Decision, DownloadFailure, DownloadId, DownloadSettings, ExtensionId, FindResult, HttpsMode,
+    Menu, PageAddress, Password, Permission, Platform, PopupId, ProfileEntry, ProfileId, Rect,
+    SecureDns, Site, SitePermission, TabId, TimeSpan, UpdateChannel, UpdateMode, UpdateObstacle,
     UpdateSettings, UpdateStatus, WebsitePrivacy, WindowState, Zoom, ZoomStep,
 };
 pub use modules::{Additions, IsolatedScript, Kept, OwnFile, OwnPages, WebHooks};

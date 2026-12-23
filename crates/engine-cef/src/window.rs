@@ -13,7 +13,7 @@ use cef::{
 use meow_core::{Insets, TabId, WindowContent, WindowEvent, WindowId};
 
 use crate::{
-    interface,
+    canvas, interface,
     popup::{self, Popup},
     profile::Profile,
     state::{self, Job, State, post},
@@ -84,19 +84,6 @@ impl BrowserWindow {
         }
     }
 
-    /// Shows the window for the first time.
-    pub(crate) fn show(&self) {
-        if let Some(window) = self.native() {
-            window.show();
-        }
-    }
-
-    pub(crate) fn minimize(&self) {
-        if let Some(window) = self.native() {
-            window.minimize();
-        }
-    }
-
     pub(crate) fn bring_to_front(&self) {
         if let Some(window) = self.native() {
             if window.is_minimized() != 0 {
@@ -113,6 +100,19 @@ impl BrowserWindow {
             } else {
                 window.restore();
             }
+        }
+    }
+
+    /// Shows the window for the first time.
+    pub(crate) fn show(&self) {
+        if let Some(window) = self.native() {
+            canvas::show_window(&window);
+        }
+    }
+
+    pub(crate) fn minimize(&self) {
+        if let Some(window) = self.native() {
+            window.minimize();
         }
     }
 
@@ -134,6 +134,7 @@ impl BrowserWindow {
             }));
         }
         window.set_to_fill_layout();
+        canvas::recolor_window(self, window);
         set_icon(window);
         self.window.replace(Some(window.clone()));
         let mut view = interface::create_view(self).map(|view| View::from(&view));
@@ -219,6 +220,13 @@ wrap_window_delegate! {
                     known.fill(&state, window);
                 }
             });
+        }
+
+        fn on_theme_colors_changed(&self, window: Option<&mut Window>, _is_chrome_theme: i32) {
+            let owner = state::with(|state| state.window(self.id)).flatten();
+            if let (Some(owner), Some(window)) = (owner, window) {
+                canvas::color_window(&owner, window);
+            }
         }
 
         fn on_window_bounds_changed(&self, _window: Option<&mut Window>, _bounds: Option<&Rect>) {

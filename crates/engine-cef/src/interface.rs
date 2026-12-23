@@ -101,6 +101,8 @@ pub(crate) fn menu_page(menu: Menu) -> &'static str {
         Menu::Main => "meow://ui/main-menu.html",
         Menu::Zoom => "meow://ui/zoom-card.html",
         Menu::Question => "meow://ui/question-card.html",
+        Menu::Website => "meow://ui/website-card.html",
+        Menu::Popups => "meow://ui/popup-card.html",
         Menu::Profiles => "meow://ui/profile-menu.html",
         Menu::Downloads => "meow://ui/downloads-menu.html",
         Menu::CloseWithDownloads => "meow://ui/downloads-menu.html#close",
@@ -139,6 +141,9 @@ wrap_scheme_handler_factory! {
                 let answer = Answer::create(status, resource, Some(MAIN_PAGE), file.policy, kept);
                 return Some(answer);
             };
+            let page = str::from_utf8(content).ok().filter(|_| is_page);
+            let page = page.map(|page| self.own_pages.interface_page(page));
+            let content = page.as_ref().map_or(content, String::as_bytes);
             // CEF copies the data.
             let stream = stream_reader_create_for_data(content.as_ptr().cast_mut(), content.len())?;
             let mime_type = mime_type(path).to_owned();

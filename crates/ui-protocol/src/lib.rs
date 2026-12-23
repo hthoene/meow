@@ -29,6 +29,7 @@ mod tab;
 mod typescript;
 mod update;
 mod warning;
+mod website;
 mod zoom;
 
 pub use add_on::{
@@ -71,7 +72,7 @@ pub use profile::{
     ProfileEntry, ProfileId, ProfileLook, ProfileName, ProfileOptions, ProfileStep, ProfileSymbol,
     Profiles,
 };
-pub use question::{PageQuestion, Permission, QuestionId, QuestionTopic, WebsiteName};
+pub use question::{PageQuestion, Permission, QuestionId, QuestionTopic};
 pub use search::{InvalidSearchAddress, SearchAddress, SearchEngine, SearchSettings};
 pub use state::{BrowserState, Platform, WindowState};
 pub use suggestion::{Suggestion, SuggestionCommand, SuggestionKind, SuggestionList};
@@ -83,4 +84,8 @@ pub use update::{
     UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings, UpdateStatus, Updates,
 };
 pub use warning::{PageAddress, Threat, Warning, WarningId};
+pub use website::{
+    BlockedPopup, Certificate, Connection, DecidedWebsite, Decision, PopupId, SitePermission,
+    WebsiteCommand, WebsiteDetails, WebsiteName,
+};
 pub use zoom::{Zoom, ZoomStep};

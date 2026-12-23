@@ -31,6 +31,7 @@ mod tabs;
 mod tidying;
 mod unused;
 mod warnings;
+mod websites;
 
 use std::rc::Rc;
 
@@ -54,7 +55,7 @@ use self::{
 };
 pub(crate) use self::{events::addresses, questions::OpenQuestion, suggestions::Suggesting};
 use crate::{
-    Environment, Extension, ProfileFolder, ProfileId, Settings, Store, WindowId,
+    Backdrop, Environment, Extension, ProfileFolder, ProfileId, Settings, Store, WindowId,
     application::Shared,
     bookmarks::Bookmarks,
     engine::{Engine, NewProfile, WindowContent},
@@ -274,7 +275,8 @@ impl<E: Engine> Profile<E> {
     /// Prepares everything that has to happen before the first page.
     fn begin(&mut self) {
         let settings = self.data.settings.get();
-        self.engine().set_dark(self.id(), settings.is_dark());
+        self.engine()
+            .set_backdrop(self.id(), Backdrop::of(&settings.appearance));
         self.engine()
             .set_website_privacy(self.id(), &settings.privacy);
         self.engine()

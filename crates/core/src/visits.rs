@@ -18,7 +18,7 @@ pub(crate) struct VisitAnswer {
 
 impl VisitAnswer {
     fn remove(&mut self, other: &Self) {
-        if self.site.origin == other.site.origin {
+        if is_same_origin(&self.site.origin, &other.site.origin) {
             let permissions = &mut self.permissions;
             permissions.retain(|permission| !other.permissions.contains(permission));
         }

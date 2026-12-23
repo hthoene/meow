@@ -16,7 +16,7 @@ focus: boolean, } | { "type": "answerQuestion", id: QuestionId, allow: boolean,
 /**
  * Whether a permission stays decided after this visit.
  */
-remember: boolean, } | { "type": "openSettings", place: SettingsPlace, } | { "type": "activateExtension", id: ExtensionId, anchor: Anchor, } | { "type": "setExtensionEnabled", id: ExtensionId, enabled: boolean, } | { "type": "removeExtension", id: ExtensionId, } | { "type": "setExtensionSettings", settings: ExtensionSettings, } | { "type": "minimizeWindow" } | { "type": "toggleMaximizeWindow" } | { "type": "closeWindow" } | { "type": "setAppearance", appearance: Appearance, } | { "type": "setModuleSetting", module: string, key: string, value: SettingValue, } | { "type": "pressModuleButton", module: string, command: string, anchor: Anchor, } | { "type": "showModuleButton", module: string, command: string, shown: boolean, } | { "type": "resetModuleSettings", module: string, } | { "type": "chooseAddOn" } | { "type": "acceptAddOn", number: number, } | { "type": "declineAddOn", number: number, } | { "type": "setAddOnEnabled", id: string, enabled: boolean, } | { "type": "restartAddOn", id: string, } | { "type": "removeAddOn", id: string, } | { "type": "describeWarning", id: WarningId, } | { "type": "leaveWarning", id: WarningId, } | { "type": "ignoreWarning", id: WarningId, } | { "type": "setPrivacy", privacy: Privacy, } | { "type": "openMenu", menu: Menu, anchor: Anchor, } | { "type": "controlDownload", id: DownloadId, action: DownloadAction, } | { "type": "clearDownloads" } | { "type": "setDownloadSettings", settings: DownloadSettings, } | { "type": "chooseDownloadFolder" } | { "type": "cancelDownloadsAndClose" } | { "type": "cancelDownloadsAndRestart" } | { "type": "bookmarks", command: BookmarkCommand, } | { "type": "history", command: HistoryCommand, } | { "type": "browsingData", command: BrowsingDataCommand, } | { "type": "suggestions", command: SuggestionCommand, } | { "type": "setSearchSettings", settings: SearchSettings, } | { "type": "find", id: TabId, command: FindCommand, } | { "type": "switchProfile", id: ProfileId, } | { "type": "unlockProfile", id: ProfileId, password: Password, } | { "type": "recoverProfile", id: ProfileId, } | { "type": "leaveQuestion" } | { "type": "openGuestWindow" } | { "type": "createProfile", look: ProfileLook, password: Password | null, } | { "type": "changeProfile", id: ProfileId, look: ProfileLook, } | { "type": "protectProfile", id: ProfileId, password: Password, } | { "type": "changePassword", id: ProfileId, current: Password, new: Password, } | { "type": "unprotectProfile", id: ProfileId, current: Password, } | { "type": "deleteProfile", id: ProfileId, } | { "type": "setProfileOptions", options: ProfileOptions, } | { "type": "setUpdateSettings", settings: UpdateSettings, } | { "type": "checkForUpdate" } | { "type": "installUpdate" } | { "type": "restartToUpdate" };
+remember: boolean, } | { "type": "website", command: WebsiteCommand, } | { "type": "openSettings", place: SettingsPlace, } | { "type": "activateExtension", id: ExtensionId, anchor: Anchor, } | { "type": "setExtensionEnabled", id: ExtensionId, enabled: boolean, } | { "type": "removeExtension", id: ExtensionId, } | { "type": "setExtensionSettings", settings: ExtensionSettings, } | { "type": "minimizeWindow" } | { "type": "toggleMaximizeWindow" } | { "type": "closeWindow" } | { "type": "setAppearance", appearance: Appearance, } | { "type": "setModuleSetting", module: string, key: string, value: SettingValue, } | { "type": "pressModuleButton", module: string, command: string, anchor: Anchor, } | { "type": "showModuleButton", module: string, command: string, shown: boolean, } | { "type": "resetModuleSettings", module: string, } | { "type": "chooseAddOn" } | { "type": "acceptAddOn", number: number, } | { "type": "declineAddOn", number: number, } | { "type": "setAddOnEnabled", id: string, enabled: boolean, } | { "type": "restartAddOn", id: string, } | { "type": "removeAddOn", id: string, } | { "type": "describeWarning", id: WarningId, } | { "type": "leaveWarning", id: WarningId, } | { "type": "ignoreWarning", id: WarningId, } | { "type": "setPrivacy", privacy: Privacy, } | { "type": "openMenu", menu: Menu, anchor: Anchor, } | { "type": "controlDownload", id: DownloadId, action: DownloadAction, } | { "type": "clearDownloads" } | { "type": "setDownloadSettings", settings: DownloadSettings, } | { "type": "chooseDownloadFolder" } | { "type": "cancelDownloadsAndClose" } | { "type": "cancelDownloadsAndRestart" } | { "type": "bookmarks", command: BookmarkCommand, } | { "type": "history", command: HistoryCommand, } | { "type": "browsingData", command: BrowsingDataCommand, } | { "type": "suggestions", command: SuggestionCommand, } | { "type": "setSearchSettings", settings: SearchSettings, } | { "type": "find", id: TabId, command: FindCommand, } | { "type": "switchProfile", id: ProfileId, } | { "type": "unlockProfile", id: ProfileId, password: Password, } | { "type": "recoverProfile", id: ProfileId, } | { "type": "leaveQuestion" } | { "type": "openGuestWindow" } | { "type": "createProfile", look: ProfileLook, password: Password | null, } | { "type": "changeProfile", id: ProfileId, look: ProfileLook, } | { "type": "protectProfile", id: ProfileId, password: Password, } | { "type": "changePassword", id: ProfileId, current: Password, new: Password, } | { "type": "unprotectProfile", id: ProfileId, current: Password, } | { "type": "deleteProfile", id: ProfileId, } | { "type": "setProfileOptions", options: ProfileOptions, } | { "type": "setUpdateSettings", settings: UpdateSettings, } | { "type": "checkForUpdate" } | { "type": "installUpdate" } | { "type": "restartToUpdate" };
 
 /**
  * What the core reports to the interface.
@@ -25,7 +25,7 @@ export type UiEvent = { "type": "snapshot", state: BrowserState, } | { "type": "
 /**
  * Whether everything is gone that the user chose.
  */
-isComplete: boolean, } | { "type": "findBar", bar: FindBar, } | { "type": "findResultChanged", id: TabId, result: FindResult | null, } | { "type": "findBarFocused", id: TabId, } | { "type": "profileChoice", choice: ProfileChoice, } | { "type": "passwordAnswered", action: PasswordAction, problem: PasswordProblem | null, } | { "type": "profileMenuRequested" } | { "type": "warning", warning: Warning, } | { "type": "warningIgnored", id: WarningId, address: PageAddress, } | { "type": "focusAddressBar" };
+isComplete: boolean, } | { "type": "website", details: WebsiteDetails, } | { "type": "decidedWebsites", websites: Array<DecidedWebsite>, } | { "type": "findBar", bar: FindBar, } | { "type": "findResultChanged", id: TabId, result: FindResult | null, } | { "type": "findBarFocused", id: TabId, } | { "type": "profileChoice", choice: ProfileChoice, } | { "type": "passwordAnswered", action: PasswordAction, problem: PasswordProblem | null, } | { "type": "profileMenuRequested" } | { "type": "warning", warning: Warning, } | { "type": "warningIgnored", id: WarningId, address: PageAddress, } | { "type": "focusAddressBar" };
 
 /**
  * Everything one window of the interface shows.
@@ -90,6 +90,14 @@ title: string,
  */
 url: string, 
 /**
+ * Whose page is at the address, or none if it belongs to no website.
+ */
+website: WebsiteName | null, 
+/**
+ * None as long as nobody knows, for example while the page loads.
+ */
+connection: Connection | null, 
+/**
  * The site icon as a `data:` or `meow:` address, so showing it never uses the network.
  */
 icon: string | null, loading: boolean, canGoBack: boolean, canGoForward: boolean, 
@@ -108,7 +116,11 @@ group: GroupName | null,
 /**
  * What the page wants to know from the user first.
  */
-question: PageQuestion | null, zoom: Zoom, };
+question: PageQuestion | null, 
+/**
+ * The windows that the page could not open.
+ */
+blockedPopups: Array<BlockedPopup>, zoom: Zoom, };
 
 /**
  * How large the page of a tab is shown. All pages of a website share it.
@@ -132,7 +144,7 @@ export type MainMenuEntry = "newWindow" | "privateWindow" | "bookmarks" | "histo
 /**
  * A menu whose button stands out while it is open.
  */
-export type ShownMenu = { "type": "main" } | { "type": "zoom" } | { "type": "bookmarks", topic: BookmarkMenuTopic, } | { "type": "question" };
+export type ShownMenu = { "type": "main" } | { "type": "zoom" } | { "type": "bookmarks", topic: BookmarkMenuTopic, } | { "type": "question" } | { "type": "website" } | { "type": "popups" };
 
 /**
  * Something that a page wants and the user decides, shown in a card at the address. The answer is
@@ -154,20 +166,6 @@ around: WebsiteName | null, topic: QuestionTopic, };
 export type QuestionId = number;
 
 /**
- * The host of a website, divided so that nobody can hide behind a long name. `Debug` hides it to keep it
- * out of logs.
- */
-export type WebsiteName = { 
-/**
- * What its owner can choose freely, such as `www.`, or nothing.
- */
-before: string, 
-/**
- * The registered domain with the port, which tells whose website it is.
- */
-domain: string, };
-
-/**
  * What the page wants.
  */
 export type QuestionTopic = { "type": "permissions", permissions: Array<Permission>, 
@@ -183,7 +181,7 @@ program: string | null, address: PageAddress, };
 /**
  * Something that websites may only do if the user agrees.
  */
-export type Permission = "camera" | "cameraMovement" | "microphone" | "location" | "notifications" | "clipboard" | "midi" | "downloads" | "sharedTab" | "embeddedData" | "storage" | "fonts" | "hands" | "identity" | "presence" | "keyboard" | "pointer" | "protectedMedia" | "links" | "augmentedReality" | "virtualReality" | "appInstallation" | "windows" | "files" | "localNetwork" | "thisComputer" | "sensors";
+export type Permission = "camera" | "cameraMovement" | "microphone" | "location" | "notifications" | "clipboard" | "midi" | "downloads" | "sharedTab" | "embeddedData" | "storage" | "fonts" | "hands" | "identity" | "presence" | "keyboard" | "pointer" | "protectedMedia" | "links" | "augmentedReality" | "virtualReality" | "appInstallation" | "windows" | "files" | "localNetwork" | "thisComputer" | "sensors" | "popups";
 
 /**
  * How tabs behave.
@@ -263,6 +261,78 @@ hasOthers: boolean,
  * The same for [`UiCommand::CloseTabsAfter`](crate::UiCommand::CloseTabsAfter).
  */
 hasNext: boolean, canReopen: boolean, } | { "type": "bar", canReopen: boolean, } | { "type": "recentlyClosed", tabs: Array<ClosedTab>, };
+
+/**
+ * The host of a website, divided so that nobody can hide behind a long name. `Debug` hides it to keep it
+ * out of logs.
+ */
+export type WebsiteName = { 
+/**
+ * What its owner can choose freely, such as `www.`, or nothing.
+ */
+before: string, 
+/**
+ * The registered domain with the port, which tells whose website it is.
+ */
+domain: string, };
+
+/**
+ * How the page of a tab arrived.
+ */
+export type Connection = "secure" | "insecure";
+
+/**
+ * Who vouches for a website. `Debug` hides it like the website itself.
+ */
+export type Certificate = { 
+/**
+ * Both can be empty, because certificates do not have to name them.
+ */
+issuedTo: string, issuedBy: string, 
+/**
+ * In milliseconds since 1970.
+ */
+validUntil: number, };
+
+/**
+ * What happens if a website wants something.
+ */
+export type Decision = "ask" | "allowed" | "blocked";
+
+export type SitePermission = { permission: Permission, decision: Decision, };
+
+/**
+ * What the card of the visible website shows.
+ */
+export type WebsiteDetails = { website: WebsiteName, 
+/**
+ * None if nothing arrived, for example without a network.
+ */
+connection: Connection | null, certificate: Certificate | null, 
+/**
+ * The usual ones and all others that are decided.
+ */
+permissions: Array<SitePermission>, };
+
+/**
+ * What the user decided for a website.
+ */
+export type DecidedWebsite = { website: WebsiteName, permissions: Array<SitePermission>, };
+
+/**
+ * Identifies a blocked window for as long as the browser runs.
+ */
+export type PopupId = number;
+
+/**
+ * A window that a page wanted to open on its own.
+ */
+export type BlockedPopup = { id: PopupId, address: PageAddress, };
+
+/**
+ * What the user does about a website.
+ */
+export type WebsiteCommand = { "type": "describe" } | { "type": "decide", website: WebsiteName, permission: Permission, decision: Decision, } | { "type": "openPopup", id: PopupId, } | { "type": "list" } | { "type": "reset", website: WebsiteName, };
 
 /**
  * The identifier Chrome gives an extension.
@@ -426,7 +496,7 @@ pressedAt: number | null, };
 /**
  * A menu that opens as a page of its own, above the website.
  */
-export type Menu = "main" | "zoom" | "question" | "profiles" | "update" | "tabs" | "downloads" | "closeWithDownloads" | "restartWithDownloads" | "bookmarks" | "bookmarkFolder" | "bookmarkActions";
+export type Menu = "main" | "zoom" | "question" | "website" | "popups" | "profiles" | "update" | "tabs" | "downloads" | "closeWithDownloads" | "restartWithDownloads" | "bookmarks" | "bookmarkFolder" | "bookmarkActions";
 
 /**
  * How Meow looks, including its language. Each mode keeps its own colours. This is also the stored form, so new fields

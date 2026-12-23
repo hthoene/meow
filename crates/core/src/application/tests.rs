@@ -25,6 +25,7 @@ mod suggestions;
 mod tidying;
 mod updates;
 mod warnings;
+mod websites;
 
 use meow_ui_protocol::Appearance;
 use serde_json::json;

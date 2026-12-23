@@ -11,12 +11,12 @@ use std::{
 };
 
 use cef::{
-    Browser, CefString, ColorVariant, Frame, ImplBrowser, ImplBrowserHost, ImplRequestContext,
+    Browser, CefString, Frame, ImplBrowser, ImplBrowserHost, ImplRequestContext,
     ImplRequestContextHandler, Registration, Request, RequestContext, RequestContextHandler,
     RequestContextSettings, ResourceRequestHandler, Urlrequest, WrapRequestContextHandler,
     rc::Rc as _, request_context_create_context, wrap_request_context_handler,
 };
-use meow_core::{EngineFolders, NewProfile, OwnPages, ProfileEvent, ProfileId};
+use meow_core::{Backdrop, EngineFolders, NewProfile, OwnPages, ProfileEvent, ProfileId};
 use meow_module_api::network::FetchId;
 use tracing::error;
 
@@ -40,6 +40,8 @@ pub(crate) struct Profile {
     own_pages: Arc<OwnPages>,
     /// None if nothing is stored.
     pub(crate) folders: Option<EngineFolders>,
+    /// None until the core has told it.
+    pub(crate) backdrop: Cell<Option<Backdrop>>,
     /// Chromium closes the files of the profile soon after the last browser and this are gone.
     context: RequestContext,
     /// Running requests of modules.
@@ -57,15 +59,6 @@ impl Profile {
     /// Functions of CEF want to change their arguments, so everyone gets a reference of their own.
     pub(crate) fn context(&self) -> RequestContext {
         self.context.clone()
-    }
-
-    pub(crate) fn set_dark(&self, dark: bool) {
-        let mode = if dark {
-            ColorVariant::DARK
-        } else {
-            ColorVariant::LIGHT
-        };
-        self.context().set_chrome_color_scheme(mode, 0);
     }
 
     /// Chromium crashes if a guest opens its pages about what a profile stores.
@@ -133,6 +126,7 @@ impl State {
             hooks,
             own_pages,
             folders,
+            backdrop: Cell::default(),
             context,
             fetches: RefCell::default(),
             chrome_windows: RefCell::default(),

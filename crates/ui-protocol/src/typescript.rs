@@ -6,24 +6,25 @@ use ts_rs::{Config, TS};
 
 use crate::{
     AddOn, AddOnAccess, AddOnInstallation, AddOnOffer, AddOnPermission, AddOnProblem, AddOnState,
-    AddressBarWidth, AddressInput, Anchor, Appearance, Bookmark, BookmarkBar, BookmarkCommand,
-    BookmarkContent, BookmarkId, BookmarkList, BookmarkMenu, BookmarkMenuTopic, BookmarkName,
-    BrowserState, BrowsingData, BrowsingDataCommand, ClosedPage, ClosedTab, ClosedTabId, ColorMode,
-    Colors, Danger, DnsServer, Download, DownloadAction, DownloadButton, DownloadFailure,
-    DownloadId, DownloadSettings, DownloadState, ExtensionAccess, ExtensionAction, ExtensionId,
+    AddressBarWidth, AddressInput, Anchor, Appearance, BlockedPopup, Bookmark, BookmarkBar,
+    BookmarkCommand, BookmarkContent, BookmarkId, BookmarkList, BookmarkMenu, BookmarkMenuTopic,
+    BookmarkName, BrowserState, BrowsingData, BrowsingDataCommand, Certificate, ClosedPage,
+    ClosedTab, ClosedTabId, ColorMode, Colors, Connection, Danger, DecidedWebsite, Decision,
+    DnsServer, Download, DownloadAction, DownloadButton, DownloadFailure, DownloadId,
+    DownloadSettings, DownloadState, ExtensionAccess, ExtensionAction, ExtensionId,
     ExtensionPermission, ExtensionSettings, ExternalExtension, FindBar, FindCommand, FindResult,
     FindText, FirstProfile, GroupName, HexColor, HistoryCommand, HistoryList, HistorySearch,
     HttpsMode, Layout, MainMenuEntry, Menu, ModuleButton, ModuleButtonChoice, ModuleSetting,
     ModuleSettings, PageAddress, PageQuestion, PageVisit, Password, PasswordAction,
-    PasswordProblem, Permission, Platform, Privacy, ProfileButton, ProfileChoice, ProfileEntry,
-    ProfileId, ProfileLook, ProfileName, ProfileOptions, ProfileStep, ProfileSymbol, Profiles,
-    QuestionId, QuestionTopic, Rect, ReplacedAddOn, SearchAddress, SearchEngine, SearchSettings,
-    SearchText, SecureDns, SettingControl, SettingOption, SettingValue, SettingsArea,
-    SettingsPlace, ShownMenu, Site, StartTabs, Suggestion, SuggestionCommand, SuggestionKind,
-    SuggestionList, Tab, TabId, TabMenu, TabMenuContent, TabMenuTopic, TabPlace, TabPlacement,
-    TabSettings, Threat, TimeSpan, UiCommand, UiEvent, UpdateChannel, UpdateMode, UpdateObstacle,
-    UpdateSettings, UpdateStatus, Updates, VersionOrder, Warning, WarningId, WebsiteName,
-    WindowState, Zoom, ZoomStep,
+    PasswordProblem, Permission, Platform, PopupId, Privacy, ProfileButton, ProfileChoice,
+    ProfileEntry, ProfileId, ProfileLook, ProfileName, ProfileOptions, ProfileStep, ProfileSymbol,
+    Profiles, QuestionId, QuestionTopic, Rect, ReplacedAddOn, SearchAddress, SearchEngine,
+    SearchSettings, SearchText, SecureDns, SettingControl, SettingOption, SettingValue,
+    SettingsArea, SettingsPlace, ShownMenu, Site, SitePermission, StartTabs, Suggestion,
+    SuggestionCommand, SuggestionKind, SuggestionList, Tab, TabId, TabMenu, TabMenuContent,
+    TabMenuTopic, TabPlace, TabPlacement, TabSettings, Threat, TimeSpan, UiCommand, UiEvent,
+    UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings, UpdateStatus, Updates, VersionOrder,
+    Warning, WarningId, WebsiteCommand, WebsiteDetails, WebsiteName, WindowState, Zoom, ZoomStep,
 };
 
 const HEADER: &str = "// Generated from crates/ui-protocol. Do not edit.\n";
@@ -71,7 +72,6 @@ fn tab_declarations(config: &Config) -> String {
         declare::<ShownMenu>(config),
         declare::<PageQuestion>(config),
         declare::<QuestionId>(config),
-        declare::<WebsiteName>(config),
         declare::<QuestionTopic>(config),
         declare::<Permission>(config),
         declare::<TabSettings>(config),
@@ -83,6 +83,22 @@ fn tab_declarations(config: &Config) -> String {
         declare::<TabMenuTopic>(config),
         declare::<TabMenu>(config),
         declare::<TabMenuContent>(config),
+    ]
+    .concat()
+}
+
+fn website_declarations(config: &Config) -> String {
+    [
+        declare::<WebsiteName>(config),
+        declare::<Connection>(config),
+        declare::<Certificate>(config),
+        declare::<Decision>(config),
+        declare::<SitePermission>(config),
+        declare::<WebsiteDetails>(config),
+        declare::<DecidedWebsite>(config),
+        declare::<PopupId>(config),
+        declare::<BlockedPopup>(config),
+        declare::<WebsiteCommand>(config),
     ]
     .concat()
 }
@@ -154,6 +170,7 @@ fn declarations() -> String {
         declare::<WindowState>(&config),
         declare::<TabId>(&config),
         tab_declarations(&config),
+        website_declarations(&config),
         declare::<ExtensionId>(&config),
         declare::<ExtensionAction>(&config),
         declare::<ExternalExtension>(&config),

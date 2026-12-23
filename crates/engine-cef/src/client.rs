@@ -19,6 +19,7 @@ use crate::{
     deliveries,
     downloads::DownloadEvents,
     find_bar::{Focus, Matches},
+    first_paint,
     hooks::Hooks,
     interface,
     navigation::{Display, Load, Requests},
@@ -26,7 +27,7 @@ use crate::{
     permissions::Permissions,
     programs,
     quiet::Dialogs,
-    state::{self, Link},
+    state::{self, Job, Link, post},
     zoom,
 };
 
@@ -146,6 +147,12 @@ wrap_client! {
                 }
                 return 1;
             }
+            if let Some(number) = first_paint::answered(message.as_deref()) {
+                if let Role::ExtensionPopup(id) | Role::Menu(id) | Role::Panel(id) = self.role {
+                    post(Job::ShowPopup(id, number));
+                }
+                return 1;
+            }
             if let Some((question, is_used)) = page_use::received(message.as_deref()) {
                 state::with(|state| state.receive_answer(question, is_used));
                 return 1;
@@ -186,7 +193,7 @@ wrap_life_span_handler! {
             frame: Option<&mut Frame>,
             popup_id: i32,
             target: Option<&CefString>,
-            _target_name: Option<&CefString>,
+            target_name: Option<&CefString>,
             disposition: WindowOpenDisposition,
             user_gesture: i32,
             _features: Option<&PopupFeatures>,
@@ -208,6 +215,17 @@ wrap_life_span_handler! {
                 && programs::ask(self.role, browser, frame.as_deref(), &address, is_clicked)
             {
                 return 1;
+            }
+            if let Some(browser) = browser.as_deref()
+                && !is_clicked
+            {
+                let name = target_name.map_or_default(CefString::to_string);
+                let blocks = state::with(|state| {
+                    state.blocks_popup(self.role, browser, frame.as_deref(), &address, name)
+                });
+                if blocks == Some(true) {
+                    return 1;
+                }
             }
             let place = chrome_windows::place_of(disposition);
             // With a connection to the website, the page of a module could send it anything from then on.

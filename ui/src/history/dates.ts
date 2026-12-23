@@ -1,8 +1,6 @@
 import { texts } from '../language.ts';
+import { dateLocale } from '../locale.ts';
 import { startOfDay } from './days.ts';
-
-/** English alone would mean the United States. */
-const REGIONS: Record<string, string> = { en: 'en-GB' };
 
 /** Writes times the way the user is used to, in the language of the page. */
 export class Dates {
@@ -12,11 +10,7 @@ export class Dates {
   readonly #today = startOfDay(Date.now(), 0);
 
   constructor() {
-    const language = document.documentElement.lang;
-    const system = navigator.language;
-    // Some systems name theirs in a way that no formatter understands.
-    const isRegion = /^[a-z]+-[A-Z]{2}$/.test(system) && system.startsWith(language);
-    const locale = isRegion ? system : (REGIONS[language] ?? language);
+    const locale = dateLocale();
     this.#time = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' });
     this.#day = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' });
     this.#shortDay = new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit' });

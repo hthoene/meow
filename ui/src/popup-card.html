@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en" data-s2g-theme="keynote" data-mode="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:"
+    />
+    <title>Meow</title>
+    <link rel="stylesheet" href="popup-card.css" />
+    <script type="module" src="popup-card.js"></script>
+  </head>
+  <body>
+    <main id="card" class="meow-panel" role="dialog" tabindex="-1" aria-labelledby="title" hidden>
+      <h1 id="title" class="meow-card-title"></h1>
+      <ul id="popups" class="meow-popups meow-slim-scrollbar" role="list"></ul>
+      <hr class="s2g-divider" />
+      <label id="always" class="meow-card-row">
+        <span><span data-text="alwaysAllowOn"></span> <strong id="website"></strong></span>
+        <input id="allow" class="s2g-switch" type="checkbox" role="switch" />
+      </label>
+    </main>
+  </body>
+</html>

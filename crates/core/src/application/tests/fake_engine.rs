@@ -10,11 +10,11 @@ use meow_ui_protocol::{Anchor, ExtensionId};
 use serde_json::Value;
 
 use crate::{
-    BrowsingData, ConnectionPrivacy, DownloadId, DownloadRequest, DownloadSettings, Engine,
-    EngineTool, FindStep, Insets, Kept, Menu, ModulePlace, NewProfile, PageCommand, Permission,
-    PermissionRequestId, PermissionSite, ProfileId, Rect, Reminder, RestartReason, Sites,
-    SuggestionWindow, TabId, TimeSpan, UpdateService, UpdateSettings, UpdateStatus, WebsitePrivacy,
-    WindowContent, WindowId, ZoomStep,
+    Backdrop, BrowsingData, Certificate, ConnectionPrivacy, DownloadId, DownloadRequest,
+    DownloadSettings, Engine, EngineTool, FindStep, Insets, Kept, Menu, ModulePlace, NewProfile,
+    PageCommand, Permission, PermissionRequestId, PermissionSite, PopupId, ProfileId, Rect,
+    Reminder, RestartReason, SitePermission, Sites, SuggestionWindow, TabId, TimeSpan,
+    UpdateService, UpdateSettings, UpdateStatus, WebsitePrivacy, WindowContent, WindowId, ZoomStep,
 };
 
 /// Records what the browser asks for.
@@ -25,6 +25,8 @@ pub(super) struct Log {
     pub(super) profiles: Vec<NewProfile>,
     /// The folder name of the profile that never closes completely.
     pub(super) kept: Option<OsString>,
+    /// What the user decided for websites.
+    pub(super) decided: Vec<(PermissionSite, SitePermission)>,
     last_window: u32,
     pub(super) last_tab: u32,
 }
@@ -57,7 +59,7 @@ impl Engine for FakeEngine {
     fn can_protect_profiles(&self) -> bool {
         true
     }
-    fn set_dark(&self, _profile: ProfileId, _dark: bool) {}
+    fn set_backdrop(&self, _profile: ProfileId, _backdrop: Backdrop) {}
     fn set_website_privacy(&self, _profile: ProfileId, privacy: &WebsitePrivacy) {
         self.log(format!("cookies {}", privacy.block_third_party_cookies));
     }
@@ -226,6 +228,33 @@ impl Engine for FakeEngine {
         permissions: &[Permission],
     ) {
         self.log(format!("forget {permissions:?} of {}", site.origin));
+    }
+    fn decide_permission(
+        &self,
+        _profile: ProfileId,
+        site: &PermissionSite,
+        permission: SitePermission,
+    ) {
+        let mut log = self.0.borrow_mut();
+        let is_other = |known: &(PermissionSite, SitePermission)| {
+            known.0 != *site || known.1.permission != permission.permission
+        };
+        log.decided.retain(is_other);
+        log.decided.push((site.clone(), permission));
+    }
+    fn permissions(&self, _profile: ProfileId, page: &str) -> Vec<SitePermission> {
+        let log = self.0.borrow();
+        let own = log.decided.iter().filter(|(site, _)| site.page == page);
+        own.map(|(_, permission)| *permission).collect()
+    }
+    fn decided_permissions(&self, _profile: ProfileId) -> Vec<(PermissionSite, SitePermission)> {
+        self.0.borrow().decided.clone()
+    }
+    fn certificate(&self, _tab: TabId) -> Option<Certificate> {
+        None
+    }
+    fn open_blocked_popup(&self, tab: TabId, popup: PopupId) {
+        self.log(format!("open popup {} of {}", popup.0, tab.0));
     }
     fn open_find_bar(&self, tab: TabId) {
         self.log(format!("open find bar of {}", tab.0));

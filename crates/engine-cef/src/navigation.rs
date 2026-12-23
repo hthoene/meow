@@ -14,6 +14,7 @@ use meow_module_api::tabs::Transition;
 use tracing::warn;
 
 use crate::{
+    canvas::Canvas,
     chrome_windows, click,
     client::Role,
     hooks::Hooks,
@@ -53,6 +54,7 @@ wrap_display_handler! {
                 Role::Tab(tab) => {
                     state::with(|state| state.leave_closed_tab(tab, &address));
                     report(tab, TabChange::Address(address));
+                    state::with(|state| state.report_connection(tab));
                 }
                 Role::ExtensionPopup(window) if popup::is_missing(&address) => {
                     click::dispatch(window, browser);
@@ -130,6 +132,10 @@ wrap_load_handler! {
                     can_go_forward: can_go_forward != 0,
                 };
                 report(tab, change);
+                // Parts of the page can arrive without encryption until then.
+                if is_loading == 0 {
+                    state::with(|state| state.report_connection(tab));
+                }
             }
         }
 
@@ -144,12 +150,20 @@ wrap_load_handler! {
                 state::with(|state| {
                     state.end_quiet(tab);
                     state.page_replaced(tab);
+                    state.forget_popups(tab);
                 });
                 let address = CefString::from(&frame.url()).to_string();
+                if interface::is_own_address(&address) {
+                    // These pages do not report one, and must not start on that of the last website.
+                    state::with(|state| state.set_canvas(tab, Canvas::Theme));
+                }
                 let transition = kind_of(transition);
                 report_step(tab, NavigationStep::Committed { address, transition });
                 // Every website has its own size.
-                state::with(|state| state.report_zoom(tab));
+                state::with(|state| {
+                    state.report_zoom(tab);
+                    state.report_connection(tab);
+                });
             }
         }
 
@@ -314,6 +328,7 @@ wrap_request_handler! {
             let frame = frame.as_deref();
             if let Some(browser) = browser
                 && !programs::ask(self.role, browser, frame, &address, user_gesture != 0)
+                && (user_gesture != 0 || !blocks_popup(self.role, browser, frame, &address))
             {
                 let place = chrome_windows::place_of(disposition);
                 state::with(|state| state.request_page(self.role, browser, address, place));
@@ -334,6 +349,12 @@ wrap_request_handler! {
             }
         }
     }
+}
+
+fn blocks_popup(role: Role, browser: &Browser, frame: Option<&Frame>, address: &str) -> bool {
+    let blocks =
+        state::with(|state| state.blocks_popup(role, browser, frame, address, String::new()));
+    blocks == Some(true)
 }
 
 /// Whether the user has to be warned first. The core then shows a warning instead of a page in a tab.

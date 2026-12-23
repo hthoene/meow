@@ -222,17 +222,6 @@
   }
 }
 
-.meow-address-warning {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--s2g-space-1);
-  padding-inline-start: var(--s2g-space-3);
-  color: var(--s2g-attention-text);
-  font-size: var(--s2g-font-size-sm);
-  font-weight: var(--s2g-weight-medium);
-}
-
 /* What the list below the address shows, for screen readers. */
 .meow-address-status {
   position: absolute;
@@ -269,36 +258,41 @@
 
 /* Something about the page at the end of the address. */
 .meow-address-sign {
+  display: flex;
   flex: none;
+  align-items: center;
   align-self: stretch;
+  gap: var(--s2g-space-1);
   padding-inline: var(--s2g-space-2);
   border-radius: var(--s2g-radius-md);
   color: var(--s2g-text-secondary);
   font-size: var(--s2g-font-size-sm);
   font-weight: var(--s2g-weight-medium);
 
-  &:is(:hover, [data-open]) {
+  &[hidden] {
+    display: none;
+  }
+
+  &:is(:enabled:hover, [data-open]) {
     background: var(--s2g-surface-raised);
     color: var(--s2g-text);
   }
 }
 
 /* In front of the address, which begins closer to it than to the edge. */
-#question {
-  display: grid;
-  place-items: center;
+.meow-address-lead {
   padding-inline: var(--s2g-space-3) var(--s2g-space-2);
-
-  &[hidden] {
-    display: none;
-  }
 
   &:not([hidden]) ~ .meow-address-value > :is(input, .meow-address-display) {
     padding-inline-start: var(--s2g-space-1);
   }
 
-  &:not([hidden]) ~ .meow-address-warning {
+  &:not([hidden]) ~ .meow-address-lead {
     padding-inline-start: var(--s2g-space-1);
+  }
+
+  &[data-insecure]:is(*, :enabled:hover, [data-open]) {
+    color: var(--s2g-attention-text);
   }
 }
 

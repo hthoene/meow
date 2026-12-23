@@ -118,6 +118,16 @@
   font-weight: var(--s2g-weight-semibold);
 }
 
+.meow-website-name {
+  color: var(--s2g-text-secondary);
+  overflow-wrap: anywhere;
+
+  & > strong {
+    color: var(--s2g-text);
+    font-weight: var(--s2g-weight-semibold);
+  }
+}
+
 .meow-row-icon {
   inline-size: var(--s2g-icon-size);
   block-size: var(--s2g-icon-size);

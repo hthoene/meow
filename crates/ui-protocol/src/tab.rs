@@ -2,7 +2,7 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{Appearance, PageAddress, PageQuestion, Zoom};
+use crate::{Appearance, BlockedPopup, Connection, PageAddress, PageQuestion, WebsiteName, Zoom};
 
 /// Identifies a tab for as long as the browser runs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -23,6 +23,10 @@ pub struct Tab {
     pub title: String,
     /// The full address. Empty for a new tab.
     pub url: String,
+    /// Whose page is at the address, or none if it belongs to no website.
+    pub website: Option<WebsiteName>,
+    /// None as long as nobody knows, for example while the page loads.
+    pub connection: Option<Connection>,
     /// The site icon as a `data:` or `meow:` address, so showing it never uses the network.
     pub icon: Option<String>,
     pub loading: bool,
@@ -36,6 +40,8 @@ pub struct Tab {
     pub group: Option<GroupName>,
     /// What the page wants to know from the user first.
     pub question: Option<PageQuestion>,
+    /// The windows that the page could not open.
+    pub blocked_popups: Vec<BlockedPopup>,
     pub zoom: Zoom,
 }
 

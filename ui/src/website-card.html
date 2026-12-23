@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en" data-s2g-theme="keynote" data-mode="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:"
+    />
+    <title>Meow</title>
+    <link rel="stylesheet" href="website-card.css" />
+    <script type="module" src="website-card.js"></script>
+  </head>
+  <body>
+    <svg hidden>
+      <symbol id="icon-lock" viewBox="0 0 24 24">
+        <path d="M5.5 10.5h13v9h-13zM8 10.5v-3a4 4 0 0 1 8 0v3" />
+      </symbol>
+      <symbol id="icon-warning" viewBox="0 0 24 24">
+        <path d="M12 4.5 3.5 19h17zM12 10v4m0 2.4v.1" />
+      </symbol>
+      <symbol id="icon-globe" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8.5" />
+        <path d="M3.5 12h17M12 3.5c5 5 5 12 0 17-5-5-5-12 0-17" />
+      </symbol>
+      <symbol id="icon-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></symbol>
+      <symbol id="icon-back" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6" /></symbol>
+      <symbol id="icon-camera" viewBox="0 0 24 24">
+        <path d="M3.5 7h11.5v10H3.5zM15 11l5.5-3v8L15 13z" />
+      </symbol>
+      <symbol id="icon-microphone" viewBox="0 0 24 24">
+        <path
+          d="M9.3 6.2a2.7 2.7 0 0 1 5.4 0v5.3a2.7 2.7 0 0 1-5.4 0zM6 11.5a6 6 0 0 0 12 0M12 17.5v3"
+        />
+      </symbol>
+      <symbol id="icon-location" viewBox="0 0 24 24">
+        <path
+          d="M12 20.5c-4-4.3-6-7.5-6-10.2a6 6 0 0 1 12 0c0 2.7-2 5.9-6 10.2zM12 12.5a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z"
+        />
+      </symbol>
+      <symbol id="icon-bell" viewBox="0 0 24 24">
+        <path
+          d="M5 17h14c-1.3-1.4-1.8-2.8-1.8-6.2a5.2 5.2 0 0 0-10.4 0C6.8 14.2 6.3 15.6 5 17zM10 20h4"
+        />
+      </symbol>
+      <symbol id="icon-popup" viewBox="0 0 24 24">
+        <path d="M12.5 18.5H4v-13h16v6M4 9.5h16M16 15l4.5 4.5M20.5 15 16 19.5" />
+      </symbol>
+      <symbol id="icon-permission" viewBox="0 0 24 24">
+        <path d="M8 19.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM10.5 13.5l8-8M15.5 8.5l2.5 2.5" />
+      </symbol>
+    </svg>
+    <main id="card" class="meow-panel" role="dialog" tabindex="-1" aria-labelledby="name" hidden>
+      <div id="overview">
+        <h1 id="name" class="meow-card-title" dir="ltr"></h1>
+        <button id="connection" class="meow-card-row meow-connection" type="button">
+          <svg id="connection-icon" aria-hidden="true"><use href="#icon-globe" /></svg>
+          <span id="connection-text"></span>
+          <small data-text="certificate"></small>
+          <svg aria-hidden="true"><use href="#icon-chevron" /></svg>
+        </button>
+        <p
+          id="connection-hint"
+          class="meow-card-note"
+          data-text="insecureConnectionHint"
+          hidden
+        ></p>
+        <hr class="s2g-divider" />
+        <ul id="permissions" role="list"></ul>
+      </div>
+      <div id="certificate" hidden>
+        <button id="back" class="meow-card-back" type="button">
+          <svg aria-hidden="true"><use href="#icon-back" /></svg>
+          <span data-text="certificate"></span>
+        </button>
+        <p id="certificate-hint" class="meow-card-note"></p>
+        <dl class="meow-card-facts">
+          <div>
+            <dt data-text="issuedTo"></dt>
+            <dd id="issued-to"></dd>
+          </div>
+          <div>
+            <dt data-text="issuedBy"></dt>
+            <dd id="issued-by"></dd>
+          </div>
+          <div>
+            <dt data-text="validUntil"></dt>
+            <dd id="valid-until"></dd>
+          </div>
+        </dl>
+      </div>
+    </main>
+  </body>
+</html>

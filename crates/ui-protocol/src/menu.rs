@@ -13,6 +13,10 @@ pub enum Menu {
     Zoom,
     /// What a page asks, see [`ShowQuestion`](crate::UiCommand::ShowQuestion).
     Question,
+    /// The connection and the permissions of the visible website.
+    Website,
+    /// The windows that the visible page could not open.
+    Popups,
     Profiles,
     /// The version that waits for the user.
     Update,

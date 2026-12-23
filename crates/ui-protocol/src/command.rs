@@ -7,7 +7,7 @@ use crate::{
     DownloadId, DownloadSettings, ExtensionId, ExtensionSettings, FindCommand, GroupName,
     HistoryCommand, MainMenuEntry, Menu, Password, Privacy, ProfileId, ProfileLook, ProfileOptions,
     QuestionId, Rect, SearchSettings, SettingValue, SuggestionCommand, TabId, TabMenuTopic,
-    TabSettings, UpdateSettings, WarningId, ZoomStep,
+    TabSettings, UpdateSettings, WarningId, WebsiteCommand, ZoomStep,
 };
 
 /// What someone typed into the address bar. `Debug` hides it to keep it out of logs.
@@ -169,6 +169,9 @@ pub enum UiCommand {
         allow: bool,
         /// Whether a permission stays decided after this visit.
         remember: bool,
+    },
+    Website {
+        command: WebsiteCommand,
     },
     OpenSettings {
         #[serde(default)]

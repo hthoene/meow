@@ -2,6 +2,7 @@ import { texts } from './language.ts';
 import type { PageQuestion, Permission, QuestionTopic, WebsiteName } from './protocol.ts';
 
 const PERMISSION_ICONS: Partial<Record<Permission, string>> = {
+  popups: 'popup',
   camera: 'camera',
   cameraMovement: 'camera',
   microphone: 'microphone',
@@ -17,6 +18,10 @@ export interface Wish {
   details?: string;
 }
 
+export function iconOf(permission: Permission): string {
+  return PERMISSION_ICONS[permission] ?? 'permission';
+}
+
 export function wishesOf(topic: QuestionTopic): Wish[] {
   const { permissions, openLink, openLinkWith } = texts();
   if (topic.type === 'program') {
@@ -24,9 +29,16 @@ export function wishesOf(topic: QuestionTopic): Wish[] {
     return [{ icon: 'external', text, details: topic.address }];
   }
   return topic.permissions.map((permission) => ({
-    icon: PERMISSION_ICONS[permission] ?? 'permission',
+    icon: iconOf(permission),
     text: permissions[permission],
   }));
+}
+
+/** The name of a website, whose domain stands out. */
+export function createName({ before, domain }: WebsiteName): (Element | string)[] {
+  const strong = document.createElement('strong');
+  strong.textContent = domain;
+  return [before, strong];
 }
 
 export function fullName({ before, domain }: WebsiteName): string {

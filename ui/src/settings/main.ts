@@ -42,6 +42,7 @@ import { createRow, createSwitch } from './row.ts';
 import { SearchSection } from './search-section.ts';
 import { TabSection } from './tab-section.ts';
 import { UpdateSection } from './update-section.ts';
+import { WebsiteSection } from './website-section.ts';
 
 const READABLE_CONTRAST = 4.5;
 /** The value of the language option that stands for `null`. */
@@ -71,6 +72,7 @@ const profiles = new ProfileSection(send);
 const search = new SearchSection(send);
 const tabSection = new TabSection(send);
 const updates = new UpdateSection(send);
+const websites = new WebsiteSection(send);
 const mode = new Choice<ColorMode>('mode', (value) => {
   if (appearance) change({ ...appearance, mode: value });
   showFields();
@@ -132,6 +134,9 @@ function receive(event: UiEvent): void {
     case 'downloadSettingsChanged':
       downloads.show(event.settings, event.folder);
       return;
+    case 'decidedWebsites':
+      websites.show(event.websites);
+      return;
     case 'updatesChanged':
       updates.show(event.updates);
       return;
@@ -184,7 +189,7 @@ function limitToGuest(): void {
   byId('guest-hint', HTMLElement).hidden = false;
   search.limitToGuest();
   privacy.limitToGuest();
-  for (const id of ['profiles', 'extensions', 'updates']) {
+  for (const id of ['profiles', 'websites', 'extensions', 'updates']) {
     const section = document.getElementById(id);
     if (section) categories.remove(section);
   }
@@ -253,6 +258,7 @@ function showAppearance(current: Appearance): void {
     search.translate();
     tabSection.translate();
     updates.translate();
+    websites.translate();
   }
   language.show(configuredLanguage(current.language) ?? SYSTEM);
   mode.show(current.mode);

@@ -16,7 +16,7 @@ use zeroize::Zeroizing;
 pub(super) use self::step::{Outcome, Question, ShownConversion};
 use super::Shared;
 use crate::{
-    Settings, WindowId,
+    Backdrop, OwnPages, Settings, WindowId,
     engine::{Engine, NewProfile, Reminder, WindowContent, WindowEvent},
 };
 
@@ -53,17 +53,17 @@ pub(super) enum Answer {
 impl<E: Engine> Chooser<E> {
     /// Shows nothing until it gets something to ask.
     pub(super) fn open(shared: Rc<Shared<E>>, id: ProfileId) -> Self {
-        shared.engine.open_profile(NewProfile {
-            id,
-            folders: None,
-            hooks: Arc::default(),
-            own_pages: Arc::default(),
-        });
         // Not again later: these files cannot be read while they are converted.
         let look = {
             let settings = shared.settings.borrow();
             shared.environment.last_settings(settings.get())
         };
+        shared.engine.open_profile(NewProfile {
+            id,
+            folders: None,
+            hooks: Arc::default(),
+            own_pages: Arc::new(OwnPages::without_modules(&look.appearance)),
+        });
         Self {
             shared,
             id,
@@ -96,7 +96,7 @@ impl<E: Engine> Chooser<E> {
             return;
         }
         let engine = &self.shared.engine;
-        engine.set_dark(self.id, self.look.is_dark());
+        engine.set_backdrop(self.id, Backdrop::of(&self.look.appearance));
         self.is_shown = false;
         self.window = Some(engine.open_window(self.id, WindowContent::ProfileChoice));
     }

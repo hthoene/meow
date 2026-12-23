@@ -7,6 +7,7 @@ use crate::{
     WindowId, address,
     engine::{Engine, NavigationStep, TabChange},
     tabs::OpenTab,
+    website::{is_same_origin, website_name},
 };
 
 impl<E: Engine> Profile<E> {
@@ -19,6 +20,13 @@ impl<E: Engine> Profile<E> {
         };
         let before = tab.clone();
         change(&mut tab.shown);
+        if tab.shown.url != before.shown.url {
+            tab.shown.website = website_name(&tab.shown.url);
+            // The engine tells it as soon as the new website answers.
+            if !is_same_origin(&tab.shown.url, &before.shown.url) {
+                tab.shown.connection = None;
+            }
+        }
         self.report_update(window, &before);
     }
 
@@ -56,6 +64,7 @@ impl<E: Engine> Profile<E> {
         if let NavigationStep::Committed { address, .. } = &step {
             self.forget_program(id);
             self.follow_visit(id, Some(address));
+            self.forget_popups(id);
         }
         // Extensions can also load the page of a tab that sleeps.
         if matches!(step, NavigationStep::Started { .. }) {
@@ -105,6 +114,7 @@ impl<E: Engine> Profile<E> {
                 tab.can_go_back = can_go_back;
                 tab.can_go_forward = can_go_forward;
             }
+            TabChange::Connection(connection) => tab.connection = connection,
             TabChange::Zoom(zoom) => tab.zoom = zoom,
         });
         // Until it has a page, a tab stays beside the one that opened it.

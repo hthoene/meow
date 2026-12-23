@@ -3,9 +3,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use meow_ui_protocol::{
-    Appearance, ColorMode, ConnectionPrivacy, DownloadSettings, ExtensionSettings, FirstProfile,
-    ProfileEntry, ProfileId, ProfileLook, ProfileOptions, SearchSettings, TabSettings,
-    UpdateSettings, WebsitePrivacy,
+    Appearance, ConnectionPrivacy, DownloadSettings, ExtensionSettings, FirstProfile, ProfileEntry,
+    ProfileId, ProfileLook, ProfileOptions, SearchSettings, TabSettings, UpdateSettings,
+    WebsitePrivacy,
 };
 use serde::{Deserialize, Serialize};
 
@@ -68,10 +68,6 @@ impl Settings {
             },
             ..Self::default()
         }
-    }
-
-    pub fn is_dark(&self) -> bool {
-        self.appearance.mode != ColorMode::Light
     }
 }
 

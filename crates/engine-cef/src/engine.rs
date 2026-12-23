@@ -1,12 +1,12 @@
 use std::{path::Path, rc::Rc, sync::Arc, time::Duration};
 
-use cef::{Browser, CefString, ImplBrowser, ImplFrame, Size};
+use cef::{Browser, ImplBrowser, Size};
 use meow_core::{
-    Anchor, BrowsingData, ConnectionPrivacy, DownloadId, DownloadRequest, DownloadSettings, Engine,
-    EngineEvent, EngineTool, ExtensionId, FindStep, Insets, Kept, Menu, ModulePlace, NewProfile,
-    PageCommand, Permission, PermissionRequestId, PermissionSite, ProfileEvent, ProfileId, Rect,
-    Reminder, Sites, SuggestionWindow, TabId, TimeSpan, WebsitePrivacy, WindowContent, WindowId,
-    ZoomStep,
+    Anchor, Backdrop, BrowsingData, Certificate, ConnectionPrivacy, DownloadId, DownloadRequest,
+    DownloadSettings, Engine, EngineEvent, EngineTool, ExtensionId, FindStep, Insets, Kept, Menu,
+    ModulePlace, NewProfile, PageCommand, Permission, PermissionRequestId, PermissionSite, PopupId,
+    ProfileEvent, ProfileId, Rect, Reminder, SitePermission, Sites, SuggestionWindow, TabId,
+    TimeSpan, WebsitePrivacy, WindowContent, WindowId, ZoomStep,
 };
 use meow_module_api::{
     network::{FetchId, FetchRequest},
@@ -84,8 +84,10 @@ impl Engine for CefEngine {
         redirect::is_available()
     }
 
-    fn set_dark(&self, profile: ProfileId, dark: bool) {
-        self.with_profile(profile, |profile| profile.set_dark(dark));
+    fn set_backdrop(&self, profile: ProfileId, backdrop: Backdrop) {
+        self.with_profile(profile, |profile| {
+            self.state.set_backdrop(profile, backdrop)
+        });
     }
 
     fn set_website_privacy(&self, profile: ProfileId, privacy: &WebsitePrivacy) {
@@ -288,15 +290,7 @@ impl Engine for CefEngine {
     }
 
     fn navigate(&self, tab: TabId, address: &str) {
-        let window = self.state.window_of(tab);
-        if window.is_some_and(|window| !window.profile.can_show(address)) {
-            return;
-        }
-        self.with_browser(tab, |browser| {
-            if let Some(frame) = browser.main_frame() {
-                frame.load_url(Some(&CefString::from(address)));
-            }
-        });
+        self.state.navigate(tab, address);
     }
 
     fn go_back(&self, tab: TabId) {
@@ -342,6 +336,26 @@ impl Engine for CefEngine {
         permissions: &[Permission],
     ) {
         self.state.forget_permissions(profile, site, permissions);
+    }
+
+    fn decide_permission(&self, profile: ProfileId, site: &PermissionSite, new: SitePermission) {
+        self.state.decide_permission(profile, site, new);
+    }
+
+    fn permissions(&self, profile: ProfileId, page: &str) -> Vec<SitePermission> {
+        self.state.permissions(profile, page)
+    }
+
+    fn decided_permissions(&self, profile: ProfileId) -> Vec<(PermissionSite, SitePermission)> {
+        self.state.decided_permissions(profile)
+    }
+
+    fn certificate(&self, tab: TabId) -> Option<Certificate> {
+        self.state.certificate(tab)
+    }
+
+    fn open_blocked_popup(&self, tab: TabId, popup: PopupId) {
+        self.state.open_blocked_popup(tab, popup);
     }
 
     fn open_find_bar(&self, tab: TabId) {

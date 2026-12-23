@@ -5,7 +5,11 @@ mod groups;
 use meow_module_api::tabs::Timestamp;
 use meow_ui_protocol::{FindResult, FindText, GroupName, Tab, TabId, Zoom};
 
-use crate::{profile::OpenQuestion, route::Route, website::website};
+use crate::{
+    profile::OpenQuestion,
+    route::Route,
+    website::{website, website_name},
+};
 
 /// What the user looks for on the page of a tab.
 #[derive(Clone, Default)]
@@ -50,6 +54,8 @@ impl OpenTab {
                 id,
                 title: String::new(),
                 url: address.to_owned(),
+                website: website_name(address),
+                connection: None,
                 icon: None,
                 loading: false,
                 can_go_back: false,
@@ -58,6 +64,7 @@ impl OpenTab {
                 asleep: false,
                 group: None,
                 question: None,
+                blocked_popups: Vec::new(),
                 zoom: Zoom::default(),
             },
             key,

@@ -6,7 +6,7 @@ use meow_module_api::{
     navigation::Warning, network::FetchResult, pages::ScriptResult, tabs::Transition,
     ui::PageMessage,
 };
-use meow_ui_protocol::Zoom;
+use meow_ui_protocol::{BlockedPopup, Connection, Zoom};
 
 use super::{
     ClickTarget, DownloadReport, MenuChoice, MenuEntry, PermissionRequest, PermissionRequestId,
@@ -203,6 +203,8 @@ pub enum TabEvent {
     PermissionRequested(PermissionRequest),
     /// The page does not wait for the answer any more, or already has it.
     PermissionWithdrawn(PermissionRequestId),
+    /// The page wanted to open a window without a click.
+    PopupBlocked(BlockedPopup),
     /// It was opened for an address that turned out to be a download, so it stays empty.
     OnlyDownloaded,
     /// An isolated script sent something to its module.
@@ -274,6 +276,8 @@ pub enum TabChange {
         can_go_back: bool,
         can_go_forward: bool,
     },
+    /// How the page arrived, or none if there is none from a website.
+    Connection(Option<Connection>),
     /// The size may have changed, by any means.
     Zoom(Zoom),
 }
@@ -348,6 +352,7 @@ impl fmt::Debug for TabEvent {
             Self::ProgramRequested { .. } => "ProgramRequested",
             Self::PermissionRequested(_) => "PermissionRequested",
             Self::PermissionWithdrawn(_) => "PermissionWithdrawn",
+            Self::PopupBlocked(_) => "PopupBlocked",
             Self::PageBlocked { .. } => "PageBlocked",
             Self::PageMessage { .. } => "PageMessage",
             Self::MenuChosen { .. } => "MenuChosen",

@@ -2,11 +2,11 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     AddOn, AddOnInstallation, Appearance, BookmarkBar, BookmarkMenu, BookmarkMenuTopic,
-    BrowserState, Download, DownloadSettings, ExtensionAction, ExtensionSettings,
+    BrowserState, DecidedWebsite, Download, DownloadSettings, ExtensionAction, ExtensionSettings,
     ExternalExtension, FindBar, FindResult, HistoryList, Menu, ModuleButton, ModuleSettings,
     PageAddress, PasswordAction, PasswordProblem, Privacy, ProfileChoice, Profiles, SearchSettings,
     ShownMenu, SuggestionList, Tab, TabId, TabMenu, TabPlace, TabSettings, TimeSpan, Updates,
-    Warning, WarningId, WindowState,
+    Warning, WarningId, WebsiteDetails, WindowState,
 };
 
 /// What the core reports to the interface.
@@ -170,6 +170,14 @@ pub enum UiEvent {
     BrowsingDataCleared {
         /// Whether everything is gone that the user chose.
         is_complete: bool,
+    },
+    /// The answer to [`WebsiteCommand::Describe`](crate::WebsiteCommand::Describe).
+    Website {
+        details: Box<WebsiteDetails>,
+    },
+    /// The answer to [`WebsiteCommand::List`](crate::WebsiteCommand::List), in the order of their names.
+    DecidedWebsites {
+        websites: Vec<DecidedWebsite>,
     },
     /// The answer to [`FindCommand::Describe`](crate::FindCommand::Describe).
     FindBar {

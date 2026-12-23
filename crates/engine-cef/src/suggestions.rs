@@ -12,6 +12,7 @@ use cef::{
 use meow_core::{SuggestionWindow, WindowId};
 
 use crate::{
+    canvas,
     client::Role,
     state::{self, Job, post_delayed},
     tab::{self, pixels},
@@ -55,7 +56,7 @@ pub(crate) fn control(window: &BrowserWindow, action: SuggestionWindow) {
             follow_window(window);
             let list = window.suggestions.window.borrow().clone();
             if let Some(list) = list.filter(|_| !was_visible) {
-                list.show();
+                canvas::show_window(&list);
             }
         }
         SuggestionWindow::Hide => hide(window),
@@ -101,6 +102,12 @@ pub(crate) fn close(window: &BrowserWindow) {
     let list = suggestions.window.take();
     if let Some(list) = list {
         list.close();
+    }
+}
+
+impl Suggestions {
+    pub(crate) fn window(&self) -> Option<Window> {
+        self.window.borrow().clone()
     }
 }
 
@@ -179,11 +186,19 @@ wrap_window_delegate! {
             let Some(window) = window else { return };
             if let Some(owner) = state::with(|state| state.window(self.owner)).flatten() {
                 owner.suggestions.window.replace(Some(window.clone()));
+                canvas::recolor_window(&owner, window);
             }
             window.set_to_fill_layout();
             window.add_child_view(Some(&mut self.view.clone()));
             // Hidden windows get no layout on their own, and the page measures its content.
             window.layout();
+        }
+
+        fn on_theme_colors_changed(&self, window: Option<&mut Window>, _is_chrome_theme: i32) {
+            let owner = state::with(|state| state.window(self.owner)).flatten();
+            if let (Some(owner), Some(window)) = (owner, window) {
+                canvas::color_window(&owner, window);
+            }
         }
     }
 }
