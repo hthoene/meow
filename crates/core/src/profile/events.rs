@@ -89,6 +89,9 @@ impl<E: Engine> Profile<E> {
                 }
             }
             WindowEvent::PopupChanged { is_open } => self.change_popup(window, is_open),
+            WindowEvent::TitleBarClicked(pointer) => {
+                self.emit(window, &UiEvent::TitleBarClicked { pointer });
+            }
             WindowEvent::CloseRequested => self.request_close(window),
             WindowEvent::Closed => {
                 self.forget_window(window);

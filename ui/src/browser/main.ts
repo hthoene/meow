@@ -21,6 +21,7 @@ import { SideEdge } from './side-edge.ts';
 import { applyEvent } from './state.ts';
 import { TabBar } from './tab-bar.ts';
 import { TidyNotice } from './tidy-notice.ts';
+import { TitleBar } from './title-bar.ts';
 import { Toolbar } from './toolbar.ts';
 import { UpdateButton } from './update-button.ts';
 import { WindowControls } from './window-controls.ts';
@@ -35,6 +36,7 @@ const parts = [
   layout,
   new SideEdge(send),
   new TabBar(send),
+  new TitleBar(),
   new Toolbar(send),
   addressBar,
   new QuestionSign(send),

@@ -148,6 +148,8 @@ impl State {
     pub(crate) fn start(self: Rc<Self>) {
         if let Some(start) = self.start.take() {
             self.first_profile.watch();
+            #[cfg(target_os = "windows")]
+            crate::title_bar::begin();
             let handler = start(CefEngine::new(Rc::clone(&self)));
             self.handler.replace(Some(handler));
             self.deliver_events();

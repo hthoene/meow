@@ -90,6 +90,8 @@ mod state;
 mod suggestions;
 mod tab;
 mod tab_pages;
+#[cfg(not(target_os = "macos"))]
+mod title_bar;
 mod tools;
 #[cfg(target_os = "linux")]
 mod unfilled;

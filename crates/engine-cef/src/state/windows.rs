@@ -39,6 +39,13 @@ impl State {
         windows.iter().find(|window| window.id == id).cloned()
     }
 
+    #[cfg(not(target_os = "macos"))]
+    pub(crate) fn windows_with_tabs(&self) -> Vec<Rc<BrowserWindow>> {
+        let windows = self.windows.borrow();
+        let with_tabs = |window: &&Rc<BrowserWindow>| window.content == WindowContent::Browser;
+        windows.iter().filter(with_tabs).cloned().collect()
+    }
+
     pub(crate) fn windows_of(&self, profile: ProfileId) -> Vec<Rc<BrowserWindow>> {
         let windows = self.windows.borrow();
         let own = windows.iter().filter(|window| window.profile.id == profile);

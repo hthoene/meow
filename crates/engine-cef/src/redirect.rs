@@ -3,7 +3,8 @@
 //! Chromium has no place for that, so its calls to the system are replaced: libcef has a table with
 //! the addresses of all functions of other libraries, and ours take the place of those for files. They
 //! look whether a path belongs to an open protected profile, and otherwise call the system at once.
-//! As long as no protected profile was open, that is one look at a number.
+//! As long as no protected profile was open, that is one look at a number. On Linux, Meow also sees the
+//! messages of X11 this way.
 //!
 //! What a call does that is missing here must never be silent. `profiles/profile-<id>` is a file while
 //! the profile is protected, so everything in it seems not to exist, and `cargo xtask smoke` compares

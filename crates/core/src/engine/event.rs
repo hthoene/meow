@@ -12,8 +12,8 @@ use super::{
     NewTab, PageFailure, PermissionRequest, PermissionRequestId, TabChange, WindowId,
 };
 use crate::{
-    AppIcons, Extension, ExtensionId, FindCommand, FindResult, KeyPress, KeyUse, ProfileId, TabId,
-    WindowPlace, WindowState, address,
+    AppIcons, Extension, ExtensionId, FindCommand, FindResult, KeyPress, KeyUse, Point, ProfileId,
+    TabId, WindowPlace, WindowState, address,
 };
 
 /// Receives the events of an [`Engine`](crate::Engine) on the UI thread.
@@ -164,6 +164,9 @@ pub enum WindowEvent {
     PopupChanged {
         is_open: bool,
     },
+    /// A right click on a part of the interface that moves the window. The interface does not hear of it
+    /// otherwise.
+    TitleBarClicked(Point),
     /// The user wants to close the window by other means than the interface.
     CloseRequested,
     /// The window and all of its tabs are gone.
@@ -303,6 +306,7 @@ impl fmt::Debug for WindowEvent {
             Self::Changed(_) => "Changed",
             Self::Placed(_) => "Placed",
             Self::PopupChanged { .. } => "PopupChanged",
+            Self::TitleBarClicked(_) => "TitleBarClicked",
             Self::CloseRequested => "CloseRequested",
             Self::Closed => "Closed",
         })

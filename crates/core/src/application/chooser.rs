@@ -217,7 +217,8 @@ impl<E: Engine> Chooser<E> {
             | WindowEvent::Shortcut { .. }
             | WindowEvent::Changed(_)
             | WindowEvent::Placed(_)
-            | WindowEvent::PopupChanged { .. } => {}
+            | WindowEvent::PopupChanged { .. }
+            | WindowEvent::TitleBarClicked(_) => {}
         }
         None
     }
