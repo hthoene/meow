@@ -20,6 +20,7 @@ use crate::{
     dialogs::Dialog,
     find_bar::FindBar,
     hang::Pulse,
+    page_icons::PageIcons,
     permissions::Prompt,
     profile::Profile,
     state::{self, Job, State, post},
@@ -42,6 +43,7 @@ pub(crate) struct Tab {
     pub(crate) view: BrowserView,
     pub(crate) window: Option<Window>,
     pub(crate) title: String,
+    pub(crate) icons: PageIcons,
     /// The page, as long as it takes itself for visible although nobody saw it yet.
     pub(crate) never_shown: Option<String>,
     pub(crate) canvas: Canvas,
@@ -149,6 +151,7 @@ fn open_window(state: &State, id: TabId, owner: Rc<BrowserWindow>, view: Browser
         view,
         window: None,
         title: String::new(),
+        icons: PageIcons::default(),
         never_shown: None,
         canvas: Canvas::default(),
         prompts: Vec::new(),

@@ -32,8 +32,11 @@ wrap_display_handler! {
             match self.role {
                 Role::Tab(tab) => {
                     state::with(|state| state.leave_closed_tab(tab, &address));
-                    report(tab, TabChange::Address(address));
-                    state::with(|state| state.report_connection(tab));
+                    report(tab, TabChange::Address(address.clone()));
+                    state::with(|state| {
+                        state.restore_icon(tab, &address);
+                        state.report_connection(tab);
+                    });
                 }
                 Role::ExtensionPopup(window) if popup::is_missing(&address) => {
                     click::dispatch(window, browser);
@@ -70,9 +73,14 @@ wrap_display_handler! {
         ) {
             let Role::Tab(tab) = self.role else { return };
             let best = addresses.and_then(|addresses| take(addresses).into_iter().next());
+            let Some(page) = state::with(|state| state.icon_page(tab)).flatten() else {
+                return;
+            };
             match (best, browser) {
-                (Some(address), Some(browser)) => icon::download(browser, tab, &address),
-                _ => report(tab, TabChange::Icon(None)),
+                (Some(address), Some(browser)) => icon::download(browser, tab, page, &address),
+                _ => {
+                    state::with(|state| state.show_icon(tab, page, None));
+                }
             }
         }
 
