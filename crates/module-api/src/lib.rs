@@ -11,9 +11,9 @@
 //! - [`Module`] and [`ModuleEntry`]: what a feature implements and how it is registered.
 //! - [`Context`]: how it reaches the browser, one area per method.
 //! - [`Event`]: what it hears about.
-//! - [`RequestFilter`](network::RequestFilter), [`DocumentHook`](pages::DocumentHook) and
-//!   [`NavigationGuard`](navigation::NavigationGuard): direct calls for the places where a page waits for the
-//!   answer.
+//! - [`RequestFilter`](network::RequestFilter), [`DocumentHook`](pages::DocumentHook),
+//!   [`DocumentViewer`](pages::DocumentViewer) and [`NavigationGuard`](navigation::NavigationGuard): direct
+//!   calls for the places where a page waits for the answer.
 //!
 //! # Compatibility
 //!

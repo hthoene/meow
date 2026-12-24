@@ -287,6 +287,7 @@ impl Engine for FakeEngine {
     fn show_error_page(&self, tab: TabId, page: &str) {
         self.log(format!("show error in {}: {page}", tab.0));
     }
+    fn change_view(&self, _tab: TabId, _look: &str) {}
     fn open_find_bar(&self, tab: TabId, text: &str) {
         self.log(format!("open find bar of {} with {text:?}", tab.0));
     }

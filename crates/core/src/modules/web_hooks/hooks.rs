@@ -7,7 +7,7 @@ use meow_module_api::{
     host::Guarded,
     navigation::NavigationGuard,
     network::RequestFilter,
-    pages::{Document, DocumentHook, PageScript},
+    pages::{Document, DocumentHook, DocumentViewer, PageScript},
 };
 use tracing::error;
 
@@ -31,6 +31,7 @@ pub(crate) struct Hooks {
     pub(super) rules: Rules,
     pub(super) guard: Option<Arc<Guarded<dyn NavigationGuard>>>,
     pub(super) document_hook: Option<Arc<Guarded<dyn DocumentHook>>>,
+    pub(super) document_viewer: Option<Arc<Guarded<dyn DocumentViewer>>>,
     pub(super) scripts: BTreeMap<String, Arc<StoredScript>>,
 }
 
@@ -54,6 +55,7 @@ impl Hooks {
             rules: Rules::default(),
             guard: None,
             document_hook: None,
+            document_viewer: None,
             scripts: BTreeMap::new(),
         }
     }
@@ -74,6 +76,10 @@ impl Hooks {
 
     pub(crate) fn set_document_hook(&mut self, hook: Option<Arc<dyn DocumentHook>>) {
         self.document_hook = hook.map(|hook| Arc::new(Guarded::new(hook)));
+    }
+
+    pub(crate) fn set_document_viewer(&mut self, viewer: Option<Arc<dyn DocumentViewer>>) {
+        self.document_viewer = viewer.map(|viewer| Arc::new(Guarded::new(viewer)));
     }
 
     /// Those of an add-on are limited, because the engine keeps a copy for every tab.
@@ -116,6 +122,7 @@ impl Hooks {
         self.rules = Rules::default();
         self.guard = None;
         self.document_hook = None;
+        self.document_viewer = None;
         self.scripts.clear();
     }
 

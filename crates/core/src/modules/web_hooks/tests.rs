@@ -142,3 +142,30 @@ fn continuing_ends_the_warnings_about_one_website_for_a_while() {
     hooks.continue_to("bad.example".to_owned(), Some(Duration::ZERO));
     assert!(warns("bad.example"));
 }
+
+struct Notes;
+
+impl DocumentViewer for Notes {
+    fn view(&self, document: &Document<'_>) -> Option<View> {
+        (document.mime == "text/plain").then(|| View::new("return null;"))
+    }
+}
+
+/// Everything about local files goes through the viewer, so the other hooks of a module learn nothing.
+#[test]
+fn a_viewer_chooses_its_documents() {
+    let hooks = WebHooks::default();
+    assert!(!hooks.has_viewer());
+    hooks.add(0, "notes".into(), [UrlPattern::all()].as_slice().into());
+    hooks.update(0, |hooks| hooks.set_document_viewer(Some(Arc::new(Notes))));
+    assert!(hooks.has_viewer());
+    assert!(!hooks.changes_documents());
+    let is_shown = |url: &str, mime| {
+        let mut document = Document::new(url, "", meow_module_api::tabs::TabId::from_raw(1));
+        document.mime = mime;
+        hooks.view(&document).is_some()
+    };
+    assert!(is_shown("file:///home/a.txt", "text/plain"));
+    assert!(is_shown("https://a.example/a.txt", "text/plain"));
+    assert!(!is_shown("https://a.example/a.json", "application/json"));
+}

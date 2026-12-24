@@ -9,7 +9,7 @@ use crate::{
     navigation::NavigationGuard,
     network::{FetchId, FetchRequest, Http, Network, RequestFilter, Rule},
     notifications::{Notification, Notifications},
-    pages::{DocumentHook, PageScript, Pages, ScriptRun, ScriptRunId, StyleId},
+    pages::{DocumentHook, DocumentViewer, PageScript, Pages, ScriptRun, ScriptRunId, StyleId},
     settings::{SettingValue, Settings},
     storage::{Scan, Storage, StorageChange},
     system::{Clipboard, Timers},
@@ -72,6 +72,15 @@ impl Pages for TestHost {
     fn set_document_hook(&self, hook: Option<Arc<dyn DocumentHook>>) -> Result<()> {
         self.note(format_args!("pages.set_document_hook {}", hook.is_some()));
         self.state().document_hook = hook;
+        Ok(())
+    }
+
+    fn set_document_viewer(&self, viewer: Option<Arc<dyn DocumentViewer>>) -> Result<()> {
+        self.note(format_args!(
+            "pages.set_document_viewer {}",
+            viewer.is_some()
+        ));
+        self.state().document_viewer = viewer;
         Ok(())
     }
 

@@ -74,6 +74,18 @@ await Promise.all([
       { in: 'src/message-page.css', out: 'error-page' },
     ],
   }),
+  // For the module `json-xml`, which takes them into its own crate. It runs in documents of websites, where
+  // it cannot load the font as a file.
+  build({
+    ...options,
+    format: 'iife',
+    globalName: 'jsonXml',
+    loader: { '.woff2': 'dataurl' },
+    entryPoints: [
+      { in: 'src/json-xml/main.ts', out: 'json-xml' },
+      { in: 'src/json-xml/json-xml.css', out: 'json-xml' },
+    ],
+  }),
   // Modules would otherwise run their scripts first.
   build({
     ...options,

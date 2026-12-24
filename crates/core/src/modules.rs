@@ -71,7 +71,7 @@ pub(crate) use self::{
 pub use self::{
     allowance::Kept,
     own_pages::{OwnFile, OwnPages},
-    web_hooks::{Additions, IsolatedScript, WebHooks},
+    web_hooks::{Additions, DocumentView, IsolatedScript, WebHooks},
 };
 use crate::{
     Environment, ProfileFolder, Settings, Sites,
@@ -276,6 +276,11 @@ impl Modules {
         if let Some(theme) = theme {
             self.publish(&Event::ThemeChanged(theme));
         }
+    }
+
+    /// The same for documents that modules show.
+    pub(crate) fn look(&self) -> String {
+        self.shared.theme.look()
     }
 
     /// The settings of all modules for the interface.
