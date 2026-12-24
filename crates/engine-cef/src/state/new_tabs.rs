@@ -76,10 +76,11 @@ impl State {
         foreground: bool,
         link: Option<Link>,
     ) -> Option<TabId> {
-        let owner = self.window_of(opener)?;
+        let owner = self.window(self.window_for_tabs(opener)?)?;
         let id = self.next_tab_id();
         let tab = NewTab {
             id,
+            window: owner.id,
             foreground,
             link: None,
         };

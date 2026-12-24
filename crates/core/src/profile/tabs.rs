@@ -35,6 +35,9 @@ impl<E: Engine> Profile<E> {
         if let Some(active) = active {
             self.engine().show_tab(active);
             self.focus_address_bar_if_empty(id, active);
+        } else {
+            // The page that opened the window has gone before it could appear.
+            self.open_new_tab_page(id);
         }
         for (tab, foreground) in waiting {
             if foreground {
@@ -43,7 +46,9 @@ impl<E: Engine> Profile<E> {
                 self.load(tab);
             }
         }
-        self.continue_restoring(id);
+        if !self.is_app_window(id) {
+            self.continue_restoring(id);
+        }
         self.load_pinned_tabs_soon();
     }
 
@@ -325,7 +330,8 @@ impl<E: Engine> Profile<E> {
             return;
         };
         let was_active = window.tabs.active() == Some(tab);
-        let is_closing = window.closing.is_some();
+        // The window of an app has nothing else to show.
+        let is_closing = window.closing.is_some() || window.app.is_some();
         let removed = window.tabs.remove(tab);
         let is_gone = |tab: &OpenTab| is_closing && !tab.is_in_engine;
         let is_empty = window.tabs.all().iter().all(is_gone);
@@ -336,6 +342,7 @@ impl<E: Engine> Profile<E> {
         let removed = removed.filter(|_| !is_closing);
         let closed = removed.and_then(|(index, tab)| self.remember_closed(id, index, &tab));
         self.warnings.forget(tab);
+        self.apps.offers.forget(tab);
         self.follow_visit(tab, None);
         self.stop_waiting_for(tab);
         self.tell_modules_closed(id, tab, is_closing);
@@ -385,11 +392,6 @@ impl<E: Engine> Profile<E> {
         if self.tab(tab).is_some_and(|tab| tab.shown.url.is_empty()) {
             self.focus_address_bar(window);
         }
-    }
-
-    pub(super) fn focus_address_bar(&self, window: WindowId) {
-        self.engine().focus_interface(window);
-        self.emit(window, &UiEvent::FocusAddressBar);
     }
 }
 

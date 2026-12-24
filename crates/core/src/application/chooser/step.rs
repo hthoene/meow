@@ -5,11 +5,13 @@ use std::sync::Arc;
 use meow_files::Progress;
 use meow_ui_protocol::{PasswordAction, PasswordProblem, ProfileId, ProfileStep};
 
+use crate::opening::Opening;
+
 /// A profile that waits for the user.
 pub(in crate::application) struct Question {
     pub(in crate::application) profile: ProfileId,
     /// What opens in it.
-    pub(in crate::application) addresses: Vec<String>,
+    pub(in crate::application) opening: Opening,
     /// Its files are not in their place, so it needs another try instead of its password.
     pub(in crate::application) is_displaced: bool,
     pub(in crate::application) is_checking: bool,

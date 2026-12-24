@@ -36,10 +36,10 @@ impl DefaultBrowserService for SystemBrowser {
     }
 
     fn choose(&self) -> DefaultBrowser {
-        let launcher = installation().map(|installation| installation.launcher());
-        let program = launcher.or_else(program);
         let [_, icon] = ICON;
-        if program.is_some_and(|program| meow_platform::choose_default_browser(&program, icon)) {
+        if stable_program()
+            .is_some_and(|program| meow_platform::choose_default_browser(&program, icon))
+        {
             self.status()
         } else {
             DefaultBrowser::Failed
@@ -47,10 +47,16 @@ impl DefaultBrowserService for SystemBrowser {
     }
 }
 
+/// The program that starts Meow after updates as well.
+pub(crate) fn stable_program() -> Option<PathBuf> {
+    let launcher = installation().map(|installation| installation.launcher());
+    launcher.or_else(program)
+}
+
 fn program() -> Option<PathBuf> {
     env::current_exe().ok()
 }
 
-fn installation() -> Option<Installation> {
+pub(crate) fn installation() -> Option<Installation> {
     Installation::of_browser(&program()?)
 }

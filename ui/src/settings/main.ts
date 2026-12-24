@@ -41,6 +41,7 @@ import { PrivacySection } from './privacy-section.ts';
 import { ProfileSection } from './profile-section.ts';
 import { createRow, createSegments, createSwitch } from './row.ts';
 import { SearchSection } from './search-section.ts';
+import { AppList } from './app-list.ts';
 import { ShortcutSection } from './shortcut-section.ts';
 import { SystemSection } from './system-section.ts';
 import { TabSection } from './tab-section.ts';
@@ -79,6 +80,7 @@ const tabSection = new TabSection(send);
 const updates = new UpdateSection(send);
 const websites = new WebsiteSection(send);
 const system = new SystemSection(send);
+const apps = new AppList(send, byId('system', HTMLElement));
 const imports = new ImportSection(send);
 const mode = new Choice<ColorMode>('mode', (value) => {
   if (appearance) change({ ...appearance, mode: value });
@@ -136,10 +138,8 @@ function receive(event: UiEvent): void {
       installer.show(event.installation);
       return;
     case 'shortcutsChanged':
-      shortcuts.show(event.groups);
-      return;
     case 'shortcutPressed':
-      shortcuts.press(event.keys, event.problem);
+      shortcuts.receive(event);
       return;
     case 'profilesChanged':
       profiles.show(event.profiles);
@@ -169,6 +169,9 @@ function receive(event: UiEvent): void {
     case 'defaultBrowserChanged':
       system.show(event.browser);
       return;
+    case 'apps':
+      apps.show(event.apps);
+      return;
     default:
       // While someone edits here, this page is ahead of what the browser reports back.
       if (!document.hasFocus()) receiveOwnChange(event);
@@ -189,7 +192,10 @@ function receiveOwnChange(event: UiEvent): void {
 
 function showState(state: BrowserState): void {
   if (state.profiles.current === null) limitToPrivateWindow();
-  else system.start(state.platform);
+  else {
+    system.start(state.platform);
+    send({ type: 'apps', command: { type: 'list' } });
+  }
   shortcuts.start(state.platform, state.shortcuts);
   search.show(state.search);
   privacy.show(state.privacy);
@@ -287,6 +293,7 @@ function showAppearance(current: Appearance): void {
     updates.translate();
     websites.translate();
     system.translate();
+    apps.translate();
     imports.translate();
   }
   language.show(configuredLanguage(current.language) ?? SYSTEM);

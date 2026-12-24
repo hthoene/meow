@@ -1,0 +1,95 @@
+@import url('../browser/parts.css');
+
+:root {
+  --app-bar-height: round(2.875rem, 1px);
+}
+
+/* One row, so that the website gets the rest of the window. */
+.meow-app-bar {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  block-size: calc(var(--app-bar-height) + var(--window-edge));
+  padding-inline-start: calc(var(--s2g-space-1) + var(--window-edge));
+  -webkit-app-region: drag;
+
+  /* Room for the buttons macOS draws itself. */
+  :root[data-platform='macOs'] & {
+    padding-inline: var(--mac-buttons-width) var(--s2g-space-1);
+  }
+
+  & > .meow-window-controls {
+    align-self: stretch;
+    margin: 0;
+    padding: 0;
+  }
+}
+
+.meow-app-place {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-inline-size: 0;
+}
+
+.meow-app-end {
+  display: flex;
+  flex: none;
+  align-items: center;
+
+  /* A place that always moves the window. */
+  padding-inline-start: var(--s2g-space-8);
+}
+
+.meow-app-place > .meow-address-sign {
+  block-size: var(--s2g-control-height);
+}
+
+/* Names the website next to the app, because the app chooses its name itself. */
+.meow-app-site {
+  display: flex;
+  align-items: center;
+  gap: var(--s2g-space-2);
+  min-inline-size: 0;
+  block-size: var(--s2g-control-height);
+  padding-inline: var(--s2g-space-2);
+  border-radius: var(--s2g-radius-md);
+  white-space: nowrap;
+
+  &:is(:enabled:hover, [data-open]) {
+    background: var(--s2g-surface-raised);
+  }
+
+  & > strong {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: var(--s2g-weight-semibold);
+  }
+}
+
+.meow-app-warning {
+  color: var(--s2g-attention-text);
+  font-size: var(--s2g-font-size-sm);
+  font-weight: var(--s2g-weight-medium);
+}
+
+/* In a narrow window it loses its beginning, because the domain is at the end. */
+.meow-app-address {
+  display: flex;
+  justify-content: end;
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--s2g-text-muted);
+  font-size: var(--s2g-font-size-sm);
+  white-space: pre;
+
+  & > span {
+    flex: none;
+  }
+
+  /* The page belongs to someone else, for example to log in. */
+  &[data-foreign] > :last-child {
+    color: var(--s2g-text);
+  }
+}

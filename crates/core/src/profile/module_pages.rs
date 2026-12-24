@@ -59,16 +59,18 @@ impl<E: Engine> Profile<E> {
     fn open_module_page(&mut self, address: &str, answer: &Sender<TabId>) {
         let without_query = |address: &str| address.split(['?', '#']).next().map(str::to_owned);
         let page = without_query(address);
-        let mut tabs = self.windows.iter().flat_map(|window| window.tabs.all());
-        let open = tabs.find(|tab| without_query(&tab.shown.url) == page);
-        let open = open.map(|tab| (tab.id(), tab.shown.url != address));
+        let open = {
+            let mut tabs = self.browser_windows().flat_map(|window| window.tabs.all());
+            let open = tabs.find(|tab| without_query(&tab.shown.url) == page);
+            open.map(|tab| (tab.id(), tab.shown.url != address))
+        };
         let id = if let Some((id, is_elsewhere)) = open {
             if is_elsewhere {
                 self.navigate(id, address);
             }
             self.activate(id);
             id
-        } else if let Some(window) = self.windows.first().map(|window| window.id) {
+        } else if let Some(window) = self.window_beside_apps() {
             self.open_tab(window, address, Place::End, true)
         } else {
             return;
@@ -86,7 +88,7 @@ impl<E: Engine> Profile<E> {
         surface: SurfaceId,
     ) -> bool {
         let (module, _) = self.data.modules.stored_values(module).unwrap_or_default();
-        let last = self.windows.first().map(|window| window.id);
+        let last = self.window_beside_apps();
         let Some(id) = window.or(last) else {
             return false;
         };

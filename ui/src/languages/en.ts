@@ -1,4 +1,5 @@
 import { addOns } from './add-ons-en.ts';
+import { apps } from './apps-en.ts';
 import { bookmarks } from './bookmarks-en.ts';
 import { downloads } from './downloads-en.ts';
 import { errorPages } from './error-pages-en.ts';
@@ -230,6 +231,7 @@ export const en = {
   networkSignIn: 'Find sign-in pages of Wi-Fi networks',
   networkSignInHint: 'Asks Google when secure pages do not load.',
 
+  ...apps,
   ...bookmarks,
   ...mainMenu,
   ...questions,

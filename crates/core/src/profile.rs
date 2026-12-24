@@ -1,6 +1,7 @@
 //! One open profile: its windows, settings, modules and extensions.
 
 mod add_ons;
+mod apps;
 mod bookmarks;
 mod commands;
 mod dialogs;
@@ -25,6 +26,7 @@ mod popups;
 mod programs;
 mod questions;
 mod reopening;
+mod requests;
 mod search;
 mod session;
 mod settings_page;
@@ -37,6 +39,7 @@ mod tidying;
 mod unused;
 mod warnings;
 mod websites;
+mod windows;
 
 use std::rc::Rc;
 
@@ -47,6 +50,7 @@ use tracing::error;
 
 use self::{
     add_ons::ProfileAddOns,
+    apps::ProfileApps,
     bookmarks::SavedBookmarks,
     downloads::ProfileDownloads,
     external_extensions::ExtensionChanges,
@@ -62,7 +66,6 @@ use self::{
 };
 pub(crate) use self::{
     empty_page::{EMPTY_PAGE, PRIVATE_PAGE},
-    events::addresses,
     questions::OpenQuestion,
     suggestions::Suggesting,
 };
@@ -70,10 +73,10 @@ use crate::{
     Backdrop, Environment, Extension, ProfileFolder, ProfileId, Settings, Store, WindowId,
     application::Shared,
     bookmarks::Bookmarks,
-    engine::{Engine, NewProfile, WindowContent},
+    engine::{Engine, NewProfile},
     modules::{Modules, Navigations},
+    opening::Opening,
     shortcut::Keymap,
-    tabs::Place,
     window::Window,
 };
 
@@ -159,6 +162,7 @@ pub(crate) struct Profile<E: Engine> {
     warnings: Warnings,
     downloads: ProfileDownloads,
     bookmarks: Bookmarks,
+    apps: ProfileApps,
     history: ProfileHistory,
     import: ProfileImport,
     add_ons: ProfileAddOns,
@@ -172,13 +176,12 @@ pub(crate) struct Profile<E: Engine> {
     recording: Option<Recording>,
     /// What the user looked for last, in any tab.
     last_search: FindText,
-    /// The number of the last question to a search engine.
-    last_suggestion_request: u64,
+    /// The number of the last request that belongs to no module.
+    last_request: u64,
     /// The last [`OpenTab::key`](crate::tabs::OpenTab::key).
     last_key: u64,
-    /// Addresses of the windows that open as soon as the engine is ready, or none if it is. The
-    /// first one also gets the tabs of the last time.
-    requested: Option<Vec<Vec<String>>>,
+    /// What opens as soon as the engine is ready, or none if it is.
+    requested: Option<Vec<Opening>>,
     is_deleted: bool,
 }
 
@@ -202,6 +205,7 @@ impl<E: Engine> Profile<E> {
             warnings: Warnings::default(),
             downloads: ProfileDownloads::default(),
             bookmarks: Bookmarks::default(),
+            apps: ProfileApps::default(),
             history: ProfileHistory::default(),
             import: ProfileImport::default(),
             found_programs: FoundPrograms::default(),
@@ -212,7 +216,7 @@ impl<E: Engine> Profile<E> {
             tidying: Tidying::default(),
             recording: None,
             last_search: FindText::default(),
-            last_suggestion_request: 0,
+            last_request: 0,
             last_key: 0,
             requested: Some(Vec::new()),
             is_deleted: false,
@@ -304,30 +308,16 @@ impl<E: Engine> Profile<E> {
         self.connect_modules();
         self.bookmarks = self.data.saved_bookmarks.take();
         self.open_history();
-        let mut requested = self.requested.take().into_iter().flatten();
-        if let Some(addresses) = requested.next() {
-            self.open_first_window(&addresses);
-        }
-        for addresses in requested {
-            self.open_window(addresses);
-        }
-    }
-
-    /// Opens the addresses in a new window, or an empty tab. The first one is active. The window
-    /// appears as soon as the interface is ready.
-    pub(crate) fn open_window(&mut self, addresses: Vec<String>) {
-        if let Some(requested) = &mut self.requested {
-            requested.push(addresses);
+        let apps = self.read_last_time();
+        // None if the profile is about to close again.
+        let Some(requested) = self.requested.take() else {
             return;
+        };
+        for opening in requested {
+            self.begin_with(opening);
         }
-        let content = WindowContent::Browser;
-        let window = self.engine().open_window(self.id(), content, None);
-        self.windows.insert(0, Window::new(window));
-        if addresses.is_empty() {
-            self.open_new_tab_page(window);
-        }
-        for (index, address) in addresses.iter().enumerate() {
-            self.open_tab(window, address, Place::End, index == 0);
+        for app in apps {
+            self.open_app(&app);
         }
     }
 

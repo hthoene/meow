@@ -21,6 +21,8 @@ pub enum Menu {
     Website,
     /// The windows that the visible page could not open.
     Popups,
+    /// The question whether to install the visible website.
+    InstallApp,
     Profiles,
     /// The version that waits for the user.
     Update,

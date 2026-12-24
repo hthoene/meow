@@ -41,9 +41,9 @@ pub(crate) struct Placement {
 }
 
 impl Placement {
-    pub(super) fn new(content: WindowContent, place: Option<WindowPlace>) -> Self {
+    pub(super) fn new(content: &WindowContent, place: Option<WindowPlace>) -> Self {
         let size = match content {
-            WindowContent::Browser => FIRST_SIZE,
+            WindowContent::Browser | WindowContent::App(_) => FIRST_SIZE,
             WindowContent::ProfileChoice => CHOICE_SIZE,
         };
         let normal = place.as_ref().map(|place| place.on(&screens()));

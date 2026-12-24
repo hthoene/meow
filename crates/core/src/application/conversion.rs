@@ -14,6 +14,7 @@ use super::{
     chooser::{Outcome, ShownConversion},
     passwords::describe,
 };
+use crate::opening::Opening;
 use crate::{
     Protection, RestartReason, WindowId,
     engine::Engine,
@@ -29,7 +30,7 @@ pub(super) struct Conversion {
     progress: Arc<Progress>,
     /// Whether the profile was open, or someone wanted to open it.
     reopens: bool,
-    addresses: Vec<String>,
+    opening: Opening,
 }
 
 impl Conversion {
@@ -171,7 +172,7 @@ impl<E: Engine + 'static> Application<E> {
             password,
             progress,
             reopens,
-            addresses: Vec::new(),
+            opening: Opening::default(),
         });
     }
 
@@ -206,10 +207,10 @@ impl<E: Engine + 'static> Application<E> {
     }
 
     /// Opens the addresses once the profile can be used again.
-    pub(super) fn open_after_conversion(&mut self, addresses: Vec<String>) {
+    pub(super) fn open_after_conversion(&mut self, opening: Opening) {
         if let Some(conversion) = &mut self.conversion {
             conversion.reopens = true;
-            conversion.addresses.extend(addresses);
+            conversion.opening.append(opening);
         }
         if let Some(chooser) = &self.chooser {
             chooser.focus();
@@ -246,7 +247,7 @@ impl<E: Engine + 'static> Application<E> {
         let Conversion {
             profile: id,
             reopens,
-            addresses,
+            opening,
             ..
         } = conversion;
         let environment = &self.shared.environment;
@@ -261,9 +262,9 @@ impl<E: Engine + 'static> Application<E> {
         };
         if let Some(files) = converted.files.filter(|_| reopens) {
             let data = ProfileData::unlocked(id, files, environment);
-            self.add(data, addresses);
+            self.add(data, opening);
         } else if reopens || folder.is_displaced() {
-            self.open(RequestedProfile::Stored(id), addresses);
+            self.open(RequestedProfile::Stored(id), opening);
         }
         if let Some(chooser) = &mut self.chooser {
             chooser.end_conversion(outcome);

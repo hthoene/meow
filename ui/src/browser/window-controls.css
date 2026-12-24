@@ -1,0 +1,27 @@
+.meow-window-controls {
+  display: flex;
+  margin-block-start: calc(-1 * var(--bar-space));
+  margin-inline-start: auto;
+  padding-inline-start: var(--drag-space);
+
+  & > button {
+    display: grid;
+    place-items: center;
+    inline-size: var(--window-button-width);
+
+    &:hover {
+      background: var(--s2g-surface-sunken);
+    }
+
+    &:last-child:hover {
+      background: var(--s2g-danger);
+      color: var(--s2g-on-danger);
+    }
+
+    & > svg {
+      inline-size: var(--window-icon-size);
+      block-size: var(--window-icon-size);
+      stroke-width: 1;
+    }
+  }
+}

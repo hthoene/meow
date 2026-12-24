@@ -3,7 +3,7 @@
 use serde_json::json;
 
 use super::fixture::{Fixture, wait};
-use crate::{NewTab, TabChange, TabEvent, TabId};
+use crate::{NewTab, TabChange, TabEvent, TabId, WindowId};
 
 impl Fixture {
     fn go(&mut self, tab: u32, address: &str) {
@@ -49,6 +49,7 @@ fn a_tab_stays_beside_its_opener_until_it_has_an_address() {
     let mut fixture = Fixture::with_website();
     let new = NewTab {
         id: TabId(20),
+        window: WindowId(1),
         foreground: false,
         link: None,
     };

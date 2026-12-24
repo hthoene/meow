@@ -3,12 +3,16 @@
 use serde_json::json;
 
 use super::fixture::{Fixture, wait};
-use crate::{NavigationStep, NewTab, ProfileId, TabChange, TabEvent, TabId, WindowEvent};
+use crate::{
+    EventHandler, NavigationStep, NewTab, ProfileId, TabChange, TabEvent, TabId, WindowEvent,
+};
 
 impl Fixture {
     fn follow_link(&mut self, from: u32, to: u32, link: Option<&str>) {
+        let window = self.browser.window_for_tabs(TabId(from));
         let new = NewTab {
             id: TabId(to),
+            window: window.unwrap(),
             foreground: true,
             link: link.map(str::to_owned),
         };

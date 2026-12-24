@@ -8,6 +8,7 @@ import type {
   ShortcutOwner,
   ShortcutProblem,
   ShortcutTopic,
+  UiEvent,
 } from '../protocol.ts';
 import { describeKeys, keysOf } from '../shortcut.ts';
 import { createBox, createText, createTitle } from './row.ts';
@@ -39,10 +40,15 @@ export class ShortcutSection {
 
   start(platform: Platform, groups: ShortcutGroup[]): void {
     this.#platform = platform;
-    this.show(groups);
+    this.#show(groups);
   }
 
-  show(groups: ShortcutGroup[]): void {
+  receive(event: UiEvent): void {
+    if (event.type === 'shortcutsChanged') this.#show(event.groups);
+    if (event.type === 'shortcutPressed') this.#press(event.keys, event.problem);
+  }
+
+  #show(groups: ShortcutGroup[]): void {
     this.#groups = groups;
     applyShortcuts((action) => {
       const keys = keysOf(this.#groups, action);
@@ -58,7 +64,7 @@ export class ShortcutSection {
   }
 
   /** Shows the combination that was pressed for the row that is changed. */
-  press(keys: string, problem: ShortcutProblem | null): void {
+  #press(keys: string, problem: ShortcutProblem | null): void {
     const description = describeKeys(keys, this.#platform, ' + ');
     this.#edited?.recorder.show(keys, description, problem && this.#explain(problem));
   }

@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en" data-s2g-theme="keynote" data-mode="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: meow:"
+    />
+    <title>Meow</title>
+    <link rel="stylesheet" href="app.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <svg hidden>
+      <symbol id="icon-close" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17" /></symbol>
+      <symbol id="icon-back" viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6" /></symbol>
+      <symbol id="icon-reload" viewBox="0 0 24 24">
+        <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9m0-5v5h-5" />
+      </symbol>
+      <symbol id="icon-globe" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8.5" />
+        <path d="M3.5 12h17M12 3.5c5 5 5 12 0 17-5-5-5-12 0-17" />
+      </symbol>
+      <symbol id="icon-puzzle" viewBox="0 0 24 24">
+        <path
+          d="M10 5.5a2 2 0 1 1 4 0V7h3v4h1.5a2 2 0 1 1 0 4H17v4h-4v-1.5a2 2 0 1 0-4 0V19H5v-4h1.5a2 2 0 1 0 0-4H5V7h5z"
+        />
+      </symbol>
+      <symbol id="icon-download" viewBox="0 0 24 24">
+        <path d="M12 4v11m-5-5 5 5 5-5" />
+        <path class="meow-download-line" d="M5 19.5h14" />
+      </symbol>
+      <symbol id="icon-warning" viewBox="0 0 24 24">
+        <path d="M12 4.5 3.5 19h17zM12 10v4m0 2.4v.1" />
+      </symbol>
+      <symbol id="icon-popup" viewBox="0 0 24 24">
+        <path d="M12.5 18.5H4v-13h16v6M4 9.5h16M16 15l4.5 4.5M20.5 15 16 19.5" />
+      </symbol>
+      <symbol id="icon-external" viewBox="0 0 24 24">
+        <path d="M13.5 4.5h6v6m0-6-8.5 8.5M10 6H5.5v12.5H18V14" />
+      </symbol>
+      <symbol id="icon-camera" viewBox="0 0 24 24">
+        <path d="M3.5 7h11.5v10H3.5zM15 11l5.5-3v8L15 13z" />
+      </symbol>
+      <symbol id="icon-microphone" viewBox="0 0 24 24">
+        <path
+          d="M9.3 6.2a2.7 2.7 0 0 1 5.4 0v5.3a2.7 2.7 0 0 1-5.4 0zM6 11.5a6 6 0 0 0 12 0M12 17.5v3"
+        />
+      </symbol>
+      <symbol id="icon-location" viewBox="0 0 24 24">
+        <path
+          d="M12 20.5c-4-4.3-6-7.5-6-10.2a6 6 0 0 1 12 0c0 2.7-2 5.9-6 10.2zM12 12.5a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z"
+        />
+      </symbol>
+      <symbol id="icon-bell" viewBox="0 0 24 24">
+        <path
+          d="M5 17h14c-1.3-1.4-1.8-2.8-1.8-6.2a5.2 5.2 0 0 0-10.4 0C6.8 14.2 6.3 15.6 5 17zM10 20h4"
+        />
+      </symbol>
+      <symbol id="icon-message" viewBox="0 0 24 24">
+        <path d="M4.5 5h15v11h-8.5l-4 3.5V16H4.5z" />
+      </symbol>
+      <symbol id="icon-permission" viewBox="0 0 24 24">
+        <path d="M8 19.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM10.5 13.5l8-8M15.5 8.5l2.5 2.5" />
+      </symbol>
+      <symbol id="icon-minimize" viewBox="0 0 10 10"><path d="M0 5.5h10" /></symbol>
+      <symbol id="icon-maximize" viewBox="0 0 10 10"><path d="M.5.5h9v9h-9z" /></symbol>
+      <symbol id="icon-restore" viewBox="0 0 10 10">
+        <path d="M.5 2.5h7v7h-7zM2.5 2.5v-2h7v7h-2" />
+      </symbol>
+      <symbol id="icon-exit" viewBox="0 0 10 10"><path d="m0 0 10 10M10 0 0 10" /></symbol>
+    </svg>
+
+    <header id="bar" class="meow-bar meow-app-bar" hidden>
+      <nav class="meow-tools" data-label="navigation">
+        <button id="back" class="meow-tool" type="button" data-label="back" data-tooltip="back">
+          <svg aria-hidden="true"><use href="#icon-back" /></svg>
+        </button>
+        <button id="reload" class="meow-tool" type="button">
+          <svg aria-hidden="true"><use href="#icon-reload" /></svg>
+        </button>
+      </nav>
+
+      <div id="address-form" class="meow-app-place">
+        <button id="website" class="meow-app-site" type="button" aria-haspopup="dialog">
+          <span id="app-icon"></span>
+          <strong id="app-name"></strong>
+          <span id="app-warning" class="meow-app-warning" data-text="notSecure" hidden></span>
+          <span id="app-address" class="meow-app-address" dir="ltr">
+            <span></span><span></span>
+          </span>
+        </button>
+        <button id="question" class="meow-tool" type="button" aria-haspopup="dialog" hidden>
+          <svg id="question-icon" aria-hidden="true"><use href="#icon-permission" /></svg>
+        </button>
+        <button
+          id="zoom"
+          class="meow-address-sign"
+          type="button"
+          aria-haspopup="menu"
+          hidden
+        ></button>
+        <button id="popups" class="meow-tool" type="button" aria-haspopup="dialog" hidden>
+          <svg aria-hidden="true"><use href="#icon-popup" /></svg>
+        </button>
+      </div>
+
+      <div class="meow-app-end">
+        <div class="meow-notice" role="status">
+          <div id="hang" class="meow-notice-content" hidden>
+            <span data-text="pageHangs"></span>
+            <button
+              id="wait-for-page"
+              class="meow-text-button meow-plain-button"
+              type="button"
+              data-text="waitForPage"
+            ></button>
+            <button
+              id="end-page"
+              class="meow-text-button meow-plain-button"
+              type="button"
+              data-text="endPage"
+            ></button>
+          </div>
+        </div>
+        <div id="extensions" class="meow-tools" role="group" data-label="extensions" hidden></div>
+        <button
+          id="downloads"
+          class="meow-tool meow-downloads"
+          type="button"
+          aria-haspopup="dialog"
+          hidden
+        >
+          <svg aria-hidden="true"><use href="#icon-download" /></svg>
+          <progress id="download-progress" class="s2g-progress" aria-hidden="true"></progress>
+        </button>
+        <button
+          id="open-in-tab"
+          class="meow-tool"
+          type="button"
+          data-label="openInMeow"
+          data-tooltip="openInMeow"
+        >
+          <svg aria-hidden="true"><use href="#icon-external" /></svg>
+        </button>
+      </div>
+      <div id="window-controls" class="meow-window-controls" role="group" data-label="window">
+        <button id="minimize" type="button" data-label="minimize">
+          <svg aria-hidden="true"><use href="#icon-minimize" /></svg>
+        </button>
+        <button id="maximize" type="button">
+          <svg aria-hidden="true"><use href="#icon-maximize" /></svg>
+        </button>
+        <button id="close-window" type="button" data-label="closeWindow">
+          <svg aria-hidden="true"><use href="#icon-exit" /></svg>
+        </button>
+      </div>
+    </header>
+    <span id="question-status" class="meow-spoken" role="status"></span>
+    <span id="popup-status" class="meow-spoken" role="status"></span>
+  </body>
+</html>

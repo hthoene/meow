@@ -2,6 +2,8 @@
 
 use std::rc::Rc;
 
+#[cfg(target_os = "linux")]
+use cef::LinuxWindowProperties;
 use cef::{
     Browser, BrowserSettings, BrowserView, BrowserViewDelegate, CefString, ChromeToolbarType,
     ImplBrowser, ImplBrowserViewDelegate, ImplFrame, ImplPanel, ImplPanelDelegate,
@@ -24,7 +26,7 @@ use crate::{
     permissions::Prompt,
     profile::Profile,
     state::{self, Job, State, post},
-    window::{BrowserWindow, set_icon},
+    window::BrowserWindow,
 };
 
 /// How a tab goes that the user closed, unless its page asks them to stay and they do.
@@ -248,6 +250,17 @@ wrap_window_delegate! {
             state::with(|state| state.window_of(self.id)?.native()).flatten()
         }
 
+        #[cfg(target_os = "linux")]
+        fn linux_window_properties(
+            &self,
+            _window: Option<&mut Window>,
+            properties: Option<&mut LinuxWindowProperties>,
+        ) -> i32 {
+            let owner = state::with(|state| state.window_of(self.id)).flatten();
+            let described = owner.zip(properties);
+            described.is_some_and(|(owner, properties)| owner.describe(properties)).into()
+        }
+
         fn initial_bounds(&self, _window: Option<&mut Window>) -> Rect {
             let area = state::with(|state| Some(state.window_of(self.id)?.page_area()));
             area.flatten().unwrap_or_default()
@@ -259,8 +272,8 @@ wrap_window_delegate! {
             window.set_to_fill_layout();
             if let Some(owner) = state::with(|state| state.window_of(self.id)).flatten() {
                 canvas::recolor_window(&owner, window);
+                owner.identify(window);
             }
-            set_icon(window);
             window.add_child_view(view.map(|view| View::from(&view)).as_mut());
         }
 

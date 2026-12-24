@@ -1,4 +1,5 @@
 mod add_ons;
+mod apps;
 mod bookmarks;
 mod buttons;
 mod default_browser;
@@ -152,6 +153,7 @@ fn a_tab_opened_by_a_page_in_the_background_stays_there() {
     let mut fixture = Fixture::new();
     let tab = NewTab {
         id: TabId(7),
+        window: WindowId(1),
         foreground: false,
         link: None,
     };

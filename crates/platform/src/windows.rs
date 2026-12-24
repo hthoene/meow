@@ -1,5 +1,7 @@
 #[path = "windows/default_browser.rs"]
 mod default_browser;
+#[path = "windows/entries.rs"]
+mod entries;
 
 use std::{
     iter::once,
@@ -28,8 +30,9 @@ use windows_sys::{
     w,
 };
 
-pub(crate) use self::default_browser::{
-    announce_programs, choose_default_browser, is_default_browser,
+pub(crate) use self::{
+    default_browser::{announce_programs, choose_default_browser, is_default_browser},
+    entries::{create_entry, has_entry, identify_window, remove_entry},
 };
 use crate::folder;
 
@@ -168,7 +171,7 @@ pub(crate) fn open_address(address: &str) -> bool {
 
 /// Extensions of the shell need COM on the calling thread.
 #[expect(unsafe_code, reason = "the standard library does not know COM")]
-fn with_com(action: impl FnOnce() -> bool) -> bool {
+fn with_com<T>(action: impl FnOnce() -> T) -> T {
     // SAFETY: The first argument has to be null, the second one is a valid mode.
     let is_ready = unsafe { CoInitializeEx(null(), COINIT_APARTMENTTHREADED.cast_unsigned()) } >= 0;
     let result = action();

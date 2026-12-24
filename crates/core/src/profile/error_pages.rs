@@ -62,7 +62,7 @@ impl<E: Engine> Profile<E> {
         let tab = window.tabs.get(id);
         if may_go_back && tab.is_some_and(|tab| tab.shown.can_go_back) {
             self.engine().go_back(id);
-        } else if window.tabs.all().len() > 1 {
+        } else if window.tabs.all().len() > 1 || window.app.is_some() {
             self.close_tab(id);
         } else {
             let address = &self.data.settings.get().new_tab_address;

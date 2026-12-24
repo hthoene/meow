@@ -68,6 +68,7 @@ impl<E: Engine> Profile<E> {
                     Menu::Zoom => Some(MenuTopic::Zoom),
                     Menu::Website => Some(MenuTopic::Website),
                     Menu::Popups => Some(MenuTopic::Popups),
+                    Menu::InstallApp => Some(MenuTopic::InstallApp),
                     _ => None,
                 };
                 self.open_menu(window, menu, topic, anchor);
@@ -103,6 +104,7 @@ impl<E: Engine> Profile<E> {
             UiCommand::Bookmarks { command } => self.bookmark_command(window, command),
             UiCommand::History { command } => self.history_command(window, command),
             UiCommand::BrowsingData { command } => self.browsing_data_command(window, command),
+            UiCommand::Apps { command } => self.app_command(window, command),
             UiCommand::Import { command } => self.import_command(window, command),
             UiCommand::Find { id, command } => self.find_command(id, command),
             // The application handles these, because they concern other profiles as well.
@@ -188,6 +190,7 @@ impl<E: Engine> Profile<E> {
         let state = BrowserState {
             platform: self.shared.environment.platform,
             window: shown.state,
+            app: self.describe_app_of(shown),
             tabs: shown
                 .tabs
                 .all()

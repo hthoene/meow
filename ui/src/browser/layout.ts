@@ -6,6 +6,14 @@ import type { BrowserState, Layout, TabPlacement } from '../protocol.ts';
 /** How long the first frame may take, in milliseconds. Mostly it is there after a tenth of that. */
 const FIRST_FRAME_LIMIT = 500;
 
+/** Calls `report` for the first frame and whenever one of the parts gets another size. */
+export function watchSizes(parts: HTMLElement[], report: () => void): void {
+  const observer = new ResizeObserver(report);
+  for (const part of parts) observer.observe(part);
+  // The window only appears after the first report, and Windows may draw no frame before that.
+  setTimeout(report, FIRST_FRAME_LIMIT);
+}
+
 /** Arranges the bar as configured and tells the browser how much space it takes. */
 export class BarLayout {
   readonly #bar = byId('bar', HTMLElement);
@@ -43,15 +51,9 @@ export class BarLayout {
   show(): void {
     if (!this.#bar.hidden) return;
     this.#bar.hidden = false;
-    const observer = new ResizeObserver(() => {
+    watchSizes([this.#bar, this.#tabRow, ...this.#rows()], () => {
       this.#report();
     });
-    const parts = [this.#bar, this.#tabRow, ...this.#rows()];
-    for (const part of parts) observer.observe(part);
-    // The window only appears after the first report, and Windows may draw no frame before that.
-    setTimeout(() => {
-      this.#report();
-    }, FIRST_FRAME_LIMIT);
   }
 
   /** Keeps the order of the document, and with it of the Tab key, equal to what is visible. */

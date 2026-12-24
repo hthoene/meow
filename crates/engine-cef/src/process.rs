@@ -17,6 +17,10 @@ pub type Icon = [&'static [u8]; 2];
 /// The number of the icon in Meow's program for Windows, which the packaging puts there.
 const PROGRAM_ICON: i32 = 1;
 
+/// Lets Windows show a window as the program with this name. Returns whether it agreed.
+#[cfg(target_os = "windows")]
+pub type IdentifyWindow = fn(*mut std::ffi::c_void, &str) -> bool;
+
 /// Creates the browser once the engine is ready.
 pub type StartBrowser = Box<dyn FnOnce(CefEngine) -> Box<dyn EventHandler>>;
 
@@ -38,6 +42,8 @@ pub struct Config {
     /// The files of the interface by path, for example `index.html`.
     pub interface: &'static [(&'static str, &'static [u8])],
     pub icon: Icon,
+    #[cfg(target_os = "windows")]
+    pub identify_window: IdentifyWindow,
     pub start: StartBrowser,
     pub after_end: AfterEnd,
 }

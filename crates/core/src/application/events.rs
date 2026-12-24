@@ -69,4 +69,9 @@ impl<E: Engine + 'static> EventHandler for Application<E> {
         let profile = profiles.find(|profile| profile.window_of(tab).is_some())?;
         (!profile.is_temporary()).then(|| private_link_title(&profile.language()))
     }
+
+    fn window_for_tabs(&mut self, opener: TabId) -> Option<WindowId> {
+        let mut profiles = self.profiles.iter_mut();
+        profiles.find_map(|profile| profile.window_for_tabs(opener))
+    }
 }

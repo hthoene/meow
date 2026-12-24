@@ -42,7 +42,9 @@ impl<E: Engine> Profile<E> {
             let modules = &self.data.modules;
             let tab = self.window(window).and_then(|window| window.tabs.active());
             let module = modules.find_running(module);
-            if module.is_none_or(|module| !modules.is_enabled(module, command, tab)) {
+            let is_enabled = module.is_some_and(|module| modules.is_enabled(module, command, tab));
+            // Modules do not know the windows of installed websites.
+            if !is_enabled || self.is_app_window(window) {
                 return KeyUse::Free;
             }
         }
@@ -72,7 +74,7 @@ impl<E: Engine> Profile<E> {
         }
         match self.data.keymap.owner(key).cloned() {
             Some(ShortcutOwner::Browser { action }) => self.run(window, action),
-            Some(ShortcutOwner::Module { module, command }) => {
+            Some(ShortcutOwner::Module { module, command }) if !self.is_app_window(window) => {
                 if let Some(module) = self.data.modules.find_running(&module) {
                     let tab = self.window(window).and_then(|window| window.tabs.active());
                     let invocation =
@@ -80,7 +82,7 @@ impl<E: Engine> Profile<E> {
                     self.invoke(window, tab, module, invocation);
                 }
             }
-            None => {}
+            _ => {}
         }
     }
 
@@ -144,6 +146,9 @@ impl<E: Engine> Profile<E> {
     }
 
     fn run(&mut self, id: WindowId, action: BrowserAction) {
+        if self.is_app_window(id) {
+            return self.run_in_app(id, action);
+        }
         match action {
             BrowserAction::NewTab => self.open_empty_tab(id),
             BrowserAction::NewWindow => self.open_window(Vec::new()),
@@ -169,6 +174,21 @@ impl<E: Engine> Profile<E> {
                         self.activate(target);
                     }
                 } else if let Some(active) = active {
+                    self.run_on_tab(active, action);
+                }
+            }
+        }
+    }
+
+    /// Leaves out what is about tabs or the address bar.
+    fn run_in_app(&mut self, id: WindowId, action: BrowserAction) {
+        match action {
+            BrowserAction::NewWindow => self.open_window(Vec::new()),
+            BrowserAction::Downloads => self.open_download_menu(id, Menu::Downloads),
+            BrowserAction::CloseTab | BrowserAction::CloseWindow => self.request_close(id),
+            _ => {
+                let active = self.window(id).and_then(|window| window.tabs.active());
+                if let Some(active) = active {
                     self.run_on_tab(active, action);
                 }
             }

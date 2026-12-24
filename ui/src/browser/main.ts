@@ -1,4 +1,5 @@
 import { applyAppearance } from '../appearance.ts';
+import { byId } from '../dom.ts';
 import { connectHost } from '../host.ts';
 import { applyLanguage } from '../language.ts';
 import type { BrowserState, UiEvent } from '../protocol.ts';
@@ -9,6 +10,7 @@ import { DownloadButton } from './download-button.ts';
 import { ExtensionBar } from './extension-bar.ts';
 import { ExtensionQuestions } from './extension-questions.ts';
 import { BarLayout } from './layout.ts';
+import { InstallSign } from './install-sign.ts';
 import { MainMenuButton } from './main-menu-button.ts';
 import { ModuleButtons } from './module-buttons.ts';
 import { PopupSign } from './popup-sign.ts';
@@ -38,13 +40,14 @@ const parts = [
   new QuestionSign(send),
   new ZoomSign(send),
   new PopupSign(send),
+  new InstallSign(send),
   new HangNotice(send),
   new TidyNotice(send),
   new ModuleButtons(send),
   new ExtensionBar(send),
   new BookmarkButton(send),
   new BookmarkBar(send),
-  new DownloadButton(send),
+  new DownloadButton(send, byId('main-menu', HTMLElement)),
   new UpdateButton(send),
   new ProfileButton(send),
   new MainMenuButton(send),

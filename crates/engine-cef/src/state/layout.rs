@@ -101,7 +101,9 @@ impl State {
             previous.hide();
         }
         let title = self.title(id);
-        if let Some(window) = owner.native() {
+        // An app keeps its name until its page has a title.
+        let has_title = !title.is_empty() || owner.app().is_none();
+        if let Some(window) = owner.native().filter(|_| has_title) {
             window.set_title(Some(&CefString::from(title.as_str())));
         }
         self.report_zoom(id);
