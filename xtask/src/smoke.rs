@@ -11,6 +11,7 @@ mod external;
 mod inspected;
 mod installed;
 mod page;
+mod pdf;
 mod private_windows;
 mod profiles;
 mod protected;
@@ -40,13 +41,14 @@ const PAUSE: Duration = Duration::from_millis(100);
 type Part = fn(&Start<'_>, &str) -> Result<(), Error>;
 
 /// New parts are added here.
-const PARTS: [(&str, Part); 12] = [
+const PARTS: [(&str, Part); 13] = [
     ("extensions", extensions::check),
     ("private", private_windows::check),
     ("protected", protected::check),
     ("tabs", tabs::check),
     ("transfer", transfer::check),
     ("inspected", inspected::check),
+    ("pdf", pdf::check),
     ("downloads", downloads::check),
     ("sleep", sleep::check),
     ("canvas", canvas::check),
