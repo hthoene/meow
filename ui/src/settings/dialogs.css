@@ -49,6 +49,6 @@
   }
 }
 
-.meow-import-failure {
+.s2g-description-list > div > .meow-import-failure {
   color: var(--s2g-danger);
 }

@@ -59,7 +59,8 @@ export class ImportSummary {
       this.#createRow(kind, names[kind]),
     );
     this.#list.replaceChildren(...rows.filter((row) => row !== null));
-    this.#advice.hidden = this.#result.passwords === null || this.#file === null;
+    // After a failure it may be another file, or the user still needs it.
+    this.#advice.hidden = this.#result.passwords?.type !== 'done' || this.#file === null;
     this.#advice.replaceChildren(
       createNotice('warning', deleteFile, deleteFileHint(this.#file ?? '')),
     );
