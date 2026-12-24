@@ -8,6 +8,7 @@ import type {
   ExtensionAction,
   ExternalExtension,
   Layout,
+  ModuleButton,
   ModuleSetting,
   ModuleSettings,
   ProfileEntry,
@@ -109,6 +110,16 @@ function createDownloads(count: number): DownloadPart {
   };
 }
 
+const MODULE_BUTTON: ModuleButton = {
+  module: 'sample',
+  command: 'press',
+  title: 'Sample button',
+  icon: 'shield',
+  disabled: false,
+  checked: false,
+  badge: '',
+};
+
 /**
  * Reads options such as `?tabs=30&websites=3&mode=pitchBlack&platform=macOs&side=left&address=centered&external=2&profiles=3&downloads=4&language=de`.
  * `addOns=running,off,failed,unusable` shows add-ons, `offer=first`, `more`, `older` or `failed` is the chosen file.
@@ -152,20 +163,12 @@ export function createState(options: URLSearchParams): BrowserState {
     extensions: createExtensions(),
     externalExtensions: createExternalExtensions(Number(options.get('external') ?? '0')),
     extensionSettings: { askAboutExternal: true },
-    moduleButtons: [
-      {
-        module: 'sample',
-        command: 'press',
-        title: 'Sample button',
-        icon: 'shield',
-        disabled: false,
-        checked: false,
-        badge: '',
-      },
-    ],
+    moduleButtons: [MODULE_BUTTON],
     modules: [...createModules(), ...createAddOnSettings(options)],
     addOns: createAddOns(options),
     addOnInstallation: { type: 'idle' },
+    // The stand-in for the shortcuts sets them.
+    shortcuts: [],
     privacy: createPrivacy(),
     profiles: createProfiles(options),
     ...createDownloads(Number(options.get('downloads') ?? '0')),

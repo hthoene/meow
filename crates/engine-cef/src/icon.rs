@@ -5,9 +5,9 @@ use cef::{
     ImplBrowserHost, ImplDownloadImageCallback, ImplImage, WrapDownloadImageCallback,
     base64_encode, rc::Rc, wrap_download_image_callback,
 };
-use meow_core::{AppIcon, TabChange, TabEvent, TabId};
+use meow_core::{AppIcon, TabId};
 
-use crate::state;
+use crate::{page_icons::IconPage, state};
 
 /// The interface shows 16 CSS pixels, on sharp screens up to twice as many.
 const MAX_SIZE_PIXELS: u32 = 32;
@@ -17,9 +17,9 @@ pub(crate) fn data_address(mime_type: &str, content: &[u8]) -> String {
     format!("data:{mime_type};base64,{encoded}")
 }
 
-pub(crate) fn download(browser: &Browser, tab: TabId, address: &str) {
+pub(crate) fn download(browser: &Browser, tab: TabId, page: IconPage, address: &str) {
     if let Some(host) = browser.host() {
-        let mut callback = ShowIcon::new(tab);
+        let mut callback = ShowIcon::new(tab, page);
         let address = CefString::from(address);
         host.download_image(Some(&address), 1, MAX_SIZE_PIXELS, 0, Some(&mut callback));
     }
@@ -28,6 +28,7 @@ pub(crate) fn download(browser: &Browser, tab: TabId, address: &str) {
 wrap_download_image_callback! {
     struct ShowIcon {
         tab: TabId,
+        page: IconPage,
     }
 
     impl DownloadImageCallback {
@@ -38,8 +39,8 @@ wrap_download_image_callback! {
             image: Option<&mut Image>,
         ) {
             let icon = image.and_then(|image| encode(image));
-            let change = TabChange::Icon(icon.map(|icon| data_address("image/png", &icon.png)));
-            state::with(|state| state.emit_for_tab(self.tab, TabEvent::Changed(change)));
+            let icon = icon.map(|icon| data_address("image/png", &icon.png));
+            state::with(|state| state.show_icon(self.tab, self.page.clone(), icon));
         }
     }
 }

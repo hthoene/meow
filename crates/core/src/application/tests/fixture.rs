@@ -13,7 +13,7 @@ use tempfile::TempDir;
 
 use super::fake_engine::FakeEngine;
 use crate::{
-    Application, Arguments, EngineEvent, Environment, EventHandler, Folders, Key, KeyPress, Launch,
+    Application, Arguments, EngineEvent, Environment, EventHandler, Folders, KeyPress, Launch,
     Platform, Preparation, ProfileEvent, ProfileId, TabEvent, TabId, WindowEvent, WindowId,
     WindowState, add_ons::testing::TestRunner, apps::TestEntries, default_browser::TestBrowser,
     file_opener::NoFiles, modules::NoClipboard, programs::TestPrograms,
@@ -34,6 +34,10 @@ pub(super) const PASSWORD: &str = "correct horse";
 /// The place of a button, as the interface describes it.
 pub(super) fn anchor() -> Value {
     json!({"button": {"x": 0.0, "y": 0.0, "width": 9.0, "height": 9.0}, "pressedAt": null})
+}
+
+pub(super) fn combination(keys: &str) -> KeyPress {
+    KeyPress::parse(keys, Platform::Linux).unwrap()
 }
 
 /// A module with one setting.
@@ -139,16 +143,17 @@ impl Fixture {
         self.window(window, WindowEvent::InterfaceMessage(command.to_string()));
     }
 
-    pub(super) fn press(&mut self, key: Key) {
-        let key = KeyPress {
-            key,
-            command: true,
-            control: false,
-            shift: false,
-            alt: false,
-            alt_graph: false,
+    pub(super) fn press(&mut self, keys: &str) {
+        self.press_in(1, keys);
+    }
+
+    /// Presses a combination such as `Mod+Shift+T`.
+    pub(super) fn press_in(&mut self, window: u32, keys: &str) {
+        let event = WindowEvent::Shortcut {
+            key: combination(keys),
+            is_repeated: false,
         };
-        self.window(1, WindowEvent::Shortcut(key));
+        self.window(window, event);
     }
 
     /// The user clicks on another window.

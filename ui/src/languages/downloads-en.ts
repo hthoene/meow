@@ -56,7 +56,7 @@ export const downloads = {
   askDownloadPlaceHint: 'Otherwise files go straight to the folder.',
   downloadButtonShown: 'Button in the toolbar',
   downloadButtonShownHint:
-    'Automatic shows it as soon as there is a download. The list also opens with Ctrl + J, or Cmd + J on a Mac. It is empty again after a restart.',
+    'Automatic shows it as soon as there is a download.[ The list also opens with {downloads}.] It is empty again after a restart.',
 };
 
 function describeLoss(unfinished: number): string {

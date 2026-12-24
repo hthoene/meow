@@ -253,6 +253,11 @@ impl<E: Engine> Profile<E> {
             } => self.show_suggestions(window, number, pages, searches),
             Answer::Forgotten { visits } => self.forget_visits(visits),
             Answer::Found { window, list } => self.show_visits(window, list),
+            Answer::Icons { window, icons } => {
+                if !icons.is_empty() {
+                    self.send_steps(window, &icons);
+                }
+            }
             Answer::Counted {
                 window,
                 span,

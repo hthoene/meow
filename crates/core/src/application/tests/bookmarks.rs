@@ -4,7 +4,7 @@ use super::{
     fixture::{Fixture, anchor},
     profiles::two_open_profiles,
 };
-use crate::{Key, TabEvent, engine::TabChange};
+use crate::{TabEvent, engine::TabChange};
 
 const PAGE: &str = "https://a.example/";
 
@@ -42,7 +42,7 @@ fn the_shortcut_saves_the_page_once_and_leads_to_its_form() {
     let mut fixture = Fixture::new();
     visit(&mut fixture, 1, PAGE);
     for _ in 0..2 {
-        fixture.press(Key::Character('D'));
+        fixture.press("Mod+D");
         let requested = last(&fixture, "bookmarkMenuRequested");
         open_menu(&mut fixture, &requested["topic"]);
         let menu = menu(&mut fixture);
@@ -79,7 +79,7 @@ fn the_star_follows_the_visible_page() {
 #[test]
 fn all_windows_of_the_profile_show_a_change_in_their_bar() {
     let mut fixture = two_open_profiles();
-    fixture.press(Key::Character('N'));
+    fixture.press("Mod+N");
     let window = 3;
     fixture.draw(window);
     visit(&mut fixture, 3, PAGE);

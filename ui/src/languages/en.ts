@@ -8,6 +8,7 @@ import { mainMenu } from './main-menu-en.ts';
 import { passwords } from './passwords-en.ts';
 import { questions } from './questions-en.ts';
 import { search } from './search-en.ts';
+import { shortcuts } from './shortcuts-en.ts';
 import { system } from './system-en.ts';
 import { tabSigns } from './tab-signs-en.ts';
 import { websites } from './websites-en.ts';
@@ -189,7 +190,7 @@ export const en = {
     'When another program opens a page of this computer again, such as localhost, its tab reloads. It stays as it is if you started to type something.',
   keepClosed: 'Remember closed tabs',
   keepClosedHint:
-    'You can also reopen them after a restart, with Ctrl + Shift + T or Cmd + Shift + T on a Mac. Meow only keeps their title and address.',
+    'You can also reopen them after a restart[, with {reopenTab}]. Meow only keeps their title and address.',
   closedDays: 'Forget closed tabs after',
   days: 'days',
   closedDaysHint: 'Then they are also gone from “Recently closed”.',
@@ -239,6 +240,7 @@ export const en = {
   ...downloads,
   ...history,
   ...search,
+  ...shortcuts,
   ...addOns,
   ...passwords,
   ...system,
@@ -310,7 +312,7 @@ export const en = {
   fixedProfileHint: 'Opens no matter which profile you used last.',
   profileButton: 'Profile button',
   profileButtonHint:
-    'Automatic shows it as soon as you have a second profile. The menu also opens with Ctrl + Shift + M, or Cmd + Shift + M on a Mac.',
+    'Automatic shows it as soon as you have a second profile.[ The menu also opens with {profileMenu}.]',
   always: 'Always',
   never: 'Never',
 

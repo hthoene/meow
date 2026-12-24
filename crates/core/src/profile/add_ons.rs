@@ -253,6 +253,7 @@ impl<E: Engine> Profile<E> {
         self.data.settings.update(|settings| {
             settings.modules.remove(id);
             settings.module_buttons.reset(id);
+            settings.shortcuts.forget_module(id);
             settings.disabled_add_ons.remove(id);
         });
         self.show_changed_modules();
@@ -282,6 +283,7 @@ impl<E: Engine> Profile<E> {
         self.update_all_module_buttons();
         self.show_modules();
         self.show_add_ons();
+        self.renew_shortcuts();
     }
 
     pub(super) fn show_add_ons(&self) {

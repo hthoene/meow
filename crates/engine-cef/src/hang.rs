@@ -13,9 +13,9 @@ use cef::{
 use meow_core::{PageAction, TabChange, TabEvent, TabId};
 
 use crate::{
-    chrome_keys::PRINT,
     state::{Job, State, post_delayed},
     tab::Tab,
+    tools::PRINT,
 };
 
 const QUESTION: &str = "responds";

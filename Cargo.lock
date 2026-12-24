@@ -1774,7 +1774,9 @@ name = "meow-addon-runtime"
 version = "0.1.2"
 dependencies = [
  "meow-module-api",
+ "tempfile",
  "thiserror 2.0.21",
+ "tracing",
  "wasmparser",
  "wasmtime",
  "wit-component",

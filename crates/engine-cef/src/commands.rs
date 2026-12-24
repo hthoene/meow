@@ -9,13 +9,13 @@ use cef::{
     ImplKeyboardHandler, KeyEvent, KeyboardHandler, WindowOpenDisposition, WrapCommandHandler,
     WrapKeyboardHandler, rc::Rc, wrap_command_handler, wrap_keyboard_handler,
 };
-use meow_core::{FindStep, KeyPress, PagePlace, TabEvent, WindowEvent};
+use meow_core::{FindStep, KeyPress, KeyUse, PagePlace, TabEvent, WindowEvent};
 
 use crate::{
-    chrome_keys::{self, FIND, FIND_NEXT, FIND_PREVIOUS},
     client::Role,
     keys, page_scheme,
     state::{self, Job, post},
+    tools::VIEW_SOURCE,
 };
 
 /// The event of the operating system behind a key press.
@@ -33,7 +33,9 @@ const NEW_WINDOW: i32 = 34000;
 const NEW_INCOGNITO_WINDOW: i32 = 34001;
 const NEW_TAB: i32 = 34014;
 const SELECT_NEXT_TAB: i32 = 34016;
-pub(crate) const VIEW_SOURCE: i32 = 35002;
+const FIND: i32 = 37000;
+const FIND_NEXT: i32 = 37001;
+const FIND_PREVIOUS: i32 = 37002;
 /// The help of Chrome is about Chrome. The first one belongs to F1.
 const HELP: [i32; 2] = [40019, 40020];
 /// Passwords, history, deleting data, settings and extensions, see `Profile::can_show`. The others save
@@ -47,28 +49,31 @@ pub(crate) fn has_tab_bar(host: &BrowserHost) -> bool {
     host.can_execute_chrome_command(SELECT_NEXT_TAB) != 0
 }
 
-/// Handles the press of a key that Meow uses itself. Returns whether it is one.
-pub(crate) fn use_key(role: Role, event: &KeyEvent) -> bool {
-    let Some(key) = keys::pressed(event) else {
-        return false;
-    };
-    let is_used = state::with(|state| {
-        let window = state.window_of_role(role);
-        window.map_or(key.is_shortcut(), |window| state.uses_key(window.id, key))
-    });
-    if is_used != Some(true) {
-        return false;
-    }
-    press(role, key);
-    true
+/// Who gets the key, if the event is the press of one that shortcuts can use.
+fn key_use(role: Role, event: &KeyEvent) -> Option<(KeyPress, KeyUse)> {
+    let key = keys::pressed(event)?;
+    let window = state::with(|state| state.window_of_role(role)).flatten()?;
+    let key_use = state::with(|state| state.key_use(window.id, key))?;
+    Some((key, key_use))
 }
 
-fn press(role: Role, key: KeyPress) {
+fn press(role: Role, key: KeyPress, event: &KeyEvent) {
+    let is_repeated = keys::is_repeated(event);
     state::with(|state| {
         if let Some(window) = state.window_of_role(role) {
-            state.emit_for_window(window.id, WindowEvent::Shortcut(key));
+            state.emit_for_window(window.id, WindowEvent::Shortcut { key, is_repeated });
         }
     });
+}
+
+/// Handles the press of a key where no page can use it. Returns whether it is for Meow or for nobody.
+pub(crate) fn use_key(role: Role, event: &KeyEvent) -> bool {
+    match key_use(role, event) {
+        Some((key, KeyUse::Meow | KeyUse::MeowAfterPage)) => press(role, key, event),
+        Some((_, KeyUse::Page)) => {}
+        Some((_, KeyUse::Free)) | None => return false,
+    }
+    true
 }
 
 wrap_keyboard_handler! {
@@ -82,9 +87,23 @@ wrap_keyboard_handler! {
             _browser: Option<&mut Browser>,
             event: Option<&KeyEvent>,
             _system_event: SystemEvent<'_>,
-            _is_keyboard_shortcut: Option<&mut i32>,
+            is_keyboard_shortcut: Option<&mut i32>,
         ) -> i32 {
-            event.is_some_and(|event| use_key(self.role, event)).into()
+            let Some(event) = event else { return 0 };
+            match key_use(self.role, event) {
+                Some((key, KeyUse::Meow)) => {
+                    press(self.role, key, event);
+                    1
+                }
+                Some((_, KeyUse::MeowAfterPage | KeyUse::Page)) => {
+                    // Otherwise Chromium would use some of them before the page.
+                    if let Some(is_keyboard_shortcut) = is_keyboard_shortcut {
+                        *is_keyboard_shortcut = 1;
+                    }
+                    0
+                }
+                Some((_, KeyUse::Free)) | None => 0,
+            }
         }
 
         /// The page did not use the key.
@@ -94,19 +113,12 @@ wrap_keyboard_handler! {
             event: Option<&KeyEvent>,
             _system_event: SystemEvent<'_>,
         ) -> i32 {
-            if let Role::Interface(_) | Role::FindBar(_) = self.role {
-                let window = state::with(|state| state.window_of_role(self.role)).flatten();
-                let pressed = window.zip(event);
-                return pressed
-                    .is_some_and(|(window, event)| chrome_keys::pass_on(window.id, event))
-                    .into();
-            }
-            let closes = event.is_some_and(keys::is_escape);
+            let Some(event) = event else { return 0 };
             let (Role::ExtensionPopup(popup) | Role::Menu(popup) | Role::Panel(popup)) = self.role
             else {
-                return 0;
+                return use_key(self.role, event).into();
             };
-            if closes {
+            if keys::is_escape(event) {
                 post(Job::ClosePopup(popup));
                 return 1;
             }

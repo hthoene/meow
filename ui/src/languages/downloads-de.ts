@@ -60,7 +60,7 @@ export const downloads: typeof english = {
   askDownloadPlaceHint: 'Sonst landen Dateien direkt im Ordner.',
   downloadButtonShown: 'Knopf in der Symbolleiste',
   downloadButtonShownHint:
-    '„Automatisch“ zeigt ihn, sobald es einen Download gibt. Die Liste öffnet sich auch mit Strg + J, auf dem Mac mit Cmd + J. Nach einem Neustart ist sie wieder leer.',
+    '„Automatisch“ zeigt ihn, sobald es einen Download gibt.[ Die Liste öffnet sich auch mit {downloads}.] Nach einem Neustart ist sie wieder leer.',
 };
 
 function describeLoss(unfinished: number): string {

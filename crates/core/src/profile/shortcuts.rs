@@ -1,70 +1,254 @@
-//! What the keyboard shortcuts do.
+//! What the keyboard shortcuts do, and how the user changes them.
 
-use meow_ui_protocol::{BookmarkMenuTopic, Menu, TabId, UiEvent};
+use meow_module_api::ui::{CommandInvocation, CommandSource};
+use meow_ui_protocol::{
+    BookmarkMenuTopic, BrowserAction, Menu, ShortcutCommand, ShortcutGroup, ShortcutOwner, TabId,
+    UiEvent, ZoomStep,
+};
 
 use super::Profile;
-use crate::{Engine, WindowId, shortcut::Shortcut};
+use crate::{
+    Engine, KeyPress, KeyUse, WindowId,
+    engine::{EngineTool, FindStep},
+    modules::Modules,
+    settings::Settings,
+    shortcut::{ChangedShortcuts, Keymap},
+};
+
+/// The user chooses a new combination for a shortcut in this tab.
+pub(super) struct Recording {
+    window: WindowId,
+    tab: TabId,
+    owner: ShortcutOwner,
+}
+
+/// The shortcuts of a profile with these modules.
+pub(super) fn keymap(platform: crate::Platform, settings: &Settings, modules: &Modules) -> Keymap {
+    Keymap::new(platform, &settings.shortcuts, &modules.declared_shortcuts())
+}
 
 impl<E: Engine> Profile<E> {
-    pub(super) fn shortcut(&mut self, id: WindowId, shortcut: Shortcut) {
-        let Some(window) = self.window(id) else {
-            return;
-        };
-        if window.app.is_some() {
-            return self.app_shortcut(id, shortcut);
+    /// A page gets the keys of a command that is switched off for it.
+    pub(crate) fn key_use(&self, window: WindowId, key: KeyPress) -> KeyUse {
+        if self.recording(window).is_some() {
+            return if key.is_navigation() {
+                KeyUse::Free
+            } else {
+                KeyUse::Meow
+            };
         }
-        let tabs = &window.tabs;
-        let active = tabs.active();
-        let tab_at = |index: usize| tabs.ids().nth(index);
-        let target = match shortcut {
-            Shortcut::NextTab => tabs.relative_to_active(1),
-            Shortcut::PreviousTab => tabs.relative_to_active(-1),
-            Shortcut::TabAt(index) => tab_at(index),
-            Shortcut::LastTab => tabs.ids().next_back(),
-            Shortcut::MoveTabForward => return self.move_active(id, 1),
-            Shortcut::MoveTabBack => return self.move_active(id, -1),
-            Shortcut::NewTab => return self.open_empty_tab(id),
-            Shortcut::NewWindow => return self.open_window(Vec::new()),
-            // The application opens it, because it belongs to another profile.
-            Shortcut::PrivateWindow => return,
-            Shortcut::ReopenTab => return self.reopen_tab(id, None),
-            Shortcut::FocusAddressBar => return self.focus_address_bar(id),
-            Shortcut::ProfileMenu => return self.emit(id, &UiEvent::ProfileMenuRequested),
-            Shortcut::DownloadMenu => return self.open_download_menu(id, Menu::Downloads),
-            Shortcut::SavePage => {
-                return self.request_bookmark_menu(id, BookmarkMenuTopic::VisiblePage);
+        let keymap = &self.data.keymap;
+        if let Some(ShortcutOwner::Module { module, command }) = keymap.owner(key) {
+            let modules = &self.data.modules;
+            let tab = self.window(window).and_then(|window| window.tabs.active());
+            let module = modules.find_running(module);
+            let is_enabled = module.is_some_and(|module| modules.is_enabled(module, command, tab));
+            // Modules do not know the windows of installed websites.
+            if !is_enabled || self.is_app_window(window) {
+                return KeyUse::Free;
             }
-            Shortcut::BookmarkBar => return self.toggle_bookmark_bar(),
-            Shortcut::History => return self.open_history_page(id),
-            Shortcut::ClearBrowsingData => return self.ask_what_to_clear(id),
-            Shortcut::CloseWindow => return self.request_close(id),
-            Shortcut::CloseTab => return active.map_or((), |tab| self.close_tab(tab)),
-            Shortcut::Reload => return self.on_active(active, Engine::reload),
-            Shortcut::Back => return self.on_active(active, Engine::go_back),
-            Shortcut::Forward => return self.on_active(active, Engine::go_forward),
-        };
-        if let Some(target) = target.filter(|_| target != active) {
-            self.activate(target);
         }
+        keymap.key_use(key)
     }
 
-    /// Everything else is about tabs or the address bar.
-    fn app_shortcut(&mut self, id: WindowId, shortcut: Shortcut) {
-        let active = self.window(id).and_then(|window| window.tabs.active());
-        match shortcut {
-            Shortcut::NewWindow => self.open_window(Vec::new()),
-            Shortcut::DownloadMenu => self.open_download_menu(id, Menu::Downloads),
-            Shortcut::CloseTab | Shortcut::CloseWindow => self.request_close(id),
-            Shortcut::Reload => self.on_active(active, Engine::reload),
-            Shortcut::Back => self.on_active(active, Engine::go_back),
-            Shortcut::Forward => self.on_active(active, Engine::go_forward),
+    pub(crate) fn action(&self, window: WindowId, key: KeyPress) -> Option<BrowserAction> {
+        let is_pressed = self.recording(window).is_none();
+        self.data.keymap.action(key).filter(|_| is_pressed)
+    }
+
+    pub(crate) fn key_of(&self, action: BrowserAction) -> Option<KeyPress> {
+        self.data.keymap.key_of(action)
+    }
+
+    pub(super) fn press(&mut self, window: WindowId, key: KeyPress, is_repeated: bool) {
+        let is_tool = self.data.keymap.action(key).and_then(tool).is_some();
+        // Nobody wants to open a tool again and again.
+        if is_repeated && (is_tool || self.recording(window).is_some()) {
+            return;
+        }
+        if let Some(recording) = self.recording(window) {
+            let problem = self.data.keymap.problem(key, &recording.owner);
+            let keys = key.to_string();
+            self.emit(window, &UiEvent::ShortcutPressed { keys, problem });
+            return;
+        }
+        match self.data.keymap.owner(key).cloned() {
+            Some(ShortcutOwner::Browser { action }) => self.run(window, action),
+            Some(ShortcutOwner::Module { module, command }) if !self.is_app_window(window) => {
+                if let Some(module) = self.data.modules.find_running(&module) {
+                    let tab = self.window(window).and_then(|window| window.tabs.active());
+                    let invocation =
+                        CommandInvocation::new(command).source(CommandSource::Shortcut);
+                    self.invoke(window, tab, module, invocation);
+                }
+            }
             _ => {}
         }
     }
 
-    fn on_active(&self, active: Option<TabId>, action: impl FnOnce(&E, TabId)) {
-        if let Some(active) = active {
-            action(self.engine(), active);
+    /// Only while the page of the settings is visible that asked for it.
+    fn recording(&self, window: WindowId) -> Option<&Recording> {
+        let recording = self.recording.as_ref()?;
+        let active = self.window(window)?.tabs.active();
+        (recording.window == window && active == Some(recording.tab)).then_some(recording)
+    }
+
+    /// The page in this tab is another one, which records nothing.
+    pub(super) fn end_recording(&mut self, tab: TabId) {
+        self.recording.take_if(|recording| recording.tab == tab);
+    }
+
+    pub(crate) fn shortcut_command(&mut self, window: WindowId, command: ShortcutCommand) {
+        let mut changed = self.settings().shortcuts.clone();
+        match command {
+            ShortcutCommand::Record { owner } => {
+                let tab = self.window(window).and_then(|window| window.tabs.active());
+                let owner = tab.zip(owner);
+                self.recording = owner.map(|(tab, owner)| Recording { window, tab, owner });
+                return;
+            }
+            ShortcutCommand::Assign { owner, keys } => {
+                if !self.data.keymap.assign(&mut changed, owner, &keys) {
+                    return;
+                }
+            }
+            ShortcutCommand::Reset { owner } => changed.reset(&owner),
+            ShortcutCommand::ResetAll => changed = ChangedShortcuts::default(),
+        }
+        self.change_shortcuts(changed);
+    }
+
+    pub(crate) fn change_shortcuts(&mut self, changed: ChangedShortcuts) {
+        if changed == self.settings().shortcuts {
+            return;
+        }
+        self.data
+            .settings
+            .update(|settings| settings.shortcuts = changed);
+        self.renew_shortcuts();
+    }
+
+    /// Has to follow every change of the modules.
+    pub(super) fn renew_shortcuts(&mut self) {
+        let platform = self.shared.environment.platform;
+        self.data.keymap = keymap(platform, self.data.settings.get(), &self.data.modules);
+        self.show_shortcuts();
+    }
+
+    pub(super) fn show_shortcuts(&self) {
+        let groups = self.describe_shortcuts();
+        self.emit_to_all(&UiEvent::ShortcutsChanged { groups });
+    }
+
+    pub(super) fn describe_shortcuts(&self) -> Vec<ShortcutGroup> {
+        let names = |module: &str, command: &str| self.data.modules.command_names(module, command);
+        self.data.keymap.describe(names)
+    }
+
+    fn run(&mut self, id: WindowId, action: BrowserAction) {
+        if self.is_app_window(id) {
+            return self.run_in_app(id, action);
+        }
+        match action {
+            BrowserAction::NewTab => self.open_empty_tab(id),
+            BrowserAction::NewWindow => self.open_window(Vec::new()),
+            // The application opens it, because it belongs to another profile.
+            BrowserAction::PrivateWindow => {}
+            BrowserAction::CloseWindow => self.request_close(id),
+            BrowserAction::ReopenTab => self.reopen_tab(id, None),
+            BrowserAction::MoveTabForward => self.move_active(id, 1),
+            BrowserAction::MoveTabBack => self.move_active(id, -1),
+            BrowserAction::AddressBar => self.focus_address_bar(id),
+            BrowserAction::ProfileMenu => self.emit(id, &UiEvent::ProfileMenuRequested),
+            BrowserAction::Downloads => self.open_download_menu(id, Menu::Downloads),
+            BrowserAction::SaveBookmark => {
+                self.request_bookmark_menu(id, BookmarkMenuTopic::VisiblePage);
+            }
+            BrowserAction::BookmarkBar => self.toggle_bookmark_bar(),
+            BrowserAction::History => self.open_history_page(id),
+            BrowserAction::ClearBrowsingData => self.ask_what_to_clear(id),
+            _ => {
+                let active = self.window(id).and_then(|window| window.tabs.active());
+                if let Some(target) = self.target(id, action) {
+                    if active != Some(target) {
+                        self.activate(target);
+                    }
+                } else if let Some(active) = active {
+                    self.run_on_tab(active, action);
+                }
+            }
         }
     }
+
+    /// Leaves out what is about tabs or the address bar.
+    fn run_in_app(&mut self, id: WindowId, action: BrowserAction) {
+        match action {
+            BrowserAction::NewWindow => self.open_window(Vec::new()),
+            BrowserAction::Downloads => self.open_download_menu(id, Menu::Downloads),
+            BrowserAction::CloseTab | BrowserAction::CloseWindow => self.request_close(id),
+            _ => {
+                let active = self.window(id).and_then(|window| window.tabs.active());
+                if let Some(active) = active {
+                    self.run_on_tab(active, action);
+                }
+            }
+        }
+    }
+
+    /// The tab to which a shortcut leads.
+    fn target(&self, id: WindowId, action: BrowserAction) -> Option<TabId> {
+        let tabs = &self.window(id)?.tabs;
+        let position = match action {
+            BrowserAction::NextTab => return tabs.relative_to_active(1),
+            BrowserAction::PreviousTab => return tabs.relative_to_active(-1),
+            BrowserAction::LastTab => return tabs.ids().next_back(),
+            BrowserAction::FirstTab => 0,
+            BrowserAction::SecondTab => 1,
+            BrowserAction::ThirdTab => 2,
+            BrowserAction::FourthTab => 3,
+            BrowserAction::FifthTab => 4,
+            BrowserAction::SixthTab => 5,
+            BrowserAction::SeventhTab => 6,
+            BrowserAction::EighthTab => 7,
+            _ => return None,
+        };
+        tabs.ids().nth(position)
+    }
+
+    fn run_on_tab(&mut self, tab: TabId, action: BrowserAction) {
+        let engine = &self.shared.engine;
+        match action {
+            BrowserAction::CloseTab => self.close_tab(tab),
+            BrowserAction::Back => engine.go_back(tab),
+            BrowserAction::Forward => engine.go_forward(tab),
+            BrowserAction::Reload => engine.reload(tab),
+            BrowserAction::FindOnPage => self.request_find(tab, FindStep::Stay),
+            BrowserAction::FindNext => self.request_find(tab, FindStep::Next),
+            BrowserAction::FindPrevious => self.request_find(tab, FindStep::Previous),
+            BrowserAction::ZoomIn => engine.zoom(tab, ZoomStep::Enlarge),
+            BrowserAction::ZoomOut => engine.zoom(tab, ZoomStep::Shrink),
+            BrowserAction::ResetZoom => engine.zoom(tab, ZoomStep::Reset),
+            _ => {
+                if let Some(tool) = tool(action) {
+                    engine.open_tool(tab, tool);
+                }
+            }
+        }
+    }
+}
+
+fn tool(action: BrowserAction) -> Option<EngineTool> {
+    Some(match action {
+        BrowserAction::ReloadCompletely => EngineTool::ReloadCompletely,
+        BrowserAction::FullScreen => EngineTool::FullScreen,
+        BrowserAction::Print => EngineTool::Print,
+        BrowserAction::SavePage => EngineTool::SavePage,
+        BrowserAction::OpenFile => EngineTool::OpenFile,
+        BrowserAction::PageSource => EngineTool::PageSource,
+        BrowserAction::DeveloperTools => EngineTool::DeveloperTools,
+        BrowserAction::Console => EngineTool::Console,
+        BrowserAction::InspectElement => EngineTool::InspectElement,
+        BrowserAction::TaskManager => EngineTool::TaskManager,
+        _ => return None,
+    })
 }
