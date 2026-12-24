@@ -53,7 +53,7 @@ def tap(*names):
     c = [VK.get(n) or ord(n.upper()) for n in names]
     for k in c: u32.keybd_event(k, 0, 0, 0)
     for k in reversed(c): u32.keybd_event(k, 0, 2, 0)
-subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rule.py')]); other = subprocess.Popen(['notepad']); time.sleep(3)
+other = subprocess.Popen(['notepad']); time.sleep(3)
 def note(): return next((w for w in windows('Notepad.exe') + windows('notepad.exe') if w['w'] > 200), None)
 def go_away():
     n = note()
@@ -83,7 +83,10 @@ def look(when):
     return c
 
 import itertools
-def st(what): say(f'{what:28}', fg(), '|', stack())
+def snapped(): v = wt.BOOL(); u32.SystemParametersInfoW(0x82, 0, ctypes.byref(v), 0); return v.value
+def st(what):
+    lists = [w for w in windows(visible=False) if u32.GetWindowLongW(w['h'], -20) & 0x08000000 and w['cls'].startswith('Chrome_WidgetWin')]
+    say(f'{what:28}', fg(), '|', stack(), '|', [('arranged', u32.IsWindowArranged(w['h']), 'zoomed', u32.IsZoomed(w['h']), hex(u32.GetWindowLongW(w['h'], -16) & 0xffffffff), hex(u32.GetWindowLongW(w['h'], -20) & 0xffffffff), (w['x'], w['y'], w['w'], w['hh'])) for w in lists])
 def flow(names):
     settings('dark'); start(exe); time.sleep(1.5); say('--- ' + ', '.join(names)); st('start')
     for n in names:
@@ -95,5 +98,11 @@ def flow(names):
             time.sleep(.7)
         st(n)
     [x.kill() for x in procs()]; time.sleep(1)
-flow(['click field', 'type', 'esc', 'click page', 'click field', 'type', 'esc', 'esc', 'ctrl+t', 'type', 'plus', 'type', 'other program', 'click field', 'type', 'ctrl+tab', 'ctrl+l', 'type'])
-flow(['ctrl+t', 'type', 'click tab', 'ctrl+l', 'type', 'website', 'type', 'ctrl+l', 'type', 'menu', 'esc', 'ctrl+l', 'type', 'maximize', 'click field', 'type'])
+A['win+left'] = lambda: tap2(0x5B, 37); A['win+up'] = lambda: tap2(0x5B, 38)
+def tap2(*c):
+    for k in c: u32.keybd_event(k, 0, 1 if k != 0x5B else 0, 0); time.sleep(.05)
+    for k in reversed(c): u32.keybd_event(k, 0, 3 if k != 0x5B else 2, 0)
+    time.sleep(.8); tap('esc')
+F = ['click field', 'type', 'esc', 'click page', 'click field', 'type', 'esc', 'esc', 'ctrl+t', 'type', 'plus', 'type', 'other program', 'click field', 'type', 'ctrl+tab', 'ctrl+l', 'type', 'maximize', 'click page', 'click field', 'type', 'restore', 'click page', 'win+left', 'click page', 'click field', 'type']
+say('window arranging is', snapped()); flow(F)
+u32.SystemParametersInfoW(0x83, 0, None, 0); say('window arranging is', snapped()); flow(F)
