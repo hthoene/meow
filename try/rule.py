@@ -14,7 +14,8 @@ def make():
     O = u.CreateWindowExW(0, 'Static', 'O', 0x02CF0000, 100, 100, 900, 700, None, None, None, None)
     P = u.CreateWindowExW(0, 'Static', 'P', 0x02CF0000, 110, 200, 800, 500, O, None, None, None); u.SetWindowPos(P, u.GetWindow(O, 3) or 0, 0, 0, 0, 0, 0x13)
     u.ShowWindow(O, 1); u.ShowWindow(P, 1); pump(); return O, P
-def mk(O): return u.CreateWindowExW(0x08000080, 'Static', 'L', 0x86040000, 130, 190, 500, 300, O, None, None, None)
+EX, ST, MOVE = 0x08000080, 0x86040000, False
+def mk(O): return u.CreateWindowExW(EX, 'Static', 'L', ST, 130, 190, 500, 300, O, None, None, None)
 def order(**w):
     found = []
     def each(h, _):
@@ -31,7 +32,7 @@ def play(seq, cmd):
         if c == 'C': L = mk(O); pump(.05)
         if c == 'O': act(O)
         if c == 'P': act(P)
-        if c == 'S': u.ShowWindow(L, cmd); pump(.1)
+        if c == 'S': MOVE and u.SetWindowPos(L, 0, 140, 195, 480, 40, 0x14); u.ShowWindow(L, cmd); pump(.1)
         if c == 'H': hide(L)
         if c == 'M': u.ShowWindow(O, 6); pump(.4); u.ShowWindow(O, 9); pump(.4)
         if c == 'X': u.SetForegroundWindow(note); pump(.3)
@@ -47,5 +48,6 @@ def each(h, _):
     if b.value == 'Notepad': note = h
     return True
 u.EnumWindows(ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)(each), 0); print('notepad', note)
-for cmd in (4, 8):
-    for s in ('COS', 'OCS', 'CPS', 'COSHOS', 'COSHPS', 'COSHPOS', 'COSHPXOS', 'COSHPXPS', 'COSHPXS', 'COSHPMS', 'COSP', 'COSO', 'COSPO', 'OCPOOS', 'COSHOXOXOS'): play(s, cmd)
+for EX, ST, MOVE in itertools.product((0x08000080, 0x08200080, 0x00000080), (0x86040000, 0x86000000), (False, True)):
+    print('NA   variant', hex(EX), hex(ST), MOVE)
+    for q in ('CPOS', 'COSHPOS'): play(q, 4)

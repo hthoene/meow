@@ -104,5 +104,26 @@ def tap2(*c):
     for k in reversed(c): u32.keybd_event(k, 0, 3 if k != 0x5B else 2, 0)
     time.sleep(.8); tap('esc')
 F = ['click field', 'type', 'esc', 'click page', 'click field', 'type', 'esc', 'esc', 'ctrl+t', 'type', 'plus', 'type', 'other program', 'click field', 'type', 'ctrl+tab', 'ctrl+l', 'type', 'maximize', 'click page', 'click field', 'type', 'restore', 'click page', 'win+left', 'click page', 'click field', 'type']
-say('window arranging is', snapped()); flow(F)
-u32.SystemParametersInfoW(0x83, 0, None, 0); say('window arranging is', snapped()); flow(F)
+subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rule.py')])
+def fast(seconds=.5):
+    """The order of the visible and hidden windows as fast as possible, only changes"""
+    main = main_window()['h']; known = {}; out = []; last = None; t0 = time.perf_counter()
+    def kind(h):
+        if h not in known:
+            known[h] = None; c = ctypes.create_unicode_buffer(99); u32.GetClassNameW(h, c, 99); r = wt.RECT(); u32.GetWindowRect(h, ctypes.byref(r))
+            if h == main: known[h] = 'main'
+            elif c.value.startswith('Chrome_WidgetWin') and u32.GetWindow(h, 4) == main: known[h] = 'LIST' if u32.GetWindowLongW(h, -20) & 0x08000000 else 'page'
+        return known[h]
+    while time.perf_counter() - t0 < seconds:
+        o = []
+        def each(h, _):
+            k = kind(h)
+            if k: o.append(k + ('' if u32.IsWindowVisible(h) else '-'))
+            return k != 'main'
+        u32.EnumWindows(ctypes.WINFUNCTYPE(ctypes.c_bool, wt.HWND, wt.LPARAM)(each), 0); r = wt.RECT(); L = next((h for h, k in known.items() if k == 'LIST'), 0); u32.GetWindowRect(L, ctypes.byref(r)); now = ('>'.join(o), r.left, r.top, r.bottom - r.top)
+        if now != last: out.append((round((time.perf_counter() - t0) * 1000, 1), now)); last = now
+    return out
+settings('dark'); start(exe); time.sleep(1.5)
+for n in range(4):
+    into_field(); type_text('s'); time.sleep(.5); tap('esc'); time.sleep(.3); tap('esc'); page_click(); time.sleep(.4); into_field(); st('page was active'); u32.keybd_event(65, 0, 0, 0); u32.keybd_event(65, 0, 2, 0); say('FAST', fast()); tap('esc'); time.sleep(.3)
+say([p.info['name'] + ' ' + ' '.join(a for a in p.cmdline() if a.startswith('--type') or 'gl' in a or 'gpu' in a) for p in procs()])
