@@ -17,14 +17,14 @@ use cef::{
 };
 use meow_core::{Anchor, ExtensionId, Menu, WindowEvent, WindowId};
 
+pub(crate) use self::{
+    appear::{fit, resize, show, show_filled},
+    place::MIN_SIZE,
+};
 use self::{
-    appear::show_drawn,
+    appear::{resize_menu, show_drawn},
     place::{Alignment, MAX_SIZE, Place, max_menu_size},
     window::PopupWindow,
-};
-pub(crate) use self::{
-    appear::{resize, show, show_filled},
-    place::MIN_SIZE,
 };
 use crate::{
     bridge,
@@ -207,7 +207,7 @@ pub(crate) fn follow_window(window: &BrowserWindow) {
     if window.popup.kind.get() == Kind::Menu {
         post(Job::ClosePopup(window.id));
     } else if let Some((width, height)) = window.popup.size.get() {
-        resize(window, &Size { width, height });
+        resize_menu(window, &Size { width, height });
     }
 }
 
@@ -270,11 +270,11 @@ pub(crate) fn follow_page_size(browser: &Browser) {
     follow_up_to(browser, &MAX_SIZE);
 }
 
-/// The same for the page of a menu or panel.
-pub(crate) fn follow_menu_size(window: WindowId, browser: &Browser) {
+/// The same for the page of a panel.
+pub(crate) fn follow_panel_size(window: WindowId, browser: &Browser) {
     let window = state::with(|state| state.window(window)).flatten();
-    let limit = window.and_then(|window| max_menu_size(&window));
-    follow_up_to(browser, &limit.unwrap_or(MAX_SIZE));
+    let limit = window.map_or(MAX_SIZE, |window| max_menu_size(&window));
+    follow_up_to(browser, &limit);
 }
 
 fn follow_up_to(browser: &Browser, limit: &Size) {
