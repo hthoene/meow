@@ -10,6 +10,7 @@ use std::{
     ptr::{null, null_mut},
 };
 
+use meow_ui_protocol::BrowserKind;
 use windows_sys::{
     Win32::{
         System::{
@@ -38,6 +39,23 @@ use crate::folder;
 pub(crate) fn data_folder() -> Option<PathBuf> {
     // The local folder, because caches must not follow the user to other computers.
     Some(folder("LOCALAPPDATA")?.join("Meow"))
+}
+
+pub(crate) fn other_browsers() -> Vec<(BrowserKind, PathBuf)> {
+    let local = folder("LOCALAPPDATA");
+    let of_chromium = [
+        (BrowserKind::Chrome, r"Google\Chrome\User Data"),
+        (BrowserKind::Edge, r"Microsoft\Edge\User Data"),
+        (BrowserKind::Brave, r"BraveSoftware\Brave-Browser\User Data"),
+        (BrowserKind::Vivaldi, r"Vivaldi\User Data"),
+        (BrowserKind::Chromium, r"Chromium\User Data"),
+    ];
+    let of_chromium = local
+        .iter()
+        .flat_map(|local| of_chromium.map(|(kind, path)| (kind, local.join(path))));
+    let firefox = folder("APPDATA").map(|roaming| roaming.join(r"Mozilla\Firefox"));
+    let firefox = firefox.map(|path| (BrowserKind::Firefox, path));
+    of_chromium.chain(firefox).collect()
 }
 
 /// Programs expect `C:\` instead of `\\?\C:\`, which is what the standard library finds out.

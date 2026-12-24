@@ -2,6 +2,8 @@
 mod default_browser;
 #[path = "linux/entries.rs"]
 mod entries;
+#[path = "linux/other_browsers.rs"]
+mod other_browsers;
 
 use std::{
     env,
@@ -16,6 +18,7 @@ use std::{
 pub(crate) use self::{
     default_browser::{choose_default_browser, is_default_browser},
     entries::{create_entry, has_entry, remove_entry},
+    other_browsers::other_browsers,
 };
 use crate::folder;
 

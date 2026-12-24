@@ -59,14 +59,15 @@ pub use extension::{Extension, ExtensionSource, ExtensionStatus, ManifestError};
 pub use file_opener::FileOpener;
 pub use folders::{Folders, ProfileFolder};
 pub use launch::{Launch, Protection};
+pub use meow_other_browsers::Place as OtherBrowserPlace;
 pub use meow_ui_protocol::{
     Anchor, AppId, BlockedPopup, BrowserAction, BrowsingData, Certificate, CertificateFlaw,
     Connection, ConnectionPrivacy, Danger, Decision, DefaultBrowser, DownloadFailure, DownloadId,
-    DownloadSettings, ExtensionId, FindCommand, FindResult, FindText, HttpsMode, Menu,
-    MessageReply, PageAction, PageAddress, PageProblem, PageText, Password, Permission, Platform,
-    PopupId, ProfileEntry, ProfileId, QuestionAnswer, Rect, SecureDns, Site, SitePermission, TabId,
-    TimeSpan, UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings, UpdateStatus,
-    WebsitePrivacy, WindowState, Zoom, ZoomStep,
+    DownloadSettings, ExtensionId, FindCommand, FindResult, FindText, HttpsMode, ImportProblem,
+    Imported, Menu, MessageReply, PageAction, PageAddress, PageProblem, PageText, Password,
+    Permission, Platform, PopupId, ProfileEntry, ProfileId, QuestionAnswer, Rect, SecureDns, Site,
+    SitePermission, TabId, TimeSpan, UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings,
+    UpdateStatus, WebsitePrivacy, WindowState, Zoom, ZoomStep,
 };
 pub use modules::{Additions, IsolatedScript, Kept, OwnFile, OwnPages, WebHooks};
 pub use programs::Programs;

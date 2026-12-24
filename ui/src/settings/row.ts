@@ -43,6 +43,31 @@ export function createSwitch(): HTMLInputElement {
   return input;
 }
 
+export function createButton(type: 'button' | 'submit'): HTMLButtonElement {
+  const button = document.createElement('button');
+  button.type = type;
+  button.className = 's2g-button';
+  return button;
+}
+
+/** A checkbox with its text and an explanation, whose IDs start with `id`. */
+export function createCheckbox(id: string, text: TextName) {
+  const input = document.createElement('input');
+  const element = document.createElement('label');
+  const title = document.createElement('div');
+  const hint = createBox('s2g-form-field-hint');
+  input.type = 'checkbox';
+  input.className = 's2g-checkbox';
+  hint.id = `${id}-hint`;
+  title.id = `${id}-title`;
+  title.dataset['text'] = text;
+  input.setAttribute('aria-labelledby', title.id);
+  input.setAttribute('aria-describedby', hint.id);
+  element.className = 's2g-choice';
+  element.append(input, createBox('meow-choice-text', title, hint));
+  return { element, input, hint };
+}
+
 /** The radio buttons of a `Choice` with this name. */
 export function createSegments(name: string, options: Record<string, TextName>): HTMLElement {
   const segments = Object.entries(options).map(([value, text]) => {

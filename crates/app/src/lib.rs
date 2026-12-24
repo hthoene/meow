@@ -12,7 +12,9 @@ mod updates;
 use std::{env, sync::Arc};
 
 use instance::Instance;
-use meow_core::{Application, Arguments, Environment, Folders, Launch, Platform};
+use meow_core::{
+    Application, Arguments, Environment, Folders, Launch, OtherBrowserPlace, Platform,
+};
 use meow_engine_cef::{Config, Icon, entry_point};
 use meow_module_api::ModuleEntry;
 use tracing::warn;
@@ -63,6 +65,7 @@ fn config() -> Config {
         programs: &programs::SystemPrograms,
         default_browser: &default_browser::SystemBrowser,
         app_entries: &entries::SystemEntries,
+        other_browsers,
     };
     let arguments = env::args_os().skip(1);
     let arguments = arguments.map(|argument| argument.to_string_lossy().into_owned());
@@ -93,6 +96,13 @@ fn config() -> Config {
             restart.run();
         }),
     }
+}
+
+fn other_browsers() -> Vec<OtherBrowserPlace> {
+    let places = meow_platform::other_browsers().into_iter();
+    places
+        .map(|(kind, folder)| OtherBrowserPlace { kind, folder })
+        .collect()
 }
 
 fn platform() -> Platform {

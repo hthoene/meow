@@ -105,6 +105,7 @@ impl<E: Engine> Profile<E> {
             UiCommand::History { command } => self.history_command(window, command),
             UiCommand::BrowsingData { command } => self.browsing_data_command(window, command),
             UiCommand::Apps { command } => self.app_command(window, command),
+            UiCommand::Import { command } => self.import_command(window, command),
             UiCommand::Find { id, command } => self.find_command(id, command),
             // The application handles these, because they concern other profiles as well.
             UiCommand::SetPrivacy { .. }

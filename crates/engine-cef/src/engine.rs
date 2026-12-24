@@ -15,7 +15,6 @@ use meow_module_api::{
 };
 
 use crate::{
-    manage::Change,
     popup, privacy,
     profile::Profile,
     quiet::Purpose,
@@ -23,7 +22,6 @@ use crate::{
     state::{Job, State, post, remind},
     suggestions,
     window::BrowserWindow,
-    zoom,
 };
 
 /// Chromium, controlled through CEF.
@@ -107,8 +105,8 @@ impl Engine for CefEngine {
     }
 
     fn set_extension_enabled(&self, profile: ProfileId, extension: &ExtensionId, enabled: bool) {
-        let change = Change::to_enabled(enabled);
-        self.state.change_extension(profile, extension, change);
+        self.state
+            .set_extension_enabled(profile, extension, enabled);
     }
 
     fn fetch(
@@ -144,6 +142,10 @@ impl Engine for CefEngine {
 
     fn measure_cache(&self, profile: ProfileId) {
         self.state.measure_cache(profile);
+    }
+
+    fn import_passwords(&self, profile: ProfileId, file: &Path) {
+        self.state.import_passwords(profile, file);
     }
 
     fn open_window(
@@ -362,8 +364,7 @@ impl Engine for CefEngine {
     }
 
     fn zoom(&self, tab: TabId, step: ZoomStep) {
-        let change = |browser: &_| zoom::change(browser, step);
-        self.state.with_browser(tab, change);
+        self.state.zoom(tab, step);
     }
 
     fn control_page(&self, tab: TabId, action: PageAction) {

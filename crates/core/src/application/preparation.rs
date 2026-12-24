@@ -3,6 +3,7 @@
 use std::{mem::take, path::PathBuf, sync::Arc};
 
 use meow_module_api::{ModuleEntry, system::Clipboard};
+use meow_other_browsers::Place;
 use meow_ui_protocol::Platform;
 
 use crate::{
@@ -33,6 +34,8 @@ pub struct Environment {
     pub default_browser: &'static dyn DefaultBrowserService,
     /// Shows installed websites as programs.
     pub app_entries: &'static dyn AppEntries,
+    /// Where other browsers would store their data on this system.
+    pub other_browsers: fn() -> Vec<Place>,
 }
 
 impl Environment {

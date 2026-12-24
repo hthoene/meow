@@ -13,12 +13,14 @@ use std::{
 
 use meow_files::Files;
 use meow_module_api::tabs::Timestamp;
+use meow_other_browsers::Page;
 use meow_ui_protocol::{ClosedPage, HistoryList, HistorySearch, PageAddress, PageVisit};
 use tracing::warn;
 
 use super::{
     Answer, Forgotten, FormerTab, KnownPage, News, Request,
     file::{self, Record, icon_number},
+    import::import,
     pages::Pages,
 };
 use crate::{Clock, query::Query};
@@ -26,7 +28,7 @@ use crate::{Clock, query::Query};
 /// How long visits are collected before they are stored.
 const DELAY: Duration = Duration::from_secs(3);
 /// Chromium also forgets visits after 90 days.
-const MAX_AGE_MILLISECONDS: u64 = 90 * 24 * 60 * 60 * 1000;
+pub(crate) const MAX_AGE_MILLISECONDS: u64 = 90 * 24 * 60 * 60 * 1000;
 /// The time zones differ by multiples of this.
 const MILLISECONDS_PER_QUARTER: u64 = 15 * 60 * 1000;
 /// How many lines a file may have that say nothing new.
@@ -150,6 +152,7 @@ impl Worker {
             Request::Clear { since } => Some(Answer::Cleared {
                 is_complete: self.remove(None, since.0, u64::MAX),
             }),
+            Request::Import(found) => Some(Answer::Imported(self.import(&found))),
         }
     }
 
@@ -281,6 +284,14 @@ impl Worker {
         }
         self.save();
         !self.is_outdated
+    }
+
+    fn import(&mut self, found: &[Page]) -> Option<(u32, u32)> {
+        self.load();
+        let import = import(self.pages.as_mut()?, found);
+        self.unsaved.extend(import.lines);
+        self.save();
+        (!self.has_changes()).then_some((import.added, import.kept))
     }
 
     fn has_changes(&self) -> bool {

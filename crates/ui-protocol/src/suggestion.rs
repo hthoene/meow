@@ -4,7 +4,18 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{AddressInput, PageAddress, Rect, TabId};
+use crate::{PageAddress, Rect, TabId};
+
+/// What someone typed into the address bar. `Debug` hides it to keep it out of logs.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct AddressInput(pub String);
+
+impl fmt::Debug for AddressInput {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("AddressInput(..)")
+    }
+}
 
 /// What the interface asks the core to do with the suggestions of a window.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

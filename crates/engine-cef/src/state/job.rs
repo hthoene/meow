@@ -75,6 +75,12 @@ pub(crate) fn post(job: Job) {
     post_delayed(job, 0);
 }
 
+/// Reports to the profile after this time.
+pub(crate) fn remind(profile: ProfileId, reminder: Reminder, delay: Duration) {
+    let job = Job::report(profile, move || ProfileEvent::Reminded(reminder));
+    post_delayed(job, i64::try_from(delay.as_millis()).unwrap_or(i64::MAX));
+}
+
 /// Can be called on every thread.
 pub(crate) fn post_delayed(job: Job, delay_milliseconds: i64) {
     post_delayed_task(
@@ -82,12 +88,6 @@ pub(crate) fn post_delayed(job: Job, delay_milliseconds: i64) {
         Some(&mut RunJob::new(job)),
         delay_milliseconds,
     );
-}
-
-pub(crate) fn remind(profile: ProfileId, reminder: Reminder, delay: Duration) {
-    let remind = Job::report(profile, move || ProfileEvent::Reminded(reminder));
-    let delay = i64::try_from(delay.as_millis()).unwrap_or(i64::MAX);
-    post_delayed(remind, delay);
 }
 
 impl State {

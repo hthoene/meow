@@ -11,6 +11,7 @@ publish.workspace = true
 [dependencies]
 arboard.workspace = true
 meow-module-api.workspace = true
+meow-ui-protocol.workspace = true
 rfd.workspace = true
 sys-locale.workspace = true
 

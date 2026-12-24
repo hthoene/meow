@@ -1,0 +1,18 @@
+{
+ "profile": {
+  "info_cache": {
+   "Default": {
+    "name": "Home"
+   },
+   "Profile 1": {
+    "name": "Work"
+   },
+   "../firefox": {
+    "name": "Elsewhere"
+   },
+   "Profile 2": {
+    "name": "Deleted"
+   }
+  }
+ }
+}

@@ -6,6 +6,7 @@ use std::{
     process::Command,
 };
 
+use meow_ui_protocol::BrowserKind;
 use objc2_app_kit::NSWorkspace;
 use objc2_foundation::{NSBundle, NSString, NSURL};
 
@@ -14,6 +15,23 @@ use crate::folder;
 
 pub(crate) fn data_folder() -> Option<PathBuf> {
     Some(folder("HOME")?.join("Library/Application Support/Meow"))
+}
+
+pub(crate) fn other_browsers() -> Vec<(BrowserKind, PathBuf)> {
+    let Some(home) = folder("HOME") else {
+        return Vec::new();
+    };
+    let support = home.join("Library/Application Support");
+    [
+        (BrowserKind::Chrome, "Google/Chrome"),
+        (BrowserKind::Edge, "Microsoft Edge"),
+        (BrowserKind::Firefox, "Firefox"),
+        (BrowserKind::Brave, "BraveSoftware/Brave-Browser"),
+        (BrowserKind::Vivaldi, "Vivaldi"),
+        (BrowserKind::Chromium, "Chromium"),
+    ]
+    .map(|(kind, path)| (kind, support.join(path)))
+    .into()
 }
 
 /// There is only one way to write a path.

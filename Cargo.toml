@@ -22,7 +22,9 @@ meow-module-api = { path = "crates/module-api" }
 meow-module-dangerous-websites = { path = "modules/dangerous-websites" }
 meow-module-lists = { path = "crates/module-lists" }
 meow-module-tidy-tabs = { path = "modules/tidy-tabs" }
+meow-other-browsers = { path = "crates/other-browsers" }
 meow-platform = { path = "crates/platform" }
+meow-sqlite = { path = "crates/sqlite" }
 meow-ui-protocol = { path = "crates/ui-protocol" }
 meow-updater = { path = "crates/updater" }
 
@@ -42,7 +44,7 @@ ico = "0.6.0"
 adblock = { version = "0.14.0", default-features = false, features = ["embedded-domain-resolver", "full-regex-handling"] }
 # The clipboard of every system. Only its text, so without the crates for images.
 arboard = { version = "3.7.0", default-features = false }
-# `adblock` exchanges replacement files in this encoding.
+# `adblock` exchanges replacement files in this encoding, and icons are addresses in it.
 base64 = "0.23.0"
 # Knows which domains belong together, to tell requests to other sites. `adblock` contains it as well.
 psl = "2.1.282"

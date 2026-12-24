@@ -263,6 +263,7 @@ impl<E: Engine> Profile<E> {
                 span,
                 count,
             } => self.emit(window, &UiEvent::VisitedPagesCounted { span, count }),
+            Answer::Imported(counts) => self.finish_history_import(counts),
             Answer::Cleared { is_complete } => {
                 let mut clearing = self.history.clearing.iter_mut();
                 if let Some(waiting) = clearing.find(|clearing| clearing.waits_for_pages) {
@@ -304,7 +305,7 @@ impl<E: Engine> Profile<E> {
 }
 
 /// Pages of Meow and Chromium say nothing about what the user looked at.
-fn is_worth_keeping(address: &str) -> bool {
+pub(super) fn is_worth_keeping(address: &str) -> bool {
     let mut schemes = ["https://", "http://", "file://"].into_iter();
     address.len() <= MAX_ADDRESS_BYTES && schemes.any(|scheme| address.starts_with(scheme))
 }

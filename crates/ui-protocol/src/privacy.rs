@@ -146,6 +146,8 @@ pub struct WebsitePrivacy {
     pub check_spelling: bool,
     /// Asks Google whether a network wants a sign-in when secure pages fail to load.
     pub detect_network_sign_in: bool,
+    /// Otherwise Chromium leaves this to the password manager of the user.
+    pub offer_to_save_passwords: bool,
 }
 
 /// How all profiles connect to websites. This is also the stored form, so new fields need a default.
@@ -170,6 +172,7 @@ impl Default for WebsitePrivacy {
             preload_pages: true,
             check_spelling: true,
             detect_network_sign_in: false,
+            offer_to_save_passwords: true,
         }
     }
 }

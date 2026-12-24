@@ -15,13 +15,14 @@
 @import url('@slop2gether/theme/components/notice.css');
 @import url('@slop2gether/theme/components/select.css');
 @import url('@slop2gether/theme/components/checkbox.css');
+@import url('@slop2gether/theme/components/description-list.css');
 @import url('@slop2gether/theme/components/shortcut-editor.css');
 @import url('../page.css');
 @import url('../profiles/mark.css');
 @import url('../site-icon.css');
 @import url('./profiles.css');
 @import url('./add-ons.css');
-@import url('./browsing-data.css');
+@import url('./dialogs.css');
 @import url('./shortcuts.css');
 
 .meow-category-links {

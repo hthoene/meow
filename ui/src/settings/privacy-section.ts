@@ -16,6 +16,7 @@ const SWITCHES = {
   preloadPages: 'preload',
   checkSpelling: 'spelling',
   detectNetworkSignIn: 'networkSignIn',
+  offerToSavePasswords: 'savePasswords',
 } as const satisfies Partial<Record<keyof Privacy, SettingName>>;
 
 type SwitchKey = keyof typeof SWITCHES;
@@ -41,6 +42,7 @@ export class PrivacySection {
   constructor(send: SendCommand) {
     this.#send = send;
     this.#browsingData = new BrowsingDataRow(send);
+    byId('browsing-data', HTMLElement).append(this.#createSwitchRow('offerToSavePasswords'));
     byId('protection', HTMLElement).append(
       this.#createSwitchRow('blockThirdPartyCookies'),
       this.#cookieExceptions.element,

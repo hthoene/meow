@@ -91,6 +91,7 @@ fn a_module_runs_until_it_panics_and_then_leaves_nothing_behind() {
         programs: &crate::programs::TestPrograms,
         default_browser: &crate::default_browser::TestBrowser,
         app_entries: &crate::apps::TestEntries,
+        other_browsers: Vec::new,
         modules: &[ENTRY],
         add_ons: &crate::add_ons::testing::TestRunner,
         clipboard: Arc::new(NoClipboard),

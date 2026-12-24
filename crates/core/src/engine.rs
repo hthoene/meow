@@ -111,6 +111,10 @@ pub trait Engine {
     /// Ends with a [`ProfileEvent::CacheMeasured`] if the profile stores such files.
     fn measure_cache(&self, profile: ProfileId);
 
+    /// Adds the passwords in a file that another browser wrote, and changes none that are there. It ends with
+    /// a [`ProfileEvent::PasswordsImported`]. Only for stored profiles.
+    fn import_passwords(&self, profile: ProfileId, file: &Path);
+
     /// Creates a hidden window together with the interface. Without a place, the engine chooses one.
     fn open_window(
         &self,

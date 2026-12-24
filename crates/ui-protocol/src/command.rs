@@ -1,26 +1,13 @@
-use std::fmt;
-
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Anchor, AppCommand, Appearance, BookmarkCommand, BrowsingDataCommand, ClosedTabId,
-    DownloadAction, DownloadId, DownloadSettings, ExtensionId, ExtensionSettings, FindCommand,
-    GroupName, HistoryCommand, MainMenuEntry, Menu, PageAction, Password, Privacy, ProfileId,
-    ProfileLook, ProfileOptions, QuestionAnswer, QuestionId, Rect, SearchSettings, SettingValue,
-    ShortcutCommand, SuggestionCommand, TabId, TabMenuTopic, TabSettings, UpdateSettings,
-    WarningId, WebsiteCommand, ZoomStep,
+    AddressInput, Anchor, AppCommand, Appearance, BookmarkCommand, BrowsingDataCommand,
+    ClosedTabId, DownloadAction, DownloadId, DownloadSettings, ExtensionId, ExtensionSettings,
+    FindCommand, GroupName, HistoryCommand, ImportCommand, MainMenuEntry, Menu, PageAction,
+    Password, Privacy, ProfileId, ProfileLook, ProfileOptions, QuestionAnswer, QuestionId, Rect,
+    SearchSettings, SettingValue, ShortcutCommand, SuggestionCommand, TabId, TabMenuTopic,
+    TabSettings, UpdateSettings, WarningId, WebsiteCommand, ZoomStep,
 };
-
-/// What someone typed into the address bar. `Debug` hides it to keep it out of logs.
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(test, derive(ts_rs::TS))]
-pub struct AddressInput(pub String);
-
-impl fmt::Debug for AddressInput {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("AddressInput(..)")
-    }
-}
 
 /// Where the page with the settings opens.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -311,6 +298,9 @@ pub enum UiCommand {
     },
     BrowsingData {
         command: BrowsingDataCommand,
+    },
+    Import {
+        command: ImportCommand,
     },
     Suggestions {
         command: SuggestionCommand,

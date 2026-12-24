@@ -1,0 +1,76 @@
+{
+ "checksum": "",
+ "roots": {
+  "bookmark_bar": {
+   "type": "folder",
+   "name": "Bookmarks bar",
+   "children": [
+    {
+     "type": "url",
+     "name": "Trains",
+     "url": "https://trains.example/",
+     "date_added": "12644473591000000",
+     "guid": "x",
+     "id": "1"
+    },
+    {
+     "type": "folder",
+     "name": "Food",
+     "children": [
+      {
+       "type": "url",
+       "name": "Bread",
+       "url": "https://bakery.example/bread",
+       "date_added": "12644473591000000",
+       "guid": "x",
+       "id": "1"
+      },
+      {
+       "type": "folder",
+       "name": "Empty",
+       "children": [],
+       "date_added": "0",
+       "id": "2"
+      },
+      {
+       "type": "url",
+       "name": "Script",
+       "url": "javascript:void(0)",
+       "date_added": "12644473591000000",
+       "guid": "x",
+       "id": "1"
+      }
+     ],
+     "date_added": "0",
+     "id": "2"
+    }
+   ],
+   "date_added": "0",
+   "id": "2"
+  },
+  "other": {
+   "type": "folder",
+   "name": "Other bookmarks",
+   "children": [
+    {
+     "type": "url",
+     "name": "Sky",
+     "url": "https://sky.example/",
+     "date_added": "12644473591000000",
+     "guid": "x",
+     "id": "1"
+    }
+   ],
+   "date_added": "0",
+   "id": "2"
+  },
+  "synced": {
+   "type": "folder",
+   "name": "Mobile bookmarks",
+   "children": [],
+   "date_added": "0",
+   "id": "2"
+  }
+ },
+ "version": 1
+}

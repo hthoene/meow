@@ -6,7 +6,7 @@ import type { SendCommand } from '../host.ts';
 import { texts } from '../language.ts';
 import type { BrowsingData, TimeSpan, UiEvent } from '../protocol.ts';
 import { Choice } from './choice.ts';
-import { createBox, createRow, createSegments } from './row.ts';
+import { createBox, createButton, createCheckbox, createRow, createSegments } from './row.ts';
 
 /** The address that opens the dialog. */
 const CLEAR = '#privacy/clear';
@@ -28,7 +28,7 @@ export class BrowsingDataRow {
   readonly #row = byId('browsing-data', HTMLElement);
   readonly #status = byId('browsing-data-status', HTMLElement);
   readonly #dialog = document.createElement('dialog');
-  readonly #problem = createBox('meow-clear-problem');
+  readonly #problem = createBox('meow-dialog-problem');
   readonly #accept = createButton('submit');
   readonly #kinds = {
     history: createKind('history'),
@@ -121,7 +121,7 @@ export class BrowsingDataRow {
     form.className = 's2g-dialog-form';
     form.append(
       title,
-      createBox('s2g-dialog-body', spans, createBox('meow-clear-kinds', ...kinds)),
+      createBox('s2g-dialog-body', spans, createBox('meow-choices', ...kinds)),
       this.#problem,
       createBox('s2g-dialog-actions', cancel, this.#accept),
     );
@@ -195,28 +195,9 @@ export class BrowsingDataRow {
   }
 }
 
-function createButton(type: 'button' | 'submit'): HTMLButtonElement {
-  const button = document.createElement('button');
-  button.type = type;
-  button.className = 's2g-button';
-  return button;
-}
-
 function createKind(kind: Kind) {
   const { text, isChosen } = KINDS[kind];
-  const input = document.createElement('input');
-  const element = document.createElement('label');
-  const title = document.createElement('div');
-  const hint = createBox('s2g-form-field-hint');
-  input.type = 'checkbox';
-  input.className = 's2g-checkbox';
-  input.defaultChecked = isChosen;
-  hint.id = `clear-${kind}-hint`;
-  title.id = `clear-${kind}-title`;
-  title.dataset['text'] = text;
-  input.setAttribute('aria-labelledby', title.id);
-  input.setAttribute('aria-describedby', hint.id);
-  element.className = 's2g-choice';
-  element.append(input, createBox('meow-clear-kind', title, hint));
-  return { element, input, hint };
+  const checkbox = createCheckbox(`clear-${kind}`, text);
+  checkbox.input.defaultChecked = isChosen;
+  return checkbox;
 }

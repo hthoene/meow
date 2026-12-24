@@ -106,9 +106,13 @@ impl State {
             self.emit_for_tab(tab, TabEvent::Changed(TabChange::Zoom(zoom)));
         }
     }
+
+    pub(crate) fn zoom(&self, tab: TabId, step: ZoomStep) {
+        self.with_browser(tab, |browser| change(browser, step));
+    }
 }
 
-pub(crate) fn change(browser: &Browser, step: ZoomStep) {
+fn change(browser: &Browser, step: ZoomStep) {
     let command = match step {
         ZoomStep::Enlarge => ZoomCommand::IN,
         ZoomStep::Shrink => ZoomCommand::OUT,

@@ -203,7 +203,7 @@ impl<E: Engine> Profile<E> {
     }
 
     /// Stores the bookmarks after a change and shows them in all windows.
-    fn follow_bookmarks(&mut self) {
+    pub(super) fn follow_bookmarks(&mut self) {
         self.bookmarks.save();
         if self.appearance().layout.bookmark_bar {
             self.show_bookmark_bar();

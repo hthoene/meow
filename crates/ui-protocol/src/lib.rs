@@ -20,6 +20,7 @@ mod history;
 mod main_menu;
 mod menu;
 mod module;
+mod other_browser;
 mod page;
 mod page_steps;
 mod place;
@@ -51,7 +52,7 @@ pub use bookmark::{
     BookmarkMenu, BookmarkMenuTopic, BookmarkName,
 };
 pub use browsing_data::{BrowsingData, BrowsingDataCommand, TimeSpan};
-pub use command::{AddressInput, SettingsPlace, UiCommand};
+pub use command::{SettingsPlace, UiCommand};
 pub use default_browser::DefaultBrowser;
 pub use download::{
     Danger, Download, DownloadAction, DownloadButton, DownloadFailure, DownloadId,
@@ -70,6 +71,9 @@ pub use menu::Menu;
 pub use module::{
     ModuleButton, ModuleButtonChoice, ModuleSetting, ModuleSettings, SettingControl, SettingOption,
     SettingValue, SettingsArea,
+};
+pub use other_browser::{
+    BrowserKind, ImportCommand, ImportProblem, ImportResult, Imported, OtherProfile,
 };
 pub use page::{PageAction, TabMedia};
 pub use page_steps::{PageStep, PageSteps};
@@ -92,7 +96,7 @@ pub use shortcut::{
     ShortcutTopic,
 };
 pub use state::{BrowserState, Platform, WindowState};
-pub use suggestion::{Suggestion, SuggestionCommand, SuggestionKind, SuggestionList};
+pub use suggestion::{AddressInput, Suggestion, SuggestionCommand, SuggestionKind, SuggestionList};
 pub use tab::{
     ClosedTab, ClosedTabId, GroupName, StartTabs, Tab, TabId, TabMenu, TabMenuContent,
     TabMenuTopic, TabPlace, TabSettings,

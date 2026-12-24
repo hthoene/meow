@@ -115,6 +115,7 @@ mod tests {
                 programs: &crate::programs::SystemPrograms,
                 default_browser: &crate::default_browser::SystemBrowser,
                 app_entries: &crate::entries::SystemEntries,
+                other_browsers: Vec::new,
             };
             Instance::new(data.path(), environment, Launch::default())
         };

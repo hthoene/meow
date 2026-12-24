@@ -124,7 +124,7 @@ impl KeyPress {
     }
 }
 
-/// Writes what [`KeyPress::parse`] reads.
+/// Writes what `KeyPress::parse` reads.
 impl fmt::Display for KeyPress {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         let modifiers = [

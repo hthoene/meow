@@ -5,6 +5,7 @@
 //! user types the next letter. Everything about it happens on a thread of its own.
 
 mod file;
+mod import;
 mod pages;
 mod ranks;
 mod searches;
@@ -22,10 +23,12 @@ use std::{
 
 use meow_files::Files;
 use meow_module_api::tabs::Timestamp;
+use meow_other_browsers::Page;
 use meow_ui_protocol::{ClosedTabId, HistoryList, HistorySearch, TimeSpan};
 use tracing::error;
 
 use self::pages::Pages;
+pub(crate) use self::worker::MAX_AGE_MILLISECONDS;
 use crate::{Clock, WindowId, query::Query};
 
 /// What private windows show, which have no history.
@@ -84,6 +87,8 @@ pub(crate) enum Request {
     Clear {
         since: Timestamp,
     },
+    /// Adds what another browser knows, which ends with [`Answer::Imported`].
+    Import(Vec<Page>),
 }
 
 /// Something new, which gets no answer.
@@ -159,6 +164,8 @@ pub(crate) enum Answer {
     Cleared {
         is_complete: bool,
     },
+    /// How many pages are new, and how many were known. None if they are not stored.
+    Imported(Option<(u32, u32)>),
 }
 
 impl History {
