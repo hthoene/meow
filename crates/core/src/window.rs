@@ -90,4 +90,10 @@ impl Window {
             is_page_saved: false,
         }
     }
+
+    /// Whether nothing is left that could keep it open. The engine still closes it.
+    pub(crate) fn is_ending(&self) -> bool {
+        let mut tabs = self.tabs.all().iter();
+        self.closing.is_some() && !tabs.any(|tab| tab.is_in_engine)
+    }
 }
