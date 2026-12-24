@@ -9,6 +9,7 @@ import { activeTab } from './state.ts';
 /** Tells in the address bar that the page has another size than usual, and opens a card to change it. */
 export class ZoomSign {
   readonly #button = byId('zoom', HTMLButtonElement);
+  readonly #label = byId('zoom-label', HTMLElement);
   #isOpen = false;
 
   constructor(send: SendCommand) {
@@ -26,7 +27,7 @@ export class ZoomSign {
     this.#button.toggleAttribute('data-open', this.#isOpen);
     if (!isShown) return;
     const percent = formatPercent(zoom.percent);
-    setText(this.#button, percent);
+    setText(this.#label, percent);
     setLabel(this.#button, texts().zoomSign(percent));
   }
 }

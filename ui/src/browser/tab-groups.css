@@ -48,7 +48,8 @@
   flex: none;
   box-sizing: border-box;
   min-inline-size: var(--s2g-space-5);
-  padding-inline: var(--s2g-space-1);
+  block-size: var(--count-height);
+  padding: 0 var(--s2g-space-1);
   border-radius: var(--s2g-radius-pill);
   background: var(--s2g-surface-sunken);
   color: var(--s2g-text-secondary);

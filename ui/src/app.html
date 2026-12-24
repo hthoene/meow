@@ -84,22 +84,24 @@
       <div id="address-form" class="meow-app-place">
         <button id="website" class="meow-app-site" type="button" aria-haspopup="dialog">
           <span id="app-icon"></span>
-          <strong id="app-name"></strong>
-          <span id="app-warning" class="meow-app-warning" data-text="notSecure" hidden></span>
+          <strong id="app-name" class="meow-label"></strong>
+          <span
+            id="app-warning"
+            class="meow-app-warning meow-label"
+            data-text="notSecure"
+            hidden
+          ></span>
           <span id="app-address" class="meow-app-address" dir="ltr">
-            <span></span><span></span>
+            <span class="meow-label"><small></small></span
+            ><span class="meow-label"><small></small></span>
           </span>
         </button>
         <button id="question" class="meow-tool" type="button" aria-haspopup="dialog" hidden>
           <svg id="question-icon" aria-hidden="true"><use href="#icon-permission" /></svg>
         </button>
-        <button
-          id="zoom"
-          class="meow-address-sign"
-          type="button"
-          aria-haspopup="menu"
-          hidden
-        ></button>
+        <button id="zoom" class="meow-address-sign" type="button" aria-haspopup="menu" hidden>
+          <span class="meow-label"><small id="zoom-label"></small></span>
+        </button>
         <button id="popups" class="meow-tool" type="button" aria-haspopup="dialog" hidden>
           <svg aria-hidden="true"><use href="#icon-popup" /></svg>
         </button>
@@ -108,19 +110,13 @@
       <div class="meow-app-end">
         <div class="meow-notice" role="status">
           <div id="hang" class="meow-notice-content" hidden>
-            <span data-text="pageHangs"></span>
-            <button
-              id="wait-for-page"
-              class="meow-text-button meow-plain-button"
-              type="button"
-              data-text="waitForPage"
-            ></button>
-            <button
-              id="end-page"
-              class="meow-text-button meow-plain-button"
-              type="button"
-              data-text="endPage"
-            ></button>
+            <span class="meow-label"><small data-text="pageHangs"></small></span>
+            <button id="wait-for-page" class="meow-text-button meow-plain-button" type="button">
+              <span class="meow-label"><small data-text="waitForPage"></small></span>
+            </button>
+            <button id="end-page" class="meow-text-button meow-plain-button" type="button">
+              <span class="meow-label"><small data-text="endPage"></small></span>
+            </button>
           </div>
         </div>
         <div id="extensions" class="meow-tools" role="group" data-label="extensions" hidden></div>

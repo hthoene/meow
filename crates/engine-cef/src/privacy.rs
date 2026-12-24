@@ -1,14 +1,14 @@
 //! Applies the privacy settings and switches off connections to Google that Meow does not need.
 
 use cef::{
-    CefString, CommandLine, ImplCommandLine, ImplPreferenceManager, JsonParserOptions,
-    JsonWriterOptions, parse_json, preference_manager_get_global, write_json,
+    CefString, CommandLine, ImplPreferenceManager, JsonParserOptions, JsonWriterOptions,
+    parse_json, preference_manager_get_global, write_json,
 };
 use meow_core::{ConnectionPrivacy, HttpsMode, ProfileId, SecureDns, Site, WebsitePrivacy};
 use serde_json::{Map, Value, json};
 use tracing::error;
 
-use crate::state::State;
+use crate::{features, state::State};
 
 /// Parts of Chromium that contact Google in the background for features that Meow does not have, or
 /// that only work with a key for Google's services.
@@ -54,24 +54,10 @@ pub(crate) fn configure(command_line: &CommandLine, send_opt_out: bool) {
     if cfg!(debug_assertions) {
         disabled.push(RELEASE_ONLY_FEATURE);
     }
-    extend(command_line, "disable-features", &disabled);
+    features::disable(command_line, &disabled);
     if send_opt_out {
-        extend(command_line, "enable-features", &OPT_OUT_FEATURES);
+        features::enable(command_line, &OPT_OUT_FEATURES);
     }
-}
-
-/// Adds to the list in a switch. CEF already disables features that crash without Chrome's own window.
-pub(crate) fn extend(command_line: &CommandLine, switch: &str, more: &[&str]) {
-    let switch = CefString::from(switch);
-    let existing = CefString::from(&command_line.switch_value(Some(&switch))).to_string();
-    let mut all: Vec<&str> = existing
-        .split(',')
-        .filter(|entry| !entry.is_empty())
-        .collect();
-    all.extend(more);
-    command_line.remove_switch(Some(&switch));
-    let all = CefString::from(all.join(",").as_str());
-    command_line.append_switch_with_value(Some(&switch), Some(&all));
 }
 
 impl State {

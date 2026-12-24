@@ -47,14 +47,6 @@ jobs:
       - id: smoke
         continue-on-error: true
         run: xtask smoke
-      - name: Smoke test without the fix, which has to fail
-        shell: pwsh
-        env:
-          MEOW_TRY_OLD: 1
-        run: |
-          xtask smoke
-          if ($LASTEXITCODE -eq 0) { throw 'passed without the fix' }
-          exit 0
       - if: steps.smoke.outcome == 'failure'
         run: exit 1
   try:
@@ -64,12 +56,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: above-100, script: above.py, argument: 100 }
-          - { name: above-150, script: above.py, argument: 150 }
-          - { name: moved-100, script: moved.py, argument: 100 }
-          - { name: moved-125, script: moved.py, argument: 125 }
-          - { name: moved-150, script: moved.py, argument: 150 }
-          - { name: moved-175, script: moved.py, argument: 175 }
+          - { name: write, script: t.py, argument: write }
+          - { name: close, script: t.py, argument: close }
+          - { name: protected, script: t.py, argument: protected }
     runs-on: windows-2025
     timeout-minutes: 15
     steps:

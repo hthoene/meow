@@ -1,5 +1,6 @@
 @import url('../theme/appearance.css');
 @import url('../menus/frame.css');
+@import url('../theme/label.css');
 @import url('../site-icon.css');
 
 svg {
@@ -24,7 +25,8 @@ body {
   align-items: center;
   gap: var(--s2g-space-2);
   box-sizing: border-box;
-  block-size: 100vh;
+  inline-size: var(--window-width, 100%);
+  block-size: var(--window-height, 100vh);
   padding-inline: var(--s2g-space-2);
   border: var(--s2g-border-width) solid transparent;
   background: var(--s2g-surface-raised);

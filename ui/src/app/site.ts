@@ -33,7 +33,7 @@ export class AppSite {
     const shown = website ?? app.website;
     this.#icon.render(app.icon, 'globe');
     setText(this.#name, app.name);
-    const [before, domain] = this.#address.children;
+    const [before, domain] = this.#address.querySelectorAll('small');
     if (before && domain) {
       setText(before, shown.before);
       setText(domain, shown.domain);

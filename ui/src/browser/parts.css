@@ -1,5 +1,6 @@
 @import url('../theme/appearance.css');
 @import url('../theme/scrollbar.css');
+@import url('../theme/label.css');
 @import url('@slop2gether/theme/components/button.css');
 @import url('@slop2gether/theme/components/progress.css');
 @import url('../site-icon.css');
@@ -8,17 +9,26 @@
 
 /* Sizes that shape the look of the bar. */
 :root {
-  --tab-height: var(--s2g-control-height);
   --sign-width: var(--s2g-space-6);
   --window-button-width: 2.875rem;
   --window-icon-size: 0.625rem;
   --drag-space: 3rem;
   --mac-buttons-width: calc(2 * var(--s2g-space-10));
   --question-icon-size: 2rem;
-  --bookmark-height: 1.75rem;
 
-  /* In whole pixels of the screen, because equal distances could be rounded differently otherwise. */
+  /* In whole pixels of the screen, because equal distances could be rounded differently otherwise. Pills are
+     smaller by the same number of pixels above and below. */
+  --control-size: round(down, var(--s2g-control-height), var(--screen-pixel, 1px));
+  --tab-height: var(--control-size);
+  --bookmark-height: round(1.75rem, var(--screen-pixel, 1px));
+  --pill-height: calc(
+    var(--control-size) - 2 * round(1.25 * var(--s2g-space-1), var(--screen-pixel, 1px))
+  );
+  --count-height: calc(
+    var(--control-size) - 2 * round(2.25 * var(--s2g-space-1), var(--screen-pixel, 1px))
+  );
   --bar-space: round(var(--s2g-space-2), var(--screen-pixel, 1px));
+  --new-tab-gap: round(var(--s2g-space-1), var(--screen-pixel, 1px));
   --group-gap: round(var(--s2g-space-1), var(--screen-pixel, 1px));
   --tab-width: round(15rem, var(--screen-pixel, 1px));
   --tab-min-width: round(2.5rem, var(--screen-pixel, 1px));

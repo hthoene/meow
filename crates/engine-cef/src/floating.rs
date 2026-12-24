@@ -146,7 +146,7 @@ pub(crate) fn show(owner: &BrowserWindow, content: Content, place: &meow_core::R
         canvas::show_window(&window);
         // Without the focus, it appears where it was before, maybe behind the page. Chromium then puts it above
         // the page that it takes for the last one of this window, which can be in another one by now.
-        if std::env::var_os("MEOW_TRY_OLD").is_none() { window.bring_to_top(); }
+        window.bring_to_top();
     }
 }
 

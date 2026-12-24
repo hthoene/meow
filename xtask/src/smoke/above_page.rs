@@ -78,7 +78,6 @@ fn expect_above(start: &Start<'_>, page: &str, window: &str) -> Result<(), Error
                 .map((y) => [{left} + {width} - 8 - screenX, {top} + y - screenY])"
         );
         let colors = screen::colors(start, page, &points)?;
-        eprintln!("COLORS {window} {colors:?}");
         let is_page: Vec<_> = colors.iter().map(|color| color == WHITE).collect();
         (is_page == [false, false, true]).then_some(())
     })

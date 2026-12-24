@@ -68,7 +68,7 @@ export class BookmarkBar {
     const { entries } = bar.list;
     const buttons = entries.map((entry) => this.#createItem(entry));
     // An empty row would look like a mistake.
-    this.#items.replaceChildren(...(buttons.length > 0 ? buttons : [document.createElement('p')]));
+    this.#items.replaceChildren(...(buttons.length > 0 ? buttons : [createHint()]));
     buttons.find((button) => button.dataset['id'] === focused)?.focus();
   }
 
@@ -77,6 +77,7 @@ export class BookmarkBar {
     const button = document.createElement('button');
     const name = document.createElement('span');
     const icon = new SiteIcon();
+    name.className = 'meow-label';
     button.type = 'button';
     button.className = 'meow-bookmark';
     button.dataset['id'] = String(id);
@@ -184,4 +185,10 @@ export class BookmarkBar {
   #run(command: BookmarkCommand): void {
     this.#send({ type: 'bookmarks', command });
   }
+}
+
+function createHint(): HTMLElement {
+  const hint = document.createElement('p');
+  hint.className = 'meow-label';
+  return hint;
 }

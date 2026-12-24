@@ -11,6 +11,7 @@ mod external;
 mod inspected;
 mod installed;
 mod page;
+mod pdf;
 mod private_windows;
 mod profiles;
 mod protected;
@@ -40,7 +41,7 @@ const PAUSE: Duration = Duration::from_millis(100);
 type Part = fn(&Start<'_>, &str) -> Result<(), Error>;
 
 /// New parts are added here.
-const PARTS: [(&str, Part); 2] = [("canvas", canvas::check), ("above-page", above_page::check)];
+const PARTS: [(&str, Part); 1] = [("pdf", pdf::check)];
 
 /// `args` go to Meow.
 pub(crate) fn check(root: &Path, args: &[&str]) -> Result<(), Error> {
