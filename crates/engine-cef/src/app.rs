@@ -13,6 +13,7 @@ use tracing::warn;
 use crate::{
     bridge::Bridge,
     client::{MeowClient, Role},
+    features,
     hooks::Hooks,
     interface, page_scheme, privacy, redirect, sleep, sound,
     state::{self, Job, State, post},
@@ -75,6 +76,7 @@ fn configure(command_line: &mut CommandLine) {
         state.first_profile.configure(command_line);
     });
     sleep::configure(command_line);
+    features::configure(command_line);
 }
 
 wrap_browser_process_handler! {
