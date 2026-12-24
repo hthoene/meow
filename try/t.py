@@ -1,5 +1,6 @@
 """t.py exe part: the text tool of PDFs on Windows (#105). Parts: write, close, protected"""
 import sys, threading, http.server, shutil; from win import *; import win
+win.VK.update(end=35)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import pdfgen
 exe, part = sys.argv[1], sys.argv[2]; PDF = pdfgen.make(); SECRET = 'Geheimtext'; U = 'http://127.0.0.1:8765'
 class H(http.server.BaseHTTPRequestHandler):
@@ -39,8 +40,12 @@ def ready(): r = wait(lambda: views() and view().js("(()=>{const b=" + B + ".que
 def tool(): tap(B + ".querySelector('#text-annotate')"); time.sleep(.6)
 def button(i): tap(B + f".querySelector('#{i}')"); time.sleep(.5)
 def cards(): return [p for t in targets() if 'question-card.html' in t['url'] for p in [Page(t)] if p.js("document.visibilityState==='visible'&&!document.querySelector('#dialog').closest('[hidden]')&&!document.querySelector('#dialog').hidden")]
-def question(): p = wait(cards, 4); return p and p[0].js("document.querySelector('#dialog').innerText.replace(/\\n+/g,' / ')")
-def answer(text): q = cards()[0].press('^' + text); time.sleep(1); return q
+def question(): p = wait(cards, 6); return p and p[0].js("document.querySelector('#dialog').innerText.replace(/\\n+/g,' / ')")
+def visible(): return [w for w in windows() if w['owner'] and w['cls'].startswith('Chrome_WidgetWin') and 100 < w['w'] < 700 and w['hh'] < 500]
+def answer(text):
+    """Like a user: looks at the question first, then clicks with the real mouse"""
+    time.sleep(1); p = cards()[0]; q = p.js(f"(()=>{{const q=[...document.querySelectorAll('#dialog button')].find(b=>b.innerText.trim()==={json.dumps(text)}).getBoundingClientRect();return [q.x+q.width/2,q.y+q.height/2,innerWidth,innerHeight]}})()")
+    w = next(w for w in visible() if abs(w['w'] - q[2]) < 3 and abs(w['hh'] - q[3]) < 3); click(w['x'] + q[0], w['y'] + q[1]); gone = wait(lambda: not cards(), 5); check('answered ' + text, gone, (w['x'], w['y'], q)); gone or shot('still-asks')
 def alive(name): time.sleep(.5); check('alive: ' + name, m.poll() is None, len(procs()))
 def save(name):
     path = os.path.join(SHOTS, name + '.pdf'); D_ = B + ".querySelector('#downloads').shadowRoot"; tap(D_ + ".querySelector('#save')"); time.sleep(.6); tap(D_ + ".querySelector('#save-edited')")
@@ -57,7 +62,7 @@ def readable():
             except OSError: continue
             if SECRET.encode() in b or SECRET.encode('utf-16le') in b: found.append(f)
     return found
-m = start(exe, *(['--profile=1', U + '/harbor'] if part == 'protected' else [U + '/harbor'])); u32.ShowWindow(main_window()['h'], 3); time.sleep(1)
+m = start(exe, *(['--profile=1', U + '/harbor'] if part == 'protected' else [U + '/harbor'])); first = main_window()['h']; u32.ShowWindow(first, 3); time.sleep(1)
 if part != 'protected': go(U + '/form.pdf'); ready(); shot('bar')
 if part == 'write':
     @step('fill')
@@ -98,7 +103,7 @@ if part == 'protected':
     @step('profile')
     def _():
         send({'type': 'createProfile', 'look': {'name': 'Protected'}, 'password': 'smoke test'}, uis()[0]); check('second window', wait(lambda: len(uis()) > 1, 20)); n = os.listdir(D + '/protected'); say(n); global i; i = next(x for x in n if x.startswith('profile-')).split('-')[1].split('.')[0]; time.sleep(2)
-        first = next(w for w in windows() if w['cls'].startswith('Chrome_WidgetWin') and not w['owner'] and w['w'] == main_window()['w']); u32.PostMessageW(first['h'], 0x10, 0, 0); check('only the protected one', wait(lambda: len(uis()) == 1, 10)); time.sleep(1); hand(f'--profile={i}', U + '/form.pdf'); u32.ShowWindow(main_window()['h'], 3); ready()
+        u32.PostMessageW(first, 0x10, 0, 0); check('only the protected one', wait(lambda: len([t for t in targets() if t['url'] == 'meow://ui/index.html']) == 1, 10)); time.sleep(1); hand(f'--profile={i}', U + '/form.pdf'); u32.ShowWindow(main_window()['h'], 3); ready()
     @step('write and save')
     def _(): tool(); in_page(800, 600); uni(SECRET + ' äöüß'); check('typed', box()['text'] == SECRET + ' äöüß', box()); shot('typed'); in_page(1200, 880); global P; P = save('protected'); alive('saved')
     @step('again')
