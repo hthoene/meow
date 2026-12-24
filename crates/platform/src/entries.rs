@@ -3,7 +3,7 @@
 //! The title comes from a website. Everything that the system could read as more than a text is replaced
 //! or escaped, and it never becomes part of a command.
 
-use std::{fmt, io, path::Path};
+use std::{fmt, fs, io, path::Path};
 
 use crate::system;
 
@@ -18,10 +18,12 @@ pub struct Entry<'a> {
     pub program: &'a Path,
     /// Not escaped, so they must not come from others.
     pub arguments: &'a [String],
-    /// PNG files, the largest one first.
+    /// PNG files, the largest one first. Without any, the entry keeps the icon that it had before.
     pub icons: &'a [EntryIcon<'a>],
     /// Exists and belongs to this entry alone.
     pub folder: &'a Path,
+    /// Tells this installation of Meow apart from earlier ones, which may have taken their entries along.
+    pub installation: &'a str,
 }
 
 impl fmt::Debug for Entry<'_> {
@@ -40,9 +42,25 @@ pub struct EntryIcon<'a> {
     pub png: &'a [u8],
 }
 
+/// In the folder of the entry.
+const INSTALLATION: &str = "installation";
+
 /// Adds a program for this user. Waits for the disk, so it needs a thread of its own.
 pub fn create_entry(entry: &Entry<'_>) -> io::Result<()> {
-    system::create_entry(entry)
+    system::create_entry(entry)?;
+    // Written last, because it tells that the rest is complete.
+    fs::write(entry.folder.join(INSTALLATION), entry.installation)
+}
+
+/// Adds a program again that disappeared together with an earlier installation of Meow. One that this
+/// installation has added was removed by the user and stays away. Waits for the disk as well.
+pub fn restore_entry(entry: &Entry<'_>) -> io::Result<()> {
+    let creator = fs::read_to_string(entry.folder.join(INSTALLATION));
+    let is_known = creator.is_ok_and(|creator| creator == entry.installation);
+    if is_known || system::has_entry(entry.system_name, entry.folder) {
+        return Ok(());
+    }
+    create_entry(entry)
 }
 
 /// Removes what [`create_entry`] added outside of `folder`. Succeeds if it is already gone.
@@ -86,7 +104,7 @@ pub(crate) mod named {
         Ok(menu.join(name))
     }
 
-    /// Where the entry with this folder is in `menu`.
+    /// Where the entry with this folder was put in `menu`. If the user removed it, another one may be there.
     pub(crate) fn find(menu: &Path, folder: &Path) -> io::Result<PathBuf> {
         let name = fs::read_to_string(folder.join(NAME))?;
         // Nothing else may be removed, whatever is in the file.

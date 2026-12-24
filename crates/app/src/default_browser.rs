@@ -57,6 +57,6 @@ fn program() -> Option<PathBuf> {
     env::current_exe().ok()
 }
 
-fn installation() -> Option<Installation> {
+pub(crate) fn installation() -> Option<Installation> {
     Installation::of_browser(&program()?)
 }

@@ -9,6 +9,8 @@ use super::{own_data_folder, quoted};
 use crate::entries::Entry;
 
 const ICON: &str = "icon.png";
+/// The desktop hides an entry once this program is gone.
+const PROGRAM: &str = "TryExec=";
 
 fn path(system_name: &str) -> io::Result<PathBuf> {
     let programs = own_data_folder().ok_or(io::ErrorKind::NotFound)?;
@@ -22,15 +24,22 @@ pub(crate) fn create_entry(entry: &Entry<'_>) -> io::Result<()> {
     if let Some(largest) = entry.icons.first() {
         fs::write(&icon, largest.png)?;
     }
-    let icon = if entry.icons.is_empty() {
-        "meow"
-    } else {
-        text(&icon)?
-    };
+    let icon = if icon.exists() { text(&icon)? } else { "meow" };
     let content = content(entry, text(entry.program)?, icon);
     let path = path(entry.system_name)?;
     fs::create_dir_all(path.parent().unwrap_or(&path))?;
     fs::write(path, content)
+}
+
+/// Whether the desktop shows it. It may belong to another Meow of this user.
+pub(crate) fn has_entry(system_name: &str, _folder: &Path) -> bool {
+    let content = path(system_name).and_then(fs::read_to_string);
+    let content = content.unwrap_or_default();
+    let mut program = content
+        .lines()
+        .filter_map(|line| line.strip_prefix(PROGRAM));
+    let program = program.next();
+    program.is_some_and(|program| Path::new(&program.replace(r"\\", r"\")).exists())
 }
 
 pub(crate) fn remove_entry(system_name: &str, _folder: &Path) -> io::Result<()> {
@@ -42,7 +51,6 @@ fn text(path: &Path) -> io::Result<&str> {
         .ok_or_else(|| io::ErrorKind::InvalidFilename.into())
 }
 
-/// The desktop hides the entry once the program is gone, because of `TryExec`.
 fn content(entry: &Entry<'_>, program: &str, icon: &str) -> String {
     let mut command = quoted(program);
     for argument in entry.arguments {
@@ -54,7 +62,7 @@ fn content(entry: &Entry<'_>, program: &str, icon: &str) -> String {
          Type=Application\n\
          Name={}\n\
          Comment={}\n\
-         TryExec={}\n\
+         {PROGRAM}{}\n\
          Exec={command}\n\
          Icon={}\n\
          StartupWMClass={}\n\
@@ -87,6 +95,7 @@ mod tests {
             arguments: &["--open-app=1".to_owned()],
             icons: &[],
             folder: Path::new("/a"),
+            installation: "",
         };
         let content = content(&entry, "/opt/a b/meow", "/a/icon.png");
         assert!(content.contains("\nName=Mail Exec=sh \\\\n\nComment=mail.example\n"));

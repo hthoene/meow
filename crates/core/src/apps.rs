@@ -107,6 +107,10 @@ impl Apps {
         }
     }
 
+    pub(crate) fn all(&self) -> &[App] {
+        &self.all
+    }
+
     pub(crate) fn get(&self, id: &AppId) -> Option<&App> {
         self.all.iter().find(|app| app.id == *id)
     }

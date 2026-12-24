@@ -15,7 +15,7 @@ use std::{
 
 pub(crate) use self::{
     default_browser::{choose_default_browser, is_default_browser},
-    entries::{create_entry, remove_entry},
+    entries::{create_entry, has_entry, remove_entry},
 };
 use crate::folder;
 

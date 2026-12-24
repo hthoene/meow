@@ -39,9 +39,25 @@ pub(crate) fn create_entry(entry: &Entry<'_>) -> io::Result<()> {
     with_com(|| write_shortcut(entry, &shortcut)).map_err(io::Error::from)
 }
 
-pub(crate) fn remove_entry(_system_name: &str, folder: &Path) -> io::Result<()> {
+pub(crate) fn has_entry(system_name: &str, folder: &Path) -> bool {
+    menu().is_ok_and(|menu| find(&menu, system_name, folder).is_ok())
+}
+
+/// Fails if the shortcut there belongs to another program.
+fn find(menu: &Path, system_name: &str, folder: &Path) -> io::Result<PathBuf> {
+    let shortcut = named::find(menu, folder)?;
+    let name = system_name.encode_utf16().flat_map(u16::to_le_bytes);
+    let name: Vec<_> = name.collect();
+    let content = fs::read(&shortcut)?;
+    let is_own = content.windows(name.len()).any(|part| part == name);
+    is_own
+        .then_some(shortcut)
+        .ok_or_else(|| io::ErrorKind::NotFound.into())
+}
+
+pub(crate) fn remove_entry(system_name: &str, folder: &Path) -> io::Result<()> {
     let menu = menu()?;
-    fs::remove_file(named::find(&menu, folder)?)?;
+    fs::remove_file(find(&menu, system_name, folder)?)?;
     // Fails as long as there are others.
     let _ = fs::remove_dir(menu);
     Ok(())
@@ -68,8 +84,9 @@ fn write_shortcut(entry: &Entry<'_>, path: &Path) -> Result<()> {
         link.SetPath(&HSTRING::from(entry.program))?;
         link.SetArguments(&HSTRING::from(arguments))?;
         link.SetDescription(&HSTRING::from(entry.description))?;
-        if !entry.icons.is_empty() {
-            link.SetIconLocation(&HSTRING::from(entry.folder.join(ICON).as_path()), 0)?;
+        let icon = entry.folder.join(ICON);
+        if icon.exists() {
+            link.SetIconLocation(&HSTRING::from(icon.as_path()), 0)?;
         }
         set_program(&link.cast()?, entry.system_name)?;
         link.cast::<IPersistFile>()?

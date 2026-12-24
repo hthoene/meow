@@ -193,6 +193,27 @@ fn an_app_starts_without_the_other_windows_which_return_later() {
 }
 
 #[test]
+fn the_next_start_restores_entries_of_installed_apps_only() {
+    let (mut fixture, id) = Fixture::with_app();
+    let folder = fixture.folder.path().join("apps/profile-1").join(&id);
+    fs::remove_file(folder.join("title")).unwrap();
+    fixture.close(2, &[2]);
+    fixture.close(1, &[1]);
+    let mut fixture = fixture.restart(&[]);
+    fixture.ready(ProfileId::FIRST);
+    fixture.browser.profiles[0].wait_for_entries();
+    assert_eq!(fixture.entry(&id).as_deref(), Some("Railguide"));
+
+    fixture.draw(1);
+    fixture.app_command(1, &json!({"type": "remove", "id": id}));
+    fixture.close(1, &[1]);
+    let mut fixture = fixture.restart(&[]);
+    fixture.ready(ProfileId::FIRST);
+    fixture.browser.profiles[0].wait_for_entries();
+    assert_eq!(fixture.entry(&id), None);
+}
+
+#[test]
 fn an_app_that_is_gone_leads_to_a_window_with_tabs() {
     let folder = Rc::new(tempfile::tempdir().unwrap());
     let [profile, app] = arguments("0123456789abcdef");

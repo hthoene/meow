@@ -9,7 +9,7 @@ use std::{
 };
 
 pub use clipboard::Clipboard;
-pub use entries::{Entry, EntryIcon, create_entry, remove_entry};
+pub use entries::{Entry, EntryIcon, create_entry, remove_entry, restore_entry};
 
 #[cfg_attr(target_os = "windows", path = "windows.rs")]
 #[cfg_attr(target_os = "linux", path = "linux.rs")]

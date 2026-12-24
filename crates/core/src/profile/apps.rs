@@ -14,7 +14,7 @@ use self::offers::Offers;
 use super::Profile;
 use crate::{
     WindowId,
-    apps::{App, AppEntry, AppIcons, Apps},
+    apps::{App, AppEntry, AppIcon, AppIcons, Apps},
     engine::{Engine, PagePlace},
     window::{MenuTopic, Window},
 };
@@ -165,20 +165,44 @@ impl<E: Engine> Profile<E> {
         let AppIcons { shown, sizes } = icons.unwrap_or_default();
         let app = App::new(&offer, shown);
         let id = app.id.clone();
-        let entry = AppEntry {
-            id: id.clone(),
-            profile: self.id(),
-            title: app.title(),
-            website: offer.host(),
-            icons: sizes,
-            folder: self.app_folder(&id),
-        };
-        let entries = self.shared.environment.app_entries;
-        self.apps.entries.run(move || entries.create(&entry));
+        if let Some(entry) = self.entry_of(&app, sizes) {
+            let entries = self.shared.environment.app_entries;
+            self.apps.entries.run(move || entries.create(&entry));
+        }
         self.apps.installed.add(app);
         self.renew_offers();
         self.show_apps_everywhere();
         self.open_app(&id);
+    }
+
+    /// None if the file was changed by hand.
+    fn entry_of(&self, app: &App, icons: Vec<AppIcon>) -> Option<AppEntry> {
+        let website = app.describe()?.website;
+        Some(AppEntry {
+            id: app.id.clone(),
+            profile: self.id(),
+            title: app.title(),
+            website: format!("{}{}", website.before, website.domain),
+            icons,
+            folder: self.app_folder(&app.id),
+        })
+    }
+
+    /// Meow may have been removed and installed again since the last time.
+    pub(super) fn restore_entries(&mut self) {
+        let apps = self.apps.installed.all().iter();
+        let lost: Vec<_> = apps
+            .filter_map(|app| self.entry_of(app, Vec::new()))
+            .collect();
+        if lost.is_empty() {
+            return;
+        }
+        let entries = self.shared.environment.app_entries;
+        self.apps.entries.run(move || {
+            let results = lost.iter().map(|entry| entries.restore(entry));
+            // One that fails does not keep the others away.
+            results.fold(Ok(()), Result::and)
+        });
     }
 
     fn app_folder(&self, id: &AppId) -> PathBuf {

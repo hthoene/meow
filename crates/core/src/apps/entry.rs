@@ -19,7 +19,7 @@ pub struct AppEntry {
     pub title: String,
     /// The host of the website.
     pub website: String,
-    /// The largest one comes first. Empty if the website has none.
+    /// The largest one comes first. Empty if the website has none, or if the entry existed before.
     pub icons: Vec<AppIcon>,
     /// Belongs to this entry alone. Whatever is in there disappears together with it.
     pub folder: PathBuf,
@@ -73,6 +73,9 @@ pub struct AppIcons {
 /// their own.
 pub trait AppEntries: fmt::Debug + Sync {
     fn create(&self, entry: &AppEntry) -> io::Result<()>;
+    /// Creates an entry again that disappeared because Meow was removed and installed again. It stays away if
+    /// the user removed it.
+    fn restore(&self, entry: &AppEntry) -> io::Result<()>;
     /// `folder` is that of the entry.
     fn remove(&self, folder: &Path) -> io::Result<()>;
 }
@@ -104,6 +107,9 @@ impl AppEntries for TestEntries {
     fn create(&self, entry: &AppEntry) -> io::Result<()> {
         fs::create_dir_all(&entry.folder)?;
         fs::write(entry.folder.join("title"), &entry.title)
+    }
+    fn restore(&self, entry: &AppEntry) -> io::Result<()> {
+        self.create(entry)
     }
     fn remove(&self, folder: &Path) -> io::Result<()> {
         fs::remove_dir_all(folder)

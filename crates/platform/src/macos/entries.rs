@@ -13,6 +13,8 @@ use crate::{
 
 const MENU: &str = "Applications/Meow Apps";
 const PROGRAM: &str = "start";
+const ICON: &str = "icon.icns";
+const DESCRIPTION: &str = "Info.plist";
 /// The names of PNG files in an icon by their size in pixels.
 const ICON_KINDS: [(u32, &[u8; 4]); 4] =
     [(256, b"ic08"), (128, b"ic07"), (32, b"icp5"), (16, b"icp4")];
@@ -30,16 +32,36 @@ pub(crate) fn create_entry(entry: &Entry<'_>) -> io::Result<()> {
     let (programs, resources) = (contents.join("MacOS"), contents.join("Resources"));
     fs::create_dir_all(&programs)?;
     fs::create_dir_all(&resources)?;
-    fs::write(resources.join("icon.icns"), icon_file(entry.icons))?;
+    let icon = entry.folder.join(ICON);
+    if !entry.icons.is_empty() {
+        fs::write(&icon, icon_file(entry.icons))?;
+    }
+    if icon.exists() {
+        fs::copy(&icon, resources.join(ICON))?;
+    }
     let script = programs.join(PROGRAM);
     fs::write(&script, start_script(program, entry.arguments))?;
     fs::set_permissions(&script, fs::Permissions::from_mode(0o755))?;
-    fs::write(contents.join("Info.plist"), description(entry))
+    fs::write(contents.join(DESCRIPTION), description(entry))
 }
 
-pub(crate) fn remove_entry(_system_name: &str, folder: &Path) -> io::Result<()> {
+pub(crate) fn has_entry(system_name: &str, folder: &Path) -> bool {
+    menu().is_ok_and(|menu| find(&menu, system_name, folder).is_ok())
+}
+
+/// Fails if the program there is another one.
+fn find(menu: &Path, system_name: &str, folder: &Path) -> io::Result<PathBuf> {
+    let program = named::find(menu, folder)?;
+    let description = fs::read_to_string(program.join("Contents").join(DESCRIPTION))?;
+    description
+        .contains(&format!("<string>{system_name}</string>"))
+        .then_some(program)
+        .ok_or_else(|| io::ErrorKind::NotFound.into())
+}
+
+pub(crate) fn remove_entry(system_name: &str, folder: &Path) -> io::Result<()> {
     let menu = menu()?;
-    fs::remove_dir_all(named::find(&menu, folder)?)?;
+    fs::remove_dir_all(find(&menu, system_name, folder)?)?;
     // Fails as long as there are others.
     let _ = fs::remove_dir(menu);
     Ok(())

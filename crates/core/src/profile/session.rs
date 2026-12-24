@@ -105,6 +105,7 @@ impl<E: Engine> Profile<E> {
         let tabs = session.windows.iter().flat_map(|window| &window.tabs);
         self.last_key = tabs.map(|tab| tab.key).max().unwrap_or_default();
         self.apps.installed = apps;
+        self.restore_entries();
         let returning = take(&mut session.apps);
         self.memory.last_time = Some(session);
         returning

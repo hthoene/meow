@@ -56,10 +56,6 @@ impl Offer {
             icon,
         }
     }
-
-    pub(super) fn host(&self) -> String {
-        format!("{}{}", self.website.before, self.website.domain)
-    }
 }
 
 impl<E: Engine> Profile<E> {

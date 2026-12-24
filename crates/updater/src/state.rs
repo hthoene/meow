@@ -1,3 +1,5 @@
+use std::hash::{BuildHasher, RandomState};
+
 use semver::Version;
 use serde::{Deserialize, Serialize};
 
@@ -22,6 +24,9 @@ pub(crate) struct State {
     /// Version that did not work here and is not installed again.
     #[serde(default)]
     pub(crate) rejected: Option<Version>,
+    /// See [`Installation::id`](crate::Installation::id).
+    #[serde(default)]
+    pub(crate) installation: Option<String>,
 }
 
 impl State {
@@ -32,6 +37,16 @@ impl State {
             pending: None,
             unconfirmed_starts: None,
             rejected: None,
+            installation: None,
+        }
+    }
+
+    /// The first one after the user has installed Meow.
+    pub(crate) fn of_new_installation(current: Version) -> Self {
+        let id = RandomState::new().hash_one(());
+        Self {
+            installation: Some(format!("{id:016x}")),
+            ..Self::new(current)
         }
     }
 

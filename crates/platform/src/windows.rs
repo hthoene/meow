@@ -31,7 +31,7 @@ use windows_sys::{
 
 pub(crate) use self::{
     default_browser::{announce_programs, choose_default_browser, is_default_browser},
-    entries::{create_entry, identify_window, remove_entry},
+    entries::{create_entry, has_entry, identify_window, remove_entry},
 };
 use crate::folder;
 
