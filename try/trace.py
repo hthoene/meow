@@ -104,7 +104,6 @@ def tap2(*c):
     for k in reversed(c): u32.keybd_event(k, 0, 3 if k != 0x5B else 2, 0)
     time.sleep(.8); tap('esc')
 F = ['click field', 'type', 'esc', 'click page', 'click field', 'type', 'esc', 'esc', 'ctrl+t', 'type', 'plus', 'type', 'other program', 'click field', 'type', 'ctrl+tab', 'ctrl+l', 'type', 'maximize', 'click page', 'click field', 'type', 'restore', 'click page', 'win+left', 'click page', 'click field', 'type']
-subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rule.py')])
 def fast(seconds=.5):
     """The order of the visible and hidden windows as fast as possible, only changes"""
     main = main_window()['h']; known = {}; out = []; last = None; t0 = time.perf_counter()
@@ -123,7 +122,10 @@ def fast(seconds=.5):
         u32.EnumWindows(ctypes.WINFUNCTYPE(ctypes.c_bool, wt.HWND, wt.LPARAM)(each), 0); r = wt.RECT(); L = next((h for h, k in known.items() if k == 'LIST'), 0); u32.GetWindowRect(L, ctypes.byref(r)); now = ('>'.join(o), r.left, r.top, r.bottom - r.top)
         if now != last: out.append((round((time.perf_counter() - t0) * 1000, 1), now)); last = now
     return out
-settings('dark'); start(exe); time.sleep(1.5)
-for n in range(4):
-    into_field(); type_text('s'); time.sleep(.5); tap('esc'); time.sleep(.3); tap('esc'); page_click(); time.sleep(.4); into_field(); st('page was active'); u32.keybd_event(65, 0, 0, 0); u32.keybd_event(65, 0, 2, 0); say('FAST', fast()); tap('esc'); time.sleep(.3)
-say([p.info['name'] + ' ' + ' '.join(a for a in p.cmdline() if a.startswith('--type') or 'gl' in a or 'gpu' in a) for p in procs()])
+for name, flags in [('plain', []), ('warp', ['--use-angle=d3d11-warp', '--ignore-gpu-blocklist']), ('warp2', ['--use-angle=d3d11-warp', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--disable-software-rasterizer']), ('d3d11', ['--ignore-gpu-blocklist', '--use-angle=d3d11']), ('swiftshader', ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])]:
+    @step(name)
+    def _():
+        settings('dark'); start(exe, *flags); time.sleep(3); c = [' '.join(p.cmdline()) for p in procs()]; say('---', name, flags, 'software compositing:', any('--disable-gpu-compositing' in x for x in c), 'gpu process:', any('--type=gpu' in x for x in c))
+        for n in range(3):
+            into_field(); type_text('s'); time.sleep(.6); n or shot(name + '-first'); say('first' if not n else 'again', stack(), 'covers', [covers(w) for w in floats()]); tap('esc'); time.sleep(.3); tap('esc'); page_click(); time.sleep(.4); into_field(); u32.keybd_event(65, 0, 0, 0); u32.keybd_event(65, 0, 2, 0); say('FAST', fast()); time.sleep(.3); shot(f'{name}-{n}'); say('covers', [covers(w) for w in floats()]); tap('esc'); time.sleep(.3)
+    [x.kill() for x in procs()]; time.sleep(1)
