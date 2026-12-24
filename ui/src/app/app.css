@@ -42,7 +42,7 @@
 }
 
 .meow-app-place > .meow-address-sign {
-  block-size: var(--s2g-control-height);
+  block-size: var(--control-size);
 }
 
 /* Names the website next to the app, because the app chooses its name itself. */
@@ -51,7 +51,7 @@
   align-items: center;
   gap: var(--s2g-space-2);
   min-inline-size: 0;
-  block-size: var(--s2g-control-height);
+  block-size: var(--control-size);
   padding-inline: var(--s2g-space-2);
   border-radius: var(--s2g-radius-md);
   white-space: nowrap;
@@ -70,7 +70,6 @@
 
 .meow-app-warning {
   color: var(--s2g-attention-text);
-  font-size: var(--s2g-font-size-sm);
   font-weight: var(--s2g-weight-medium);
 }
 
@@ -81,7 +80,6 @@
   min-inline-size: 0;
   overflow: hidden;
   color: var(--s2g-text-muted);
-  font-size: var(--s2g-font-size-sm);
   white-space: pre;
 
   & > span {

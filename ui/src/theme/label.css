@@ -1,0 +1,16 @@
+/* Text beside icons in a row. Its capitals stand in the middle, because the line has more space on one side of
+   them than on the other. The padding shows accents and descenders where the text is cut off. */
+.meow-label {
+  align-content: center;
+  padding-block: var(--s2g-space-1);
+  text-box: trim-both cap alphabetic;
+
+  /* Small text stands on the same line as the text of the usual size beside it. */
+  &:has(> small) {
+    font-size: var(--s2g-font-size-body);
+  }
+
+  & > small {
+    font-size: var(--s2g-font-size-sm);
+  }
+}

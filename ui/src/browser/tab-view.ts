@@ -40,7 +40,7 @@ export class TabView {
     this.id = id;
     this.element.className = 'meow-tab';
     this.element.role = 'presentation';
-    this.#title.className = 'meow-tab-title';
+    this.#title.className = 'meow-tab-title meow-label';
     this.button.type = 'button';
     this.button.tabIndex = -1;
     this.button.role = 'tab';
