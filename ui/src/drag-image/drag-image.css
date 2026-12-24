@@ -1,5 +1,6 @@
 @import url('../theme/appearance.css');
 @import url('../menus/frame.css');
+@import url('../theme/label.css');
 @import url('../site-icon.css');
 
 svg {

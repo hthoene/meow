@@ -91,7 +91,7 @@ function createRemove(name: string): HTMLElement {
 
 function createText(className: string, text: string): HTMLElement {
   const element = document.createElement('span');
-  element.className = className;
+  element.className = `${className} meow-label`;
   element.textContent = text;
   return element;
 }

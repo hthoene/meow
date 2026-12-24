@@ -14,6 +14,7 @@ const send = connectHost((event) => {
   const icon = new SiteIcon();
   icon.render(tab.icon, symbolOf(tab.url));
   const title = document.createElement('span');
+  title.className = 'meow-label';
   title.textContent = tabTitle(tab);
   image.replaceChildren(icon.element, title);
 });

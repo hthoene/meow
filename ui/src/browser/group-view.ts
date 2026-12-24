@@ -23,9 +23,9 @@ export class GroupView {
     const head = document.createElement('div');
     head.className = 'meow-tab meow-group-head';
     head.role = 'presentation';
-    this.#name.className = 'meow-tab-title';
+    this.#name.className = 'meow-tab-title meow-label';
     this.#name.textContent = name;
-    this.#count.className = 'meow-tab-count';
+    this.#count.className = 'meow-tab-count meow-label';
     this.#button.type = 'button';
     this.#button.tabIndex = -1;
     this.#button.role = 'tab';
