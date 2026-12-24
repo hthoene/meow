@@ -4,6 +4,7 @@ use serde_json::json;
 
 use super::{
     Start, close,
+    inspected::wait_for_page,
     page::evaluate,
     profiles::{send, target, wait_for_windows},
     supervise, wait, wait_for_end,
@@ -17,6 +18,7 @@ pub(super) fn check(start: &Start<'_>, address: &str) -> Result<(), Error> {
     let [moving, staying] = ["moving", "staying"].map(|name| format!("{address}/{name}"));
     let meow = start.meow(&[moving.clone(), staying.clone()])?;
     supervise(meow, |meow| {
+        wait_for_page(start, &moving)?;
         wait("the other page", || target(start, &staying))?;
         let expect = |script: &str| {
             wait("the page of the tab that moves", || {

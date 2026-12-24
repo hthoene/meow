@@ -54,9 +54,9 @@ pub(super) fn check(start: &Start<'_>, address: &str) -> Result<(), Error> {
     })
 }
 
-/// Tabs show their address before their page is there. Until then, the developer tools of the page do not
-/// open, and the history does not contain it.
-fn wait_for_page(start: &Start<'_>, page: &str) -> Result<(), Error> {
+/// Tabs show their address before their page is there. Until then, scripts run in an empty page that goes
+/// away, the developer tools of the page do not open, and the history does not contain it.
+pub(super) fn wait_for_page(start: &Start<'_>, page: &str) -> Result<(), Error> {
     let is_loaded = format!("location.href === '{page}' && document.readyState === 'complete'");
     wait("the loaded page", || {
         let target = target(start, page)?;
