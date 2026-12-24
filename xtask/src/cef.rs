@@ -9,7 +9,7 @@ mod index;
 mod update;
 
 use std::{
-    env, fs,
+    env, fs, io, iter,
     path::{Path, PathBuf},
     process,
 };
@@ -133,6 +133,23 @@ pub(crate) fn load(root: &Path, target: &Target) -> Result<PathBuf, Error> {
     );
     files::remove_folder(&temporary)?;
     result.map(|()| folder)
+}
+
+/// The variable with the folders that the system searches for libraries, and its value with CEF in it.
+///
+/// Tests of the engine may need CEF to start. The crate only puts it next to them when its build script
+/// runs, and caches in CI do not keep that copy.
+pub(crate) fn library_path(folder: &Path) -> Result<(&'static str, String), Error> {
+    let variable = if cfg!(windows) {
+        "PATH"
+    } else {
+        "LD_LIBRARY_PATH"
+    };
+    let known = env::var_os(variable);
+    let known = known.iter().flat_map(env::split_paths);
+    let folders = env::join_paths(iter::once(folder.to_owned()).chain(known))
+        .map_err(|cause| Error::file(folder)(io::Error::other(cause)))?;
+    Ok((variable, folders.to_string_lossy().into_owned()))
 }
 
 struct Build<'a> {
