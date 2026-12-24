@@ -10,8 +10,18 @@ import { GroupView } from './group-view.ts';
 import { groupsThatFit } from './open-groups.ts';
 import { activeTab } from './state.ts';
 import { movableOf, neighboursOf, TabDrag, type DragEvents } from './tab-drag.ts';
-import { focusTarget } from './tab-keys.ts';
-import { arrange, isGroup, near, shownTabs, unfold, type Item } from './tab-order.ts';
+import { focusTarget, TabStop } from './tab-keys.ts';
+import {
+  arrange,
+  isGroup,
+  leaverOf,
+  near,
+  shownTabs,
+  unfold,
+  without,
+  type Item,
+  type Leaver,
+} from './tab-order.ts';
 import { pointOf, TabView, tabTitle } from './tab-view.ts';
 
 /** So many tabs or groups on each side of the visible one are enough to fill a window. */
@@ -25,6 +35,7 @@ const MAX_GLIDING = 200;
  */
 export class TabBar {
   readonly #list = byId('tabs', HTMLElement);
+  readonly #tabStop = new TabStop(this.#list, () => this.#activeButton());
   readonly #views = new Map<TabId, TabView>();
   readonly #groups = new Map<GroupName, GroupView>();
   readonly #status = byId('tab-status', HTMLElement);
@@ -38,7 +49,8 @@ export class TabBar {
   #count = 0;
   #active: TabId | null = null;
   #latest: BrowserState | null = null;
-  #tabStop: HTMLButtonElement | undefined;
+  /** Stays until the browser has arranged the tabs without it. */
+  #leaver: Leaver | null = null;
   #placement: TabPlacement | null = null;
 
   constructor(send: SendCommand) {
@@ -74,13 +86,6 @@ export class TabBar {
       event.preventDefault();
       target.focus();
     });
-    this.#list.addEventListener('focusin', (event) => {
-      this.#setTabStop(event.target);
-    });
-    this.#list.addEventListener('focusout', (event) => {
-      if (this.#list.contains(event.relatedTarget as Node | null)) return;
-      this.#setTabStop(this.#activeButton());
-    });
     this.#list.addEventListener(
       'wheel',
       (event) => {
@@ -100,14 +105,16 @@ export class TabBar {
         this.#move(tab, before);
       },
       canLeave: (tab) => this.#latest?.canTransferTabs === true && this.#groupOf(tab) === undefined,
-      movedOutside: (tab, pointer) => {
-        const id = tab && this.#firstTabOf(tab);
-        if (!tab || id === null) {
-          send({ type: 'transfer', command: { type: 'cancel' } });
-          return;
-        }
-        const { offsetWidth: width, offsetHeight: height } = tab;
+      left: (tab) => {
+        this.#showWithout(tab && this.#firstTabOf(tab));
+      },
+      movedOutside: (tab, pointer, { width, height }) => {
+        const id = this.#firstTabOf(tab);
+        if (id === null) return;
         send({ type: 'transfer', command: { type: 'drag', id, pointer, width, height } });
+      },
+      cameBack: () => {
+        send({ type: 'transfer', command: { type: 'cancel' } });
       },
       droppedOutside: () => {
         send({ type: 'transfer', command: { type: 'drop' } });
@@ -128,14 +135,16 @@ export class TabBar {
     const folds = [...this.#open].some((group) => !open.has(group));
     if (this.#hold.active && placement === 'top') this.#keepWidths(event, opens);
     this.#open = open;
+    const isGone = !state.tabs.some(({ id }) => id === this.#leaver?.id);
+    if (event.type === 'tabsArranged' && isGone) this.#leaver = null;
     const items = this.#itemsOf(state);
     const isMove = event.type === 'tabMoved' || event.type === 'tabsArranged';
     if (isMove || (this.#drag.active && ['tabOpened', 'tabClosed'].includes(event.type))) {
-      this.#glide(state, items, event);
+      this.#glide(state, event);
     } else if (this.#countNew(items) > 2 * FIRST_TABS) {
       this.#renderInSteps(state, items);
     } else if (this.#views.size > 0 && (opens || folds)) {
-      this.#glide(state, items, event);
+      this.#glide(state, event);
     } else {
       this.#renderTabs(state, items);
       this.#drag.redraw();
@@ -150,18 +159,33 @@ export class TabBar {
     const group = activeTab(state)?.group ?? null;
     if (this.#hold.active || !lengths)
       return new Set(group === null ? this.#open : [...this.#open, group]);
-    const count = state.tabs.length;
+    const tabs = this.#tabsOf(state);
+    const count = tabs.length;
     const isSteady = count === this.#count;
     this.#count = count;
-    return groupsThatFit(arrange(state.tabs), lengths, {
+    return groupsThatFit(arrange(tabs), lengths, {
       active: group,
       open: this.#open,
       isSteady,
     });
   }
 
+  #tabsOf({ tabs }: BrowserState): readonly Tab[] {
+    return this.#leaver ? without(tabs, this.#leaver) : tabs;
+  }
+
   #itemsOf(state: BrowserState): Item[] {
-    return unfold(arrange(state.tabs), this.#open);
+    return unfold(arrange(this.#tabsOf(state)), this.#open);
+  }
+
+  /** Shows the bar as it will be when the dragged tab is gone, or with all tabs again. */
+  #showWithout(id: TabId | null): void {
+    const state = this.#latest;
+    if (!state) return;
+    this.#hold.end();
+    this.#leaver = id === null ? null : leaverOf(state.tabs, id);
+    this.#open = this.#groupsToOpen(state);
+    this.#renderTabs(state, this.#itemsOf(state));
   }
 
   /** The bar has become longer or shorter. */
@@ -194,10 +218,10 @@ export class TabBar {
     });
   }
 
-  #glide(state: BrowserState, items: Item[], event: UiEvent): void {
+  #glide(state: BrowserState, event: UiEvent): void {
     const change = (): void => {
       if (this.#hasDropped(event)) this.#drag.finish();
-      this.#renderTabs(state, items);
+      this.#renderTabs(state, this.#itemsOf(state));
       if (event.type === 'tabMoved') this.#reveal(this.#views.get(event.id)?.button);
     };
     if (this.#drag.active || event.type === 'tabMoved') this.#drag.glide(change);
@@ -238,7 +262,7 @@ export class TabBar {
 
   #renderTabs(state: BrowserState, items: Item[]): void {
     const focusedIndex = this.#focusedIndex();
-    this.#removeGone(items);
+    this.#removeGone(state, items);
     items.forEach((item, index) => {
       if (!isGroup(item)) {
         this.#renderTab(item, this.#list, index, state.activeTab);
@@ -259,7 +283,7 @@ export class TabBar {
     const button = this.#activeButton();
     if (switched && !this.#drag.active && !this.#hold.active) this.#reveal(button);
     if (focusedIndex >= 0 && this.#focusedIndex() < 0) this.#focusNear(focusedIndex);
-    if (this.#focusedIndex() < 0) this.#setTabStop(button);
+    if (this.#focusedIndex() < 0) this.#tabStop.set(button);
   }
 
   #renderTab(tab: Tab, parent: HTMLElement, index: number, active: TabId | null): void {
@@ -352,8 +376,11 @@ export class TabBar {
     return view;
   }
 
-  #removeGone(items: Item[]): void {
+  #removeGone(state: BrowserState, items: Item[]): void {
     const tabs = new Set(shownTabs(items).map(({ id }) => id));
+    // It may come back.
+    const leaver = state.tabs.find(({ id }) => id === this.#leaver?.id);
+    if (leaver) tabs.add(leaver.id);
     for (const [id, view] of this.#views) {
       if (tabs.has(id)) continue;
       view.element.remove();
@@ -372,14 +399,5 @@ export class TabBar {
 
   #activeButton(): HTMLButtonElement | undefined {
     return this.#active === null ? undefined : this.#views.get(this.#active)?.button;
-  }
-
-  /** Keeps exactly one tab reachable with the Tab key. */
-  #setTabStop(target: EventTarget | null | undefined): void {
-    if (target === this.#tabStop) return;
-    if (this.#tabStop) this.#tabStop.tabIndex = -1;
-    const button = target instanceof HTMLButtonElement ? target : undefined;
-    if (button) button.tabIndex = 0;
-    this.#tabStop = button;
   }
 }

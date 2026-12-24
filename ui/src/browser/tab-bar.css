@@ -97,9 +97,9 @@
   }
 }
 
-/* It follows the pointer outside of the window, see `drag-image`. */
+/* It follows the pointer outside of the bar, see `drag-image`. */
 .meow-tab[data-away] {
-  visibility: hidden;
+  display: none;
 }
 
 /* Where a tab from another window goes. */

@@ -34,6 +34,26 @@ export function arrange(tabs: readonly Tab[]): Item[] {
   return items;
 }
 
+/** A tab that is dragged out of the bar. */
+export interface Leaver {
+  readonly id: TabId;
+  /** The tab that stays behind as the only one of its group. */
+  readonly alone: TabId | null;
+}
+
+export function leaverOf(tabs: readonly Tab[], id: TabId): Leaver {
+  const group = tabs.find((tab) => tab.id === id)?.group ?? null;
+  const others = tabs.filter((tab) => group !== null && tab.group === group && tab.id !== id);
+  return { id, alone: others.length === 1 ? (others[0]?.id ?? null) : null };
+}
+
+/** The tabs as they will be without the one that leaves. A single tab is no group. */
+export function without(tabs: readonly Tab[], { id, alone }: Leaver): Tab[] {
+  return tabs
+    .filter((tab) => tab.id !== id)
+    .map((tab) => (tab.id === alone ? { ...tab, group: null } : tab));
+}
+
 /** Shows the tabs of these groups. */
 export function unfold(items: readonly Item[], open: ReadonlySet<GroupName>): Item[] {
   return items.map((item) =>

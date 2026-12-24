@@ -9,6 +9,17 @@ const SCROLL_PIXELS_PER_SECOND = 900;
 /** How far the pointer has to leave the bar before the tab does. */
 const LEAVE_DISTANCE = 32;
 
+interface Size {
+  readonly width: number;
+  readonly height: number;
+}
+
+/** What a tab had in the bar before it left. */
+interface Left extends Size {
+  /** How far the list was scrolled. */
+  readonly scrolled: number;
+}
+
 interface Drag {
   /** A tab, or a group with all its tabs. */
   readonly tab: HTMLElement;
@@ -19,8 +30,8 @@ interface Drag {
   pointer: number;
   /** A dropped tab stays where it is until the core reports the new order. */
   phase: 'pressed' | 'moving' | 'dropped';
-  /** Whether it is outside of the bar, where the browser draws it. */
-  away: boolean;
+  /** Set while it is outside of the bar, where the browser draws it. */
+  left: Left | null;
 }
 
 export interface DragEvents {
@@ -30,8 +41,12 @@ export interface DragEvents {
   dropped: (tab: HTMLElement, before: Element | null) => void;
   /** Whether the tab can go to another window. */
   canLeave: (tab: HTMLElement) => boolean;
-  /** The tab follows the pointer outside of the bar, or `null` if it came back. */
-  movedOutside: (tab: HTMLElement | null, pointer: Point) => void;
+  /** The bar has to show itself without this tab, or with all tabs again. */
+  left: (tab: HTMLElement | null) => void;
+  /** The tab follows the pointer outside of the bar. */
+  movedOutside: (tab: HTMLElement, pointer: Point, size: Size) => void;
+  /** It does not any more. */
+  cameBack: () => void;
   /** It ended there. */
   droppedOutside: () => void;
   /** The tab is no longer dragged, whether it moved or not. */
@@ -178,7 +193,7 @@ export class TabDrag {
     this.finish();
     const pointer = this.#vertical ? event.clientY : event.clientX;
     const grip = pointer - this.#startOf(tab);
-    this.#drag = { tab, origin: pointer, grip, pointer, phase: 'pressed', away: false };
+    this.#drag = { tab, origin: pointer, grip, pointer, phase: 'pressed', left: null };
     // A click opens a group, and a captured pointer would take it away from the head.
     if (tab === pressed) this.#list.setPointerCapture(event.pointerId);
   }
@@ -211,7 +226,7 @@ export class TabDrag {
       if (drag?.phase === 'pressed') this.#drag = null;
       return;
     }
-    if (drag.away) {
+    if (drag.left) {
       drag.phase = 'dropped';
       this.#events.droppedOutside();
       return;
@@ -244,28 +259,36 @@ export class TabDrag {
       top - pointer.y,
       pointer.y - bottom,
     );
-    if (drag.away ? distance <= 0 : distance > LEAVE_DISTANCE && this.#events.canLeave(drag.tab))
-      this.#setAway(drag, !drag.away);
-    if (drag.away) this.#events.movedOutside(drag.tab, pointer);
+    const isAway = drag.left !== null;
+    if (isAway ? distance <= 0 : distance > LEAVE_DISTANCE && this.#events.canLeave(drag.tab)) {
+      this.glide(() => {
+        this.#setAway(drag, !isAway);
+      });
+    }
+    if (drag.left) this.#events.movedOutside(drag.tab, pointer, drag.left);
   }
 
   #setAway(drag: Drag, away: boolean): void {
-    if (drag.away === away) return;
-    drag.away = away;
-    drag.tab.toggleAttribute('data-away', away);
-    for (const tab of this.#tabs()) tab.style.removeProperty('translate');
-    if (!away && drag.phase === 'moving') this.#events.movedOutside(null, { x: 0, y: 0 });
+    const { left, tab } = drag;
+    if ((left !== null) === away) return;
+    const { offsetWidth: width, offsetHeight: height } = tab;
+    drag.left = away ? { width, height, scrolled: this.#scrollOffset() } : null;
+    tab.toggleAttribute('data-away', away);
+    for (const other of this.#tabs()) other.style.removeProperty('translate');
+    // A tab that is gone does not come back.
+    if (tab.isConnected) this.#events.left(away ? tab : null);
+    // The list was shorter without the tab.
+    if (left)
+      this.#list.scrollTo(this.#vertical ? { top: left.scrolled } : { left: left.scrolled });
+    if (!away && drag.phase === 'moving') this.#events.cameBack();
   }
 
   /** Draws the tab at the pointer and the others around it. Returns the slot it would take. */
-  #draw({ tab, pointer, grip, away }: Drag): number {
+  #draw({ tab, pointer, grip, left }: Drag): number {
     const tabs = neighboursOf(tab);
     const from = tabs.indexOf(tab);
+    if (left) return from;
     const slots = this.#slotsOf(tabs);
-    if (away) {
-      this.#closeGap(tab, slots[from]?.size ?? 0);
-      return from;
-    }
     const { start: own, size } = slots[from] ?? { start: 0, size: 0 };
     const parent = tab.parentElement ?? this.#list;
     const scrolled = parent === this.#list ? this.#scrollOffset() : 0;
@@ -276,14 +299,6 @@ export class TabDrag {
       other.style.translate = shift === 0 ? '' : this.#translation(shift);
     });
     return place.slot;
-  }
-
-  /** All that is behind a tab outside of the bar takes its place. */
-  #closeGap(tab: HTMLElement, size: number): void {
-    const parts = [...(tab.parentElement?.children ?? [])];
-    for (const part of parts.slice(parts.indexOf(tab) + 1)) {
-      if (part instanceof HTMLElement) part.style.translate = this.#translation(-size);
-    }
   }
 
   /** Scrolls the list with every frame while the pointer is near one of its ends. */
@@ -308,7 +323,7 @@ export class TabDrag {
   }
 
   #scrollSpeed(): number {
-    if (this.#drag?.phase !== 'moving' || this.#drag.away) return 0;
+    if (this.#drag?.phase !== 'moving' || this.#drag.left) return 0;
     const { clientWidth, clientHeight, scrollWidth, scrollHeight } = this.#list;
     const length = this.#vertical ? clientHeight : clientWidth;
     if ((this.#vertical ? scrollHeight : scrollWidth) <= length) return 0;
