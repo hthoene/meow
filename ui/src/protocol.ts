@@ -12,11 +12,7 @@ place: Rect,
 /**
  * Whether the card gets the keyboard, because the user asked for it.
  */
-focus: boolean, } | { "type": "answerQuestion", id: QuestionId, allow: boolean, 
-/**
- * Whether a permission stays decided after this visit.
- */
-remember: boolean, } | { "type": "website", command: WebsiteCommand, } | { "type": "openSettings", place: SettingsPlace, } | { "type": "activateExtension", id: ExtensionId, anchor: Anchor, } | { "type": "setExtensionEnabled", id: ExtensionId, enabled: boolean, } | { "type": "removeExtension", id: ExtensionId, } | { "type": "setExtensionSettings", settings: ExtensionSettings, } | { "type": "minimizeWindow" } | { "type": "toggleMaximizeWindow" } | { "type": "closeWindow" } | { "type": "setAppearance", appearance: Appearance, } | { "type": "setModuleSetting", module: string, key: string, value: SettingValue, } | { "type": "pressModuleButton", module: string, command: string, anchor: Anchor, } | { "type": "showModuleButton", module: string, command: string, shown: boolean, } | { "type": "resetModuleSettings", module: string, } | { "type": "chooseAddOn" } | { "type": "acceptAddOn", number: number, } | { "type": "declineAddOn", number: number, } | { "type": "setAddOnEnabled", id: string, enabled: boolean, } | { "type": "restartAddOn", id: string, } | { "type": "removeAddOn", id: string, } | { "type": "describeWarning", id: WarningId, } | { "type": "leaveWarning", id: WarningId, } | { "type": "ignoreWarning", id: WarningId, } | { "type": "setPrivacy", privacy: Privacy, } | { "type": "openMenu", menu: Menu, anchor: Anchor, } | { "type": "controlDownload", id: DownloadId, action: DownloadAction, } | { "type": "clearDownloads" } | { "type": "setDownloadSettings", settings: DownloadSettings, } | { "type": "chooseDownloadFolder" } | { "type": "cancelDownloadsAndClose" } | { "type": "cancelDownloadsAndRestart" } | { "type": "checkDefaultBrowser" } | { "type": "becomeDefaultBrowser" } | { "type": "bookmarks", command: BookmarkCommand, } | { "type": "history", command: HistoryCommand, } | { "type": "browsingData", command: BrowsingDataCommand, } | { "type": "suggestions", command: SuggestionCommand, } | { "type": "setSearchSettings", settings: SearchSettings, } | { "type": "shortcuts", command: ShortcutCommand, } | { "type": "find", id: TabId, command: FindCommand, } | { "type": "switchProfile", id: ProfileId, } | { "type": "unlockProfile", id: ProfileId, password: Password, } | { "type": "recoverProfile", id: ProfileId, } | { "type": "leaveQuestion" } | { "type": "openPrivateWindow" } | { "type": "createProfile", look: ProfileLook, password: Password | null, } | { "type": "changeProfile", id: ProfileId, look: ProfileLook, } | { "type": "protectProfile", id: ProfileId, password: Password, } | { "type": "changePassword", id: ProfileId, current: Password, new: Password, } | { "type": "unprotectProfile", id: ProfileId, current: Password, } | { "type": "deleteProfile", id: ProfileId, } | { "type": "setProfileOptions", options: ProfileOptions, } | { "type": "setUpdateSettings", settings: UpdateSettings, } | { "type": "checkForUpdate" } | { "type": "installUpdate" } | { "type": "restartToUpdate" };
+focus: boolean, } | { "type": "answerQuestion", id: QuestionId, answer: QuestionAnswer, } | { "type": "website", command: WebsiteCommand, } | { "type": "openSettings", place: SettingsPlace, } | { "type": "activateExtension", id: ExtensionId, anchor: Anchor, } | { "type": "setExtensionEnabled", id: ExtensionId, enabled: boolean, } | { "type": "removeExtension", id: ExtensionId, } | { "type": "setExtensionSettings", settings: ExtensionSettings, } | { "type": "minimizeWindow" } | { "type": "toggleMaximizeWindow" } | { "type": "closeWindow" } | { "type": "setAppearance", appearance: Appearance, } | { "type": "setModuleSetting", module: string, key: string, value: SettingValue, } | { "type": "pressModuleButton", module: string, command: string, anchor: Anchor, } | { "type": "showModuleButton", module: string, command: string, shown: boolean, } | { "type": "resetModuleSettings", module: string, } | { "type": "chooseAddOn" } | { "type": "acceptAddOn", number: number, } | { "type": "declineAddOn", number: number, } | { "type": "setAddOnEnabled", id: string, enabled: boolean, } | { "type": "restartAddOn", id: string, } | { "type": "removeAddOn", id: string, } | { "type": "describeWarning", id: WarningId, } | { "type": "leaveWarning", id: WarningId, } | { "type": "ignoreWarning", id: WarningId, } | { "type": "setPrivacy", privacy: Privacy, } | { "type": "openMenu", menu: Menu, anchor: Anchor, } | { "type": "controlDownload", id: DownloadId, action: DownloadAction, } | { "type": "clearDownloads" } | { "type": "setDownloadSettings", settings: DownloadSettings, } | { "type": "chooseDownloadFolder" } | { "type": "cancelDownloadsAndClose" } | { "type": "cancelDownloadsAndRestart" } | { "type": "checkDefaultBrowser" } | { "type": "becomeDefaultBrowser" } | { "type": "bookmarks", command: BookmarkCommand, } | { "type": "history", command: HistoryCommand, } | { "type": "browsingData", command: BrowsingDataCommand, } | { "type": "suggestions", command: SuggestionCommand, } | { "type": "setSearchSettings", settings: SearchSettings, } | { "type": "shortcuts", command: ShortcutCommand, } | { "type": "find", id: TabId, command: FindCommand, } | { "type": "switchProfile", id: ProfileId, } | { "type": "unlockProfile", id: ProfileId, password: Password, } | { "type": "recoverProfile", id: ProfileId, } | { "type": "leaveQuestion" } | { "type": "openPrivateWindow" } | { "type": "createProfile", look: ProfileLook, password: Password | null, } | { "type": "changeProfile", id: ProfileId, look: ProfileLook, } | { "type": "protectProfile", id: ProfileId, password: Password, } | { "type": "changePassword", id: ProfileId, current: Password, new: Password, } | { "type": "unprotectProfile", id: ProfileId, current: Password, } | { "type": "deleteProfile", id: ProfileId, } | { "type": "setProfileOptions", options: ProfileOptions, } | { "type": "setUpdateSettings", settings: UpdateSettings, } | { "type": "checkForUpdate" } | { "type": "installUpdate" } | { "type": "restartToUpdate" };
 
 /**
  * What the core reports to the interface.
@@ -195,43 +191,6 @@ position: number,
 url: PageAddress, title: string, icon: string | null, };
 
 /**
- * Something that a page wants and the user decides, shown in a card at the address. The answer is
- * [`UiCommand::AnswerQuestion`](crate::UiCommand::AnswerQuestion).
- */
-export type PageQuestion = { id: QuestionId, 
-/**
- * Who asks, or none if the page belongs to no website.
- */
-website: WebsiteName | null, 
-/**
- * The website of the tab, if the one that asks is embedded there.
- */
-around: WebsiteName | null, topic: QuestionTopic, };
-
-/**
- * Identifies a question for as long as the browser runs. An answer to another one has no effect.
- */
-export type QuestionId = number;
-
-/**
- * What the page wants.
- */
-export type QuestionTopic = { "type": "permissions", permissions: Array<Permission>, 
-/**
- * Whether the user can choose between always and only this visit.
- */
-canRemember: boolean, } | { "type": "program", 
-/**
- * The name of the program, or none if the system knows no program for the address.
- */
-program: string | null, address: PageAddress, };
-
-/**
- * Something that websites may only do if the user agrees.
- */
-export type Permission = "camera" | "cameraMovement" | "microphone" | "location" | "notifications" | "clipboard" | "midi" | "downloads" | "sharedTab" | "embeddedData" | "storage" | "fonts" | "hands" | "identity" | "presence" | "keyboard" | "pointer" | "protectedMedia" | "links" | "augmentedReality" | "virtualReality" | "appInstallation" | "windows" | "files" | "localNetwork" | "thisComputer" | "sensors" | "popups";
-
-/**
  * How tabs behave.
  */
 export type TabSettings = { start: StartTabs, 
@@ -309,6 +268,66 @@ hasOthers: boolean,
  * The same for [`UiCommand::CloseTabsAfter`](crate::UiCommand::CloseTabsAfter).
  */
 hasNext: boolean, canReopen: boolean, } | { "type": "bar", canReopen: boolean, } | { "type": "recentlyClosed", tabs: Array<ClosedTab>, };
+
+/**
+ * Something that a page wants and the user decides, shown in a card at the address. The answer is
+ * [`UiCommand::AnswerQuestion`](crate::UiCommand::AnswerQuestion).
+ */
+export type PageQuestion = { id: QuestionId, 
+/**
+ * Who asks, or none if the page belongs to no website.
+ */
+website: WebsiteName | null, 
+/**
+ * The website of the tab, if the one that asks is embedded there.
+ */
+around: WebsiteName | null, topic: QuestionTopic, };
+
+/**
+ * Identifies a question for as long as the browser runs. An answer to another one has no effect.
+ */
+export type QuestionId = number;
+
+/**
+ * What the page wants.
+ */
+export type QuestionTopic = { "type": "permissions", permissions: Array<Permission>, 
+/**
+ * Whether the user can choose between always and only this visit.
+ */
+canRemember: boolean, } | { "type": "program", 
+/**
+ * The name of the program, or none if the system knows no program for the address.
+ */
+program: string | null, address: PageAddress, } | { "type": "message", text: PageText, reply: MessageReply, } | { "type": "leave" } | { "type": "signIn", 
+/**
+ * Whether the server between Meow and the internet asks, not a website.
+ */
+isProxy: boolean, };
+
+/**
+ * What the user can answer to a [`QuestionTopic::Message`].
+ */
+export type MessageReply = { "type": "nothing" } | { "type": "yesOrNo" } | { "type": "text", suggestion: PageText, };
+
+/**
+ * What a page writes or gets. `Debug` hides it to keep it out of logs.
+ */
+export type PageText = string;
+
+/**
+ * What the user decided.
+ */
+export type QuestionAnswer = { "type": "decline" } | { "type": "accept" } | { "type": "permission", allow: boolean, 
+/**
+ * Whether it stays decided after this visit.
+ */
+remember: boolean, } | { "type": "text", text: PageText, } | { "type": "signIn", name: PageText, password: Password, };
+
+/**
+ * Something that websites may only do if the user agrees.
+ */
+export type Permission = "camera" | "cameraMovement" | "microphone" | "location" | "notifications" | "clipboard" | "midi" | "downloads" | "sharedTab" | "embeddedData" | "storage" | "fonts" | "hands" | "identity" | "presence" | "keyboard" | "pointer" | "protectedMedia" | "links" | "augmentedReality" | "virtualReality" | "appInstallation" | "windows" | "files" | "localNetwork" | "thisComputer" | "sensors" | "popups";
 
 /**
  * The host of a website, divided so that nobody can hide behind a long name. `Debug` hides it to keep it

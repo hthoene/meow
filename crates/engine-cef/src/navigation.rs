@@ -3,8 +3,8 @@
 use std::sync::Arc;
 
 use cef::{
-    Browser, CefString, Errorcode, Frame, ImplBrowser, ImplFrame, ImplLoadHandler, ImplRequest,
-    ImplRequestHandler, LoadHandler, Request, RequestHandler, ResourceRequestHandler,
+    AuthCallback, Browser, CefString, Errorcode, Frame, ImplBrowser, ImplFrame, ImplLoadHandler,
+    ImplRequest, ImplRequestHandler, LoadHandler, Request, RequestHandler, ResourceRequestHandler,
     TerminationStatus, TransitionType, UnresponsiveProcessCallback, WindowOpenDisposition,
     WrapLoadHandler, WrapRequestHandler, rc::Rc, wrap_load_handler, wrap_request_handler,
 };
@@ -16,6 +16,7 @@ use crate::{
     canvas::Canvas,
     chrome_windows,
     client::Role,
+    dialogs::SignIn,
     hooks::Hooks,
     interface, page_scheme, popup, programs,
     state::{self, Job, post},
@@ -70,6 +71,7 @@ wrap_load_handler! {
                     state.page_replaced(tab);
                     state.page_responds(tab);
                     state.withdraw_media_prompts(tab);
+                    state.dismiss_dialogs(tab);
                     state.forget_popups(tab);
                 });
                 let address = CefString::from(&frame.url()).to_string();
@@ -130,6 +132,7 @@ wrap_load_handler! {
             if let (Role::Tab(tab), true) = (self.role, is_main) {
                 let address = address.map_or_default(CefString::to_string);
                 let error = error.map_or_default(CefString::to_string);
+                state::with(|state| state.dismiss_logins(tab));
                 // The page stays if the attempt only ended, for example in a download. Otherwise an error
                 // or a warning of Google takes its place, and CEF does not mention the new address.
                 if code != Errorcode::ABORTED {
@@ -227,6 +230,27 @@ wrap_request_handler! {
             web_requests::handler(&self.hooks, self.role, browser, frame, request?, initiator)
         }
 
+        /// Runs on the IO thread.
+        fn auth_credentials(
+            &self,
+            _browser: Option<&mut Browser>,
+            origin_url: Option<&CefString>,
+            is_proxy: i32,
+            host: Option<&CefString>,
+            port: i32,
+            realm: Option<&CefString>,
+            scheme: Option<&CefString>,
+            callback: Option<&mut AuthCallback>,
+        ) -> i32 {
+            let (Role::Tab(tab), Some(callback)) = (self.role, callback) else {
+                return 0;
+            };
+            let (server, area) = ((host, port), (realm, scheme));
+            let sign_in = SignIn::new(origin_url, is_proxy != 0, server, area, callback);
+            post(Job::AskToSignIn(tab, sign_in));
+            1
+        }
+
         /// Links opened with the middle mouse button, with Ctrl or from the context menu.
         fn on_open_urlfrom_tab(
             &self,
@@ -288,6 +312,7 @@ wrap_request_handler! {
             if let Role::Tab(tab) = self.role {
                 let cause = description.map_or_default(CefString::to_string);
                 state::with(|state| {
+                    state.dismiss_dialogs(tab);
                     state.page_ended(tab);
                     state.page_crashed(tab, cause);
                 });

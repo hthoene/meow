@@ -46,7 +46,7 @@ struct Installed {
     is_wanted: bool,
 }
 
-enum Question {
+pub(crate) enum Question {
     AddScript(Arc<str>),
     FindFrame {
         module: String,
@@ -99,7 +99,7 @@ impl Inspector {
         inspector
     }
 
-    fn ask(&mut self, method: &str, parameters: &Value, question: Option<Question>) {
+    pub(crate) fn ask(&mut self, method: &str, parameters: &Value, question: Option<Question>) {
         self.last_id += 1;
         let id = self.last_id;
         self.waiting.extend(question.map(|question| (id, question)));
@@ -227,13 +227,7 @@ impl Inspector {
                 let result = ScriptResult::new(run?, outcome(succeeded, answer));
                 return Some(Outcome::Script(result));
             }
-            Question::Pages(position) => {
-                let entry = answer.pointer(&format!("/entries/{position}/id"));
-                if let Some(entry) = entry {
-                    let parameters = json!({ "entryId": entry });
-                    self.ask("Page.navigateToHistoryEntry", &parameters, None);
-                }
-            }
+            Question::Pages(position) => self.show_page(position, answer),
             Question::Media(look) => return self.continue_look(look, answer),
         }
         None
@@ -291,7 +285,7 @@ impl State {
         self.with_inspector(tab, |inspector| inspector.install(scripts));
     }
 
-    fn connect_inspector(&self, tab: TabId, browser: &Browser) {
+    pub(crate) fn connect_inspector(&self, tab: TabId, browser: &Browser) {
         let is_connected = self.inspectors.borrow().contains_key(&tab);
         if !is_connected {
             let inspector = Inspector::connect(browser, tab);
@@ -333,17 +327,6 @@ impl State {
         self.with_inspector(tab, |inspector| inspector.evaluate_isolated(module, code));
     }
 
-    /// CEF itself only goes to the next page before or after the visible one.
-    pub(crate) fn go_to_page(&self, tab: TabId, position: u32) {
-        if let Some(browser) = self.tab_browser(tab) {
-            self.connect_inspector(tab, &browser);
-            self.with_inspector(tab, |inspector| {
-                let question = Question::Pages(position);
-                inspector.ask("Page.getNavigationHistory", &json!({}), Some(question));
-            });
-        }
-    }
-
     /// The tab shows another page.
     pub(crate) fn page_replaced(&self, tab: TabId) {
         let interrupted = self.with_inspector(tab, Inspector::forget_page);
@@ -360,7 +343,11 @@ impl State {
         }
     }
 
-    fn with_inspector<T>(&self, tab: TabId, action: impl FnOnce(&mut Inspector) -> T) -> Option<T> {
+    pub(crate) fn with_inspector<T>(
+        &self,
+        tab: TabId,
+        action: impl FnOnce(&mut Inspector) -> T,
+    ) -> Option<T> {
         let (result, browser, messages) = {
             let mut inspectors = self.inspectors.borrow_mut();
             let inspector = inspectors.get_mut(&tab)?;

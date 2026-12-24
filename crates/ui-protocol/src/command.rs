@@ -6,9 +6,9 @@ use crate::{
     Anchor, Appearance, BookmarkCommand, BrowsingDataCommand, ClosedTabId, DownloadAction,
     DownloadId, DownloadSettings, ExtensionId, ExtensionSettings, FindCommand, GroupName,
     HistoryCommand, MainMenuEntry, Menu, PageAction, Password, Privacy, ProfileId, ProfileLook,
-    ProfileOptions, QuestionId, Rect, SearchSettings, SettingValue, ShortcutCommand,
-    SuggestionCommand, TabId, TabMenuTopic, TabSettings, UpdateSettings, WarningId, WebsiteCommand,
-    ZoomStep,
+    ProfileOptions, QuestionAnswer, QuestionId, Rect, SearchSettings, SettingValue,
+    ShortcutCommand, SuggestionCommand, TabId, TabMenuTopic, TabSettings, UpdateSettings,
+    WarningId, WebsiteCommand, ZoomStep,
 };
 
 /// What someone typed into the address bar. `Debug` hides it to keep it out of logs.
@@ -178,9 +178,7 @@ pub enum UiCommand {
     /// Answers the question in the card.
     AnswerQuestion {
         id: QuestionId,
-        allow: bool,
-        /// Whether a permission stays decided after this visit.
-        remember: bool,
+        answer: QuestionAnswer,
     },
     Website {
         command: WebsiteCommand,

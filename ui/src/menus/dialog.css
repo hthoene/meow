@@ -1,0 +1,56 @@
+@import url('../site-icon.css');
+@import url('@slop2gether/theme/components/text-field.css');
+@import url('@slop2gether/theme/components/form-field.css');
+
+/* What a page or a server waits for. */
+:root:has(.meow-dialog:not([hidden])) {
+  --panel-width: 26rem;
+}
+
+.meow-dialog {
+  & [hidden] {
+    display: none;
+  }
+
+  & h1 {
+    font-size: inherit;
+    font-weight: inherit;
+  }
+}
+
+.meow-dialog-head {
+  display: flex;
+  gap: var(--s2g-space-2);
+
+  & > .meow-site-icon {
+    block-size: 1lh;
+  }
+
+  & > div {
+    flex: 1;
+    min-inline-size: 0;
+  }
+}
+
+/* Pages can write as much as they want, and the buttons have to stay in view. */
+.meow-dialog-text {
+  overflow-y: auto;
+  max-block-size: 16rem;
+  padding: var(--s2g-space-2) var(--s2g-space-3);
+  border-radius: var(--s2g-radius-sm);
+  background: var(--s2g-surface-sunken);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+.meow-dialog-answers {
+  display: flex;
+  justify-content: end;
+  gap: var(--s2g-space-2);
+  margin-block-start: var(--s2g-space-1);
+
+  & > .s2g-button:not([data-variant], :hover, :active) {
+    background: transparent;
+  }
+}

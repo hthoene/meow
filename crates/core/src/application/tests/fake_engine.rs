@@ -10,12 +10,12 @@ use meow_ui_protocol::{Anchor, ExtensionId};
 use serde_json::Value;
 
 use crate::{
-    Backdrop, BrowsingData, Certificate, ConnectionPrivacy, DownloadId, DownloadRequest,
+    Backdrop, BrowsingData, Certificate, ConnectionPrivacy, DialogId, DownloadId, DownloadRequest,
     DownloadSettings, Engine, EngineTool, FindStep, Insets, Kept, Menu, ModulePlace, NewProfile,
     PageAction, PageCommand, Permission, PermissionRequestId, PermissionSite, PopupId, ProfileId,
-    Rect, Reminder, RestartReason, SitePermission, Sites, SuggestionWindow, TabId, TabPages,
-    TimeSpan, UpdateService, UpdateSettings, UpdateStatus, WebsitePrivacy, WindowContent, WindowId,
-    WindowPlace, ZoomStep,
+    QuestionAnswer, Rect, Reminder, RestartReason, SitePermission, Sites, SuggestionWindow, TabId,
+    TabPages, TimeSpan, UpdateService, UpdateSettings, UpdateStatus, WebsitePrivacy, WindowContent,
+    WindowId, WindowPlace, ZoomStep,
 };
 
 /// Records what the browser asks for.
@@ -237,6 +237,9 @@ impl Engine for FakeEngine {
     }
     fn answer_permission(&self, tab: TabId, request: PermissionRequestId, allow: bool) {
         self.log(format!("permission {} in {}: {allow}", request.0, tab.0));
+    }
+    fn answer_dialog(&self, tab: TabId, dialog: DialogId, answer: &QuestionAnswer) {
+        self.log(format!("dialog {} in {}: {answer:?}", dialog.0, tab.0));
     }
     fn forget_permissions(
         &self,

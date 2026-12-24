@@ -2,6 +2,7 @@ mod add_ons;
 mod bookmarks;
 mod buttons;
 mod default_browser;
+mod dialogs;
 mod downloads;
 mod error_pages;
 mod external_extensions;

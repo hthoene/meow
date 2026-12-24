@@ -1,7 +1,7 @@
 import { byId, setIcon, setLabel, setText } from '../dom.ts';
 import type { SendCommand } from '../host.ts';
 import type { BrowserState, QuestionId, Rect, UiEvent } from '../protocol.ts';
-import { describeQuestion, wishesOf } from '../question.ts';
+import { describeQuestion, iconOfTopic, isDialog } from '../question.ts';
 import { anchorOf } from './anchor.ts';
 import { activeTab } from './state.ts';
 
@@ -47,10 +47,11 @@ export class QuestionSign {
       this.#opened = null;
       return;
     }
-    setIcon(this.#icon, wishesOf(question.topic)[0]?.icon ?? 'permission');
+    setIcon(this.#icon, iconOfTopic(question.topic));
     setLabel(this.#button, description);
     // It must not take the user out of another program.
-    if (this.#opened !== question.id && state.window.focused) this.#open(false);
+    if (this.#opened !== question.id && state.window.focused)
+      this.#open(isDialog(question.topic) && !isTyping());
   }
 
   #open(focus: boolean): void {
@@ -67,4 +68,9 @@ export class QuestionSign {
   #describePlace(): string {
     return Object.values(this.#area()).join();
   }
+}
+
+/** Whether the keys belong to the interface, for example to the address bar. */
+function isTyping(): boolean {
+  return document.hasFocus() && document.activeElement instanceof HTMLInputElement;
 }

@@ -1,4 +1,4 @@
-//! The context menu of pages: Chrome's own entries, and those of modules below.
+//! The context menu of pages: the useful entries of Chrome, and those of modules below.
 
 use cef::{
     Browser, CefString, ContextMenuHandler, ContextMenuMediaType, ContextMenuParams, EventFlags,
@@ -11,6 +11,7 @@ use meow_core::{
 };
 
 use crate::{
+    chrome_entries,
     client::Role,
     commands::source_address,
     keys, state,
@@ -64,6 +65,7 @@ wrap_context_menu_handler! {
             let (Some(params), Some(model)) = (params, model) else {
                 return;
             };
+            chrome_entries::tidy(model);
             show_shortcuts(self.tab, model);
             // Chrome's title promises a window that Meow does not have.
             let title = state::with(|state| state.private_link_title(self.tab)).flatten();

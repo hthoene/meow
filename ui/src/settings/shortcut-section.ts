@@ -1,6 +1,6 @@
 import { byId } from '../dom.ts';
 import type { SendCommand } from '../host.ts';
-import { applyShortcuts, texts } from '../language.ts';
+import { applyShortcuts, setTextName, texts } from '../language.ts';
 import type {
   Platform,
   Shortcut,
@@ -10,15 +10,15 @@ import type {
   ShortcutTopic,
 } from '../protocol.ts';
 import { describeKeys, keysOf } from '../shortcut.ts';
-import { createBox, createText } from './row.ts';
+import { createBox, createText, createTitle } from './row.ts';
 import { ShortcutRecorder } from './shortcut-recorder.ts';
-import { createKeys, createShortcutRow } from './shortcut-row.ts';
+import { createButton, createKeys, createShortcutRow } from './shortcut-row.ts';
 
 /** All shortcuts of the browser and its modules, which the user can change. */
 export class ShortcutSection {
   readonly #send: SendCommand;
-  readonly #list = byId('shortcut-groups', HTMLElement);
-  readonly #resetAll = byId('reset-shortcuts', HTMLButtonElement);
+  readonly #list = createBox('meow-group');
+  readonly #resetAll = createButton();
   #platform: Platform = 'windows';
   #groups: ShortcutGroup[] = [];
   /** The row that is changed at the moment. */
@@ -26,6 +26,11 @@ export class ShortcutSection {
 
   constructor(send: SendCommand) {
     this.#send = send;
+    setTextName(this.#resetAll, 'resetShortcuts');
+    byId('shortcuts', HTMLElement).append(
+      createBox('meow-group-head', createTitle('shortcuts'), this.#resetAll),
+      this.#list,
+    );
     this.#resetAll.addEventListener('click', () => {
       this.#edited = null;
       send({ type: 'shortcuts', command: { type: 'resetAll' } });

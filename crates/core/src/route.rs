@@ -137,6 +137,11 @@ impl Route {
         }
     }
 
+    /// Whether another page is on its way.
+    pub(crate) fn is_loading(&self) -> bool {
+        matches!(self.stage, Stage::Loading)
+    }
+
     /// The last address that was meant to load.
     pub(crate) fn last(&self) -> Option<&str> {
         self.requested.as_deref().or(self.asked.as_deref())

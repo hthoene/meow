@@ -132,7 +132,7 @@ impl State {
     }
 
     /// The tab loads nothing, or it took too long to find out what it is for.
-    pub(super) fn report_unknown_tab(&self, id: TabId) {
+    pub(crate) fn report_unknown_tab(&self, id: TabId) {
         if let Some(UnknownTab { opener, tab, .. }) = self.take_unknown_tab(id) {
             self.emit_for_tab(opener, TabEvent::Opened(tab));
         }

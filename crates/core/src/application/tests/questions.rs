@@ -27,20 +27,27 @@ impl Fixture {
         self.window(1, WindowEvent::PopupChanged { is_open: true });
     }
 
+    fn answer_as(&mut self, id: &Value, answer: &Value) {
+        self.send(&json!({"type": "answerQuestion", "id": id, "answer": answer}));
+    }
+
     fn decide_as(&mut self, id: &Value, allow: bool, remember: bool) {
-        self.send(
-            &json!({"type": "answerQuestion", "id": id, "allow": allow, "remember": remember}),
-        );
+        let answer = json!({"type": "permission", "allow": allow, "remember": remember});
+        self.answer_as(id, &answer);
     }
 
     /// Reads the question of the first tab for a while and then answers it.
     pub(super) fn answer_question(&mut self, allow: bool, remember: bool) {
+        self.reply(&json!({"type": "permission", "allow": allow, "remember": remember}));
+    }
+
+    pub(super) fn reply(&mut self, answer: &Value) {
         let id = self.question()["id"].clone();
         if !id.is_null() {
             self.show_card();
             wait(500);
             self.take();
-            self.decide_as(&id, allow, remember);
+            self.answer_as(&id, answer);
         }
     }
 

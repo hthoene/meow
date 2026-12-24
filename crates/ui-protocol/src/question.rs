@@ -1,6 +1,8 @@
+use std::fmt;
+
 use serde::{Deserialize, Serialize};
 
-use crate::{PageAddress, WebsiteName};
+use crate::{PageAddress, Password, WebsiteName};
 
 /// Identifies a question for as long as the browser runs. An answer to another one has no effect.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -39,6 +41,68 @@ pub enum QuestionTopic {
         /// The name of the program, or none if the system knows no program for the address.
         program: Option<String>,
         address: PageAddress,
+    },
+    /// Read a text. The page waits until then.
+    Message { text: PageText, reply: MessageReply },
+    /// Keep the user, who would lose what they changed there.
+    Leave,
+    /// The name and the password of the user, before anything else appears.
+    SignIn {
+        /// Whether the server between Meow and the internet asks, not a website.
+        is_proxy: bool,
+    },
+}
+
+/// What the user can answer to a [`QuestionTopic::Message`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(
+    tag = "type",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum MessageReply {
+    /// They can only close it.
+    Nothing,
+    YesOrNo,
+    Text {
+        suggestion: PageText,
+    },
+}
+
+/// What a page writes or gets. `Debug` hides it to keep it out of logs.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct PageText(pub String);
+
+impl fmt::Debug for PageText {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("PageText(..)")
+    }
+}
+
+/// What the user decided.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(
+    tag = "type",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum QuestionAnswer {
+    Decline,
+    Accept,
+    Permission {
+        allow: bool,
+        /// Whether it stays decided after this visit.
+        remember: bool,
+    },
+    Text {
+        text: PageText,
+    },
+    SignIn {
+        name: PageText,
+        password: Password,
     },
 }
 

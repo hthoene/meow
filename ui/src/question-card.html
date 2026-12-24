@@ -12,6 +12,10 @@
   </head>
   <body>
     <svg hidden>
+      <symbol id="icon-globe" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8.5" />
+        <path d="M3.5 12h17M12 3.5c5 5 5 12 0 17-5-5-5-12 0-17" />
+      </symbol>
       <symbol id="icon-external" viewBox="0 0 24 24">
         <path d="M13.5 4.5h6v6m0-6-8.5 8.5M10 6H5.5v12.5H18V14" />
       </symbol>
@@ -62,5 +66,51 @@
         <button id="allow" class="s2g-button" type="button"></button>
       </div>
     </main>
+    <form
+      id="dialog"
+      class="meow-panel meow-dialog"
+      role="alertdialog"
+      tabindex="-1"
+      aria-labelledby="dialog-title dialog-around"
+      aria-describedby="dialog-text dialog-hint"
+      hidden
+    >
+      <header id="dialog-head" class="meow-dialog-head">
+        <div class="meow-question-text">
+          <h1 id="dialog-title"></h1>
+          <p id="dialog-around" dir="ltr" hidden></p>
+        </div>
+      </header>
+      <p id="dialog-text" class="meow-dialog-text meow-slim-scrollbar" dir="auto" hidden></p>
+      <p id="dialog-hint" class="meow-question-text" data-text="leaveHint" hidden></p>
+      <input
+        id="reply"
+        class="s2g-text-field"
+        type="text"
+        dir="auto"
+        autocomplete="off"
+        aria-labelledby="dialog-text"
+        hidden
+      />
+      <div id="name-field" class="s2g-form-field" hidden>
+        <label for="name" data-text="signInName"></label>
+        <input
+          id="name"
+          class="s2g-text-field"
+          type="text"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+        />
+      </div>
+      <div id="password-field" class="s2g-form-field" hidden>
+        <label for="password" data-text="password"></label>
+        <input id="password" class="s2g-text-field" type="password" autocomplete="off" />
+      </div>
+      <div class="meow-dialog-answers">
+        <button id="dialog-other" class="s2g-button" type="button"></button>
+        <button id="dialog-main" class="s2g-button" data-variant="primary" type="submit"></button>
+      </div>
+    </form>
   </body>
 </html>

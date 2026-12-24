@@ -8,8 +8,12 @@ use cef::{
     wrap_navigation_entry_visitor,
 };
 use meow_core::{TabId, TabPage, TabPages};
+use serde_json::{Value, json};
 
-use crate::state::State;
+use crate::{
+    inspector::{Inspector, Question},
+    state::State,
+};
 
 wrap_navigation_entry_visitor! {
     struct Collect {
@@ -46,5 +50,27 @@ impl State {
             host.navigation_entries(Some(&mut Collect::new(rc::Rc::clone(&pages))), 0);
         }
         pages.take()
+    }
+
+    /// CEF itself only goes to the next page before or after the visible one.
+    pub(crate) fn go_to_page(&self, tab: TabId, position: u32) {
+        self.dismiss_messages(tab);
+        if let Some(browser) = self.tab_browser(tab) {
+            self.connect_inspector(tab, &browser);
+            self.with_inspector(tab, |inspector| {
+                let question = Question::Pages(position);
+                inspector.ask("Page.getNavigationHistory", &json!({}), Some(question));
+            });
+        }
+    }
+}
+
+impl Inspector {
+    /// Goes to the page at this position. `answer` lists the pages of the tab.
+    pub(crate) fn show_page(&mut self, position: u32, answer: &Value) {
+        if let Some(entry) = answer.pointer(&format!("/entries/{position}/id")) {
+            let parameters = json!({ "entryId": entry });
+            self.ask("Page.navigateToHistoryEntry", &parameters, None);
+        }
     }
 }

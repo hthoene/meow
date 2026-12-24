@@ -254,6 +254,9 @@ impl<E: Engine> Profile<E> {
     }
 
     pub(super) fn close_window(&mut self, id: WindowId) {
+        if self.leave_all_anyway(id) {
+            return;
+        }
         let Some(window) = self.window(id) else {
             return;
         };

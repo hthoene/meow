@@ -29,7 +29,7 @@ use crate::{
     profile::Profile,
     quiet::{Question, QuietTab},
     release::Release,
-    tab::Tab,
+    tab::{End, Tab},
     window::BrowserWindow,
 };
 
@@ -307,6 +307,8 @@ impl State {
 
     pub(crate) fn close_tab(&self, id: TabId, force: bool) {
         self.end_quiet(id);
+        self.dismiss_dialogs(id);
+        self.with_tab(id, |tab| tab.end = Some(End::Close));
         if !self.keep_tab(id, force)
             && let Some(browser) = self.tab_browser(id)
         {

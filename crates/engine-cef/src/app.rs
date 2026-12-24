@@ -68,6 +68,8 @@ fn configure(command_line: &mut CommandLine) {
     }
     // `blocked_popups` takes its place.
     command_line.append_switch(Some(&CefString::from("disable-popup-blocking")));
+    // `dialogs` asks for logins. CEF would not hear of them otherwise.
+    command_line.append_switch(Some(&CefString::from("disable-chrome-login-prompt")));
     state::with(|state| {
         privacy::configure(command_line, state.send_opt_out);
         state.first_profile.configure(command_line);

@@ -18,6 +18,7 @@ use crate::{
     commands::{Commands, Keyboard},
     context_menu::ContextMenu,
     deliveries,
+    dialogs::Dialogs,
     display::Display,
     downloads::DownloadEvents,
     find_bar::{Focus, Matches},
@@ -28,7 +29,6 @@ use crate::{
     page_scheme, page_use,
     permissions::Permissions,
     programs,
-    quiet::Dialogs,
     state::{self, Job, Link, post},
     zoom,
 };
