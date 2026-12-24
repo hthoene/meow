@@ -4,8 +4,13 @@ on:
     branches: [windows-extension-try]
 permissions:
   contents: read
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: 0
+  CARGO_TERM_COLOR: always
+  CEF_PATH: ${{ github.workspace }}/.cef
 jobs:
-  try:
+  windows: # Uses the caches of the job with this name.
     name: try ${{ matrix.busy }} ${{ matrix.copy }}
     strategy:
       fail-fast: false
