@@ -178,7 +178,7 @@ export const de: Texts = {
     'Sie laden im Hintergrund, sobald die sichtbare Seite fertig ist. So können Mail- und Chat-Seiten dir ohne Klick wieder Mitteilungen schicken.',
   groupWebsites: 'Tabs nach Website gruppieren',
   groupWebsitesHint:
-    'Mehrere Tabs derselben Website stehen zusammen. Nur die Website, die du gerade benutzt, ist offen. Die anderen zeigen ihr Symbol und die Zahl ihrer Tabs.',
+    'Mehrere Tabs derselben Website stehen zusammen. Wird der Platz in der Tab-Leiste knapp, klappen zuerst die Websites zu, die du am längsten nicht benutzt hast. Sie zeigen dann nur ihr Symbol und die Zahl ihrer Tabs.',
   avoidDuplicates: 'Offene Tabs wieder zeigen',
   avoidDuplicatesHint:
     'Eine Adresse, die schon offen ist, führt zu ihrem Tab statt zu einem zweiten. Strg oder Cmd + Klick öffnet weiterhin einen neuen Tab.',

@@ -247,9 +247,11 @@ impl<E: Engine> Profile<E> {
     }
 
     pub(super) fn show_active(&mut self, id: WindowId) {
-        let Some(tab) = self.window(id).and_then(|window| window.tabs.active()) else {
+        let tabs = self.window(id).map(|window| &window.tabs);
+        let Some(shown) = tabs.and_then(|tabs| tabs.get(tabs.active()?)) else {
             return;
         };
+        let (tab, at) = (shown.id(), shown.shown.last_used);
         self.close_old_card(id);
         self.tell_modules_activated(id, tab);
         if self.is_in_engine(tab) {
@@ -258,7 +260,7 @@ impl<E: Engine> Profile<E> {
         } else {
             self.load(tab);
         }
-        self.emit(id, &UiEvent::TabActivated { id: tab });
+        self.emit(id, &UiEvent::TabActivated { id: tab, at });
         self.update_module_buttons(id);
         self.update_page_saved(id);
         if self.window(id).is_some_and(|window| window.shown) {

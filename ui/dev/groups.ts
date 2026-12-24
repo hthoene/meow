@@ -21,7 +21,8 @@ export class Groups {
     const { tabs } = this.#state;
     switch (command.type) {
       case 'activateGroup': {
-        const tab = tabs.find(({ group }) => group === command.name);
+        const members = tabs.filter(({ group }) => group === command.name);
+        const tab = members.toSorted((a, b) => b.lastUsed - a.lastUsed)[0];
         if (tab) this.#actions.activate(tab.id);
         return;
       }
@@ -43,6 +44,15 @@ export class Groups {
         this.arrange();
         return;
     }
+  }
+
+  /** Switching to a tab counts as use of both. Returns the time. */
+  activate(id: TabId): number {
+    const at = Date.now();
+    for (const tab of this.#state.tabs)
+      if (tab.id === id || tab.id === this.#state.activeTab) tab.lastUsed = at;
+    this.#state.activeTab = id;
+    return at;
   }
 
   /** Where a tab goes that moves in front of another one, or to the end of its group or the bar. */

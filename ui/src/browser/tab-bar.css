@@ -43,7 +43,7 @@
   min-inline-size: var(--tab-min-width);
   inline-size: var(--tab-width);
   max-inline-size: var(--tab-width);
-  block-size: var(--s2g-control-height);
+  block-size: var(--tab-height);
   border: var(--s2g-border-width) solid transparent;
   border-radius: var(--s2g-radius-md);
   color: var(--s2g-text-secondary);

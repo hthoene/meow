@@ -28,6 +28,12 @@ export function countSigned(tabs: readonly Tab[]): number {
   ).length;
 }
 
+/** How many signs a folded group of these tabs shows. */
+export function countSigns(tabs: readonly Tab[]): number {
+  const { recording, sound } = signsOf(tabs);
+  return Number(recording !== null) + Number(sound !== 'none');
+}
+
 /** Says in words what the signs show, or nothing. */
 export function describeSigns(tabs: readonly Tab[]): string {
   const { recording, sound } = signsOf(tabs);

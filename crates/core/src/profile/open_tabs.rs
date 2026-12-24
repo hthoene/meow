@@ -42,7 +42,7 @@ impl<E: Engine> Profile<E> {
             .filter(|(_, tab)| tab.route.leads_to(wanted, &tab.shown.url))
             .collect();
         // Of equal ones, the first belongs to the window that was used last.
-        found.sort_by_key(|(is_active, tab)| Reverse((*is_active, tab.last_used)));
+        found.sort_by_key(|(is_active, tab)| Reverse((*is_active, tab.last_used())));
         found.first().map(|(_, tab)| tab.id())
     }
 
