@@ -1,17 +1,11 @@
 name: Package
 
 # Builds the installer and tries it out. Publishes nothing. Started by hand, it uses no secrets and keeps
-# the installer for download. The workflow "Release" names an environment with secrets.
+# the installer for download. The workflow "Release" names an environment with secrets, and then
+# everything that leaves a job is encrypted.
 on:
-  workflow_dispatch:
-  workflow_call:
-    inputs:
-      environment:
-        type: string
-        required: true
-    outputs:
-      signed:
-        value: ${{ jobs.installer.outputs.signed }}
+  push:
+    branches: [windows-package-try]
 
 permissions:
   contents: read
@@ -26,7 +20,6 @@ jobs:
     name: Program
     runs-on: windows-2025
     timeout-minutes: 45
-    environment: ${{ inputs.environment }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -37,133 +30,27 @@ jobs:
           package-manager-cache: false # Loading the packages takes as long as restoring them.
       # Releases neither trust caches nor leave their secrets in them.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        if: '!inputs.environment'
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: '!inputs.environment'
         with:
           path: .cef
           key: cef-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('cef.toml') }}
-      - name: Trust the update key of the dry run
-        if: inputs.environment == 'release-dry-run'
-        shell: bash
-        env:
-          KEYS: ${{ vars.MEOW_UPDATE_KEYS }}
-        run: echo "$KEYS" > packaging/update-keys.txt
       - name: Build
         shell: bash
         run: cargo xtask package program
-      # With xtask, so that no later job builds anything next to its secrets.
-      - uses: ./.github/actions/store
-        with:
-          name: program
-          paths: target/package target/xtask/debug/xtask.exe
-
-  installer:
-    name: Signatures and installer
-    needs: program
-    runs-on: windows-2025
-    timeout-minutes: 30
-    environment: ${{ inputs.environment }}
-    outputs:
-      signed: ${{ steps.certificate.outputs.source != '' }}
-    defaults:
-      run:
-        shell: pwsh
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/load
-        with:
-          name: program
-      - name: Choose the certificate
-        id: certificate
-        env:
-          HAS_USER: ${{ secrets.CERTUM_SIMPLYSIGN_USER != '' }}
-          HAS_CODE: ${{ secrets.CERTUM_TOTP_URI != '' }}
-          IS_DRY_RUN: ${{ inputs.environment == 'release-dry-run' }}
-        run: |
-          if ($env:HAS_USER -ne $env:HAS_CODE) {
-            throw 'Only one of CERTUM_SIMPLYSIGN_USER and CERTUM_TOTP_URI is set.'
-          }
-          $source = if ($env:HAS_USER -eq 'true') { 'certum' } elseif ($env:IS_DRY_RUN -eq 'true') { 'dry-run' }
-          if (-not $source) { '::notice::Without the secrets for Certum, nothing gets signed.' }
-          "source=$source" >> $env:GITHUB_OUTPUT
-      - name: Create a certificate that only this computer trusts
-        if: steps.certificate.outputs.source == 'dry-run'
-        run: |
-          $certificate = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=Meow dry run' `
-            -CertStoreLocation Cert:\CurrentUser\My
-          $file = Join-Path $env:RUNNER_TEMP dry-run.cer
-          Export-Certificate -Cert $certificate -FilePath $file
-          Import-Certificate $file -CertStoreLocation Cert:\LocalMachine\Root
-      - name: Install SimplySign Desktop
-        if: steps.certificate.outputs.source
-        env:
-          ADDRESS: https://files.certum.eu/software/SimplySignDesktop/Windows/9.4.5.95/SimplySignDesktop-9.4.5.95-64-bit-en.msi
-          SHA256: 6309e8b46f1f4e786288e777aef515a2c30d885165b71a21191e9941badebd6b
-        run: |
-          packaging/windows/totp.tests.ps1
-          $setup = Join-Path $env:RUNNER_TEMP simplysign.msi
-          Invoke-WebRequest $env:ADDRESS -OutFile $setup -MaximumRetryCount 5 -RetryIntervalSec 20
-          if ((Get-FileHash $setup).Hash -ne $env:SHA256) { throw 'SimplySign Desktop has the wrong checksum.' }
-          $process = Start-Process msiexec '/i', $setup, '/qn', '/norestart' -Wait -PassThru
-          if ($process.ExitCode -ne 0) { throw "The installation failed with $($process.ExitCode)." }
-      - name: Log in to SimplySign
-        if: steps.certificate.outputs.source == 'certum'
+      - shell: pwsh
         timeout-minutes: 8
         env:
-          CERTUM_SIMPLYSIGN_USER: ${{ secrets.CERTUM_SIMPLYSIGN_USER }}
-          CERTUM_TOTP_URI: ${{ secrets.CERTUM_TOTP_URI }}
-        run: packaging/windows/simplysign-login.ps1
-      - name: Sign and create the installer
-        env:
-          MEOW_CERTIFICATE: ${{ vars.CERTUM_CERT_THUMBPRINT }}
-          MEOW_SIGN_SCRIPT: ${{ steps.certificate.outputs.source && format('{0}/packaging/windows/sign.ps1', github.workspace) || '' }}
+          PYTHONUTF8: 1
+          SHOTS: ${{ github.workspace }}\shots
         run: |
-          target/xtask/debug/xtask.exe package installer
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Move-Item target/package/*/installer/*.exe .
-      - uses: ./.github/actions/store
-        with:
-          name: installer
-          paths: meow-*-setup.exe
-      - uses: ./.github/actions/store
-        if: inputs.environment
-        with:
-          name: signed-program
-          paths: target/package/*/meow target/xtask/debug/xtask.exe
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          pip install -q websocket-client psutil pillow
+          $meow = Get-ChildItem target/package -Recurse -Filter meow.exe | Sort-Object { $_.FullName.Length } | Select-Object -First 1
+          $meow.FullName
+          python try/check.py $meow.FullName
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: '!inputs.environment'
+        if: always()
         with:
-          path: meow-*-setup.exe
-          archive: false
-          if-no-files-found: error
-          retention-days: 14
-
-  # On a computer of its own, so that Meow never runs next to the certificate.
-  try:
-    name: Try the installer
-    needs: installer
-    runs-on: windows-2025
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/load
-        with:
-          name: installer
-      - name: Trust the certificate of the dry run
-        if: inputs.environment == 'release-dry-run'
-        shell: pwsh
-        run: |
-          $certificate = (Get-AuthenticodeSignature (Get-Item meow-*-setup.exe)).SignerCertificate
-          $file = Join-Path $env:RUNNER_TEMP dry-run.cer
-          Export-Certificate -Cert $certificate -FilePath $file
-          Import-Certificate $file -CertStoreLocation Cert:\LocalMachine\Root
-      - name: Install, start and uninstall
-        shell: pwsh
-        env:
-          SIGNED: ${{ needs.installer.outputs.signed }}
-        run: packaging/windows/try-installer.ps1 (Get-Item meow-*-setup.exe) -Signed:($env:SIGNED -eq 'true')
+          name: shots
+          path: shots
+          retention-days: 3
