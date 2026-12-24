@@ -35,7 +35,7 @@
     block-size: var(--bookmark-height);
 
     /* The first icon stands below the arrow of the back button. */
-    padding-inline: calc((var(--s2g-control-height) - var(--s2g-icon-size)) / 2);
+    padding-inline: calc((var(--control-size) - var(--s2g-icon-size)) / 2);
     border-radius: var(--s2g-radius-md);
     color: var(--s2g-text-secondary);
 
@@ -89,9 +89,10 @@
 
   & > p {
     margin: 0;
-    padding-inline: calc((var(--s2g-control-height) - var(--s2g-icon-size)) / 2);
+    block-size: var(--bookmark-height);
+    box-sizing: border-box;
+    padding-inline: calc((var(--control-size) - var(--s2g-icon-size)) / 2);
     color: var(--s2g-text-muted);
     font-size: var(--s2g-font-size-sm);
-    line-height: var(--bookmark-height);
   }
 }

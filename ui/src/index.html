@@ -129,7 +129,7 @@
           data-tooltip="newTab"
         >
           <svg aria-hidden="true"><use href="#icon-plus" /></svg>
-          <span class="meow-new-tab-label" data-text="newTab"></span>
+          <span class="meow-new-tab-label meow-label" data-text="newTab"></span>
         </button>
         <div id="window-controls" class="meow-window-controls" role="group" data-label="window">
           <button id="minimize" type="button" data-label="minimize">
@@ -192,7 +192,9 @@
             hidden
           >
             <svg id="website-icon" aria-hidden="true"><use href="#icon-globe" /></svg>
-            <span id="website-warning" hidden></span>
+            <span id="website-warning" class="meow-label" hidden
+              ><small data-text="notSecure"></small
+            ></span>
           </button>
           <div class="meow-address-value">
             <input
@@ -210,17 +212,17 @@
               aria-describedby="website"
               data-placeholder="address"
             />
-            <div id="address-display" class="meow-address-display" dir="ltr" aria-hidden="true">
-              <span></span><strong></strong><span></span>
-            </div>
+            <span
+              id="address-display"
+              class="meow-address-display meow-label"
+              dir="ltr"
+              aria-hidden="true"
+              ><span></span><strong></strong><span></span
+            ></span>
           </div>
-          <button
-            id="zoom"
-            class="meow-address-sign"
-            type="button"
-            aria-haspopup="menu"
-            hidden
-          ></button>
+          <button id="zoom" class="meow-address-sign" type="button" aria-haspopup="menu" hidden>
+            <span class="meow-label"><small id="zoom-label"></small></span>
+          </button>
           <button id="popups" class="meow-address-sign" type="button" aria-haspopup="dialog" hidden>
             <svg aria-hidden="true"><use href="#icon-popup" /></svg>
           </button>
@@ -238,30 +240,21 @@
         <div id="tool-end" class="meow-tool-end">
           <div class="meow-notice" role="status">
             <div id="hang" class="meow-notice-content" hidden>
-              <span data-text="pageHangs"></span>
-              <button
-                id="wait-for-page"
-                class="meow-text-button meow-plain-button"
-                type="button"
-                data-text="waitForPage"
-              ></button>
-              <button
-                id="end-page"
-                class="meow-text-button meow-plain-button"
-                type="button"
-                data-text="endPage"
-              ></button>
+              <span class="meow-label"><small data-text="pageHangs"></small></span>
+              <button id="wait-for-page" class="meow-text-button meow-plain-button" type="button">
+                <span class="meow-label"><small data-text="waitForPage"></small></span>
+              </button>
+              <button id="end-page" class="meow-text-button meow-plain-button" type="button">
+                <span class="meow-label"><small data-text="endPage"></small></span>
+              </button>
             </div>
           </div>
           <div class="meow-notice" role="status">
             <div id="tidied" class="meow-notice-content" hidden>
-              <span id="tidied-text"></span>
-              <button
-                id="return-tidied"
-                class="meow-text-button"
-                type="button"
-                data-text="undo"
-              ></button>
+              <span class="meow-label"><small id="tidied-text"></small></span>
+              <button id="return-tidied" class="meow-text-button" type="button">
+                <span class="meow-label"><small data-text="undo"></small></span>
+              </button>
             </div>
           </div>
           <div
@@ -295,10 +288,10 @@
             hidden
           >
             <img src="meow-16.svg" alt="" />
-            <span data-text="update"></span>
+            <span class="meow-label" data-text="update"></span>
           </button>
           <div id="private" class="meow-private" data-tooltip="privateWindowHint" hidden>
-            <span data-text="private"></span>
+            <span class="meow-label"><small data-text="private"></small></span>
           </div>
           <button id="profile" class="meow-tool" type="button" aria-haspopup="menu" hidden></button>
           <button

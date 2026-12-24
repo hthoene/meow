@@ -1,4 +1,4 @@
-import { byId, setIcon, setLabel, setText } from '../dom.ts';
+import { byId, setIcon, setLabel } from '../dom.ts';
 import type { SendCommand } from '../host.ts';
 import { texts } from '../language.ts';
 import type { Tab, UiEvent } from '../protocol.ts';
@@ -46,7 +46,6 @@ export class WebsiteSign {
     this.#warning.hidden = !isInsecure;
     const { secureConnection, noConnection, notSecure, aboutWebsite } = texts();
     setIcon(this.#icon, isInsecure ? 'warning' : shown === 'secure' ? 'lock' : 'globe');
-    setText(this.#warning, notSecure);
     const text = isInsecure ? notSecure : shown === 'secure' ? secureConnection : noConnection;
     setLabel(this.#button, aboutWebsite(text));
   }

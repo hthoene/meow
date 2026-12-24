@@ -1,7 +1,7 @@
 .meow-tab-row {
   display: flex;
   align-items: stretch;
-  gap: var(--s2g-space-1);
+  gap: var(--new-tab-gap);
   padding-block-start: var(--bar-space);
   padding-inline-start: var(--bar-space);
   -webkit-app-region: drag;
