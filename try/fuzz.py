@@ -41,6 +41,7 @@ def settings(mode):
 def raw_type(t): type_text(t)
 
 import random
+def page_click(): g = page_window(); click(g['x'] + g['w'] // 2, g['y'] + g['hh'] - 60)
 seed = int(os.environ.get('SEED', '1')); R = random.Random(seed); END = time.time() + float(os.environ.get('MINUTES', '6')) * 60; past = []; bad = {}; count = 0
 def stack(): return ' > '.join(('LIST' if x['noactivate'] else 'main' if x['what'] == 'main' else 'page' if x['box'][2] > 700 else 'other%dx%d' % x['box'][2:]) + ('' if x['vis'] else '-') for x in order()) if main_window() else 'none'
 def fg():
