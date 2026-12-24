@@ -48,6 +48,7 @@ mod engine;
 mod error;
 mod error_page;
 mod extensions;
+mod features;
 mod fetch;
 mod find_bar;
 mod first_paint;

@@ -9,8 +9,9 @@ use serde_json::{Value, json};
 use tracing::warn;
 
 use crate::{
+    features,
     hidden_page::{Outcome, Purpose},
-    privacy, protocol,
+    protocol,
     state::State,
 };
 
@@ -20,7 +21,7 @@ pub(crate) const PAGE: &str = "chrome://bookmarks/strings.m.js";
 const KEEPS_TABS_FEATURE: &str = "WebContentsDiscard";
 
 pub(crate) fn configure(command_line: &CommandLine) {
-    privacy::extend(command_line, "enable-features", &[KEEPS_TABS_FEATURE]);
+    features::enable(command_line, &[KEEPS_TABS_FEATURE]);
 }
 
 impl State {
