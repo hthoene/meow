@@ -122,10 +122,22 @@ def fast(seconds=.5):
         u32.EnumWindows(ctypes.WINFUNCTYPE(ctypes.c_bool, wt.HWND, wt.LPARAM)(each), 0); r = wt.RECT(); L = next((h for h, k in known.items() if k == 'LIST'), 0); u32.GetWindowRect(L, ctypes.byref(r)); now = ('>'.join(o), r.left, r.top, r.bottom - r.top)
         if now != last: out.append((round((time.perf_counter() - t0) * 1000, 1), now)); last = now
     return out
-for name, flags in [('plain', []), ('warp', ['--use-angle=d3d11-warp', '--ignore-gpu-blocklist']), ('warp2', ['--use-angle=d3d11-warp', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--disable-software-rasterizer']), ('d3d11', ['--ignore-gpu-blocklist', '--use-angle=d3d11']), ('swiftshader', ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])]:
-    @step(name)
-    def _():
-        settings('dark'); start(exe, *flags); time.sleep(3); c = [' '.join(p.cmdline()) for p in procs()]; say('---', name, flags, 'software compositing:', any('--disable-gpu-compositing' in x for x in c), 'gpu process:', any('--type=gpu' in x for x in c))
-        for n in range(3):
-            into_field(); type_text('s'); time.sleep(.6); n or shot(name + '-first'); say('first' if not n else 'again', stack(), 'covers', [covers(w) for w in floats()]); tap('esc'); time.sleep(.3); tap('esc'); page_click(); time.sleep(.4); into_field(); u32.keybd_event(65, 0, 0, 0); u32.keybd_event(65, 0, 2, 0); say('FAST', fast()); time.sleep(.3); shot(f'{name}-{n}'); say('covers', [covers(w) for w in floats()]); tap('esc'); time.sleep(.3)
-    [x.kill() for x in procs()]; time.sleep(1)
+import frida
+JS = """
+const u = Process.getModuleByName('user32.dll'); const text = u.getExportByName('GetClassNameW'); const cls = new NativeFunction(text, 'int', ['pointer', 'pointer', 'int']);
+const name = h => { if (h.isNull()) return '0'; const b = Memory.alloc(200); cls(h, b, 99); return h.toString() + ':' + b.readUtf16String().slice(0, 26); };
+let t0 = Date.now(); rpc.exports = { start() { t0 = Date.now(); return 1; } };
+const hook = (n, show) => { try { Interceptor.attach(u.getExportByName(n), { onEnter(a) { const from = Thread.backtrace(this.context, Backtracer.FUZZY).slice(0, 7).map(p => { const m = Process.findModuleByAddress(p); return m ? m.name + '+' + p.sub(m.base) : '' + p; }); send([Date.now() - t0, Process.getCurrentThreadId(), n, show(a), from.join(' ')]); } }); } catch (e) { send(['hook', n, '' + e]); } };
+hook('SetWindowPos', a => [name(a[0]), 'after ' + name(a[1]), a[2].toInt32(), a[3].toInt32(), a[4].toInt32(), a[5].toInt32(), 'flags ' + a[6]].join(' '));
+hook('ShowWindow', a => name(a[0]) + ' cmd ' + a[1].toInt32());
+for (const n of ['SetForegroundWindow', 'BringWindowToTop', 'SetActiveWindow', 'SetFocus']) hook(n, a => name(a[0]));
+hook('SetParent', a => name(a[0]) + ' to ' + name(a[1])); hook('SetWindowLongPtrW', a => name(a[0]) + ' ' + a[1].toInt32() + ' ' + a[2]); hook('DeferWindowPos', a => name(a[1]) + ' after ' + name(a[2])); hook('MoveWindow', a => name(a[0]));
+"""
+settings('dark'); p = start(exe); time.sleep(3); into_field(); type_text('s'); time.sleep(.6); tap('esc'); time.sleep(.3); tap('esc'); page_click(); time.sleep(.4); into_field()
+u32.GetWindowThreadProcessId.restype = ctypes.c_ulong; pid = wt.DWORD(); u32.GetWindowThreadProcessId(main_window()['h'], ctypes.byref(pid)); got = []
+s = frida.attach(pid.value); sc = s.create_script(JS); sc.on('message', lambda m, d: got.append(m.get('payload', m))); sc.load(); time.sleep(1); got.clear(); st('before'); say([(hex(w['h']), w['cls'], w['owner']) for w in windows(visible=False)])
+for n in range(2):
+    got.clear(); sc.exports_sync.start(); u32.keybd_event(65, 0, 0, 0); u32.keybd_event(65, 0, 2, 0); say('FAST', fast(.6)); st('after')
+    for g in list(got): say('CALL', g)
+    tap('esc'); time.sleep(.4); tap('esc'); page_click(); time.sleep(.4); into_field(); st('page was active')
+[x.kill() for x in procs()]
