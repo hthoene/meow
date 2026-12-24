@@ -24,9 +24,12 @@ use meow_module_api::{
 };
 use tracing::error;
 
-use crate::{answer::Answer, client::Role, crash, hooks::Hooks, page_scheme, response_filter};
+use crate::{
+    answer::Answer, client::Role, crash, hooks::Hooks, page_scheme, response_filter, xml_text,
+};
 
-/// Returns none if no module cares about the request, which is then not slowed down at all.
+/// Returns none if no module cares about the request, which is then not slowed down at all. `shows_page` is
+/// false for downloads and for everything outside of tabs.
 pub(crate) fn handler(
     hooks: &Hooks,
     role: Role,
@@ -34,6 +37,7 @@ pub(crate) fn handler(
     frame: Option<&Frame>,
     request: &Request,
     initiator: Option<&CefString>,
+    shows_page: bool,
 ) -> Option<ResourceRequestHandler> {
     let initiator = initiator.map_or_default(CefString::to_string);
     let address = CefString::from(&request.url()).to_string();
@@ -42,6 +46,7 @@ pub(crate) fn handler(
         return Some(Filter::new(
             hooks.clone(),
             None,
+            false,
             Arc::new(Mutex::new(Some(answer))),
         ));
     }
@@ -54,13 +59,16 @@ pub(crate) fn handler(
     }
     let used = hooks.get()?;
     let is_guarded = opens_page(request) && used.guards_navigation();
-    if !is_guarded && !used.filters_requests() {
+    let is_viewed =
+        shows_page && used.has_viewer() && request.resource_type() == ResourceType::MAIN_FRAME;
+    if !is_guarded && !is_viewed && !used.filters_requests() {
         return None;
     }
     let source = Source::new(role, browser, frame, request, &initiator);
     Some(Filter::new(
         hooks.clone(),
         Some(Arc::new(source)),
+        is_viewed,
         Arc::default(),
     ))
 }
@@ -73,7 +81,8 @@ pub(crate) fn worker_handler(
     initiator: Option<&CefString>,
 ) -> Option<ResourceRequestHandler> {
     let initiator = initiator.filter(|origin| !host_of(&origin.to_string()).is_empty())?;
-    handler(hooks, Role::Chrome, None, frame, request, Some(initiator))
+    let initiator = Some(initiator);
+    handler(hooks, Role::Chrome, None, frame, request, initiator, false)
 }
 
 /// Where a request comes from. That stays the same when it is redirected.
@@ -243,6 +252,8 @@ wrap_resource_request_handler! {
         hooks: Hooks,
         // None for requests that Meow answers itself.
         source: Option<Arc<Source>>,
+        // A module may want to show the page in its own way.
+        is_viewed: bool,
         answer: Arc<Mutex<Option<Arc<Resource>>>>,
     }
 
@@ -299,8 +310,16 @@ wrap_resource_request_handler! {
             request: Option<&mut Request>,
             response: Option<&mut Response>,
         ) -> Option<ResponseFilter> {
-            let hooks = self.hooks.get().filter(|hooks| hooks.filters_responses())?;
             let (source, request, response) = (self.source.as_ref()?, request?, response?);
+            let hooks = self.hooks.get()?;
+            let view = || {
+                let address = CefString::from(&request.url()).to_string();
+                let tab = source.tab.filter(|_| self.is_viewed)?;
+                xml_text::filter(&self.hooks, tab, &address, response)
+            };
+            if !hooks.filters_responses() {
+                return view();
+            }
             let status = u16::try_from(response.status()).unwrap_or_default();
             let action = source.describe(request, |request| {
                 hooks.on_response(&api::Response::new(request, status, &ResponseHeaders(response)))
@@ -312,7 +331,7 @@ wrap_resource_request_handler! {
                     let is_page = CefString::from(&response.mime_type()).to_string() == "text/html";
                     response_filter::add_policies(&policies).filter(|_| is_page)
                 }
-                _ => None,
+                _ => view(),
             }
         }
     }

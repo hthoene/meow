@@ -220,6 +220,9 @@ pub trait Engine: TabMover {
     /// Shows this [`ErrorPage`](meow_ui_protocol::ErrorPage) as JSON in the place of the page that failed,
     /// unless something else is there by now.
     fn show_error_page(&self, tab: TabId, page: &str);
+    /// Gives a document that a module shows these colours and this language, see
+    /// [`WebHooks::view`](crate::WebHooks::view). Nothing happens to other pages.
+    fn change_view(&self, tab: TabId, look: &str);
     /// Who vouches for the page of a tab.
     fn certificate(&self, tab: TabId) -> Option<Certificate>;
     /// Opens the window of a [`TabEvent::PopupBlocked`], connected to the page if that is still there.

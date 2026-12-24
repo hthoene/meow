@@ -7,6 +7,7 @@ use meow_module_api::{
     theme::{Theme, ThemeMode, Themes},
 };
 use meow_ui_protocol::{Appearance, ColorMode, Colors, HexColor};
+use serde_json::json;
 
 use super::{host::ModuleHost, mailbox::Task};
 
@@ -43,6 +44,15 @@ impl ActiveTheme {
 
     pub(super) fn appearance(&self) -> Appearance {
         self.get().appearance
+    }
+
+    /// The colours and the language for a page that a module shows, as JSON.
+    pub(crate) fn look(&self) -> String {
+        let Look {
+            appearance,
+            language,
+        } = self.get();
+        json!({ "appearance": appearance, "language": language }).to_string()
     }
 
     pub(super) fn attributes(&self) -> String {

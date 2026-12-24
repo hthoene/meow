@@ -138,5 +138,9 @@ impl<E: Engine> Profile<E> {
             self.engine()
                 .send_to_module_page(place, &module, &message, Arc::default());
         }
+        let look = self.data.modules.look();
+        for tab in self.windows.iter().flat_map(|window| window.tabs.all()) {
+            self.engine().change_view(tab.id(), &look);
+        }
     }
 }

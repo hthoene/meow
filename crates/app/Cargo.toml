@@ -19,6 +19,7 @@ meow-engine-cef.workspace = true
 meow-module-ad-blocking.workspace = true
 meow-module-api.workspace = true
 meow-module-dangerous-websites.workspace = true
+meow-module-json-xml.workspace = true
 meow-module-tidy-tabs.workspace = true
 meow-platform.workspace = true
 meow-updater = { workspace = true, features = ["http"] }

@@ -15,8 +15,8 @@ use cef::{
 };
 
 use crate::{
-    content_size, deliveries, documents::Documents, first_paint, hang, interface, page_scheme,
-    page_use,
+    content_size, deliveries, document_view, documents::Documents, first_paint, hang, interface,
+    page_scheme, page_use,
 };
 
 const MESSAGE: &str = "meow";
@@ -57,6 +57,7 @@ wrap_render_process_handler! {
         ) {
             if let (Some(frame), Some(context)) = (frame, context) {
                 page_use::forget(frame, context);
+                document_view::forget(frame, context);
             }
         }
 
@@ -69,6 +70,7 @@ wrap_render_process_handler! {
         ) -> i32 {
             let (frame, message) = (frame.as_deref(), message.as_deref());
             let is_known = page_use::answer(frame, message)
+                || document_view::obey(frame, message)
                 || deliveries::confirm(frame, message)
                 || first_paint::answer(frame, message)
                 || content_size::answer(frame, message)

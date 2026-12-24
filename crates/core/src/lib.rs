@@ -69,7 +69,7 @@ pub use meow_ui_protocol::{
     Site, SitePermission, TabId, TimeSpan, UpdateChannel, UpdateMode, UpdateObstacle,
     UpdateSettings, UpdateStatus, WebsitePrivacy, WindowId, WindowState, Zoom, ZoomStep,
 };
-pub use modules::{Additions, IsolatedScript, Kept, OwnFile, OwnPages, WebHooks};
+pub use modules::{Additions, DocumentView, IsolatedScript, Kept, OwnFile, OwnPages, WebHooks};
 pub use programs::Programs;
 pub use settings::{ApplicationSettings, Settings};
 pub use shortcut::{Key, KeyPress, KeyUse};

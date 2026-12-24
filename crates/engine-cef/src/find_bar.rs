@@ -72,9 +72,8 @@ impl State {
             current: None,
             early: EarlyTyping::begin(&window, id, text),
         });
-        if let Some(tab) = self.tabs.borrow_mut().iter_mut().find(|tab| tab.id == id) {
-            tab.find_bar = bar;
-        }
+        self.with_tab(id, |tab| tab.find_bar = bar);
+        self.command_view(id, "make-room", "yes");
     }
 
     pub(crate) fn show_find_bar(&self, id: TabId, width: f64, height: f64) {
@@ -119,6 +118,7 @@ impl State {
             let tab = tabs.iter_mut().find(|tab| tab.id == id);
             tab.and_then(|tab| tab.find_bar.take())
         };
+        self.command_view(id, "make-room", "");
         // The current match stays selected, so that the user can go on from there.
         self.stop_finding(id, false);
         if let Some(bar) = bar {
@@ -140,6 +140,14 @@ impl State {
     }
 
     pub(crate) fn find(&self, id: TabId, text: &str, step: FindStep) {
+        let command = match step {
+            FindStep::Stay => "find-stay",
+            FindStep::Next => "find-next",
+            FindStep::Previous => "find-previous",
+        };
+        if self.command_view(id, command, text) {
+            return;
+        }
         if let Some(host) = self.tab_browser(id).and_then(|browser| browser.host()) {
             let forward = step != FindStep::Previous;
             let moves = step != FindStep::Stay;
@@ -153,7 +161,18 @@ impl State {
         }
     }
 
+    /// `current` is where the current match is on the page, which the bar must not cover.
+    pub(crate) fn show_matches(&self, id: TabId, result: FindResult, current: Option<Rect>) {
+        self.change_find_bar(id, |bar| bar.current = current);
+        self.place_find_bar(id);
+        self.emit_for_tab(id, TabEvent::FindResult(result));
+    }
+
     pub(crate) fn stop_finding(&self, id: TabId, clears_selection: bool) {
+        let kept = if clears_selection { "" } else { "kept" };
+        if self.command_view(id, "stop-finding", kept) {
+            return;
+        }
         if let Some(host) = self.tab_browser(id).and_then(|browser| browser.host()) {
             host.stop_finding(clears_selection.into());
         }
@@ -225,11 +244,7 @@ wrap_find_handler! {
                 count: number(count),
                 current: number(current),
             };
-            state::with(|state| {
-                state.change_find_bar(self.tab, |bar| bar.current = selection.cloned());
-                state.place_find_bar(self.tab);
-                state.emit_for_tab(self.tab, TabEvent::FindResult(result));
-            });
+            state::with(|state| state.show_matches(self.tab, result, selection.cloned()));
         }
     }
 }

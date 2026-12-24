@@ -16,6 +16,9 @@ pub const NAVIGATION_GUARD: &str = "network.navigation-guard";
 /// The module can set a [`DocumentHook`](crate::pages::DocumentHook).
 pub const DOCUMENT_HOOK: &str = "pages.document-hook";
 
+/// The module can set a [`DocumentViewer`](crate::pages::DocumentViewer).
+pub const DOCUMENT_VIEWER: &str = "pages.document-viewer";
+
 /// Notifications can appear outside Meow.
 pub const SYSTEM_NOTIFICATIONS: &str = "notifications.system";
 

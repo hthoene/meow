@@ -20,6 +20,7 @@ meow-engine-cef = { path = "crates/engine-cef" }
 meow-module-ad-blocking = { path = "modules/ad-blocking" }
 meow-module-api = { path = "crates/module-api" }
 meow-module-dangerous-websites = { path = "modules/dangerous-websites" }
+meow-module-json-xml = { path = "modules/json-xml" }
 meow-module-lists = { path = "crates/module-lists" }
 meow-module-tidy-tabs = { path = "modules/tidy-tabs" }
 meow-other-browsers = { path = "crates/other-browsers" }

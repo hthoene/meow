@@ -137,6 +137,8 @@ pub struct Document<'a> {
     pub main_frame: bool,
     /// It belongs to a private window.
     pub private: bool,
+    /// MIME type such as `application/json`. All types of XML are `application/xml`.
+    pub mime: &'a str,
 }
 
 redacted_debug!(Document<'_>);
@@ -151,6 +153,7 @@ impl<'a> Document<'a> {
             tab,
             main_frame: true,
             private: false,
+            mime: "text/html",
         }
     }
 }
@@ -177,6 +180,50 @@ pub trait DocumentHook: Send + Sync {
     fn on_document(&self, document: &Document<'_>) -> Injection;
 }
 
+record! {
+    /// How a [`DocumentViewer`] shows a document.
+    ///
+    /// The script is the body of a JavaScript function with the parameter `page`. It runs in the document as
+    /// soon as that has loaded, and gets everything it needs from there, because the module itself never sees
+    /// the content:
+    ///
+    /// - `text`: the original text, exactly as it arrived.
+    /// - `kind` and `address`: the MIME type and the address of the document.
+    /// - `body`: the empty body to fill.
+    /// - `appearance` and `language`: how Meow looks.
+    /// - `search()`: opens the search bar of the browser.
+    ///
+    /// It returns nothing if the document has to stay as it is, or else an object with these functions:
+    ///
+    /// - `find(text, step)`: goes to a hit, where `step` is `stay`, `next` or `previous`. Returns `count`,
+    ///   `current` from 1 on, and `place` as a rectangle or `null`.
+    /// - `stopFinding(isKept)`: removes the marks, and selects the current hit if it is kept.
+    /// - `makeRoom(isNeeded)`: the search bar covers the upper right corner now, or no longer.
+    /// - `changeAppearance(appearance, language)`: Meow looks different from now on.
+    pub struct View {
+        /// JavaScript, see above.
+        script: Arc<str>,
+        ;
+        /// CSS that applies only while the document is shown this way.
+        style: Arc<str>,
+        /// Longer documents stay as they are, in UTF-16 units. Not limited if it is 0.
+        longest_text: usize,
+    }
+}
+
+/// Shows documents in an own way that are nothing but text for the browser, such as JSON.
+///
+/// The browser asks about every page that is not HTML, also about local files, but only tells the address and
+/// the type. Frames, documents with a style of their own, and what the browser cannot show as text stay as they
+/// are. Saving the page and showing its source still lead to the original.
+///
+/// The rules for [`DocumentHook`] apply. Only modules built into Meow can use it, because the script reads files
+/// of the user.
+pub trait DocumentViewer: Send + Sync {
+    /// Returns how to show `document`, or nothing if the browser shall show it.
+    fn view(&self, document: &Document<'_>) -> Option<View>;
+}
+
 /// Reads and changes web pages. Needs [`Permission::Pages`](crate::Permission::Pages).
 ///
 /// Works only on pages the module has site access to, see [`Manifest::sites`](crate::Manifest::sites).
@@ -190,6 +237,12 @@ pub trait Pages {
 
     /// Sets or removes the module's document hook.
     fn set_document_hook(&self, hook: Option<Arc<dyn DocumentHook>>) -> Result<()>;
+
+    /// Sets or removes the module's document viewer. Documents that are open stay as they are.
+    fn set_document_viewer(&self, viewer: Option<Arc<dyn DocumentViewer>>) -> Result<()> {
+        drop(viewer);
+        Err(Error::unsupported("a document viewer"))
+    }
 
     /// Runs code once in a tab's page. The result arrives as
     /// [`Event::ScriptFinished`](crate::Event::ScriptFinished).
