@@ -34,6 +34,7 @@
     "components/select.d.mts",
     "components/select.mjs",
     "components/setting-row.css",
+    "components/shortcut-editor.css",
     "components/sidebar-item.css",
     "components/slider.css",
     "components/switch.css",

@@ -6,6 +6,7 @@ mod event;
 mod menu;
 mod page;
 mod permission;
+mod tab_page;
 mod tool;
 
 use std::{
@@ -32,6 +33,7 @@ pub use self::{
     menu::{ClickTarget, MediaKind, MenuAction, MenuChoice, MenuEntry},
     page::{NavigationStep, NewTab, PageFailure, TabChange},
     permission::{PermissionRequest, PermissionRequestId, PermissionSite},
+    tab_page::{TabPage, TabPages},
     tool::EngineTool,
 };
 use crate::{
@@ -170,6 +172,9 @@ pub trait Engine {
     fn navigate(&self, tab: TabId, address: &str);
     fn go_back(&self, tab: TabId);
     fn go_forward(&self, tab: TabId);
+    fn tab_pages(&self, tab: TabId) -> TabPages;
+    /// Shows the page at this position of [`Engine::tab_pages`] again.
+    fn go_to_page(&self, tab: TabId, position: u32);
     fn reload(&self, tab: TabId);
     /// Loads the page again unless the user started to fill something in, or nobody can tell. The page
     /// asks nothing.

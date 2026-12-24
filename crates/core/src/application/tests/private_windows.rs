@@ -8,10 +8,7 @@ use super::{
     fixture::Fixture,
     profiles::{SECOND, TEMPORARY, two_open_profiles},
 };
-use crate::{
-    ClickTarget, EventHandler, Key, KeyPress, PagePlace, ProfileEvent, ProfileId, TabId,
-    WindowEvent,
-};
+use crate::{ClickTarget, EventHandler, PagePlace, ProfileEvent, ProfileId, TabId, WindowEvent};
 
 /// Window 3 is private and was opened from the second profile.
 pub(super) fn with_private_window() -> Fixture {
@@ -97,15 +94,10 @@ fn private_windows_have_no_bookmarks() {
     fixture.draw(3);
     let state = state_of(&mut fixture, 3);
     assert_eq!(state["appearance"]["layout"]["bookmarkBar"], false);
-    for (key, shift) in [('D', false), ('B', true)] {
-        let key = KeyPress {
-            key: Key::Character(key),
-            shift,
-            ..NEW_PRIVATE_WINDOW
-        };
-        fixture.window(3, WindowEvent::Shortcut(key));
+    for keys in ["Mod+D", "Mod+Shift+B"] {
+        fixture.press_in(3, keys);
         let (calls, messages) = fixture.take();
-        assert!(calls.is_empty() && messages.is_empty(), "{key:?}");
+        assert!(calls.is_empty() && messages.is_empty(), "{keys}");
     }
 }
 
@@ -133,15 +125,6 @@ fn what_private_windows_left_in_a_crash_disappears_at_the_next_start() {
     let _fixture = Fixture::start(Rc::clone(&folder), &[]);
     assert!(!folder.path().join("temporary").exists());
 }
-
-const NEW_PRIVATE_WINDOW: KeyPress = KeyPress {
-    key: Key::Character('N'),
-    command: true,
-    control: false,
-    shift: true,
-    alt: false,
-    alt_graph: false,
-};
 
 #[test]
 fn what_shall_stay_private_opens_in_a_private_window() {
@@ -174,7 +157,7 @@ fn what_shall_stay_private_opens_in_a_private_window() {
         ["focus window 2", "open https://b.example/ in 2"]
     );
 
-    fixture.window(1, WindowEvent::Shortcut(NEW_PRIVATE_WINDOW));
+    fixture.press("Mod+Shift+N");
     let window = format!("open window in {}", TEMPORARY.0);
     assert_eq!(fixture.calls(), [&*window, "open meow://private/ in 3"]);
     // A private window needs no other place for it.

@@ -41,6 +41,7 @@ import { PrivacySection } from './privacy-section.ts';
 import { ProfileSection } from './profile-section.ts';
 import { createRow, createSegments, createSwitch } from './row.ts';
 import { SearchSection } from './search-section.ts';
+import { ShortcutSection } from './shortcut-section.ts';
 import { SystemSection } from './system-section.ts';
 import { TabSection } from './tab-section.ts';
 import { UpdateSection } from './update-section.ts';
@@ -73,6 +74,7 @@ const addOns = new AddOnSection(send);
 const installer = new AddOnInstaller(send);
 const profiles = new ProfileSection(send);
 const search = new SearchSection(send);
+const shortcuts = new ShortcutSection(send);
 const tabSection = new TabSection(send);
 const updates = new UpdateSection(send);
 const websites = new WebsiteSection(send);
@@ -133,6 +135,12 @@ function receive(event: UiEvent): void {
     case 'addOnInstallationChanged':
       installer.show(event.installation);
       return;
+    case 'shortcutsChanged':
+      shortcuts.show(event.groups);
+      return;
+    case 'shortcutPressed':
+      shortcuts.press(event.keys, event.problem);
+      return;
     case 'profilesChanged':
       profiles.show(event.profiles);
       return;
@@ -182,6 +190,7 @@ function receiveOwnChange(event: UiEvent): void {
 function showState(state: BrowserState): void {
   if (state.profiles.current === null) limitToPrivateWindow();
   else system.start(state.platform);
+  shortcuts.start(state.platform, state.shortcuts);
   search.show(state.search);
   privacy.show(state.privacy);
   downloads.show(state.downloadSettings, state.downloadFolder);
@@ -206,7 +215,7 @@ function limitToPrivateWindow(): void {
   search.limitToPrivateWindow();
   privacy.limitToPrivateWindow();
   bookmarkBarRow.remove();
-  for (const id of ['profiles', 'websites', 'extensions', 'system', 'updates']) {
+  for (const id of ['profiles', 'websites', 'extensions', 'shortcuts', 'system', 'updates']) {
     const section = document.getElementById(id);
     if (section) categories.remove(section);
   }
@@ -273,6 +282,7 @@ function showAppearance(current: Appearance): void {
     privacy.translate();
     profiles.translate();
     search.translate();
+    shortcuts.translate();
     tabSection.translate();
     updates.translate();
     websites.translate();

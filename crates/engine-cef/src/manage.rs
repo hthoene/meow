@@ -25,7 +25,7 @@ pub(crate) enum Change {
 }
 
 impl Change {
-    pub(crate) fn to_enabled(enabled: bool) -> Self {
+    fn to_enabled(enabled: bool) -> Self {
         if enabled { Self::Enable } else { Self::Disable }
     }
 }
@@ -45,12 +45,24 @@ pub(crate) fn script(extension: &ExtensionId, change: Change) -> String {
 }
 
 impl State {
-    pub(crate) fn change_extension(
+    pub(crate) fn set_extension_enabled(
         &self,
         profile: ProfileId,
         extension: &ExtensionId,
-        change: Change,
+        enabled: bool,
     ) {
+        self.change_extension(profile, extension, Change::to_enabled(enabled));
+    }
+
+    /// Chromium asks the user in this window.
+    pub(crate) fn remove_extension(&self, window: WindowId, extension: &ExtensionId) {
+        if let Some(known) = self.window(window) {
+            let change = Change::Remove { asks_in: window };
+            self.change_extension(known.profile.id, extension, change);
+        }
+    }
+
+    fn change_extension(&self, profile: ProfileId, extension: &ExtensionId, change: Change) {
         let Some(profile) = self.profile(profile) else {
             return;
         };

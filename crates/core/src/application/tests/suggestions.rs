@@ -7,7 +7,7 @@ use meow_module_api::{
 use serde_json::{Value, json};
 
 use super::{fixture::Fixture, private_windows::with_private_window};
-use crate::{Key, NavigationStep, ProfileEvent, TabEvent, engine::TabChange};
+use crate::{NavigationStep, ProfileEvent, TabEvent, engine::TabChange};
 
 fn visit(fixture: &mut Fixture, tab: u32, address: &str, title: &str) {
     let address = address.to_owned();
@@ -74,7 +74,7 @@ fn with_pages() -> Fixture {
     let mut fixture = Fixture::new();
     visit(&mut fixture, 1, "https://lamps.example/", "Lamps");
     visit(&mut fixture, 1, "https://a.example/", "A");
-    fixture.press(Key::Character('T'));
+    fixture.press("Mod+T");
     visit(&mut fixture, 2, "https://b.example/", "Lampshades");
     fixture.send(&json!({"type": "activateTab", "id": 1}));
     fixture

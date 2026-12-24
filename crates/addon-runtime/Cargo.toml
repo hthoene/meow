@@ -11,11 +11,13 @@ publish.workspace = true
 [dependencies]
 meow-module-api.workspace = true
 thiserror.workspace = true
+tracing.workspace = true
 wasmparser.workspace = true
 wasmtime.workspace = true
 
 [dev-dependencies]
 meow-module-api = { workspace = true, features = ["testing"] }
+tempfile.workspace = true
 wit-component.workspace = true
 wit-parser.workspace = true
 

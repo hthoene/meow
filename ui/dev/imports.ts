@@ -11,7 +11,6 @@ const PROFILES: OtherProfile[] = [
 export function answerImport(
   command: ImportCommand,
   options: URLSearchParams,
-  loadTime: number,
   broadcast: (event: UiEvent) => void,
 ): void {
   const others = options.get('others');
@@ -26,16 +25,19 @@ export function answerImport(
     case 'start': {
       const result = others === 'damaged' ? failures() : successes();
       const { bookmarks, history, passwords } = command;
-      setTimeout(() => {
-        broadcast({
-          type: 'importFinished',
-          result: {
-            bookmarks: bookmarks ? result.bookmarks : null,
-            history: history ? result.history : null,
-            passwords: passwords ? result.passwords : null,
-          },
-        });
-      }, loadTime);
+      setTimeout(
+        () => {
+          broadcast({
+            type: 'importFinished',
+            result: {
+              bookmarks: bookmarks ? result.bookmarks : null,
+              history: history ? result.history : null,
+              passwords: passwords ? result.passwords : null,
+            },
+          });
+        },
+        Number(options.get('load') ?? '1500'),
+      );
     }
   }
 }

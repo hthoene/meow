@@ -60,12 +60,9 @@ impl<E: Engine> Profile<E> {
                 let place = ModulePlace::Panel(window);
                 self.data.modules.receive_from_page(place, &address, json);
             }
-            WindowEvent::Shortcut(key) => {
+            WindowEvent::Shortcut { key, is_repeated } => {
                 self.note_use();
-                match key.shortcut() {
-                    Some(shortcut) => self.shortcut(window, shortcut),
-                    None => self.module_shortcut(window, key),
-                }
+                self.press(window, key, is_repeated);
             }
             WindowEvent::Changed(state) => {
                 let Some(position) = self.windows.iter().position(|known| known.id == window)

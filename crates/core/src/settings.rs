@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     modules::{ButtonChoices, Values},
     profile::{EMPTY_PAGE, PRIVATE_PAGE},
+    shortcut::ChangedShortcuts,
 };
 
 /// Settings of one profile. New fields need a default, because older files do not have them.
@@ -24,6 +25,7 @@ use crate::{
 pub struct Settings {
     pub appearance: Appearance,
     pub search: SearchSettings,
+    pub(crate) shortcuts: ChangedShortcuts,
     pub new_tab_address: String,
     /// Otherwise an empty tab takes the place of the last one.
     pub close_window_with_last_tab: bool,
@@ -45,6 +47,7 @@ impl Default for Settings {
         Self {
             appearance: Appearance::default(),
             search: SearchSettings::default(),
+            shortcuts: ChangedShortcuts::default(),
             new_tab_address: EMPTY_PAGE.to_owned(),
             close_window_with_last_tab: true,
             tabs: TabSettings::default(),
@@ -72,6 +75,7 @@ impl Settings {
                 suggests: false,
                 ..last.search.clone()
             },
+            shortcuts: last.shortcuts.clone(),
             new_tab_address: PRIVATE_PAGE.to_owned(),
             ..Self::default()
         }

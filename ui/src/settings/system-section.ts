@@ -2,7 +2,7 @@ import { byId, setText } from '../dom.ts';
 import type { SendCommand } from '../host.ts';
 import { texts } from '../language.ts';
 import type { DefaultBrowser, Platform } from '../protocol.ts';
-import { createBox } from './row.ts';
+import { createBox, createTitle } from './row.ts';
 
 /** How often Meow looks whether the user has confirmed their choice in another window. */
 const CHECK_MILLISECONDS = 2000;
@@ -22,7 +22,9 @@ export class SystemSection {
     this.#send = send;
     // It is not known yet what to say.
     this.#row.hidden = true;
-    byId('system-options', HTMLElement).append(this.#row);
+    const options = createBox('meow-rows', this.#row);
+    options.id = 'system-options';
+    this.#section.append(createTitle('system'), options);
     this.#choose.addEventListener('click', () => {
       // The answer replaces the last failure, even if it is the same again.
       this.#browser = null;

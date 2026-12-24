@@ -8,25 +8,27 @@ use crate::{
     AddOn, AddOnAccess, AddOnInstallation, AddOnOffer, AddOnPermission, AddOnProblem, AddOnState,
     AddressBarWidth, AddressInput, Anchor, Appearance, BlockedPopup, Bookmark, BookmarkBar,
     BookmarkCommand, BookmarkContent, BookmarkId, BookmarkList, BookmarkMenu, BookmarkMenuTopic,
-    BookmarkName, BrowserKind, BrowserState, BrowsingData, BrowsingDataCommand, Certificate,
-    CertificateFlaw, ClosedPage, ClosedTab, ClosedTabId, ColorMode, Colors, Connection, Danger,
-    DecidedWebsite, Decision, DefaultBrowser, DnsServer, Download, DownloadAction, DownloadButton,
-    DownloadFailure, DownloadId, DownloadSettings, DownloadState, ErrorPage, ExtensionAccess,
-    ExtensionAction, ExtensionId, ExtensionPermission, ExtensionSettings, ExternalExtension,
-    FindBar, FindCommand, FindInput, FindResult, FindText, FirstProfile, GroupName, HexColor,
-    HistoryCommand, HistoryList, HistorySearch, HttpsMode, ImportCommand, ImportProblem,
-    ImportResult, Imported, Layout, MainMenuEntry, Menu, MessageReply, ModuleButton,
-    ModuleButtonChoice, ModuleSetting, ModuleSettings, OtherProfile, PageAction, PageAddress,
-    PageProblem, PageQuestion, PageText, PageVisit, Password, PasswordAction, PasswordProblem,
-    Permission, Platform, PopupId, Privacy, ProfileButton, ProfileChoice, ProfileEntry, ProfileId,
-    ProfileLook, ProfileName, ProfileOptions, ProfileStep, ProfileSymbol, Profiles, QuestionAnswer,
-    QuestionId, QuestionTopic, Rect, ReplacedAddOn, SearchAddress, SearchEngine, SearchSettings,
-    SearchText, SecureDns, SettingControl, SettingOption, SettingValue, SettingsArea,
-    SettingsPlace, ShownMenu, Site, SitePermission, StartTabs, Suggestion, SuggestionCommand,
-    SuggestionKind, SuggestionList, Tab, TabId, TabMedia, TabMenu, TabMenuContent, TabMenuTopic,
-    TabPlace, TabPlacement, TabSettings, Threat, TimeSpan, UiCommand, UiEvent, UpdateChannel,
-    UpdateMode, UpdateObstacle, UpdateSettings, UpdateStatus, Updates, VersionOrder, Warning,
-    WarningId, WebsiteCommand, WebsiteDetails, WebsiteName, WindowState, Zoom, ZoomStep,
+    BookmarkName, BrowserAction, BrowserKind, BrowserState, BrowsingData, BrowsingDataCommand,
+    Certificate, CertificateFlaw, ClosedPage, ClosedTab, ClosedTabId, ColorMode, Colors,
+    Connection, Danger, DecidedWebsite, Decision, DefaultBrowser, DnsServer, Download,
+    DownloadAction, DownloadButton, DownloadFailure, DownloadId, DownloadSettings, DownloadState,
+    ErrorPage, ExtensionAccess, ExtensionAction, ExtensionId, ExtensionPermission,
+    ExtensionSettings, ExternalExtension, FindBar, FindCommand, FindInput, FindResult, FindText,
+    FirstProfile, GroupName, HexColor, HistoryCommand, HistoryList, HistorySearch, HttpsMode,
+    ImportCommand, ImportProblem, ImportResult, Imported, Layout, MainMenuEntry, Menu,
+    MessageReply, ModuleButton, ModuleButtonChoice, ModuleSetting, ModuleSettings, OtherProfile,
+    PageAction, PageAddress, PageProblem, PageQuestion, PageStep, PageSteps, PageText, PageVisit,
+    Password, PasswordAction, PasswordProblem, Permission, Platform, PopupId, Privacy,
+    ProfileButton, ProfileChoice, ProfileEntry, ProfileId, ProfileLook, ProfileName,
+    ProfileOptions, ProfileStep, ProfileSymbol, Profiles, QuestionAnswer, QuestionId,
+    QuestionTopic, Rect, ReplacedAddOn, SearchAddress, SearchEngine, SearchSettings, SearchText,
+    SecureDns, SettingControl, SettingOption, SettingValue, SettingsArea, SettingsPlace, Shortcut,
+    ShortcutCommand, ShortcutGroup, ShortcutOwner, ShortcutProblem, ShortcutTopic, ShownMenu, Site,
+    SitePermission, StartTabs, Suggestion, SuggestionCommand, SuggestionKind, SuggestionList, Tab,
+    TabId, TabMedia, TabMenu, TabMenuContent, TabMenuTopic, TabPlace, TabPlacement, TabSettings,
+    Threat, TimeSpan, UiCommand, UiEvent, UpdateChannel, UpdateMode, UpdateObstacle,
+    UpdateSettings, UpdateStatus, Updates, VersionOrder, Warning, WarningId, WebsiteCommand,
+    WebsiteDetails, WebsiteName, WindowState, Zoom, ZoomStep,
 };
 
 const HEADER: &str = "// Generated from crates/ui-protocol. Do not edit.\n";
@@ -74,6 +76,8 @@ fn tab_declarations(config: &Config) -> String {
         declare::<ZoomStep>(config),
         declare::<MainMenuEntry>(config),
         declare::<ShownMenu>(config),
+        declare::<PageSteps>(config),
+        declare::<PageStep>(config),
         declare::<TabSettings>(config),
         declare::<StartTabs>(config),
         declare::<ClosedTabId>(config),
@@ -153,6 +157,19 @@ fn history_declarations(config: &Config) -> String {
     .concat()
 }
 
+fn shortcut_declarations(config: &Config) -> String {
+    [
+        declare::<BrowserAction>(config),
+        declare::<Shortcut>(config),
+        declare::<ShortcutOwner>(config),
+        declare::<ShortcutProblem>(config),
+        declare::<ShortcutGroup>(config),
+        declare::<ShortcutTopic>(config),
+        declare::<ShortcutCommand>(config),
+    ]
+    .concat()
+}
+
 fn search_declarations(config: &Config) -> String {
     [
         declare::<SearchSettings>(config),
@@ -225,6 +242,7 @@ fn declarations() -> String {
         bookmark_declarations(&config),
         history_declarations(&config),
         search_declarations(&config),
+        shortcut_declarations(&config),
         find_declarations(&config),
         profile_declarations(&config),
         declare::<SettingsPlace>(&config),

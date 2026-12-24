@@ -4,7 +4,7 @@
  * What the interface asks the core to do. Commands have no direct answer. Their effect comes
  * back as a [`UiEvent`](crate::UiEvent).
  */
-export type UiCommand = { "type": "ready" } | { "type": "resized", height: number, left: number, right: number, } | { "type": "newTab" } | { "type": "closeTab", id: TabId, } | { "type": "activateTab", id: TabId, } | { "type": "activateGroup", name: GroupName, } | { "type": "moveTab", id: TabId, before: TabId | null, } | { "type": "moveGroup", name: GroupName, before: TabId | null, } | { "type": "pinTab", id: TabId, pinned: boolean, } | { "type": "duplicateTab", id: TabId, } | { "type": "closeOtherTabs", id: TabId, } | { "type": "closeTabsAfter", id: TabId, } | { "type": "reopenTab", id: ClosedTabId | null, } | { "type": "setTabBarBusy", busy: boolean, } | { "type": "returnTidiedTabs" } | { "type": "openTabMenu", topic: TabMenuTopic, anchor: Anchor, } | { "type": "describeTabMenu", topic: TabMenuTopic | null, } | { "type": "setTabSettings", settings: TabSettings, } | { "type": "focusInterface" } | { "type": "navigate", id: TabId, input: AddressInput, } | { "type": "back", id: TabId, } | { "type": "forward", id: TabId, } | { "type": "reload", id: TabId, } | { "type": "stop", id: TabId, } | { "type": "zoom", id: TabId, step: ZoomStep, } | { "type": "controlPage", id: TabId, action: PageAction, } | { "type": "chooseMainMenuEntry", entry: MainMenuEntry, } | { "type": "showQuestion", id: QuestionId, 
+export type UiCommand = { "type": "ready" } | { "type": "resized", height: number, left: number, right: number, } | { "type": "newTab" } | { "type": "closeTab", id: TabId, } | { "type": "activateTab", id: TabId, } | { "type": "activateGroup", name: GroupName, } | { "type": "moveTab", id: TabId, before: TabId | null, } | { "type": "moveGroup", name: GroupName, before: TabId | null, } | { "type": "pinTab", id: TabId, pinned: boolean, } | { "type": "duplicateTab", id: TabId, } | { "type": "closeOtherTabs", id: TabId, } | { "type": "closeTabsAfter", id: TabId, } | { "type": "reopenTab", id: ClosedTabId | null, } | { "type": "setTabBarBusy", busy: boolean, } | { "type": "returnTidiedTabs" } | { "type": "openTabMenu", topic: TabMenuTopic, anchor: Anchor, } | { "type": "describeTabMenu", topic: TabMenuTopic | null, } | { "type": "setTabSettings", settings: TabSettings, } | { "type": "focusInterface" } | { "type": "navigate", id: TabId, input: AddressInput, } | { "type": "back", id: TabId, } | { "type": "forward", id: TabId, } | { "type": "describeSteps" } | { "type": "goToStep", id: TabId, position: number, } | { "type": "reload", id: TabId, } | { "type": "stop", id: TabId, } | { "type": "zoom", id: TabId, step: ZoomStep, } | { "type": "controlPage", id: TabId, action: PageAction, } | { "type": "chooseMainMenuEntry", entry: MainMenuEntry, } | { "type": "showQuestion", id: QuestionId, 
 /**
  * The part of the interface below which the card appears.
  */
@@ -12,12 +12,12 @@ place: Rect,
 /**
  * Whether the card gets the keyboard, because the user asked for it.
  */
-focus: boolean, } | { "type": "answerQuestion", id: QuestionId, answer: QuestionAnswer, } | { "type": "website", command: WebsiteCommand, } | { "type": "openSettings", place: SettingsPlace, } | { "type": "activateExtension", id: ExtensionId, anchor: Anchor, } | { "type": "setExtensionEnabled", id: ExtensionId, enabled: boolean, } | { "type": "removeExtension", id: ExtensionId, } | { "type": "setExtensionSettings", settings: ExtensionSettings, } | { "type": "minimizeWindow" } | { "type": "toggleMaximizeWindow" } | { "type": "closeWindow" } | { "type": "setAppearance", appearance: Appearance, } | { "type": "setModuleSetting", module: string, key: string, value: SettingValue, } | { "type": "pressModuleButton", module: string, command: string, anchor: Anchor, } | { "type": "showModuleButton", module: string, command: string, shown: boolean, } | { "type": "resetModuleSettings", module: string, } | { "type": "chooseAddOn" } | { "type": "acceptAddOn", number: number, } | { "type": "declineAddOn", number: number, } | { "type": "setAddOnEnabled", id: string, enabled: boolean, } | { "type": "restartAddOn", id: string, } | { "type": "removeAddOn", id: string, } | { "type": "describeWarning", id: WarningId, } | { "type": "leaveWarning", id: WarningId, } | { "type": "ignoreWarning", id: WarningId, } | { "type": "setPrivacy", privacy: Privacy, } | { "type": "openMenu", menu: Menu, anchor: Anchor, } | { "type": "controlDownload", id: DownloadId, action: DownloadAction, } | { "type": "clearDownloads" } | { "type": "setDownloadSettings", settings: DownloadSettings, } | { "type": "chooseDownloadFolder" } | { "type": "cancelDownloadsAndClose" } | { "type": "cancelDownloadsAndRestart" } | { "type": "checkDefaultBrowser" } | { "type": "becomeDefaultBrowser" } | { "type": "bookmarks", command: BookmarkCommand, } | { "type": "history", command: HistoryCommand, } | { "type": "browsingData", command: BrowsingDataCommand, } | { "type": "import", command: ImportCommand, } | { "type": "suggestions", command: SuggestionCommand, } | { "type": "setSearchSettings", settings: SearchSettings, } | { "type": "find", id: TabId, command: FindCommand, } | { "type": "switchProfile", id: ProfileId, } | { "type": "unlockProfile", id: ProfileId, password: Password, } | { "type": "recoverProfile", id: ProfileId, } | { "type": "leaveQuestion" } | { "type": "openPrivateWindow" } | { "type": "createProfile", look: ProfileLook, password: Password | null, } | { "type": "changeProfile", id: ProfileId, look: ProfileLook, } | { "type": "protectProfile", id: ProfileId, password: Password, } | { "type": "changePassword", id: ProfileId, current: Password, new: Password, } | { "type": "unprotectProfile", id: ProfileId, current: Password, } | { "type": "deleteProfile", id: ProfileId, } | { "type": "setProfileOptions", options: ProfileOptions, } | { "type": "setUpdateSettings", settings: UpdateSettings, } | { "type": "checkForUpdate" } | { "type": "installUpdate" } | { "type": "restartToUpdate" };
+focus: boolean, } | { "type": "answerQuestion", id: QuestionId, answer: QuestionAnswer, } | { "type": "website", command: WebsiteCommand, } | { "type": "openSettings", place: SettingsPlace, } | { "type": "activateExtension", id: ExtensionId, anchor: Anchor, } | { "type": "setExtensionEnabled", id: ExtensionId, enabled: boolean, } | { "type": "removeExtension", id: ExtensionId, } | { "type": "setExtensionSettings", settings: ExtensionSettings, } | { "type": "minimizeWindow" } | { "type": "toggleMaximizeWindow" } | { "type": "closeWindow" } | { "type": "setAppearance", appearance: Appearance, } | { "type": "setModuleSetting", module: string, key: string, value: SettingValue, } | { "type": "pressModuleButton", module: string, command: string, anchor: Anchor, } | { "type": "showModuleButton", module: string, command: string, shown: boolean, } | { "type": "resetModuleSettings", module: string, } | { "type": "chooseAddOn" } | { "type": "acceptAddOn", number: number, } | { "type": "declineAddOn", number: number, } | { "type": "setAddOnEnabled", id: string, enabled: boolean, } | { "type": "restartAddOn", id: string, } | { "type": "removeAddOn", id: string, } | { "type": "describeWarning", id: WarningId, } | { "type": "leaveWarning", id: WarningId, } | { "type": "ignoreWarning", id: WarningId, } | { "type": "setPrivacy", privacy: Privacy, } | { "type": "openMenu", menu: Menu, anchor: Anchor, } | { "type": "controlDownload", id: DownloadId, action: DownloadAction, } | { "type": "clearDownloads" } | { "type": "setDownloadSettings", settings: DownloadSettings, } | { "type": "chooseDownloadFolder" } | { "type": "cancelDownloadsAndClose" } | { "type": "cancelDownloadsAndRestart" } | { "type": "checkDefaultBrowser" } | { "type": "becomeDefaultBrowser" } | { "type": "bookmarks", command: BookmarkCommand, } | { "type": "history", command: HistoryCommand, } | { "type": "browsingData", command: BrowsingDataCommand, } | { "type": "import", command: ImportCommand, } | { "type": "suggestions", command: SuggestionCommand, } | { "type": "setSearchSettings", settings: SearchSettings, } | { "type": "shortcuts", command: ShortcutCommand, } | { "type": "find", id: TabId, command: FindCommand, } | { "type": "switchProfile", id: ProfileId, } | { "type": "unlockProfile", id: ProfileId, password: Password, } | { "type": "recoverProfile", id: ProfileId, } | { "type": "leaveQuestion" } | { "type": "openPrivateWindow" } | { "type": "createProfile", look: ProfileLook, password: Password | null, } | { "type": "changeProfile", id: ProfileId, look: ProfileLook, } | { "type": "protectProfile", id: ProfileId, password: Password, } | { "type": "changePassword", id: ProfileId, current: Password, new: Password, } | { "type": "unprotectProfile", id: ProfileId, current: Password, } | { "type": "deleteProfile", id: ProfileId, } | { "type": "setProfileOptions", options: ProfileOptions, } | { "type": "setUpdateSettings", settings: UpdateSettings, } | { "type": "checkForUpdate" } | { "type": "installUpdate" } | { "type": "restartToUpdate" };
 
 /**
  * What the core reports to the interface.
  */
-export type UiEvent = { "type": "snapshot", state: BrowserState, } | { "type": "tabOpened", tab: Tab, index: number, } | { "type": "tabUpdated", tab: Tab, } | { "type": "tabClosed", id: TabId, } | { "type": "tabMoved", id: TabId, index: number, } | { "type": "tabActivated", id: TabId, at: number, } | { "type": "tabsArranged", tabs: Array<TabPlace>, } | { "type": "tabsTidied", count: number, minutes: number, } | { "type": "tabSettingsChanged", settings: TabSettings, } | { "type": "tabMenu", menu: TabMenu, } | { "type": "windowChanged", window: WindowState, } | { "type": "extensionsChanged", extensions: Array<ExtensionAction>, } | { "type": "externalExtensionsChanged", extensions: Array<ExternalExtension>, } | { "type": "extensionSettingsChanged", settings: ExtensionSettings, } | { "type": "appearanceChanged", appearance: Appearance, } | { "type": "moduleButtonsChanged", buttons: Array<ModuleButton>, } | { "type": "modulePanelRequested", module: string, command: string, } | { "type": "modulesChanged", modules: Array<ModuleSettings>, } | { "type": "addOnsChanged", addOns: Array<AddOn>, } | { "type": "addOnInstallationChanged", installation: AddOnInstallation, } | { "type": "searchSettingsChanged", settings: SearchSettings, } | { "type": "privacyChanged", privacy: Privacy, } | { "type": "profilesChanged", profiles: Profiles, } | { "type": "updatesChanged", updates: Updates, } | { "type": "defaultBrowserChanged", browser: DefaultBrowser, } | { "type": "downloadsChanged", downloads: Array<Download>, } | { "type": "downloadSettingsChanged", settings: DownloadSettings, folder: string, } | { "type": "downloadMenuRequested", menu: Menu, } | { "type": "pageSavedChanged", saved: boolean, } | { "type": "bookmarkBarChanged", bar: BookmarkBar, } | { "type": "bookmarkMenu", menu: BookmarkMenu, } | { "type": "bookmarkMenuRequested", topic: BookmarkMenuTopic, } | { "type": "menuShown", menu: ShownMenu | null, } | { "type": "historyFound", list: HistoryList, } | { "type": "historyChanged" } | { "type": "suggestions", list: SuggestionList, } | { "type": "suggestionSelected", index: number | null, } | { "type": "suggestionChosen" } | { "type": "visitedPagesCounted", span: TimeSpan, count: number, } | { "type": "cacheMeasured", sizeBytes: number, } | { "type": "browsingDataCleared", 
+export type UiEvent = { "type": "snapshot", state: BrowserState, } | { "type": "tabOpened", tab: Tab, index: number, } | { "type": "tabUpdated", tab: Tab, } | { "type": "tabClosed", id: TabId, } | { "type": "tabMoved", id: TabId, index: number, } | { "type": "tabActivated", id: TabId, at: number, } | { "type": "tabsArranged", tabs: Array<TabPlace>, } | { "type": "tabsTidied", count: number, minutes: number, } | { "type": "tabSettingsChanged", settings: TabSettings, } | { "type": "tabMenu", menu: TabMenu, } | { "type": "windowChanged", window: WindowState, } | { "type": "extensionsChanged", extensions: Array<ExtensionAction>, } | { "type": "externalExtensionsChanged", extensions: Array<ExternalExtension>, } | { "type": "extensionSettingsChanged", settings: ExtensionSettings, } | { "type": "appearanceChanged", appearance: Appearance, } | { "type": "moduleButtonsChanged", buttons: Array<ModuleButton>, } | { "type": "modulePanelRequested", module: string, command: string, } | { "type": "modulesChanged", modules: Array<ModuleSettings>, } | { "type": "addOnsChanged", addOns: Array<AddOn>, } | { "type": "addOnInstallationChanged", installation: AddOnInstallation, } | { "type": "searchSettingsChanged", settings: SearchSettings, } | { "type": "shortcutsChanged", groups: Array<ShortcutGroup>, } | { "type": "shortcutPressed", keys: string, problem: ShortcutProblem | null, } | { "type": "privacyChanged", privacy: Privacy, } | { "type": "profilesChanged", profiles: Profiles, } | { "type": "updatesChanged", updates: Updates, } | { "type": "defaultBrowserChanged", browser: DefaultBrowser, } | { "type": "downloadsChanged", downloads: Array<Download>, } | { "type": "downloadSettingsChanged", settings: DownloadSettings, folder: string, } | { "type": "downloadMenuRequested", menu: Menu, } | { "type": "pageSavedChanged", saved: boolean, } | { "type": "bookmarkBarChanged", bar: BookmarkBar, } | { "type": "bookmarkMenu", menu: BookmarkMenu, } | { "type": "bookmarkMenuRequested", topic: BookmarkMenuTopic, } | { "type": "pageSteps", steps: PageSteps, } | { "type": "menuShown", menu: ShownMenu | null, } | { "type": "historyFound", list: HistoryList, } | { "type": "historyChanged" } | { "type": "suggestions", list: SuggestionList, } | { "type": "suggestionSelected", index: number | null, } | { "type": "suggestionChosen" } | { "type": "visitedPagesCounted", span: TimeSpan, count: number, } | { "type": "cacheMeasured", sizeBytes: number, } | { "type": "browsingDataCleared", 
 /**
  * Whether everything is gone that the user chose.
  */
@@ -42,7 +42,11 @@ modules: Array<ModuleSettings>,
 /**
  * The add-ons for Meow itself, which the user installed from files.
  */
-addOns: Array<AddOn>, addOnInstallation: AddOnInstallation, search: SearchSettings, privacy: Privacy, profiles: Profiles, updates: Updates, 
+addOns: Array<AddOn>, addOnInstallation: AddOnInstallation, search: SearchSettings, 
+/**
+ * In the order of the settings.
+ */
+shortcuts: Array<ShortcutGroup>, privacy: Privacy, profiles: Profiles, updates: Updates, 
 /**
  * The downloads of the profile since it opened, the newest first.
  */
@@ -166,7 +170,25 @@ export type MainMenuEntry = "newWindow" | "privateWindow" | "bookmarks" | "histo
 /**
  * A menu whose button stands out while it is open.
  */
-export type ShownMenu = { "type": "main" } | { "type": "zoom" } | { "type": "bookmarks", topic: BookmarkMenuTopic, } | { "type": "question" } | { "type": "website" } | { "type": "popups" };
+export type ShownMenu = { "type": "main" } | { "type": "back" } | { "type": "forward" } | { "type": "zoom" } | { "type": "bookmarks", topic: BookmarkMenuTopic, } | { "type": "question" } | { "type": "website" } | { "type": "popups" };
+
+/**
+ * The pages that a tab showed before or after the visible one, the nearest first.
+ */
+export type PageSteps = { appearance: Appearance, tab: TabId, pages: Array<PageStep>, };
+
+/**
+ * One of these pages. `Debug` hides which one.
+ */
+export type PageStep = { 
+/**
+ * Its place among all pages of the tab.
+ */
+position: number, 
+/**
+ * Empty for an empty tab.
+ */
+url: PageAddress, title: string, icon: string | null, };
 
 /**
  * How tabs behave.
@@ -541,7 +563,7 @@ pressedAt: number | null, };
 /**
  * A menu that opens as a page of its own, above the website.
  */
-export type Menu = "main" | "zoom" | "question" | "website" | "popups" | "profiles" | "update" | "tabs" | "downloads" | "closeWithDownloads" | "restartWithDownloads" | "bookmarks" | "bookmarkFolder" | "bookmarkActions";
+export type Menu = "main" | "back" | "forward" | "zoom" | "question" | "website" | "popups" | "profiles" | "update" | "tabs" | "downloads" | "closeWithDownloads" | "restartWithDownloads" | "bookmarks" | "bookmarkFolder" | "bookmarkActions";
 
 /**
  * How Meow looks, including its language. Each mode keeps its own colours. This is also the stored form, so new fields
@@ -983,6 +1005,51 @@ url: PageAddress,
 icon: number | null, };
 
 export type SuggestionKind = "tab" | "bookmark" | "page" | "search" | "earlierSearch";
+
+/**
+ * What a shortcut of the browser itself does.
+ */
+export type BrowserAction = "newTab" | "closeTab" | "reopenTab" | "nextTab" | "previousTab" | "moveTabForward" | "moveTabBack" | "newWindow" | "privateWindow" | "closeWindow" | "addressBar" | "back" | "forward" | "reload" | "reloadCompletely" | "findOnPage" | "findNext" | "findPrevious" | "zoomIn" | "zoomOut" | "resetZoom" | "fullScreen" | "print" | "savePage" | "openFile" | "pageSource" | "developerTools" | "console" | "inspectElement" | "history" | "downloads" | "saveBookmark" | "bookmarkBar" | "profileMenu" | "clearBrowsingData" | "taskManager" | "firstTab" | "secondTab" | "thirdTab" | "fourthTab" | "fifthTab" | "sixthTab" | "seventhTab" | "eighthTab" | "lastTab";
+
+export type Shortcut = { owner: ShortcutOwner, 
+/**
+ * What the command of a module is called. The interface names what the browser does.
+ */
+title: string | null, 
+/**
+ * All combinations with this effect. Menus show the first one. None if there is a problem.
+ */
+keys: Array<string>, 
+/**
+ * Whether the user chose it.
+ */
+changed: boolean, 
+/**
+ * Why it has no combination, or could not get back its own one.
+ */
+problem: ShortcutProblem | null, };
+
+/**
+ * Who gets the keys of a shortcut.
+ */
+export type ShortcutOwner = { "type": "browser", action: BrowserAction, } | { "type": "module", module: string, command: string, };
+
+/**
+ * Why a combination cannot be used.
+ */
+export type ShortcutProblem = { "type": "needsModifier" } | { "type": "reserved" } | { "type": "taken", by: ShortcutOwner, };
+
+/**
+ * Shortcuts that belong together.
+ */
+export type ShortcutGroup = { topic: ShortcutTopic, shortcuts: Array<Shortcut>, };
+
+export type ShortcutTopic = { "type": "tabs" } | { "type": "page" } | { "type": "meow" } | { "type": "tabPositions" } | { "type": "module", name: string, };
+
+/**
+ * What the user does in the list of shortcuts.
+ */
+export type ShortcutCommand = { "type": "record", owner: ShortcutOwner | null, } | { "type": "assign", owner: ShortcutOwner, keys: string, } | { "type": "reset", owner: ShortcutOwner, } | { "type": "resetAll" };
 
 /**
  * What the find bar of a tab asks for.

@@ -6,7 +6,7 @@ use meow_core::{
     DownloadRequest, DownloadSettings, Engine, EngineEvent, EngineTool, ExtensionId, FindStep,
     Insets, Kept, Menu, ModulePlace, NewProfile, PageAction, PageCommand, Permission,
     PermissionRequestId, PermissionSite, PopupId, ProfileEvent, ProfileId, QuestionAnswer, Rect,
-    Reminder, SitePermission, Sites, SuggestionWindow, TabId, TimeSpan, WebsitePrivacy,
+    Reminder, SitePermission, Sites, SuggestionWindow, TabId, TabPages, TimeSpan, WebsitePrivacy,
     WindowContent, WindowId, WindowPlace, ZoomStep,
 };
 use meow_module_api::{
@@ -15,14 +15,12 @@ use meow_module_api::{
 };
 
 use crate::{
-    manage::Change,
     popup, privacy,
     profile::Profile,
     quiet::Purpose,
     redirect,
-    state::{Job, State, post, post_delayed},
+    state::{Job, State, post, remind},
     suggestions,
-    tab::{self, EMPTY_PAGE},
     window::BrowserWindow,
     zoom,
 };
@@ -100,9 +98,7 @@ impl Engine for CefEngine {
     }
 
     fn remind(&self, profile: ProfileId, reminder: Reminder, delay: Duration) {
-        let remind = Job::report(profile, move || ProfileEvent::Reminded(reminder));
-        let delay = i64::try_from(delay.as_millis()).unwrap_or(i64::MAX);
-        post_delayed(remind, delay);
+        remind(profile, reminder, delay);
     }
 
     fn update_isolated_scripts(&self, profile: ProfileId) {
@@ -110,8 +106,8 @@ impl Engine for CefEngine {
     }
 
     fn set_extension_enabled(&self, profile: ProfileId, extension: &ExtensionId, enabled: bool) {
-        let change = Change::to_enabled(enabled);
-        self.state.change_extension(profile, extension, change);
+        self.state
+            .set_extension_enabled(profile, extension, enabled);
     }
 
     fn fetch(
@@ -244,10 +240,7 @@ impl Engine for CefEngine {
     }
 
     fn remove_extension(&self, window: WindowId, extension: &ExtensionId) {
-        self.with_window(window, |known| {
-            let (profile, change) = (known.profile.id, Change::Remove { asks_in: window });
-            self.state.change_extension(profile, extension, change);
-        });
+        self.state.remove_extension(window, extension);
     }
 
     fn next_tab_id(&self) -> TabId {
@@ -255,10 +248,7 @@ impl Engine for CefEngine {
     }
 
     fn open_tab(&self, tab: TabId, window: WindowId, address: &str) {
-        if let Some(window) = self.state.window(window) {
-            let address = Some(address).filter(|address| window.profile.can_show(address));
-            tab::open(&self.state, tab, &window, address.unwrap_or(EMPTY_PAGE));
-        }
+        self.state.open_tab(tab, window, address);
     }
 
     fn close_tab(&self, tab: TabId) {
@@ -279,6 +269,14 @@ impl Engine for CefEngine {
 
     fn go_forward(&self, tab: TabId) {
         self.state.leave_page(tab, ImplBrowser::go_forward);
+    }
+
+    fn tab_pages(&self, tab: TabId) -> TabPages {
+        self.state.tab_pages(tab)
+    }
+
+    fn go_to_page(&self, tab: TabId, position: u32) {
+        self.state.go_to_page(tab, position);
     }
 
     fn reload(&self, tab: TabId) {

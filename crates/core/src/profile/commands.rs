@@ -3,7 +3,11 @@
 use meow_ui_protocol::{BrowserState, Menu, UiCommand, UiEvent};
 
 use super::Profile;
-use crate::{WindowId, engine::Engine, window::MenuTopic};
+use crate::{
+    WindowId,
+    engine::Engine,
+    window::{MenuTopic, StepDirection},
+};
 
 impl<E: Engine> Profile<E> {
     #[expect(clippy::too_many_lines, reason = "a flat list of all commands")]
@@ -41,8 +45,11 @@ impl<E: Engine> Profile<E> {
             }
             UiCommand::Suggestions { command } => self.suggestion_command(window, command),
             UiCommand::SetSearchSettings { settings } => self.set_search_settings(settings),
+            UiCommand::Shortcuts { command } => self.shortcut_command(window, command),
             UiCommand::Back { id } => self.engine().go_back(id),
             UiCommand::Forward { id } => self.engine().go_forward(id),
+            UiCommand::DescribeSteps => self.describe_steps(window),
+            UiCommand::GoToStep { id, position } => self.go_to_step(window, id, position),
             UiCommand::Stop { id } => self.engine().stop(id),
             UiCommand::Zoom { id, step } => self.engine().zoom(id, step),
             UiCommand::ControlPage { id, action } => self.engine().control_page(id, action),
@@ -54,6 +61,10 @@ impl<E: Engine> Profile<E> {
             UiCommand::OpenMenu { menu, anchor } => {
                 let topic = match menu {
                     Menu::Main => Some(MenuTopic::Main),
+                    Menu::Back => return self.open_steps(window, StepDirection::Back, anchor),
+                    Menu::Forward => {
+                        return self.open_steps(window, StepDirection::Forward, anchor);
+                    }
                     Menu::Zoom => Some(MenuTopic::Zoom),
                     Menu::Website => Some(MenuTopic::Website),
                     Menu::Popups => Some(MenuTopic::Popups),
@@ -197,6 +208,7 @@ impl<E: Engine> Profile<E> {
             add_ons: self.data.modules.describe_add_ons(),
             add_on_installation: self.describe_installation(),
             search: settings.search.clone(),
+            shortcuts: self.describe_shortcuts(),
             privacy: self.privacy(),
             profiles: self.shared.profiles(self.stored_id()),
             updates: self.shared.updates(),

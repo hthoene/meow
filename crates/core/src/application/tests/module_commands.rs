@@ -8,10 +8,8 @@ use meow_module_api::{
     ui::CommandSource,
 };
 
-use super::fixture::Fixture;
-use crate::{
-    ClickTarget, EventHandler, Key, KeyPress, MenuAction, TabEvent, TabId, WindowEvent, WindowId,
-};
+use super::fixture::{Fixture, combination};
+use crate::{ClickTarget, EventHandler, KeyPress, KeyUse, MenuAction, TabEvent, TabId, WindowId};
 
 type Call = (String, CommandSource, Option<String>);
 
@@ -68,16 +66,9 @@ fn modules_get_what_the_user_chose() {
     let expected = ("keep".to_owned(), CommandSource::Menu, link);
     assert_eq!(calls.recv().unwrap(), expected);
 
-    let key = KeyPress {
-        key: Key::Character('E'),
-        command: true,
-        control: false,
-        shift: true,
-        alt: false,
-        alt_graph: false,
-    };
-    assert!(fixture.browser.uses_key(WindowId(1), key));
-    fixture.window(1, WindowEvent::Shortcut(key));
+    let key = combination("Mod+Shift+E");
+    assert_eq!(fixture.browser.key_use(WindowId(1), key), KeyUse::Meow);
+    fixture.press("Mod+Shift+E");
     let expected = ("read".to_owned(), CommandSource::Shortcut, None);
     assert_eq!(calls.recv().unwrap(), expected);
     let typed = KeyPress {
@@ -85,5 +76,5 @@ fn modules_get_what_the_user_chose() {
         alt_graph: true,
         ..key
     };
-    assert!(!fixture.browser.uses_key(WindowId(1), typed));
+    assert_eq!(fixture.browser.key_use(WindowId(1), typed), KeyUse::Free);
 }

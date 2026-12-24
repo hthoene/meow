@@ -125,6 +125,10 @@ impl Worker {
                 window,
                 list: self.find(&search, &closed),
             }),
+            Request::FindIcons { window, addresses } => Some(Answer::Icons {
+                window,
+                icons: self.icons(addresses),
+            }),
             Request::Count {
                 window,
                 span,
@@ -158,6 +162,18 @@ impl Worker {
             Some(pages) => find(pages, search, closed),
             None => find(&Pages::default(), search, closed),
         }
+    }
+
+    fn icons(&mut self, addresses: Vec<String>) -> HashMap<String, Arc<str>> {
+        self.load();
+        let Some(pages) = &self.pages else {
+            return HashMap::new();
+        };
+        let known = addresses.into_iter().filter_map(|address| {
+            let icon = pages.icon_of(pages.get(&address)?)?;
+            Some((address, Arc::clone(icon)))
+        });
+        known.collect()
     }
 
     fn count(&mut self, since: u64) -> u32 {

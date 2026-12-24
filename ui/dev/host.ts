@@ -17,8 +17,8 @@ import { answerHistory, settingsUrl } from './history.ts';
 import { changePage, pageAt } from './page-state.ts';
 import { usePassword } from './passwords.ts';
 import { resize } from './frames.ts';
-import { answerImport } from './imports.ts';
 import { answerSystem } from './system.ts';
+import { Shortcuts } from './shortcuts.ts';
 import { createInstallation, createState, createTab, openTab } from './sample.ts';
 import { SuggestionStand } from './suggestions.ts';
 import { answerUpdates } from './updates.ts';
@@ -38,6 +38,8 @@ const page = document.querySelector<HTMLIFrameElement>('#page');
 const channels = new Map<Window, HostChannel>();
 const state: BrowserState = createState(options);
 const groups = new Groups(state, { broadcast, activate });
+const shortcuts = new Shortcuts(broadcast);
+state.shortcuts = shortcuts.groups;
 const websites = new Websites(broadcast);
 const warning = createWarning(options);
 const suggestions = new SuggestionStand(state, { broadcast, activate });
@@ -54,11 +56,33 @@ window.connectMeow = (frame) => {
     },
   };
   channels.set(frame, channel);
+  shortcuts.listen(frame);
   return channel;
 };
 if (bar) bar.src = 'index.html';
 if (warning) openWarning(warningUrl(warning));
 showPage();
+
+function describeSteps(): UiEvent {
+  const { appearance, activeTab } = state;
+  const pages = state.tabs.map(({ title, url, icon }, position) => ({
+    position,
+    url,
+    title,
+    icon,
+  }));
+  const empty = { position: pages.length, url: '', title: '', icon: null };
+  const unknown = {
+    position: 9,
+    url: 'https://ferry.example/timetable',
+    title: 'Ferry',
+    icon: null,
+  };
+  return {
+    type: 'pageSteps',
+    steps: { appearance, tab: activeTab ?? 0, pages: [...pages, unknown, empty] },
+  };
+}
 
 function post(channel: HostChannel, event: UiEvent): void {
   channel.onmessage?.(JSON.stringify(event));
@@ -83,6 +107,9 @@ function run(command: UiCommand): void {
     return;
   }
   switch (command.type) {
+    case 'describeSteps':
+      broadcast(describeSteps());
+      return;
     case 'resized':
       resize(bar, page, command);
       return;
@@ -141,9 +168,10 @@ function runForAll(command: UiCommand): void {
   answerHistory(command).forEach(broadcast);
   suggestions.run(command);
   groups.run(command);
+  shortcuts.run(command);
+  state.shortcuts = shortcuts.groups;
   websites.run(command, state);
   answerSystem(command, options, broadcast);
-  if (command.type === 'import') answerImport(command.command, options, loadTime, broadcast);
   if (command.type === 'pinTab') pin(command.id, command.pinned);
 }
 

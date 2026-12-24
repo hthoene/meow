@@ -12,6 +12,11 @@
     <script type="module" src="settings.js"></script>
   </head>
   <body>
+    <svg hidden>
+      <symbol id="icon-edit" viewBox="0 0 24 24">
+        <path d="m5 19 .8-3.8L16 5l3 3L8.8 18.2zM13.8 7.2l3 3" />
+      </symbol>
+    </svg>
     <main id="settings" class="meow-page" hidden>
       <header class="meow-page-head">
         <h1 class="s2g-typography" data-variant="title" data-text="settings"></h1>
@@ -251,6 +256,8 @@
           <p id="no-add-ons" class="s2g-typography" data-variant="caption" data-text="noAddOns"></p>
         </section>
 
+        <section id="shortcuts" class="meow-group" aria-labelledby="shortcuts-title"></section>
+
         <section id="language" class="meow-group" aria-labelledby="language-title">
           <div>
             <h2
@@ -275,15 +282,7 @@
           ></div>
         </section>
 
-        <section id="system" class="meow-group" aria-labelledby="system-title">
-          <h2
-            id="system-title"
-            class="s2g-typography"
-            data-variant="heading"
-            data-text="system"
-          ></h2>
-          <div id="system-options" class="meow-rows"></div>
-        </section>
+        <section id="system" class="meow-group" aria-labelledby="system-title"></section>
 
         <section id="updates" class="meow-group" aria-labelledby="updates-title">
           <h2

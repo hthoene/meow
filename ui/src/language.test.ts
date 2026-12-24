@@ -25,3 +25,14 @@ test('pages only name texts that exist', async () => {
     for (const [, name = ''] of names) assert.ok(plainText(LANGUAGES.en, name));
   }
 });
+
+test('texts name the shortcuts that exist', () => {
+  const texts = { ...LANGUAGES.en, bookmarksBarHint: 'Shows it.[ Or press {bookmarkBar}.]' };
+  assert.equal(plainText(texts, 'bookmarksBarHint'), 'Shows it.');
+  for (const language of Object.values(LANGUAGES)) {
+    const all = JSON.stringify(language);
+    const named = [...all.matchAll(/\{(\w+)\}/g)].map(([, action = '']) => action);
+    assert.ok(named.length > 0);
+    for (const action of named) assert.ok(action in language.browserActions, action);
+  }
+});

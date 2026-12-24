@@ -69,6 +69,7 @@ wrap_load_handler! {
                 state::with(|state| {
                     state.end_quiet(tab);
                     state.page_replaced(tab);
+                    state.replace_icon_page(tab);
                     state.page_responds(tab);
                     state.withdraw_media_prompts(tab);
                     state.dismiss_dialogs(tab);
@@ -138,6 +139,7 @@ wrap_load_handler! {
                 if code != Errorcode::ABORTED {
                     state::with(|state| state.expect_error(tab));
                     report(tab, TabChange::Address(address.clone()));
+                    state::with(|state| state.fail_icon_page(tab, &address));
                 }
                 report_step(tab, NavigationStep::Failed { address, error });
             }

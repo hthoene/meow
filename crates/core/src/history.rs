@@ -12,6 +12,7 @@ mod searches;
 mod worker;
 
 use std::{
+    collections::HashMap,
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
@@ -63,6 +64,11 @@ pub(crate) enum Request {
         search: HistorySearch,
         /// Go in front of the visits.
         closed: Vec<FormerTab>,
+    },
+    /// Looks for the icons of these pages, which ends with [`Answer::Icons`].
+    FindIcons {
+        window: WindowId,
+        addresses: Vec<String>,
     },
     Count {
         window: WindowId,
@@ -144,6 +150,11 @@ pub(crate) enum Answer {
     Found {
         window: WindowId,
         list: HistoryList,
+    },
+    Icons {
+        window: WindowId,
+        /// By the address of the page.
+        icons: HashMap<String, Arc<str>>,
     },
     Counted {
         window: WindowId,
