@@ -4118,6 +4118,7 @@ dependencies = [
  "bidiff",
  "editpe",
  "ico",
+ "memchr",
  "meow-addon-file",
  "meow-updater",
  "minisign",

@@ -4,6 +4,7 @@
 
 use std::path::Path;
 
+use memchr::memmem;
 use serde_json::{Value, json};
 
 use super::{
@@ -184,7 +185,7 @@ pub(super) fn check_absent(
 /// Whether a text is there as UTF-8 or as UTF-16, which Windows and parts of Chromium use.
 fn contains(content: &[u8], text: &str) -> bool {
     let wide: Vec<u8> = text.encode_utf16().flat_map(u16::to_le_bytes).collect();
-    let has = |wanted: &[u8]| content.windows(wanted.len()).any(|part| part == wanted);
+    let has = |wanted: &[u8]| memmem::find(content, wanted).is_some();
     has(text.as_bytes()) || has(&wide)
 }
 

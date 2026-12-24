@@ -169,9 +169,9 @@ debug = "line-tables-only"
 [profile.dev.package."*"]
 debug = false
 
-# `cargo xtask release` compares and compresses hundreds of megabytes, and protected profiles would open
-# very slowly. Meow reads the filter lists after its first start, which kept every part of
-# `cargo xtask smoke` busy.
+# `cargo xtask release` compares and compresses hundreds of megabytes, protected profiles would open very
+# slowly, and add-ons are compiled at their first start. Meow reads the lists of its modules after its
+# first start, which kept every part of `cargo xtask smoke` busy and its end waiting.
 [profile.dev.package]
 adblock.opt-level = 3
 aes.opt-level = 3
@@ -179,12 +179,18 @@ argon2.opt-level = 3
 bidiff.opt-level = 3
 blake2.opt-level = 3
 cmac.opt-level = 3
+cranelift-codegen.opt-level = 3
 divsufsort.opt-level = 3
 flatbuffers.opt-level = 3
+memchr.opt-level = 3
+meow-module-dangerous-websites.opt-level = 3
+meow-module-lists.opt-level = 3
+regalloc2.opt-level = 3
 regex-automata.opt-level = 3
 regex-syntax.opt-level = 3
 sacapart.opt-level = 3
 sha2.opt-level = 3
+wasmparser.opt-level = 3
 zstd-sys.opt-level = 3
 
 [profile.release]
