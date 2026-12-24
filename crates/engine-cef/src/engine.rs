@@ -31,7 +31,7 @@ use crate::{
     reason = "the state consists of objects of CEF"
 )]
 pub struct CefEngine {
-    state: Rc<State>,
+    pub(crate) state: Rc<State>,
 }
 
 impl CefEngine {
@@ -45,7 +45,7 @@ impl CefEngine {
         }
     }
 
-    fn with_window(&self, window: WindowId, action: impl FnOnce(&BrowserWindow)) {
+    pub(crate) fn with_window(&self, window: WindowId, action: impl FnOnce(&BrowserWindow)) {
         if let Some(window) = self.state.window(window) {
             action(&window);
         }

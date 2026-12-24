@@ -3,7 +3,9 @@
 use std::mem::take;
 
 use meow_module_api::{Event, EventKind, tabs::Timestamp};
-use meow_ui_protocol::{BrowsingDataCommand, ClosedTabId, HistoryCommand, UiCommand, UiEvent};
+use meow_ui_protocol::{
+    BrowsingDataCommand, ClosedTabId, HistoryCommand, TransferCommand, UiCommand, UiEvent,
+};
 
 use super::{Profile, unused::Candidate};
 use crate::{WindowId, engine::Engine};
@@ -108,6 +110,9 @@ fn is_use(command: &UiCommand) -> bool {
         UiCommand::Ready
             | UiCommand::Resized { .. }
             | UiCommand::DescribeTabMenu { .. }
+            | UiCommand::Transfer {
+                command: TransferCommand::DescribeImage
+            }
             | UiCommand::DescribeWarning { .. }
             | UiCommand::ShowQuestion { focus: false, .. }
             | UiCommand::SetTabBarBusy { busy: false }

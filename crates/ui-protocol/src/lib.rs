@@ -5,6 +5,7 @@
 //! `MEOW_UPDATE_PROTOCOL=1` to write the file. Both directions carry one JSON object per message.
 
 mod add_on;
+mod address_input;
 mod appearance;
 mod bookmark;
 mod browsing_data;
@@ -31,6 +32,7 @@ mod shortcut;
 mod state;
 mod suggestion;
 mod tab;
+mod transfer;
 #[cfg(test)]
 mod typescript;
 mod update;
@@ -42,6 +44,7 @@ pub use add_on::{
     AddOn, AddOnAccess, AddOnInstallation, AddOnOffer, AddOnPermission, AddOnProblem, AddOnState,
     ReplacedAddOn, VersionOrder,
 };
+pub use address_input::AddressInput;
 pub use appearance::{
     AddressBarWidth, Appearance, ColorMode, Colors, HexColor, InvalidColor, Layout, TabPlacement,
 };
@@ -50,7 +53,7 @@ pub use bookmark::{
     BookmarkMenu, BookmarkMenuTopic, BookmarkName,
 };
 pub use browsing_data::{BrowsingData, BrowsingDataCommand, TimeSpan};
-pub use command::{AddressInput, SettingsPlace, UiCommand};
+pub use command::{SettingsPlace, UiCommand};
 pub use default_browser::DefaultBrowser;
 pub use download::{
     Danger, Download, DownloadAction, DownloadButton, DownloadFailure, DownloadId,
@@ -97,8 +100,9 @@ pub use state::{BrowserState, Platform, WindowState};
 pub use suggestion::{Suggestion, SuggestionCommand, SuggestionKind, SuggestionList};
 pub use tab::{
     ClosedTab, ClosedTabId, GroupName, StartTabs, Tab, TabId, TabMenu, TabMenuContent,
-    TabMenuTopic, TabPlace, TabSettings,
+    TabMenuTopic, TabPlace, TabSettings, TabTransfer,
 };
+pub use transfer::{DragImage, IncomingTab, OtherWindow, Point, TransferCommand, WindowId};
 pub use update::{
     UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings, UpdateStatus, Updates,
 };

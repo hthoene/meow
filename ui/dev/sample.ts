@@ -146,6 +146,7 @@ export function createState(options: URLSearchParams): BrowserState {
       keepClosed: true,
       closedDays: 3,
     },
+    canTransferTabs: true,
     extensions: createExtensions(),
     externalExtensions: createExternalExtensions(Number(options.get('external') ?? '0')),
     extensionSettings: { askAboutExternal: true },

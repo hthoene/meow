@@ -1,5 +1,8 @@
 //! The window of a tab.
 
+mod owner;
+mod transfer;
+
 use std::rc::Rc;
 
 use cef::{
@@ -245,7 +248,8 @@ wrap_window_delegate! {
             _is_menu: Option<&mut i32>,
             _can_activate_menu: Option<&mut i32>,
         ) -> Option<Window> {
-            state::with(|state| state.window_of(self.id)?.native()).flatten()
+            let owner = state::with(|state| state.window_of(self.id)?.native()).flatten();
+            owner.filter(|_| !owner::IS_UNKNOWN_TO_CEF)
         }
 
         fn initial_bounds(&self, _window: Option<&mut Window>) -> Rect {
@@ -259,6 +263,9 @@ wrap_window_delegate! {
             window.set_to_fill_layout();
             if let Some(owner) = state::with(|state| state.window_of(self.id)).flatten() {
                 canvas::recolor_window(&owner, window);
+                if let Some(main) = owner.native().filter(|_| owner::IS_UNKNOWN_TO_CEF) {
+                    owner::change(window, &main);
+                }
             }
             set_icon(window);
             window.add_child_view(view.map(|view| View::from(&view)).as_mut());

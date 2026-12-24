@@ -12,7 +12,7 @@ export function tabTitle({ title, url }: Tab): string {
 }
 
 /** The symbol of a tab whose website has no icon. */
-function symbolOf(url: string): string {
+export function symbolOf(url: string): string {
   if (url.startsWith('meow://warning/')) return 'warning';
   if (url.startsWith('meow://settings/')) return 'settings';
   if (url.startsWith('meow://history/')) return 'history';

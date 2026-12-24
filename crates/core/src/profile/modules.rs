@@ -254,8 +254,14 @@ impl<E: Engine> Profile<E> {
     }
 
     pub(super) fn tell_modules_opened(&self, window: WindowId, index: usize, tab: &OpenTab) {
+        // They already know a tab that comes from another window.
+        let is_known = self.data.modules.tabs().remove(tab.id());
         self.data.modules.tabs().insert(window, index, tab.clone());
-        self.publish_tab(EventKind::TabCreated, tab.id(), Event::TabCreated);
+        if is_known {
+            self.tell_position(tab.id());
+        } else {
+            self.publish_tab(EventKind::TabCreated, tab.id(), Event::TabCreated);
+        }
     }
 
     pub(super) fn tell_modules_updated(&mut self, before: &OpenTab, tab: &OpenTab) {

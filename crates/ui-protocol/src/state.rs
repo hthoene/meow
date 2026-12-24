@@ -36,6 +36,8 @@ pub struct BrowserState {
     pub tabs: Vec<Tab>,
     pub active_tab: Option<TabId>,
     pub tab_settings: TabSettings,
+    /// Whether a tab can move to another window on this system.
+    pub can_transfer_tabs: bool,
     pub extensions: Vec<ExtensionAction>,
     pub external_extensions: Vec<ExternalExtension>,
     pub extension_settings: ExtensionSettings,

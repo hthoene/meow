@@ -5,10 +5,11 @@ import type { BrowserState, GroupName, Tab, TabId, TabPlacement, UiEvent } from 
 import { BarHold } from './bar-hold.ts';
 import { BarRoom } from './bar-room.ts';
 import { BarUse } from './bar-use.ts';
+import { DropMark } from './drop-mark.ts';
 import { GroupView } from './group-view.ts';
 import { groupsThatFit } from './open-groups.ts';
 import { activeTab } from './state.ts';
-import { movableOf, neighboursOf, TabDrag } from './tab-drag.ts';
+import { movableOf, neighboursOf, TabDrag, type DragEvents } from './tab-drag.ts';
 import { focusTarget } from './tab-keys.ts';
 import { arrange, isGroup, near, shownTabs, unfold, type Item } from './tab-order.ts';
 import { pointOf, TabView, tabTitle } from './tab-view.ts';
@@ -29,6 +30,7 @@ export class TabBar {
   readonly #status = byId('tab-status', HTMLElement);
   readonly #send: SendCommand;
   readonly #drag: TabDrag;
+  readonly #dropMark: DropMark;
   readonly #hold: BarHold;
   readonly #room: BarRoom;
   #open: ReadonlySet<GroupName> = new Set();
@@ -41,21 +43,15 @@ export class TabBar {
 
   constructor(send: SendCommand) {
     this.#send = send;
-    this.#drag = new TabDrag(this.#list, {
-      started: () => {
-        send({ type: 'focusInterface' });
-      },
-      dropped: (tab, before) => {
-        this.#move(tab, before);
-      },
-      ended: () => {
-        if (this.#active !== null) send({ type: 'activateTab', id: this.#active });
-      },
-    });
+    const row = byId('tab-row', HTMLElement);
+    this.#drag = new TabDrag(row, this.#list, this.#dragEvents());
     byId('new-tab', HTMLButtonElement).addEventListener('click', () => {
       send({ type: 'newTab' });
     });
-    const row = byId('tab-row', HTMLElement);
+    this.#dropMark = new DropMark(this.#list, (before) => {
+      const command = { type: 'take', before: before && this.#firstTabOf(before) } as const;
+      send({ type: 'transfer', command });
+    });
     new BarUse(row, this.#list, send);
     this.#hold = new BarHold(row, this.#list, () => {
       if (this.#latest) this.#settle(this.#latest);
@@ -94,6 +90,34 @@ export class TabBar {
     );
   }
 
+  #dragEvents(): DragEvents {
+    const send = this.#send;
+    return {
+      started: () => {
+        send({ type: 'focusInterface' });
+      },
+      dropped: (tab, before) => {
+        this.#move(tab, before);
+      },
+      canLeave: (tab) => this.#latest?.canTransferTabs === true && this.#groupOf(tab) === undefined,
+      movedOutside: (tab, pointer) => {
+        const id = tab && this.#firstTabOf(tab);
+        if (!tab || id === null) {
+          send({ type: 'transfer', command: { type: 'cancel' } });
+          return;
+        }
+        const { offsetWidth: width, offsetHeight: height } = tab;
+        send({ type: 'transfer', command: { type: 'drag', id, pointer, width, height } });
+      },
+      droppedOutside: () => {
+        send({ type: 'transfer', command: { type: 'drop' } });
+      },
+      ended: () => {
+        if (this.#active !== null) send({ type: 'activateTab', id: this.#active });
+      },
+    };
+  }
+
   render(state: BrowserState, event: UiEvent): void {
     this.#latest = state;
     const { tabs: placement } = state.appearance.layout;
@@ -117,6 +141,7 @@ export class TabBar {
       this.#drag.redraw();
     }
     if (event.type === 'tabMoved') this.#announce(state, event.id);
+    if (event.type === 'tabIncoming') this.#dropMark.update(event.tab, placement !== 'top');
   }
 
   /** While the pointer is busy in the bar, all groups that were open before stay that way. */

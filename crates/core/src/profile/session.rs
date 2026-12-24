@@ -309,6 +309,7 @@ impl<E: Engine> Profile<E> {
             return;
         };
         let window = self.windows.remove(position);
+        self.forget_drag_with(id);
         let saved = window.closing.clone();
         let saved = saved.unwrap_or_else(|| self.describe_window(&window));
         let now = self.now();

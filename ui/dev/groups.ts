@@ -1,4 +1,11 @@
-import type { BrowserState, Tab, TabId, UiCommand, UiEvent } from '../src/protocol.ts';
+import type {
+  BrowserState,
+  Tab,
+  TabId,
+  TransferCommand,
+  UiCommand,
+  UiEvent,
+} from '../src/protocol.ts';
 
 interface Actions {
   broadcast: (event: UiEvent) => void;
@@ -10,6 +17,7 @@ export class Groups {
   readonly #state: BrowserState;
   readonly #actions: Actions;
   #isBusy = false;
+  #dragged: TabId | null = null;
 
   constructor(state: BrowserState, actions: Actions) {
     this.#state = state;
@@ -34,6 +42,9 @@ export class Groups {
         this.#tell();
         return;
       }
+      case 'transfer':
+        this.#transfer(command.command);
+        return;
       case 'setTabBarBusy':
         this.#isBusy = command.busy;
         this.arrange();
@@ -44,6 +55,15 @@ export class Groups {
         this.arrange();
         return;
     }
+  }
+
+  /** There is no other window, so a tab that leaves the bar comes back. */
+  #transfer(command: TransferCommand): void {
+    if (command.type === 'drag') this.#dragged = command.id;
+    if (command.type !== 'drop' || this.#dragged === null) return;
+    const id = this.#dragged;
+    const index = this.#state.tabs.findIndex((tab) => tab.id === id);
+    this.#actions.broadcast({ type: 'tabMoved', id, index });
   }
 
   /** Switching to a tab counts as use of both. Returns the time. */

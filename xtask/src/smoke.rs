@@ -15,6 +15,7 @@ mod profiles;
 mod protected;
 mod sleep;
 mod tabs;
+mod transfer;
 
 use std::{
     env,
@@ -37,11 +38,12 @@ const PAUSE: Duration = Duration::from_millis(100);
 type Part = fn(&Start<'_>, &str) -> Result<(), Error>;
 
 /// New parts are added here.
-const PARTS: [(&str, Part); 10] = [
+const PARTS: [(&str, Part); 11] = [
     ("extensions", extensions::check),
     ("private", private_windows::check),
     ("protected", protected::check),
     ("tabs", tabs::check),
+    ("transfer", transfer::check),
     ("inspected", inspected::check),
     ("downloads", downloads::check),
     ("sleep", sleep::check),

@@ -1,3 +1,4 @@
+import type { Point } from '../protocol.ts';
 import { makeRoom, placeDragged, scrollSpeed, type Slot } from './tab-slots.ts';
 
 /** How far the pointer has to move before a press becomes a drag. */
@@ -5,6 +6,8 @@ const THRESHOLD = 5;
 /** Size of the zone at both ends of the list in which dragging scrolls it. */
 const SCROLL_EDGE = 40;
 const SCROLL_PIXELS_PER_SECOND = 900;
+/** How far the pointer has to leave the bar before the tab does. */
+const LEAVE_DISTANCE = 32;
 
 interface Drag {
   /** A tab, or a group with all its tabs. */
@@ -16,6 +19,8 @@ interface Drag {
   pointer: number;
   /** A dropped tab stays where it is until the core reports the new order. */
   phase: 'pressed' | 'moving' | 'dropped';
+  /** Whether it is outside of the bar, where the browser draws it. */
+  away: boolean;
 }
 
 export interface DragEvents {
@@ -23,6 +28,12 @@ export interface DragEvents {
   started: () => void;
   /** The tab was put in front of `before`, or at the end. */
   dropped: (tab: HTMLElement, before: Element | null) => void;
+  /** Whether the tab can go to another window. */
+  canLeave: (tab: HTMLElement) => boolean;
+  /** The tab follows the pointer outside of the bar, or `null` if it came back. */
+  movedOutside: (tab: HTMLElement | null, pointer: Point) => void;
+  /** It ended there. */
+  droppedOutside: () => void;
   /** The tab is no longer dragged, whether it moved or not. */
   ended: () => void;
 }
@@ -55,11 +66,14 @@ export function neighboursOf(movable: Element): HTMLElement[] {
 export class TabDrag {
   readonly #list: HTMLElement;
   readonly #events: DragEvents;
+  /** All that belongs to the tabs, also beside the list. */
+  readonly #bar: HTMLElement;
   #drag: Drag | null = null;
   #vertical = false;
   #scrolling = false;
 
-  constructor(list: HTMLElement, events: DragEvents) {
+  constructor(bar: HTMLElement, list: HTMLElement, events: DragEvents) {
+    this.#bar = bar;
     this.#list = list;
     this.#events = events;
     list.addEventListener('pointerdown', (event) => {
@@ -144,6 +158,7 @@ export class TabDrag {
     this.#drag = null;
     this.#list.removeAttribute('data-dragging');
     drag.tab.removeAttribute('data-dragged');
+    this.#setAway(drag, false);
     for (const tab of this.#tabs()) tab.style.removeProperty('translate');
     if (drag.phase !== 'pressed') this.#events.ended();
   }
@@ -163,7 +178,7 @@ export class TabDrag {
     this.finish();
     const pointer = this.#vertical ? event.clientY : event.clientX;
     const grip = pointer - this.#startOf(tab);
-    this.#drag = { tab, origin: pointer, grip, pointer, phase: 'pressed' };
+    this.#drag = { tab, origin: pointer, grip, pointer, phase: 'pressed', away: false };
     // A click opens a group, and a captured pointer would take it away from the head.
     if (tab === pressed) this.#list.setPointerCapture(event.pointerId);
   }
@@ -185,6 +200,7 @@ export class TabDrag {
       drag.tab.toggleAttribute('data-dragged', true);
       this.#events.started();
     }
+    this.#follow(drag, { x: event.clientX, y: event.clientY });
     this.#draw(drag);
     this.#scroll();
   }
@@ -193,6 +209,11 @@ export class TabDrag {
     const drag = this.#drag;
     if (drag?.phase !== 'moving') {
       if (drag?.phase === 'pressed') this.#drag = null;
+      return;
+    }
+    if (drag.away) {
+      drag.phase = 'dropped';
+      this.#events.droppedOutside();
       return;
     }
     const tabs = neighboursOf(drag.tab);
@@ -214,11 +235,37 @@ export class TabDrag {
     });
   }
 
+  /** The tab leaves the bar with the pointer and comes back with it. */
+  #follow(drag: Drag, pointer: Point): void {
+    const { left, right, top, bottom } = this.#bar.getBoundingClientRect();
+    const distance = Math.max(
+      left - pointer.x,
+      pointer.x - right,
+      top - pointer.y,
+      pointer.y - bottom,
+    );
+    if (drag.away ? distance <= 0 : distance > LEAVE_DISTANCE && this.#events.canLeave(drag.tab))
+      this.#setAway(drag, !drag.away);
+    if (drag.away) this.#events.movedOutside(drag.tab, pointer);
+  }
+
+  #setAway(drag: Drag, away: boolean): void {
+    if (drag.away === away) return;
+    drag.away = away;
+    drag.tab.toggleAttribute('data-away', away);
+    for (const tab of this.#tabs()) tab.style.removeProperty('translate');
+    if (!away && drag.phase === 'moving') this.#events.movedOutside(null, { x: 0, y: 0 });
+  }
+
   /** Draws the tab at the pointer and the others around it. Returns the slot it would take. */
-  #draw({ tab, pointer, grip }: Drag): number {
+  #draw({ tab, pointer, grip, away }: Drag): number {
     const tabs = neighboursOf(tab);
     const from = tabs.indexOf(tab);
     const slots = this.#slotsOf(tabs);
+    if (away) {
+      this.#closeGap(tab, slots[from]?.size ?? 0);
+      return from;
+    }
     const { start: own, size } = slots[from] ?? { start: 0, size: 0 };
     const parent = tab.parentElement ?? this.#list;
     const scrolled = parent === this.#list ? this.#scrollOffset() : 0;
@@ -229,6 +276,14 @@ export class TabDrag {
       other.style.translate = shift === 0 ? '' : this.#translation(shift);
     });
     return place.slot;
+  }
+
+  /** All that is behind a tab outside of the bar takes its place. */
+  #closeGap(tab: HTMLElement, size: number): void {
+    const parts = [...(tab.parentElement?.children ?? [])];
+    for (const part of parts.slice(parts.indexOf(tab) + 1)) {
+      if (part instanceof HTMLElement) part.style.translate = this.#translation(-size);
+    }
   }
 
   /** Scrolls the list with every frame while the pointer is near one of its ends. */
@@ -253,7 +308,7 @@ export class TabDrag {
   }
 
   #scrollSpeed(): number {
-    if (this.#drag?.phase !== 'moving') return 0;
+    if (this.#drag?.phase !== 'moving' || this.#drag.away) return 0;
     const { clientWidth, clientHeight, scrollWidth, scrollHeight } = this.#list;
     const length = this.#vertical ? clientHeight : clientWidth;
     if ((this.#vertical ? scrollHeight : scrollWidth) <= length) return 0;

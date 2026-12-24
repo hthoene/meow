@@ -3,9 +3,9 @@
 
 use cef::{
     Browser, BrowserView, CefString, DockingMode, FindHandler, FocusHandler, FocusSource,
-    ImplBrowser, ImplBrowserHost, ImplFindHandler, ImplFocusHandler, ImplOverlayController,
-    ImplView, ImplWindow, OverlayController, Rect, RuntimeStyle, Size, View, Window,
-    WrapFindHandler, WrapFocusHandler, rc::Rc, wrap_find_handler, wrap_focus_handler,
+    ImplBrowser, ImplBrowserHost, ImplBrowserView, ImplFindHandler, ImplFocusHandler,
+    ImplOverlayController, ImplView, ImplWindow, OverlayController, Rect, RuntimeStyle, Size, View,
+    Window, WrapFindHandler, WrapFocusHandler, rc::Rc, wrap_find_handler, wrap_focus_handler,
 };
 use meow_core::{FindResult, FindStep, TabEvent, TabId};
 
@@ -32,8 +32,14 @@ pub(crate) struct FindBar {
     early: Option<EarlyTyping>,
 }
 
+impl FindBar {
+    pub(crate) fn browser(&self) -> Option<Browser> {
+        self.view.browser()
+    }
+}
+
 impl State {
-    fn find_bar(&self, id: TabId) -> Option<FindBar> {
+    pub(crate) fn find_bar(&self, id: TabId) -> Option<FindBar> {
         let tabs = self.tabs.borrow();
         tabs.iter().find(|tab| tab.id == id)?.find_bar.clone()
     }

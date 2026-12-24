@@ -28,6 +28,7 @@ impl<E: Engine> Profile<E> {
             | UiCommand::CloseOtherTabs { .. }
             | UiCommand::CloseTabsAfter { .. }
             | UiCommand::ReopenTab { .. }) => self.menu_command(window, &command),
+            UiCommand::Transfer { command } => self.transfer_command(window, command),
             command @ (UiCommand::ActivateTab { .. }
             | UiCommand::ActivateGroup { .. }
             | UiCommand::SetTabBarBusy { .. }
@@ -196,6 +197,7 @@ impl<E: Engine> Profile<E> {
                 .collect(),
             active_tab: shown.tabs.active(),
             tab_settings: settings.tabs.clone(),
+            can_transfer_tabs: self.engine().can_move_tabs(),
             extensions: self.extension_actions(),
             downloads: self.downloads.list.describe(),
             download_settings: settings.downloads.clone(),

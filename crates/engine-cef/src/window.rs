@@ -17,11 +17,13 @@ use meow_core::{Insets, TabId, WindowContent, WindowEvent, WindowId, WindowPlace
 use self::placement::Placement;
 
 use crate::{
-    canvas, interface,
+    canvas,
+    floating::Floating,
+    interface,
     popup::{self, Popup},
     profile::Profile,
     state::{self, Job, State, post},
-    suggestions::{self, Suggestions},
+    suggestions::Suggestions,
 };
 
 const MIN_SIZE: Size = Size {
@@ -42,6 +44,7 @@ pub(crate) struct BrowserWindow {
     pub(crate) insets: Cell<Insets>,
     pub(crate) popup: Popup,
     pub(crate) suggestions: Suggestions,
+    pub(crate) drag_image: Floating,
     pub(crate) placement: Placement,
 }
 
@@ -63,6 +66,7 @@ impl BrowserWindow {
             insets: Cell::default(),
             popup: Popup::default(),
             suggestions: Suggestions::default(),
+            drag_image: Floating::default(),
             placement: Placement::new(content, place),
         }
     }
@@ -70,6 +74,10 @@ impl BrowserWindow {
     /// The main window of the system.
     pub(crate) fn native(&self) -> Option<Window> {
         self.window.borrow().clone()
+    }
+
+    pub(crate) fn floating(&self) -> [&Floating; 2] {
+        [&self.suggestions.floating, &self.drag_image]
     }
 
     pub(crate) fn interface(&self) -> Option<View> {
@@ -218,7 +226,9 @@ wrap_window_delegate! {
                 if let Some(window) = state.window(self.id) {
                     state.layout(&window);
                     popup::follow_window(&window);
-                    suggestions::follow_window(&window);
+                    for floating in window.floating() {
+                        floating.follow_window(&window);
+                    }
                 }
             });
             post(Job::ReportWindow(self.id));

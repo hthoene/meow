@@ -52,7 +52,16 @@ impl<E: Engine> Profile<E> {
                     pinned: tabs.get(*id)?.shown.pinned,
                     has_others: others.any(|tab| !tab.shown.pinned),
                     has_next: next.any(|tab| !tab.shown.pinned),
+                    transfer: self.describe_transfer(window),
                     can_reopen,
+                }
+            }
+            TabMenuTopic::Windows { id } => {
+                self.window(window)?.tabs.get(*id)?;
+                TabMenuContent::Windows {
+                    id: *id,
+                    can_leave: self.has_several_tabs(window),
+                    windows: self.other_windows(window),
                 }
             }
             TabMenuTopic::Bar => TabMenuContent::Bar { can_reopen },

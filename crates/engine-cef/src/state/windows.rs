@@ -12,7 +12,7 @@ use super::State;
 use crate::{
     bridge,
     client::Role,
-    deliveries, popup, suggestions,
+    deliveries, popup,
     window::{self, BrowserWindow, placement},
 };
 
@@ -59,7 +59,7 @@ impl State {
             | Role::ExtensionPopup(window)
             | Role::Menu(window)
             | Role::Panel(window)
-            | Role::Suggestions(window) => self.window(window),
+            | Role::Floating(window, _) => self.window(window),
             Role::Tab(tab) | Role::FindBar(tab) => self.window_of(tab),
             Role::HiddenPage(_) | Role::BackgroundPage(..) | Role::Chrome => None,
         }
@@ -97,7 +97,9 @@ impl State {
     /// once none is left.
     pub(crate) fn close_window(&self, window: &BrowserWindow, force: bool) {
         popup::close(window);
-        suggestions::close(window);
+        for floating in window.floating() {
+            floating.close();
+        }
         self.cancel_calls(window.id);
         let tabs = self.tabs_of(window.id);
         for tab in &tabs {
@@ -169,7 +171,7 @@ impl State {
         let tabs = self.tabs.borrow();
         let own = tabs.iter().filter(|tab| tab.owner.id == window.id);
         parts.extend(own.filter_map(|tab| tab.window.clone()));
-        parts.extend(window.suggestions.window());
+        parts.extend(window.floating().iter().filter_map(|it| it.window()));
         parts.extend(window.native());
         parts
     }
