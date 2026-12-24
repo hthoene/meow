@@ -271,6 +271,9 @@ impl<E: Engine> Profile<E> {
 
     /// Closes a tab unless its page asks the user to stay and they do.
     pub(super) fn close_tab(&mut self, tab: TabId) {
+        if self.leave_anyway(tab) {
+            return;
+        }
         if let Some(window) = self.window_of(tab) {
             self.keep_window(window);
         }

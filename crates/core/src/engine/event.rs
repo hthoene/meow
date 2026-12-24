@@ -3,14 +3,13 @@
 use std::{fmt, path::Path};
 
 use meow_module_api::{
-    navigation::Warning, network::FetchResult, pages::ScriptResult, tabs::Transition,
-    ui::PageMessage,
+    navigation::Warning, network::FetchResult, pages::ScriptResult, ui::PageMessage,
 };
-use meow_ui_protocol::{BlockedPopup, Connection, Zoom};
+use meow_ui_protocol::BlockedPopup;
 
 use super::{
-    ClickTarget, DownloadReport, MenuChoice, MenuEntry, PermissionRequest, PermissionRequestId,
-    WindowId,
+    ClickTarget, DialogId, DialogRequest, DownloadReport, MenuChoice, MenuEntry, NavigationStep,
+    NewTab, PageFailure, PermissionRequest, PermissionRequestId, TabChange, WindowId,
 };
 use crate::{
     Extension, ExtensionId, FindCommand, FindResult, KeyPress, ProfileId, TabId, WindowPlace,
@@ -189,6 +188,11 @@ pub enum TabEvent {
     Changed(TabChange),
     /// The page begins to load, changes or ends loading.
     Navigation(NavigationStep),
+    /// An error or a warning took the place of the page. It has no content before
+    /// [`Engine::show_error_page`](crate::Engine::show_error_page).
+    PageFailed(PageFailure),
+    /// The user does not want to open the page that failed.
+    ErrorPageLeft,
     /// [`WebHooks::on_navigation`](crate::WebHooks::on_navigation) kept this page from opening. The
     /// tab still shows the previous one.
     PageBlocked {
@@ -208,6 +212,10 @@ pub enum TabEvent {
     PermissionRequested(PermissionRequest),
     /// The page does not wait for the answer any more, or already has it.
     PermissionWithdrawn(PermissionRequestId),
+    /// The page or its server waits for the user.
+    DialogRequested(DialogRequest),
+    /// Nothing waits for that any more.
+    DialogWithdrawn(DialogId),
     /// The page wanted to open a window without a click.
     PopupBlocked(BlockedPopup),
     /// It was opened for an address that turned out to be a download, so it stays empty.
@@ -237,79 +245,6 @@ pub enum TabEvent {
         address: String,
         json: String,
     },
-}
-
-/// Progress of a navigation in the main frame of a tab.
-#[derive(PartialEq, Eq)]
-#[expect(
-    missing_debug_implementations,
-    reason = "addresses must not be printed"
-)]
-pub enum NavigationStep {
-    Started {
-        address: String,
-        /// It continues the running navigation with another address.
-        is_redirect: bool,
-    },
-    /// The new page replaces the old one.
-    Committed {
-        address: String,
-        transition: Transition,
-    },
-    Finished {
-        /// None if the page did not come from a server.
-        status: Option<u16>,
-    },
-    Failed {
-        address: String,
-        /// Chromium's name, such as `ERR_NAME_NOT_RESOLVED`.
-        error: String,
-    },
-}
-
-/// What changed about the page of a tab.
-#[derive(PartialEq, Eq)]
-#[expect(
-    missing_debug_implementations,
-    reason = "addresses and titles must not be printed"
-)]
-pub enum TabChange {
-    Title(String),
-    Address(String),
-    /// The site icon as a `data:` address, or none if the page has no usable one.
-    Icon(Option<String>),
-    Loading {
-        loading: bool,
-        can_go_back: bool,
-        can_go_forward: bool,
-    },
-    /// How the page arrived, or none if there is none from a website.
-    Connection(Option<Connection>),
-    /// The size may have changed, by any means.
-    Zoom(Zoom),
-    /// Whether the page plays sound, even if nobody hears it.
-    Audible(bool),
-    Muted(bool),
-    /// Whether the page uses these devices.
-    Recording {
-        camera: bool,
-        microphone: bool,
-    },
-    /// Whether the page reacts. The engine only watches the one that the user looks at.
-    Responding(bool),
-}
-
-/// A tab the engine created on its own, in the window of the tab whose page opened it.
-#[derive(Clone, PartialEq, Eq)]
-#[expect(
-    missing_debug_implementations,
-    reason = "addresses must not be printed"
-)]
-pub struct NewTab {
-    pub id: TabId,
-    pub foreground: bool,
-    /// Where it leads if the user followed a link and the new page has no connection to the old one.
-    pub link: Option<String>,
 }
 
 // `Debug` leaves out addresses, titles and messages, which must never reach a log.
@@ -370,7 +305,11 @@ impl fmt::Debug for TabEvent {
             Self::ProgramRequested { .. } => "ProgramRequested",
             Self::PermissionRequested(_) => "PermissionRequested",
             Self::PermissionWithdrawn(_) => "PermissionWithdrawn",
+            Self::DialogRequested(_) => "DialogRequested",
+            Self::DialogWithdrawn(_) => "DialogWithdrawn",
             Self::PopupBlocked(_) => "PopupBlocked",
+            Self::PageFailed(_) => "PageFailed",
+            Self::ErrorPageLeft => "ErrorPageLeft",
             Self::PageBlocked { .. } => "PageBlocked",
             Self::PageMessage { .. } => "PageMessage",
             Self::MenuChosen { .. } => "MenuChosen",

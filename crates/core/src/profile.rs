@@ -3,8 +3,10 @@
 mod add_ons;
 mod bookmarks;
 mod commands;
+mod dialogs;
 mod downloads;
 mod empty_page;
+mod error_pages;
 mod events;
 mod external_extensions;
 mod find_bar;

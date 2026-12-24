@@ -22,7 +22,28 @@ export function iconOf(permission: Permission): string {
   return PERMISSION_ICONS[permission] ?? 'permission';
 }
 
-export function wishesOf(topic: QuestionTopic): Wish[] {
+type DialogTopic = Extract<QuestionTopic, { type: 'message' | 'leave' | 'signIn' }>;
+type WishTopic = Exclude<QuestionTopic, DialogTopic>;
+
+/** Whether something waits for the answer, and the user cannot go on there without one. */
+export function isDialog(topic: QuestionTopic): topic is DialogTopic {
+  return topic.type === 'message' || topic.type === 'leave' || topic.type === 'signIn';
+}
+
+/** What is before and behind the name of the website. */
+export function titleOf(topic: DialogTopic): readonly [string, string] {
+  const { titles } = texts();
+  if (topic.type === 'signIn') return topic.isProxy ? titles.signInToProxy : titles.signIn;
+  return titles[topic.type];
+}
+
+/** The icon that stands for a question in front of the address. */
+export function iconOfTopic(topic: QuestionTopic): string {
+  if (isDialog(topic)) return topic.type === 'signIn' ? 'permission' : 'message';
+  return wishesOf(topic)[0]?.icon ?? 'permission';
+}
+
+export function wishesOf(topic: WishTopic): Wish[] {
   const { permissions, openLink, openLinkWith } = texts();
   if (topic.type === 'program') {
     const text = topic.program === null ? openLink : openLinkWith(topic.program);
@@ -48,7 +69,12 @@ export function fullName({ before, domain }: WebsiteName): string {
 /** The whole question as a sentence, for assistive technology. */
 export function describeQuestion({ website, around, topic }: PageQuestion): string {
   const all = texts();
-  const parts = [website ? fullName(website) : all.thisPage];
+  const name = website ? fullName(website) : all.thisPage;
+  if (isDialog(topic)) {
+    const place = around ? ` ${all.embeddedIn(fullName(around))}` : '';
+    return titleOf(topic).join(name) + place;
+  }
+  const parts = [name];
   if (around) parts.push(all.embeddedIn(fullName(around)));
   parts.push(
     `${all.wantsTo}: ${wishesOf(topic)

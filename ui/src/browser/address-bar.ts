@@ -16,6 +16,7 @@ export class AddressBar {
   readonly #drafts = new Map<TabId, string>();
   #tab: TabId | null = null;
   #url = '';
+  #loading = false;
   #website: WebsiteName | null = null;
   #entered = false;
 
@@ -81,8 +82,11 @@ export class AddressBar {
     for (const draft of this.#drafts.keys()) {
       if (!state.tabs.some((open) => open.id === draft)) this.#drafts.delete(draft);
     }
-    if (id === this.#tab && url === this.#url) return;
     const switched = id !== this.#tab;
+    // What the user entered did not replace the page, for example because they stay on it.
+    const gaveUp = this.#loading && !tab?.loading;
+    this.#loading = tab?.loading ?? false;
+    if (!switched && url === this.#url && !gaveUp) return;
     if (switched) this.#suggestions.hide();
     this.#tab = id;
     this.#url = url;

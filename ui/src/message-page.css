@@ -1,8 +1,10 @@
-@import url('../theme/appearance.css');
+/* Pages that take the place of a website: warnings and errors. */
+
+@import url('./theme/appearance.css');
 @import url('@slop2gether/theme/components/typography.css');
 @import url('@slop2gether/theme/components/button.css');
 
-.meow-warning {
+.meow-message {
   display: grid;
   gap: var(--s2g-space-6);
   box-sizing: border-box;
@@ -13,29 +15,34 @@
   padding: max(var(--s2g-space-8), 22vh) var(--s2g-space-6) var(--s2g-space-8);
 }
 
-.meow-warning-icon {
+.meow-message-icon {
   inline-size: 2.5rem;
   block-size: 2.5rem;
 
   /* The drawing starts at the edge of the text. */
   margin-inline-start: calc(-1 * var(--s2g-space-1));
   fill: none;
-  stroke: var(--s2g-attention);
+  stroke: var(--s2g-text-muted);
   stroke-width: 1.5;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-.meow-warning-text {
+.meow-message[data-warns] .meow-message-icon {
+  stroke: var(--s2g-attention);
+}
+
+.meow-message-text {
   display: grid;
   gap: var(--s2g-space-3);
 }
 
-.meow-warning-site {
+.meow-message-site {
+  overflow-wrap: anywhere;
   font-weight: var(--s2g-weight-semibold);
 }
 
-.meow-warning-actions {
+.meow-message-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--s2g-space-3);

@@ -106,21 +106,7 @@ impl<E: Engine> Profile<E> {
         let tab = known.tab;
         let previous = Visit::new(&known.previous, host_of(&known.previous));
         let is_safe = self.data.modules.hooks().on_navigation(&previous).is_none();
-        let window = self.window_of(tab).and_then(|window| self.window(window));
-        let Some(window) = window else { return };
-        if is_safe
-            && window
-                .tabs
-                .get(tab)
-                .is_some_and(|tab| tab.shown.can_go_back)
-        {
-            self.engine().go_back(tab);
-        } else if window.tabs.all().len() > 1 {
-            self.close_tab(tab);
-        } else {
-            let address = &self.data.settings.get().new_tab_address;
-            self.engine().navigate(tab, address);
-        }
+        self.leave_page(tab, is_safe);
     }
 
     /// Opens the website after all. The page of the warning does the rest, so that the website takes its

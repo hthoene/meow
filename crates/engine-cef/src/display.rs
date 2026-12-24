@@ -55,7 +55,9 @@ wrap_display_handler! {
         }
 
         fn on_title_change(&self, _browser: Option<&mut Browser>, title: Option<&CefString>) {
-            if let (Role::Tab(tab), Some(title)) = (self.role, title) {
+            if let (Role::Tab(tab), Some(title)) = (self.role, title)
+                && state::with(|state| state.has_new_error(tab)) != Some(true)
+            {
                 state::with(|state| state.show_title(tab, title));
                 report(tab, TabChange::Title(title.to_string()));
             }

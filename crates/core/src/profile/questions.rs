@@ -1,14 +1,16 @@
 //! What pages ask the user. Each question belongs to its tab and disappears with the page. The interface
 //! shows the first one of the visible tab in a card, and only what the user can read there gets an answer.
 
+use meow_module_api::tabs::Timestamp;
 use meow_ui_protocol::{
-    Menu, PageQuestion, QuestionId, QuestionTopic, Rect, TabId, UiCommand, WebsiteName,
+    Menu, PageQuestion, QuestionAnswer, QuestionId, QuestionTopic, Rect, TabId, UiCommand,
+    WebsiteName,
 };
 
 use super::Profile;
 use crate::{
     WindowId,
-    engine::{Engine, PermissionRequest, PermissionRequestId},
+    engine::{DialogId, Engine, PermissionRequest, PermissionRequestId},
     visits::{VisitAnswer, Visits},
     website::{is_same_origin, website_name},
     window::{MenuTopic, QuestionCard},
@@ -16,14 +18,48 @@ use crate::{
 
 /// How long the card has to be visible before it can allow anything. Pages could otherwise make it appear
 /// under a click that was meant for something else.
-const PROTECTION_MILLISECONDS: u64 = 500;
+pub(super) const PROTECTION_MILLISECONDS: u64 = 500;
 
 /// A question that waits for its answer.
 #[derive(Clone)]
 pub(crate) struct OpenQuestion {
     pub(crate) shown: PageQuestion,
-    /// None if it is about another program.
-    permission: Option<PermissionRequest>,
+    pub(super) asker: Asker,
+    pub(super) asked_at: Timestamp,
+}
+
+/// What happens with the answer.
+#[derive(Clone)]
+pub(super) enum Asker {
+    Permission(PermissionRequest),
+    Program,
+    Dialog {
+        id: DialogId,
+        /// Whether the tab closes if the user agrees.
+        closes: bool,
+    },
+}
+
+impl OpenQuestion {
+    /// What holds up the whole page comes first.
+    fn rank(&self) -> u8 {
+        match self.shown.topic {
+            QuestionTopic::Leave => 0,
+            QuestionTopic::Message { .. } => 1,
+            QuestionTopic::SignIn { .. } => 2,
+            QuestionTopic::Permissions { .. } | QuestionTopic::Program { .. } => 3,
+        }
+    }
+
+    /// Whether the answer has an effect that the user must not cause by accident.
+    fn is_protected(&self, answer: &QuestionAnswer) -> bool {
+        let is_refusal = matches!(
+            answer,
+            QuestionAnswer::Decline | QuestionAnswer::Permission { allow: false, .. }
+        );
+        // The user could miss it otherwise.
+        !is_refusal || matches!(self.shown.topic, QuestionTopic::Message { .. })
+    }
 }
 
 /// What a profile knows about the questions of its pages.
@@ -41,7 +77,7 @@ impl<E: Engine> Profile<E> {
             permissions: request.permissions.clone(),
             can_remember: request.is_kept && !self.is_temporary(),
         };
-        self.ask(tab, website, around, topic, Some(request));
+        self.ask(tab, website, around, topic, Asker::Permission(request));
     }
 
     pub(super) fn ask(
@@ -50,7 +86,7 @@ impl<E: Engine> Profile<E> {
         website: Option<WebsiteName>,
         around: Option<WebsiteName>,
         topic: QuestionTopic,
-        permission: Option<PermissionRequest>,
+        asker: Asker,
     ) {
         self.questions.last_id = self.questions.last_id.wrapping_add(1);
         let shown = PageQuestion {
@@ -59,31 +95,37 @@ impl<E: Engine> Profile<E> {
             website,
             topic,
         };
+        let question = OpenQuestion {
+            shown,
+            asker,
+            asked_at: self.now(),
+        };
         if let Some(tab) = self.tab_mut(tab) {
-            tab.questions.push(OpenQuestion { shown, permission });
+            let questions = &mut tab.questions;
+            let place = questions.partition_point(|other| other.rank() <= question.rank());
+            questions.insert(place, question);
         }
         self.show_first_question(tab);
     }
 
     /// The engine does not wait for the answer any more, for example because the page is gone.
     pub(super) fn withdraw_permission(&mut self, tab: TabId, request: PermissionRequestId) {
-        let is_other = |permission: &PermissionRequest| permission.id != request;
-        self.keep_questions(tab, |question| {
-            question.permission.as_ref().is_none_or(is_other)
-        });
+        self.keep_questions(
+            tab,
+            |question| !matches!(&question.asker, Asker::Permission(known) if known.id == request),
+        );
     }
 
     pub(super) fn forget_program_question(&mut self, tab: TabId) {
-        self.keep_questions(tab, |question| question.permission.is_some());
+        self.keep_questions(tab, |question| !matches!(question.asker, Asker::Program));
     }
 
     /// Another page took the place of the one before, or none if the tab is empty now. Nothing that was
     /// asked or allowed there applies to another website.
     pub(super) fn follow_visit(&mut self, tab: TabId, page: Option<&str>) {
-        self.keep_questions(tab, |question| {
-            let site = question.permission.as_ref().map(|request| &request.site);
-            site.zip(page)
-                .is_some_and(|(site, page)| is_same_origin(&site.page, page))
+        self.keep_questions(tab, |question| match (&question.asker, page) {
+            (Asker::Permission(request), Some(page)) => is_same_origin(&request.site.page, page),
+            _ => false,
         });
         let ended = self.questions.visits.follow(tab, page);
         self.take_back(&ended);
@@ -103,7 +145,11 @@ impl<E: Engine> Profile<E> {
         }
     }
 
-    fn keep_questions(&mut self, tab: TabId, is_kept: impl FnMut(&OpenQuestion) -> bool) {
+    pub(super) fn keep_questions(
+        &mut self,
+        tab: TabId,
+        is_kept: impl FnMut(&OpenQuestion) -> bool,
+    ) {
         if let Some(tab) = self.tab_mut(tab) {
             tab.questions.retain(is_kept);
         }
@@ -142,11 +188,7 @@ impl<E: Engine> Profile<E> {
             UiCommand::ShowQuestion { id, place, focus } => {
                 self.show_question(window, *id, *place, *focus);
             }
-            UiCommand::AnswerQuestion {
-                id,
-                allow,
-                remember,
-            } => self.answer_question(window, *id, *allow, *remember),
+            UiCommand::AnswerQuestion { id, answer } => self.answer_question(window, *id, answer),
             _ => {}
         }
     }
@@ -165,7 +207,7 @@ impl<E: Engine> Profile<E> {
             .show_card(window, Menu::Question, place, focus);
     }
 
-    fn answer_question(&mut self, window: WindowId, id: QuestionId, allow: bool, remember: bool) {
+    fn answer_question(&mut self, window: WindowId, id: QuestionId, answer: &QuestionAnswer) {
         let now = self.now();
         let Some(known) = self.window(window) else {
             return;
@@ -176,24 +218,32 @@ impl<E: Engine> Profile<E> {
         let Some(shown_at) = card.shown_at.filter(|_| card.id == id) else {
             return;
         };
-        if allow && now.0.saturating_sub(shown_at.0) < PROTECTION_MILLISECONDS {
-            return;
-        }
         let Some(tab) = known.tabs.active() else {
             return;
         };
         let Some(questions) = self.tab_mut(tab).map(|tab| &mut tab.questions) else {
             return;
         };
-        let answered = questions.extract_if(.., |question| question.shown.id == id);
-        let answered: Vec<_> = answered.collect();
+        let is_early = now.0.saturating_sub(shown_at.0) < PROTECTION_MILLISECONDS;
+        let answered = questions.extract_if(.., |question| {
+            question.shown.id == id && !(is_early && question.is_protected(answer))
+        });
+        let Some(question) = answered.last() else {
+            return;
+        };
         self.show_first_question(tab);
-        for OpenQuestion { shown, permission } in answered {
-            match permission {
-                Some(request) => self.decide_permission(tab, request, allow, remember),
-                None if allow => self.open_program(shown.topic),
-                None => {}
+        match question.asker {
+            Asker::Permission(request) => {
+                let QuestionAnswer::Permission { allow, remember } = *answer else {
+                    return self.decide_permission(tab, request, false, false);
+                };
+                self.decide_permission(tab, request, allow, remember);
             }
+            Asker::Program if *answer == QuestionAnswer::Accept => {
+                self.open_program(question.shown.topic);
+            }
+            Asker::Program => {}
+            Asker::Dialog { id, closes } => self.answer_dialog(tab, id, closes, answer),
         }
     }
 

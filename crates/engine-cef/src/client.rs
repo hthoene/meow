@@ -18,6 +18,7 @@ use crate::{
     commands::{Commands, Keyboard},
     context_menu::ContextMenu,
     deliveries,
+    dialogs::Dialogs,
     display::Display,
     downloads::DownloadEvents,
     find_bar::{Focus, Matches},
@@ -28,7 +29,6 @@ use crate::{
     page_scheme, page_use,
     permissions::Permissions,
     programs,
-    quiet::Dialogs,
     state::{self, Job, Link, post},
     zoom,
 };
@@ -153,6 +153,16 @@ wrap_client! {
                 if let Role::Tab(tab) = self.role {
                     state::with(|state| state.page_responds(tab));
                 }
+                return 1;
+            }
+            let tab = match self.role {
+                Role::Tab(tab) => Some(tab),
+                _ => None,
+            };
+            let is_error = state::with(|state| {
+                state.receive_from_error_page(tab, message.as_deref())
+            });
+            if is_error == Some(true) {
                 return 1;
             }
             if let Some(number) = first_paint::answered(message.as_deref()) {

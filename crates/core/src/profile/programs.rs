@@ -7,7 +7,7 @@ use std::{
 
 use meow_ui_protocol::{PageAddress, QuestionTopic, TabId, WebsiteName};
 
-use super::Profile;
+use super::{Profile, questions::Asker};
 use crate::{engine::Engine, website::website_name};
 
 /// Never leave the browser. Behind them are files, scripts and parts of the system that websites must not
@@ -118,7 +118,7 @@ impl<E: Engine> Profile<E> {
                     topic,
                     ..
                 } = answer;
-                self.ask(tab, website, around, topic, None);
+                self.ask(tab, website, around, topic, Asker::Program);
             }
         }
     }

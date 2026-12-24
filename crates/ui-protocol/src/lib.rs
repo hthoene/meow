@@ -11,6 +11,7 @@ mod browsing_data;
 mod command;
 mod default_browser;
 mod download;
+mod error_page;
 mod event;
 mod extension;
 mod find_bar;
@@ -52,6 +53,7 @@ pub use download::{
     Danger, Download, DownloadAction, DownloadButton, DownloadFailure, DownloadId,
     DownloadSettings, DownloadState,
 };
+pub use error_page::{CertificateFlaw, ErrorPage, PageProblem};
 pub use event::UiEvent;
 pub use extension::{
     ExtensionAccess, ExtensionAction, ExtensionId, ExtensionPermission, ExtensionSettings,
@@ -76,7 +78,9 @@ pub use profile::{
     ProfileEntry, ProfileId, ProfileLook, ProfileName, ProfileOptions, ProfileStep, ProfileSymbol,
     Profiles,
 };
-pub use question::{PageQuestion, Permission, QuestionId, QuestionTopic};
+pub use question::{
+    MessageReply, PageQuestion, PageText, Permission, QuestionAnswer, QuestionId, QuestionTopic,
+};
 pub use search::{InvalidSearchAddress, SearchAddress, SearchEngine, SearchSettings};
 pub use state::{BrowserState, Platform, WindowState};
 pub use suggestion::{Suggestion, SuggestionCommand, SuggestionKind, SuggestionList};

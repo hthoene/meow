@@ -12,8 +12,8 @@ use meow_core::{
 
 use super::{State, with};
 use crate::{
-    background_page::Subject, early_typing::EarlyTyping, extensions, find_bar::FindBar,
-    hidden_page, popup, release::Released, suggestions, window::BrowserWindow,
+    background_page::Subject, dialogs::SignIn, early_typing::EarlyTyping, extensions,
+    find_bar::FindBar, hidden_page, popup, release::Released, suggestions, window::BrowserWindow,
 };
 
 #[derive(Clone)]
@@ -46,6 +46,8 @@ pub(crate) enum Job {
     ExpectDownload(ProfileId, DownloadId),
     /// JSON of the script in a page that never appears.
     ReceiveReport(ProfileId, Subject, Arc<str>),
+    ReplaceCrashed(TabId),
+    AskToSignIn(TabId, SignIn),
     WatchSound,
     WatchPage,
     EndRelease(Released),
@@ -55,6 +57,10 @@ pub(crate) enum Job {
 }
 
 impl Job {
+    pub(crate) fn close_window(id: WindowId, force: bool) -> Self {
+        Self::CloseWindow { id, force }
+    }
+
     /// Reports what happened to a profile.
     pub(crate) fn report(profile: ProfileId, event: impl Fn() -> ProfileEvent + 'static) -> Self {
         Self::Emit(Arc::new(move || EngineEvent::Profile {
@@ -130,6 +136,8 @@ impl State {
             Job::ReceiveReport(profile, subject, report) => {
                 self.receive_report(*profile, *subject, report);
             }
+            Job::ReplaceCrashed(tab) => self.replace_crashed(*tab),
+            Job::AskToSignIn(tab, sign_in) => self.ask_to_sign_in(*tab, sign_in),
             Job::WatchSound => self.watch_sound(),
             Job::WatchPage => self.watch_page(),
             Job::EndRelease(released) => self.end_release(released),

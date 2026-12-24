@@ -45,22 +45,24 @@ pub use backdrop::Backdrop;
 pub use clock::{Clock, system_time};
 pub use default_browser::DefaultBrowserService;
 pub use engine::{
-    Arguments, ClickTarget, DownloadReport, DownloadRequest, DownloadStatus, Engine, EngineEvent,
-    EngineFolders, EngineTool, EventHandler, FindStep, Insets, MediaKind, MenuAction, MenuChoice,
-    MenuEntry, ModulePlace, NavigationStep, NewProfile, NewTab, PageCommand, PagePlace,
-    PermissionRequest, PermissionRequestId, PermissionSite, ProfileEvent, Reminder, Sites,
-    SuggestionWindow, TabChange, TabEvent, WindowContent, WindowEvent, WindowId,
+    Arguments, ClickTarget, DialogId, DialogKind, DialogRequest, DownloadReport, DownloadRequest,
+    DownloadStatus, Engine, EngineEvent, EngineFolders, EngineTool, EventHandler, FindStep, Insets,
+    MediaKind, MenuAction, MenuChoice, MenuEntry, ModulePlace, NavigationStep, NewProfile, NewTab,
+    PageCommand, PageFailure, PagePlace, PermissionRequest, PermissionRequestId, PermissionSite,
+    ProfileEvent, Reminder, Sites, SuggestionWindow, TabChange, TabEvent, WindowContent,
+    WindowEvent, WindowId,
 };
 pub use extension::{Extension, ExtensionSource, ExtensionStatus, ManifestError};
 pub use file_opener::FileOpener;
 pub use folders::{Folders, ProfileFolder};
 pub use launch::{Launch, Protection};
 pub use meow_ui_protocol::{
-    Anchor, BlockedPopup, BrowsingData, Certificate, Connection, ConnectionPrivacy, Danger,
-    Decision, DefaultBrowser, DownloadFailure, DownloadId, DownloadSettings, ExtensionId,
-    FindCommand, FindResult, FindText, HttpsMode, Menu, PageAction, PageAddress, Password,
-    Permission, Platform, PopupId, ProfileEntry, ProfileId, Rect, SecureDns, Site, SitePermission,
-    TabId, TimeSpan, UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings, UpdateStatus,
+    Anchor, BlockedPopup, BrowsingData, Certificate, CertificateFlaw, Connection,
+    ConnectionPrivacy, Danger, Decision, DefaultBrowser, DownloadFailure, DownloadId,
+    DownloadSettings, ExtensionId, FindCommand, FindResult, FindText, HttpsMode, Menu,
+    MessageReply, PageAction, PageAddress, PageProblem, PageText, Password, Permission, Platform,
+    PopupId, ProfileEntry, ProfileId, QuestionAnswer, Rect, SecureDns, Site, SitePermission, TabId,
+    TimeSpan, UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings, UpdateStatus,
     WebsitePrivacy, WindowState, Zoom, ZoomStep,
 };
 pub use modules::{Additions, IsolatedScript, Kept, OwnFile, OwnPages, WebHooks};
