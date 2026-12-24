@@ -11,8 +11,8 @@ use std::{
 
 use cef::{Browser, ImplBrowser, ImplBrowserHost, ImplWindow, quit_message_loop};
 use meow_core::{
-    ClickTarget, EngineEvent, EventHandler, KeyPress, MenuEntry, ProfileEvent, ProfileId, TabEvent,
-    TabId, WebHooks, WindowEvent, WindowId,
+    BrowserAction, ClickTarget, EngineEvent, EventHandler, KeyPress, KeyUse, MenuEntry,
+    ProfileEvent, ProfileId, TabEvent, TabId, WebHooks, WindowEvent, WindowId,
 };
 
 #[cfg(target_os = "windows")]
@@ -41,7 +41,7 @@ mod new_tabs;
 mod windows;
 
 pub(crate) use self::{
-    job::{Job, post, post_delayed},
+    job::{Job, post, post_delayed, remind},
     new_tabs::Link,
 };
 
@@ -172,10 +172,16 @@ impl State {
         self.emit(EngineEvent::Tab { tab, event });
     }
 
-    pub(crate) fn uses_key(&self, window: WindowId, key: KeyPress) -> bool {
+    /// While the core is busy, no key has an effect.
+    pub(crate) fn key_use(&self, window: WindowId, key: KeyPress) -> KeyUse {
         let handler = self.handler.try_borrow();
         let handler = handler.as_ref().ok().and_then(|handler| handler.as_ref());
-        handler.map_or(key.is_shortcut(), |handler| handler.uses_key(window, key))
+        handler.map_or(KeyUse::Page, |handler| handler.key_use(window, key))
+    }
+
+    pub(crate) fn key_of(&self, tab: TabId, action: BrowserAction) -> Option<KeyPress> {
+        let handler = self.handler.try_borrow().ok()?;
+        handler.as_ref()?.key_of(tab, action)
     }
 
     pub(crate) fn page_menu(&self, tab: TabId, target: &ClickTarget) -> Vec<MenuEntry> {

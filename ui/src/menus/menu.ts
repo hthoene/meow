@@ -21,6 +21,7 @@ export class Menu {
       if (event.type === 'tabMenu' || event.type === 'bookmarkMenu') {
         this.#adapt(event.menu.appearance);
       }
+      if (event.type === 'pageSteps') this.#adapt(event.steps.appearance);
       receive(event);
     });
     this.#send(first);

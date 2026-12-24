@@ -11,6 +11,7 @@ use crate::{TabId, WindowId, WindowPlace, profile::Suggesting, session::SavedWin
 #[derive(Debug, Clone)]
 pub(crate) enum MenuTopic {
     Main,
+    Steps(StepDirection),
     Zoom,
     Tabs(TabMenuTopic),
     Bookmarks(BookmarkMenuTopic),
@@ -18,6 +19,13 @@ pub(crate) enum MenuTopic {
     Website,
     Popups,
     InstallApp,
+}
+
+/// Where the pages are that a menu lists, seen from the visible one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum StepDirection {
+    Back,
+    Forward,
 }
 
 /// The card with the question of a page.

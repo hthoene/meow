@@ -1,32 +1,15 @@
-//! Commands of modules in context menus and behind keyboard shortcuts.
+//! Commands of modules in context menus.
 
 use meow_module_api::ui::{CommandInvocation, CommandSource};
 use meow_ui_protocol::TabId;
 
 use super::Profile;
 use crate::{
-    Engine, KeyPress, WindowId,
+    Engine,
     engine::{ClickTarget, MenuChoice, MenuEntry},
 };
 
 impl<E: Engine> Profile<E> {
-    /// A page gets the keys of a command that is switched off for it.
-    pub(crate) fn uses_key(&self, window: WindowId, key: KeyPress) -> bool {
-        let modules = &self.data.modules;
-        let tab = self.window(window).and_then(|window| window.tabs.active());
-        modules
-            .shortcut(key)
-            .is_some_and(|(module, command)| modules.is_enabled(module, command, tab))
-    }
-
-    pub(super) fn module_shortcut(&self, window: WindowId, key: KeyPress) {
-        if let Some((module, command)) = self.data.modules.shortcut(key) {
-            let tab = self.window(window).and_then(|window| window.tabs.active());
-            let invocation = CommandInvocation::new(command).source(CommandSource::Shortcut);
-            self.invoke(window, tab, module, invocation);
-        }
-    }
-
     /// The language of the interface.
     pub(crate) fn language(&self) -> String {
         self.data.modules.language()

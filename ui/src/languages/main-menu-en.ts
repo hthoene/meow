@@ -10,6 +10,4 @@ export const mainMenu = {
   fullScreen: 'Full screen',
   findOnPage: 'Find on page',
   print: 'Print',
-  /** As they stand on the keyboard. */
-  keys: { control: 'Ctrl', shift: 'Shift', delete: 'Del' },
 };

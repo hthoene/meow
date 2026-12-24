@@ -3,7 +3,11 @@
 use meow_ui_protocol::{Anchor, ExtensionId, Menu, ShownMenu, UiEvent};
 
 use super::Profile;
-use crate::{ModulePlace, WindowId, engine::Engine, window::MenuTopic};
+use crate::{
+    ModulePlace, WindowId,
+    engine::Engine,
+    window::{MenuTopic, StepDirection},
+};
 
 impl<E: Engine> Profile<E> {
     pub(super) fn open_menu(
@@ -57,6 +61,8 @@ impl<E: Engine> Profile<E> {
         }
         let menu = match &window.menu {
             Some(MenuTopic::Main) if is_open => Some(ShownMenu::Main),
+            Some(MenuTopic::Steps(StepDirection::Back)) if is_open => Some(ShownMenu::Back),
+            Some(MenuTopic::Steps(StepDirection::Forward)) if is_open => Some(ShownMenu::Forward),
             Some(MenuTopic::Zoom) if is_open => Some(ShownMenu::Zoom),
             Some(MenuTopic::Question(_)) if is_open => Some(ShownMenu::Question),
             Some(MenuTopic::Website) if is_open => Some(ShownMenu::Website),

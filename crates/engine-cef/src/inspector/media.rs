@@ -35,7 +35,7 @@ const PLAYS: &str = "function () {
 
 /// The number of the question it is for, and the step whose answer comes next.
 #[derive(Clone, Copy)]
-pub(super) struct Look {
+pub(crate) struct Look {
     number: i32,
     step: Step,
 }

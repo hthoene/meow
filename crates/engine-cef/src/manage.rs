@@ -64,6 +64,12 @@ impl State {
         }
     }
 
+    pub(crate) fn remove_extension(&self, asks_in: WindowId, extension: &ExtensionId) {
+        if let Some(window) = self.window(asks_in) {
+            self.change_extension(window.profile.id, extension, Change::Remove { asks_in });
+        }
+    }
+
     pub(crate) fn report_change(
         &self,
         profile: &Rc<Profile>,

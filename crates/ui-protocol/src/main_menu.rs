@@ -27,6 +27,8 @@ pub enum MainMenuEntry {
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum ShownMenu {
     Main,
+    Back,
+    Forward,
     Zoom,
     Bookmarks {
         topic: BookmarkMenuTopic,

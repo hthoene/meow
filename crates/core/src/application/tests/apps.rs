@@ -256,7 +256,9 @@ fn whatever_leads_away_from_an_app_opens_in_a_window_with_tabs() {
 fn an_app_goes_on_after_the_last_window_with_tabs() {
     let (mut fixture, _) = Fixture::with_app();
     fixture.close_first();
-    fixture.window(2, WindowEvent::Shortcut(new_window()));
+    fixture.press_in(2, "Mod+T");
+    assert_eq!(fixture.calls(), [""; 0]);
+    fixture.press_in(2, "Mod+N");
     let calls = fixture.calls();
     assert!(
         calls
@@ -273,17 +275,6 @@ fn an_app_goes_on_after_the_last_window_with_tabs() {
     assert_eq!(fixture.calls(), ["close window 2"]);
     fixture.window(2, WindowEvent::Closed);
     assert_eq!(fixture.calls(), ["close profile 1"]);
-}
-
-fn new_window() -> crate::KeyPress {
-    crate::KeyPress {
-        key: crate::Key::Character('N'),
-        command: true,
-        control: false,
-        shift: false,
-        alt: false,
-        alt_graph: false,
-    }
 }
 
 #[test]

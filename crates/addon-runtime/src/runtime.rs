@@ -10,6 +10,7 @@ use std::{
     time::Duration,
 };
 
+use tracing::warn;
 use wasmtime::{
     Cache, CacheConfig, Config, Engine, OptLevel, RegallocAlgorithm,
     component::{Component, HasSelf, Linker},
@@ -19,6 +20,9 @@ use crate::{add_on::AddOn, bindings, outline::outline, state::State};
 
 /// How often running add-ons are checked for having used up their time.
 const TICK: Duration = Duration::from_millis(100);
+
+/// Ends the name of a folder that is about to be deleted.
+const REMOVED: &str = "removed";
 
 /// What a single add-on may use.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -80,7 +84,8 @@ impl Runtime {
     /// Prepares running this one add-on, whose compiled code stays in `folder` for the next time.
     ///
     /// The code is only used for exactly this add-on and this version of the runtime with its settings.
-    /// Anything else in the folder is deleted, so it must not contain other things.
+    /// Anything else in the folder is deleted, so it must not contain other things. What cannot be deleted
+    /// yet goes the next time.
     pub fn with_cache(wasm: &[u8], folder: &Path) -> Result<Self, LoadError> {
         let mut config = config();
         let engine = Engine::new(&config).map_err(|error| unavailable(&error))?;
@@ -89,8 +94,9 @@ impl Runtime {
         wasm.hash(&mut key);
         engine.precompile_compatibility_hash().hash(&mut key);
         let name = format!("{:016x}", key.finish());
-        keep_only(folder, &name)
-            .map_err(|error| LoadError::Unavailable(format!("compiled code: {error}")))?;
+        if let Err(cause) = keep_only(folder, &name) {
+            warn!(%cause, "old compiled code of an add-on stays until the next start");
+        }
         let mut cache = CacheConfig::new();
         cache.with_directory(folder.join(name));
         config.cache(Some(
@@ -166,20 +172,34 @@ fn invalid(error: &wasmtime::Error) -> LoadError {
 fn keep_only(folder: &Path, name: &str) -> io::Result<()> {
     let entries = match fs::read_dir(folder) {
         Err(cause) if cause.kind() == io::ErrorKind::NotFound => return Ok(()),
-        entries => entries?,
+        entries => entries?.collect::<io::Result<Vec<_>>>()?,
     };
     for entry in entries {
-        let entry = entry?;
         if entry.file_name() == name {
             continue;
         }
         if entry.file_type()?.is_dir() {
-            fs::remove_dir_all(entry.path())?;
+            remove_in_use(&entry.path())?;
         } else {
             fs::remove_file(entry.path())?;
         }
     }
     Ok(())
+}
+
+/// Deletes a folder to which the runtime may still write.
+///
+/// A thread of its cache notes the use of the code there. Nobody can wait for that thread, and a file that
+/// it adds meanwhile keeps the folder from being deleted. It only knows the old name of the folder.
+fn remove_in_use(folder: &Path) -> io::Result<()> {
+    let is_moved = folder.extension().is_some_and(|kind| kind == REMOVED);
+    let moved = folder.with_extension(REMOVED);
+    // Windows refuses this while a file is open in the folder.
+    if is_moved || fs::rename(folder, &moved).is_err() {
+        fs::remove_dir_all(folder)
+    } else {
+        fs::remove_dir_all(moved)
+    }
 }
 
 /// Advances the engine's time while add-ons work. Without work there is no thread.
@@ -232,5 +252,38 @@ impl Clock {
 impl Drop for Running {
     fn drop(&mut self) {
         self.0.state().working -= 1;
+    }
+}
+
+#[cfg(all(test, not(target_os = "windows")))]
+mod tests {
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    use super::*;
+
+    /// On Windows, a folder can only go once nothing in it is open.
+    #[test]
+    fn old_code_goes_while_the_runtime_still_writes_there() {
+        let folder = tempfile::tempdir().unwrap();
+        for round in 0..50 {
+            let old = folder.path().join(format!("old{round}"));
+            fs::create_dir(&old).unwrap();
+            let is_over = AtomicBool::new(false);
+            thread::scope(|scope| {
+                scope.spawn(|| {
+                    for number in 0_u64.. {
+                        // Fails once the folder is gone.
+                        let _ = fs::write(old.join(number.to_string()), "note");
+                        if is_over.load(Ordering::Relaxed) {
+                            break;
+                        }
+                    }
+                });
+                let kept = keep_only(folder.path(), "new");
+                is_over.store(true, Ordering::Relaxed);
+                kept.unwrap();
+            });
+            assert_eq!(fs::read_dir(folder.path()).unwrap().count(), 0);
+        }
     }
 }

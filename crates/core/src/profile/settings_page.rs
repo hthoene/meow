@@ -65,6 +65,7 @@ impl<E: Engine> Profile<E> {
             self.show_add_ons();
             self.show_installation();
             self.show_modules();
+            self.show_shortcuts();
         }
     }
 }
