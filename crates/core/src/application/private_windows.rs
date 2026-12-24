@@ -5,10 +5,8 @@ use meow_ui_protocol::{BrowserAction, MainMenuEntry, ShortcutCommand, UiCommand}
 
 use super::Application;
 use crate::{
-    Settings, WindowId,
-    engine::Engine,
-    launch::RequestedProfile,
-    profile::{Profile, addresses},
+    Settings, WindowId, engine::Engine, launch::RequestedProfile, opening::Opening,
+    profile::Profile,
 };
 
 impl<E: Engine + 'static> Application<E> {
@@ -35,7 +33,7 @@ impl<E: Engine + 'static> Application<E> {
         {
             profile.open_window(Vec::new());
         } else {
-            self.open(RequestedProfile::Temporary, addresses(address));
+            self.open(RequestedProfile::Temporary, Opening::address(address));
         }
     }
 
@@ -96,6 +94,7 @@ pub(super) fn is_closed_to_private_windows(command: &UiCommand) -> bool {
             | UiCommand::RemoveAddOn { .. }
             | UiCommand::Bookmarks { .. }
             | UiCommand::BrowsingData { .. }
+            | UiCommand::Apps { .. }
             | UiCommand::Import { .. }
             | UiCommand::Shortcuts { .. }
             | UiCommand::SetUpdateSettings { .. }

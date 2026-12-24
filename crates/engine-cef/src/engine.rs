@@ -22,7 +22,6 @@ use crate::{
     state::{Job, State, post, remind},
     suggestions,
     window::BrowserWindow,
-    zoom,
 };
 
 /// Chromium, controlled through CEF.
@@ -365,8 +364,7 @@ impl Engine for CefEngine {
     }
 
     fn zoom(&self, tab: TabId, step: ZoomStep) {
-        self.state
-            .with_browser(tab, |browser| zoom::change(browser, step));
+        self.state.zoom(tab, step);
     }
 
     fn control_page(&self, tab: TabId, action: PageAction) {
@@ -379,6 +377,10 @@ impl Engine for CefEngine {
 
     fn open_tool(&self, tab: TabId, tool: EngineTool) {
         self.state.open_tool(tab, tool);
+    }
+
+    fn load_app_icons(&self, tab: TabId, address: &str) {
+        self.state.load_app_icons(tab, address);
     }
 
     fn download(&self, tab: TabId, address: &str) {

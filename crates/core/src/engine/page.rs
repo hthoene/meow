@@ -3,6 +3,8 @@
 use meow_module_api::tabs::Transition;
 use meow_ui_protocol::{Connection, PageProblem, TabId, Zoom};
 
+use super::WindowId;
+
 /// Progress of a navigation in the main frame of a tab.
 #[derive(PartialEq, Eq)]
 #[expect(
@@ -74,7 +76,7 @@ pub enum TabChange {
     Responding(bool),
 }
 
-/// A tab the engine created on its own, in the window of the tab whose page opened it.
+/// A tab the engine created on its own, because the page of another one opened it.
 #[derive(Clone, PartialEq, Eq)]
 #[expect(
     missing_debug_implementations,
@@ -82,6 +84,8 @@ pub enum TabChange {
 )]
 pub struct NewTab {
     pub id: TabId,
+    /// The one from [`EventHandler::window_for_tabs`](super::EventHandler::window_for_tabs).
+    pub window: WindowId,
     pub foreground: bool,
     /// Where it leads if the user followed a link and the new page has no connection to the old one.
     pub link: Option<String>,

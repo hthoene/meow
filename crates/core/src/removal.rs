@@ -31,9 +31,11 @@ pub(crate) struct Removal {
 }
 
 impl Removal {
-    pub(crate) fn start(paths: Vec<PathBuf>) -> Self {
+    /// Does something else `first`, which can take a while as well.
+    pub(crate) fn start(paths: Vec<PathBuf>, first: impl FnOnce() + Send + 'static) -> Self {
         let (end, ended) = channel();
         let thread = thread::spawn(move || {
+            first();
             let start = Instant::now();
             loop {
                 let is_gone = remove(&paths).is_ok();

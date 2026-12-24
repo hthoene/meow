@@ -117,6 +117,7 @@ impl Engine for FakeEngine {
         place: Option<WindowPlace>,
     ) -> WindowId {
         self.log(match content {
+            WindowContent::App(app) => format!("open app {} for {}", app.title, app.address),
             WindowContent::Browser => match place {
                 Some(place) => format!("open window in {} at {:?}", profile.0, place.area),
                 None => format!("open window in {}", profile.0),
@@ -238,6 +239,9 @@ impl Engine for FakeEngine {
     }
     fn stop(&self, tab: TabId) {
         self.log(format!("stop {}", tab.0));
+    }
+    fn load_app_icons(&self, tab: TabId, address: &str) {
+        self.log(format!("load icon {address} in {}", tab.0));
     }
     fn answer_permission(&self, tab: TabId, request: PermissionRequestId, allow: bool) {
         self.log(format!("permission {} in {}: {allow}", request.0, tab.0));

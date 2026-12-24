@@ -12,7 +12,7 @@ place: Rect,
 /**
  * Whether the card gets the keyboard, because the user asked for it.
  */
-focus: boolean, } | { "type": "answerQuestion", id: QuestionId, answer: QuestionAnswer, } | { "type": "website", command: WebsiteCommand, } | { "type": "openSettings", place: SettingsPlace, } | { "type": "activateExtension", id: ExtensionId, anchor: Anchor, } | { "type": "setExtensionEnabled", id: ExtensionId, enabled: boolean, } | { "type": "removeExtension", id: ExtensionId, } | { "type": "setExtensionSettings", settings: ExtensionSettings, } | { "type": "minimizeWindow" } | { "type": "toggleMaximizeWindow" } | { "type": "closeWindow" } | { "type": "setAppearance", appearance: Appearance, } | { "type": "setModuleSetting", module: string, key: string, value: SettingValue, } | { "type": "pressModuleButton", module: string, command: string, anchor: Anchor, } | { "type": "showModuleButton", module: string, command: string, shown: boolean, } | { "type": "resetModuleSettings", module: string, } | { "type": "chooseAddOn" } | { "type": "acceptAddOn", number: number, } | { "type": "declineAddOn", number: number, } | { "type": "setAddOnEnabled", id: string, enabled: boolean, } | { "type": "restartAddOn", id: string, } | { "type": "removeAddOn", id: string, } | { "type": "describeWarning", id: WarningId, } | { "type": "leaveWarning", id: WarningId, } | { "type": "ignoreWarning", id: WarningId, } | { "type": "setPrivacy", privacy: Privacy, } | { "type": "openMenu", menu: Menu, anchor: Anchor, } | { "type": "controlDownload", id: DownloadId, action: DownloadAction, } | { "type": "clearDownloads" } | { "type": "setDownloadSettings", settings: DownloadSettings, } | { "type": "chooseDownloadFolder" } | { "type": "cancelDownloadsAndClose" } | { "type": "cancelDownloadsAndRestart" } | { "type": "checkDefaultBrowser" } | { "type": "becomeDefaultBrowser" } | { "type": "bookmarks", command: BookmarkCommand, } | { "type": "history", command: HistoryCommand, } | { "type": "browsingData", command: BrowsingDataCommand, } | { "type": "import", command: ImportCommand, } | { "type": "suggestions", command: SuggestionCommand, } | { "type": "setSearchSettings", settings: SearchSettings, } | { "type": "shortcuts", command: ShortcutCommand, } | { "type": "find", id: TabId, command: FindCommand, } | { "type": "switchProfile", id: ProfileId, } | { "type": "unlockProfile", id: ProfileId, password: Password, } | { "type": "recoverProfile", id: ProfileId, } | { "type": "leaveQuestion" } | { "type": "openPrivateWindow" } | { "type": "createProfile", look: ProfileLook, password: Password | null, } | { "type": "changeProfile", id: ProfileId, look: ProfileLook, } | { "type": "protectProfile", id: ProfileId, password: Password, } | { "type": "changePassword", id: ProfileId, current: Password, new: Password, } | { "type": "unprotectProfile", id: ProfileId, current: Password, } | { "type": "deleteProfile", id: ProfileId, } | { "type": "setProfileOptions", options: ProfileOptions, } | { "type": "setUpdateSettings", settings: UpdateSettings, } | { "type": "checkForUpdate" } | { "type": "installUpdate" } | { "type": "restartToUpdate" };
+focus: boolean, } | { "type": "answerQuestion", id: QuestionId, answer: QuestionAnswer, } | { "type": "website", command: WebsiteCommand, } | { "type": "openSettings", place: SettingsPlace, } | { "type": "activateExtension", id: ExtensionId, anchor: Anchor, } | { "type": "setExtensionEnabled", id: ExtensionId, enabled: boolean, } | { "type": "removeExtension", id: ExtensionId, } | { "type": "setExtensionSettings", settings: ExtensionSettings, } | { "type": "minimizeWindow" } | { "type": "toggleMaximizeWindow" } | { "type": "closeWindow" } | { "type": "setAppearance", appearance: Appearance, } | { "type": "setModuleSetting", module: string, key: string, value: SettingValue, } | { "type": "pressModuleButton", module: string, command: string, anchor: Anchor, } | { "type": "showModuleButton", module: string, command: string, shown: boolean, } | { "type": "resetModuleSettings", module: string, } | { "type": "chooseAddOn" } | { "type": "acceptAddOn", number: number, } | { "type": "declineAddOn", number: number, } | { "type": "setAddOnEnabled", id: string, enabled: boolean, } | { "type": "restartAddOn", id: string, } | { "type": "removeAddOn", id: string, } | { "type": "describeWarning", id: WarningId, } | { "type": "leaveWarning", id: WarningId, } | { "type": "ignoreWarning", id: WarningId, } | { "type": "setPrivacy", privacy: Privacy, } | { "type": "openMenu", menu: Menu, anchor: Anchor, } | { "type": "controlDownload", id: DownloadId, action: DownloadAction, } | { "type": "clearDownloads" } | { "type": "setDownloadSettings", settings: DownloadSettings, } | { "type": "chooseDownloadFolder" } | { "type": "cancelDownloadsAndClose" } | { "type": "cancelDownloadsAndRestart" } | { "type": "apps", command: AppCommand, } | { "type": "checkDefaultBrowser" } | { "type": "becomeDefaultBrowser" } | { "type": "bookmarks", command: BookmarkCommand, } | { "type": "history", command: HistoryCommand, } | { "type": "browsingData", command: BrowsingDataCommand, } | { "type": "import", command: ImportCommand, } | { "type": "suggestions", command: SuggestionCommand, } | { "type": "setSearchSettings", settings: SearchSettings, } | { "type": "shortcuts", command: ShortcutCommand, } | { "type": "find", id: TabId, command: FindCommand, } | { "type": "switchProfile", id: ProfileId, } | { "type": "unlockProfile", id: ProfileId, password: Password, } | { "type": "recoverProfile", id: ProfileId, } | { "type": "leaveQuestion" } | { "type": "openPrivateWindow" } | { "type": "createProfile", look: ProfileLook, password: Password | null, } | { "type": "changeProfile", id: ProfileId, look: ProfileLook, } | { "type": "protectProfile", id: ProfileId, password: Password, } | { "type": "changePassword", id: ProfileId, current: Password, new: Password, } | { "type": "unprotectProfile", id: ProfileId, current: Password, } | { "type": "deleteProfile", id: ProfileId, } | { "type": "setProfileOptions", options: ProfileOptions, } | { "type": "setUpdateSettings", settings: UpdateSettings, } | { "type": "checkForUpdate" } | { "type": "installUpdate" } | { "type": "restartToUpdate" };
 
 /**
  * What the core reports to the interface.
@@ -21,12 +21,16 @@ export type UiEvent = { "type": "snapshot", state: BrowserState, } | { "type": "
 /**
  * Whether everything is gone that the user chose.
  */
-isComplete: boolean, } | { "type": "otherProfilesFound", profiles: Array<OtherProfile>, } | { "type": "passwordFileChosen", name: string | null, } | { "type": "importFinished", result: ImportResult, } | { "type": "website", details: WebsiteDetails, } | { "type": "decidedWebsites", websites: Array<DecidedWebsite>, } | { "type": "findBar", bar: FindBar, } | { "type": "findResultChanged", id: TabId, result: FindResult | null, } | { "type": "findBarFocused", id: TabId, } | { "type": "profileChoice", choice: ProfileChoice, } | { "type": "passwordAnswered", action: PasswordAction, problem: PasswordProblem | null, } | { "type": "profileMenuRequested" } | { "type": "warning", warning: Warning, } | { "type": "warningIgnored", id: WarningId, address: PageAddress, } | { "type": "focusAddressBar" };
+isComplete: boolean, } | { "type": "otherProfilesFound", profiles: Array<OtherProfile>, } | { "type": "passwordFileChosen", name: string | null, } | { "type": "importFinished", result: ImportResult, } | { "type": "website", details: WebsiteDetails, } | { "type": "decidedWebsites", websites: Array<DecidedWebsite>, } | { "type": "appOffered", offer: AppOffer, } | { "type": "apps", apps: Array<InstalledApp>, } | { "type": "findBar", bar: FindBar, } | { "type": "findResultChanged", id: TabId, result: FindResult | null, } | { "type": "findBarFocused", id: TabId, } | { "type": "profileChoice", choice: ProfileChoice, } | { "type": "passwordAnswered", action: PasswordAction, problem: PasswordProblem | null, } | { "type": "profileMenuRequested" } | { "type": "warning", warning: Warning, } | { "type": "warningIgnored", id: WarningId, address: PageAddress, } | { "type": "focusAddressBar" };
 
 /**
  * Everything one window of the interface shows.
  */
 export type BrowserState = { platform: Platform, window: WindowState, 
+/**
+ * The installed website that has this window for itself. It is the only tab.
+ */
+app: InstalledApp | null, 
 /**
  * In the order of the tab bar.
  */
@@ -128,7 +132,11 @@ question: PageQuestion | null,
 /**
  * The windows that the page could not open.
  */
-blockedPopups: Array<BlockedPopup>, zoom: Zoom, media: TabMedia, 
+blockedPopups: Array<BlockedPopup>, 
+/**
+ * Whether the user can install the website, see [`AppCommand::Install`](crate::AppCommand::Install).
+ */
+installable: boolean, zoom: Zoom, media: TabMedia, 
 /**
  * The page has not responded for a while.
  */
@@ -174,7 +182,7 @@ export type MainMenuEntry = "newWindow" | "privateWindow" | "bookmarks" | "histo
 /**
  * A menu whose button stands out while it is open.
  */
-export type ShownMenu = { "type": "main" } | { "type": "back" } | { "type": "forward" } | { "type": "zoom" } | { "type": "bookmarks", topic: BookmarkMenuTopic, } | { "type": "question" } | { "type": "website" } | { "type": "popups" };
+export type ShownMenu = { "type": "main" } | { "type": "back" } | { "type": "forward" } | { "type": "zoom" } | { "type": "bookmarks", topic: BookmarkMenuTopic, } | { "type": "question" } | { "type": "website" } | { "type": "popups" } | { "type": "installApp" };
 
 /**
  * The pages that a tab showed before or after the visible one, the nearest first.
@@ -618,7 +626,7 @@ pressedAt: number | null, };
 /**
  * A menu that opens as a page of its own, above the website.
  */
-export type Menu = "main" | "back" | "forward" | "zoom" | "question" | "website" | "popups" | "profiles" | "update" | "tabs" | "downloads" | "closeWithDownloads" | "restartWithDownloads" | "bookmarks" | "bookmarkFolder" | "bookmarkActions";
+export type Menu = "main" | "back" | "forward" | "zoom" | "question" | "website" | "popups" | "installApp" | "profiles" | "update" | "tabs" | "downloads" | "closeWithDownloads" | "restartWithDownloads" | "bookmarks" | "bookmarkFolder" | "bookmarkActions";
 
 /**
  * How Meow looks, including its language. Each mode keeps its own colours. This is also the stored form, so new fields
@@ -1379,6 +1387,38 @@ export type UpdateChannel = "stable" | "beta";
  * Where links from other programs open.
  */
 export type DefaultBrowser = "meow" | "another" | "notInstalled" | "failed";
+
+/**
+ * What the user does with installed websites.
+ */
+export type AppCommand = { "type": "describeOffer" } | { "type": "install" } | { "type": "leaveOffer" } | { "type": "list" } | { "type": "open", id: AppId, } | { "type": "remove", id: AppId, } | { "type": "openPageInTab" };
+
+/**
+ * Identifies an installed website for good, also for the system.
+ */
+export type AppId = string;
+
+/**
+ * What the visible page offers to install. `Debug` hides it like [`InstalledApp`].
+ */
+export type AppOffer = { name: string, website: WebsiteName, 
+/**
+ * None until it is loaded, and if there is none.
+ */
+icon: string | null, };
+
+/**
+ * An installed website. `Debug` hides which one it is to keep it out of logs.
+ */
+export type InstalledApp = { id: AppId, 
+/**
+ * What the website calls itself. Only `website` tells whose it is.
+ */
+name: string, website: WebsiteName, 
+/**
+ * As a `data:` address, or none if the website has no usable one.
+ */
+icon: string | null, };
 
 /**
  * What is known about a new version.

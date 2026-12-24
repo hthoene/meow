@@ -7,13 +7,14 @@ use meow_ui_protocol::PasswordProblem;
 use tracing::warn;
 
 use super::{Application, chooser::Question};
+use crate::opening::Opening;
 use crate::{ProfileId, engine::Engine, launch::RequestedProfile};
 
 impl<E: Engine + 'static> Application<E> {
-    pub(super) fn ask_to_recover(&mut self, profile: ProfileId, addresses: Vec<String>) {
+    pub(super) fn ask_to_recover(&mut self, profile: ProfileId, opening: Opening) {
         let question = Question {
             profile,
-            addresses,
+            opening,
             is_displaced: true,
             // The user may have gone to the list and back during a try.
             is_checking: self.background.is_busy(profile),
@@ -51,11 +52,11 @@ impl<E: Engine + 'static> Application<E> {
             return;
         }
         let requested = RequestedProfile::Stored(id);
-        if let Some(addresses) = chooser.take_question(id)
+        if let Some(opening) = chooser.take_question(id)
             && self.exists(requested)
         {
             // It may have a password.
-            self.open(requested, addresses);
+            self.open(requested, opening);
         }
         self.close_unused_chooser();
     }

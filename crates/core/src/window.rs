@@ -2,7 +2,7 @@
 
 use meow_module_api::{tabs::Timestamp, ui::SurfaceId};
 use meow_ui_protocol::{
-    BookmarkMenuTopic, ModuleButton, QuestionId, ShownMenu, TabMenuTopic, WindowState,
+    AppId, BookmarkMenuTopic, ModuleButton, QuestionId, ShownMenu, TabMenuTopic, WindowState,
 };
 
 use crate::{TabId, WindowId, WindowPlace, profile::Suggesting, session::SavedWindow, tabs::Tabs};
@@ -18,6 +18,7 @@ pub(crate) enum MenuTopic {
     Question(QuestionCard),
     Website,
     Popups,
+    InstallApp,
 }
 
 /// Where the pages are that a menu lists, seen from the visible one.
@@ -37,6 +38,8 @@ pub(crate) struct QuestionCard {
 
 pub(crate) struct Window {
     pub(crate) id: WindowId,
+    /// The installed website that has the window for itself, with a single tab and without a tab bar.
+    pub(crate) app: Option<AppId>,
     pub(crate) tabs: Tabs,
     pub(crate) state: WindowState,
     /// None until the window is visible, unless it returned.
@@ -67,6 +70,7 @@ impl Window {
     pub(crate) fn new(id: WindowId) -> Self {
         Self {
             id,
+            app: None,
             tabs: Tabs::default(),
             state: WindowState {
                 maximized: false,

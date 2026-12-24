@@ -8,6 +8,7 @@ use meow_ui_protocol::{
 use tracing::{error, warn};
 
 use super::{Application, chooser::Question};
+use crate::opening::Opening;
 use crate::{WindowId, engine::Engine, launch::RequestedProfile, profile::ProfileData};
 
 /// What the user learns about a failure.
@@ -25,11 +26,11 @@ pub(super) fn describe(cause: &PasswordError) -> PasswordProblem {
 
 impl<E: Engine + 'static> Application<E> {
     /// Opens a locked profile once the user has entered its password.
-    pub(super) fn ask_password(&mut self, profile: ProfileId, addresses: Vec<String>) {
+    pub(super) fn ask_password(&mut self, profile: ProfileId, opening: Opening) {
         let is_possible = self.shared.engine.can_protect_profiles();
         let question = Question {
             profile,
-            addresses,
+            opening,
             is_displaced: false,
             is_checking: false,
             problem: (!is_possible).then_some(PasswordProblem::Unsupported),
@@ -61,11 +62,11 @@ impl<E: Engine + 'static> Application<E> {
         };
         match result {
             Ok(files) => {
-                if let Some(addresses) = chooser.take_question(id)
+                if let Some(opening) = chooser.take_question(id)
                     && self.exists(RequestedProfile::Stored(id))
                 {
                     let data = ProfileData::unlocked(id, files, &self.shared.environment);
-                    self.add(data, addresses);
+                    self.add(data, opening);
                 }
                 self.close_unused_chooser();
             }
@@ -102,7 +103,7 @@ impl<E: Engine + 'static> Application<E> {
             let environment = &application.shared.environment;
             let mut data = ProfileData::unlocked(id, files, environment);
             data.set_appearance(appearance);
-            application.add(data, Vec::new());
+            application.add(data, Opening::default());
             application.show_profiles();
         });
     }

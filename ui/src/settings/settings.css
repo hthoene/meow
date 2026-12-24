@@ -19,6 +19,7 @@
 @import url('@slop2gether/theme/components/shortcut-editor.css');
 @import url('../page.css');
 @import url('../profiles/mark.css');
+@import url('../site-icon.css');
 @import url('./profiles.css');
 @import url('./add-ons.css');
 @import url('./dialogs.css');
@@ -136,6 +137,10 @@
   block-size: var(--s2g-icon-size);
   margin-inline-end: var(--s2g-space-2);
   vertical-align: text-bottom;
+}
+
+.meow-app-icon {
+  --s2g-icon-size: 1.75rem;
 }
 
 .meow-row-actions {

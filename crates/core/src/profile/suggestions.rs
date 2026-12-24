@@ -199,8 +199,7 @@ impl<E: Engine> Profile<E> {
     ) -> Vec<Candidate> {
         let query = Query::new(text);
         let open: Vec<_> = self
-            .windows
-            .iter()
+            .browser_windows()
             .filter(|window| window.closing.is_none())
             .flat_map(|window| window.tabs.all())
             .filter(|tab| tab.id() != current && !tab.shown.url.is_empty())

@@ -2,8 +2,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     AddOn, AddOnInstallation, Appearance, BookmarkBar, Download, DownloadSettings, ExtensionAction,
-    ExtensionSettings, ExternalExtension, ModuleButton, ModuleSettings, Privacy, Profiles,
-    SearchSettings, ShortcutGroup, Tab, TabId, TabSettings, Updates,
+    ExtensionSettings, ExternalExtension, InstalledApp, ModuleButton, ModuleSettings, Privacy,
+    Profiles, SearchSettings, ShortcutGroup, Tab, TabId, TabSettings, Updates,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -32,6 +32,8 @@ pub struct WindowState {
 pub struct BrowserState {
     pub platform: Platform,
     pub window: WindowState,
+    /// The installed website that has this window for itself. It is the only tab.
+    pub app: Option<InstalledApp>,
     /// In the order of the tab bar.
     pub tabs: Vec<Tab>,
     pub active_tab: Option<TabId>,

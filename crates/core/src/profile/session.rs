@@ -1,21 +1,23 @@
 //! Remembers the open tabs for the next start and closed ones for a while.
 
+mod saving;
+
 use std::{
     iter,
     mem::{replace, take},
     thread::{self, JoinHandle},
-    time::Duration,
 };
 
-use meow_ui_protocol::{ClosedTabId, StartTabs, TabSettings, UiEvent};
+use meow_ui_protocol::{AppId, ClosedTabId, StartTabs, TabSettings, UiEvent};
 use tracing::{error, warn};
 
 use super::Profile;
 use crate::{
     ProfileFolder, WindowId,
+    apps::Apps,
     closed_tabs::{ClosedTabs, FormerPlace},
-    engine::{Engine, Reminder, WindowContent},
-    session::{SavedTab, SavedWindow, Session},
+    engine::{Engine, WindowContent},
+    session::{SavedWindow, Session},
     stored_file::StoredFile,
     tabs::{OpenTab, Place},
     visits::{VisitAnswer, Visits},
@@ -23,15 +25,13 @@ use crate::{
     writer::Writer,
 };
 
-/// How long changes are collected before they are stored.
-const DELAY: Duration = Duration::from_secs(3);
 /// Someone who leaves Meow closes all windows shortly after each other.
 const LEAVING_MILLISECONDS: u64 = 10_000;
 
 /// Includes the permissions of visits that did not end.
-type LastTime = (Session, ClosedTabs, Vec<VisitAnswer>);
+type LastTime = (Session, ClosedTabs, Vec<VisitAnswer>, Apps);
 
-/// What is left of the last run, which are read while the engine starts.
+/// What is left of the last run, which is read while the engine starts.
 pub(super) enum Saved {
     Loading(JoinHandle<LastTime>),
     Nothing,
@@ -40,10 +40,15 @@ pub(super) enum Saved {
 impl Saved {
     pub(super) fn load(folder: &ProfileFolder) -> Self {
         let (session, closed) = (folder.session(), folder.closed_tabs());
-        let visits = folder.visits();
+        let (visits, apps) = (folder.visits(), folder.apps());
         Self::Loading(thread::spawn(move || {
             let visits = Visits::read(&visits);
-            (read(&session), ClosedTabs::open(closed), visits)
+            (
+                read(&session),
+                ClosedTabs::open(closed),
+                visits,
+                Apps::open(apps),
+            )
         }))
     }
 
@@ -70,6 +75,9 @@ fn read(file: &StoredFile) -> Session {
 #[derive(Default)]
 pub(super) struct Memory {
     pub(super) closed: ClosedTabs,
+    /// The windows with tabs, until the first one opens. An app can be open before, or stay open after the
+    /// last one.
+    pub(super) last_time: Option<Session>,
     /// None if nothing is stored.
     writer: Option<Writer<Session>>,
     /// Whether changes wait for the next reminder.
@@ -78,14 +86,16 @@ pub(super) struct Memory {
     restoring: Vec<SavedWindow>,
     /// Windows that closed lately, with the time in milliseconds.
     left: Vec<(u64, SavedWindow)>,
+    /// Installed websites that were open before a restart and already closed.
+    left_apps: Vec<AppId>,
     /// All windows close together, because Meow restarts for an update.
     is_restarting: bool,
 }
 
 impl<E: Engine> Profile<E> {
-    /// Opens the first window with the tabs of the last time, and these addresses in front of them.
-    pub(super) fn open_first_window(&mut self, addresses: &[String]) {
-        let (session, closed, visits) = self.data.saved.take();
+    /// Has to happen before the first window opens. Returns the installed websites that return with it.
+    pub(super) fn read_last_time(&mut self) -> Vec<AppId> {
+        let (mut session, closed, visits, apps) = self.data.saved.take();
         self.end_last_visits(visits);
         self.memory.closed = closed;
         if !self.is_temporary() {
@@ -94,10 +104,25 @@ impl<E: Engine> Profile<E> {
         }
         let tabs = session.windows.iter().flat_map(|window| &window.tabs);
         self.last_key = tabs.map(|tab| tab.key).max().unwrap_or_default();
+        self.apps.installed = apps;
+        self.restore_entries();
+        let returning = take(&mut session.apps);
+        self.memory.last_time = Some(session);
+        returning
+    }
+
+    /// Opens the first window with the tabs of the last time, and these addresses in front of them. If there
+    /// are none, a page opened the window and adds itself.
+    pub(super) fn open_first_window(
+        &mut self,
+        session: Session,
+        addresses: Option<&[String]>,
+    ) -> WindowId {
         let continues = self.data.settings.get().tabs.start == StartTabs::Continue;
         let continues = continues || session.is_restarting;
         let mut windows = session.windows;
-        if let Some(address) = addresses.first().filter(|_| continues) {
+        let first = addresses.and_then(<[_]>::first);
+        if let Some(address) = first.filter(|_| continues) {
             self.bring_to_front(&mut windows, address);
         }
         let mut windows = windows.into_iter();
@@ -114,7 +139,7 @@ impl<E: Engine> Profile<E> {
         }
         self.memory.restoring = windows.collect();
         self.forget_old_tabs();
-        self.restore_window(first, addresses);
+        self.restore_window(first, addresses)
     }
 
     /// The window with this address comes first, because its tab is about to be shown.
@@ -130,7 +155,7 @@ impl<E: Engine> Profile<E> {
         }
     }
 
-    fn restore_window(&mut self, saved: SavedWindow, addresses: &[String]) -> WindowId {
+    fn restore_window(&mut self, saved: SavedWindow, addresses: Option<&[String]>) -> WindowId {
         let (content, place) = (WindowContent::Browser, saved.place);
         let id = self.engine().open_window(self.id(), content, place.clone());
         self.windows.push(Window {
@@ -148,14 +173,14 @@ impl<E: Engine> Profile<E> {
             self.put(id, tab, Place::End);
         }
         self.arrange(id);
-        if addresses.is_empty() {
+        if addresses.is_some_and(<[_]>::is_empty) {
             let first = self.window(id).and_then(|window| window.tabs.ids().next());
             match shown.or(first) {
                 Some(tab) => self.activate(tab),
                 None => self.open_new_tab_page(id),
             }
         }
-        for (index, address) in addresses.iter().enumerate() {
+        for (index, address) in addresses.into_iter().flatten().enumerate() {
             let wanted = self.wanted(address);
             match wanted.and_then(|wanted| self.find_open(&wanted, None)) {
                 Some(open) if index == 0 => self.activate(open),
@@ -170,7 +195,7 @@ impl<E: Engine> Profile<E> {
     /// Called once a window is visible. The other ones follow the first, which stays in front.
     pub(super) fn continue_restoring(&mut self, shown: WindowId) {
         for window in take(&mut self.memory.restoring) {
-            let id = self.restore_window(window, &[]);
+            let id = self.restore_window(window, Some(&[]));
             if let Some(window) = self.window_mut(id) {
                 window.behind = Some(shown);
             }
@@ -178,79 +203,6 @@ impl<E: Engine> Profile<E> {
         if let Some(front) = self.window(shown).and_then(|window| window.behind) {
             self.engine().focus_window(front);
         }
-    }
-
-    /// Stores the open tabs soon.
-    pub(super) fn remember_tabs(&mut self) {
-        if self.memory.writer.is_some() && !self.memory.is_waiting {
-            self.memory.is_waiting = true;
-            self.engine().remind(self.id(), Reminder::SaveTabs, DELAY);
-        }
-    }
-
-    pub(super) fn save_tabs(&mut self) {
-        self.memory.is_waiting = false;
-        if self.is_deleted {
-            return;
-        }
-        self.forget_old_tabs();
-        let mut windows: Vec<_> = self
-            .windows
-            .iter()
-            .map(|window| match &window.closing {
-                Some(closing) => closing.clone(),
-                None => self.describe_window(window),
-            })
-            .collect();
-        let left = self.memory.left.iter().map(|(_, window)| window.clone());
-        if self.memory.is_restarting {
-            windows.extend(left);
-        } else if self.windows.is_empty() {
-            windows.extend(left.rev());
-        }
-        windows.extend(self.memory.restoring.iter().cloned());
-        if windows.iter().all(|window| window.tabs.is_empty()) {
-            // Only its place is worth keeping.
-            windows.truncate(1);
-        } else {
-            windows.retain(|window| !window.tabs.is_empty());
-        }
-        if let Some(writer) = &self.memory.writer {
-            writer.save(Session {
-                is_restarting: self.memory.is_restarting,
-                windows,
-            });
-        }
-    }
-
-    fn describe_window(&self, window: &Window) -> SavedWindow {
-        let now = self.now();
-        let mut active = 0;
-        let mut tabs = Vec::new();
-        for tab in window.tabs.all() {
-            let Some(mut saved) = self.describe_tab(tab) else {
-                continue;
-            };
-            if window.tabs.active() == Some(tab.id()) {
-                active = tabs.len();
-                saved.last_used = now;
-            }
-            tabs.push(saved);
-        }
-        SavedWindow {
-            tabs,
-            active,
-            place: window.place.clone(),
-        }
-    }
-
-    /// A warning has to appear again instead of leading to nothing.
-    pub(super) fn describe_tab(&self, tab: &OpenTab) -> Option<SavedTab> {
-        let mut saved = SavedTab::new(tab)?;
-        if let Some(website) = self.warnings.website(&saved.url) {
-            website.clone_into(&mut saved.url);
-        }
-        Some(saved)
     }
 
     pub(super) fn close_window(&mut self, id: WindowId) {
@@ -274,6 +226,7 @@ impl<E: Engine> Profile<E> {
         self.requested = None;
         self.memory.is_restarting = true;
         self.memory.left.clear();
+        self.memory.left_apps.clear();
         let windows: Vec<_> = self.windows.iter().map(|window| window.id).collect();
         for window in windows {
             self.close_window(window);
@@ -283,6 +236,7 @@ impl<E: Engine> Profile<E> {
     /// Meow does not restart after all.
     pub(crate) fn abandon_restart(&mut self) {
         self.memory.is_restarting = false;
+        self.memory.left_apps.clear();
     }
 
     /// The user goes on in a window that was about to close.
@@ -310,20 +264,35 @@ impl<E: Engine> Profile<E> {
         };
         let window = self.windows.remove(position);
         self.forget_drag_with(id);
+        if let Some(app) = window.app {
+            if let Some(place) = &window.place {
+                self.apps.installed.set_place(&app, place);
+            }
+            if self.memory.is_restarting {
+                self.memory.left_apps.push(app);
+            }
+            return;
+        }
         let saved = window.closing.clone();
         let saved = saved.unwrap_or_else(|| self.describe_window(&window));
         let now = self.now();
         let is_recent = |at: u64| now.0.saturating_sub(at) < LEAVING_MILLISECONDS;
         if !self.memory.is_restarting {
             self.memory.left.retain(|(at, _)| is_recent(*at));
-            if !self.windows.is_empty() {
+            if self.browser_windows().next().is_some() {
                 self.remember_window(saved.clone());
                 self.save_closed_tabs();
             }
         }
         self.memory.left.push((now.0, saved));
-        if self.windows.is_empty() {
+        if self.browser_windows().next().is_none() {
             self.reopen_left_windows();
+            // An app may keep the profile open.
+            self.memory.last_time = Some(Session {
+                windows: self.describe_windows(),
+                ..Session::default()
+            });
+            self.memory.left.clear();
             self.save_tabs();
         } else {
             self.remember_tabs();

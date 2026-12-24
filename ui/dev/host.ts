@@ -17,6 +17,8 @@ import { answerHistory, settingsUrl } from './history.ts';
 import { changePage, pageAt } from './page-state.ts';
 import { usePassword } from './passwords.ts';
 import { resize } from './frames.ts';
+import { answerApps } from './apps.ts';
+import { describeSteps } from './steps.ts';
 import { answerSystem } from './system.ts';
 import { Shortcuts } from './shortcuts.ts';
 import { createInstallation, createState, createTab, openTab } from './sample.ts';
@@ -59,30 +61,9 @@ window.connectMeow = (frame) => {
   shortcuts.listen(frame);
   return channel;
 };
-if (bar) bar.src = 'index.html';
+if (bar) bar.src = state.app ? 'app.html' : 'index.html';
 if (warning) openWarning(warningUrl(warning));
 showPage();
-
-function describeSteps(): UiEvent {
-  const { appearance, activeTab } = state;
-  const pages = state.tabs.map(({ title, url, icon }, position) => ({
-    position,
-    url,
-    title,
-    icon,
-  }));
-  const empty = { position: pages.length, url: '', title: '', icon: null };
-  const unknown = {
-    position: 9,
-    url: 'https://ferry.example/timetable',
-    title: 'Ferry',
-    icon: null,
-  };
-  return {
-    type: 'pageSteps',
-    steps: { appearance, tab: activeTab ?? 0, pages: [...pages, unknown, empty] },
-  };
-}
 
 function post(channel: HostChannel, event: UiEvent): void {
   channel.onmessage?.(JSON.stringify(event));
@@ -108,7 +89,7 @@ function run(command: UiCommand): void {
   }
   switch (command.type) {
     case 'describeSteps':
-      broadcast(describeSteps());
+      broadcast(describeSteps(state));
       return;
     case 'resized':
       resize(bar, page, command);
@@ -172,6 +153,7 @@ function runForAll(command: UiCommand): void {
   state.shortcuts = shortcuts.groups;
   websites.run(command, state);
   answerSystem(command, options, broadcast);
+  answerApps(command, options, broadcast);
   if (command.type === 'pinTab') pin(command.id, command.pinned);
 }
 

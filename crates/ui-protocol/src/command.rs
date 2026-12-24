@@ -1,12 +1,12 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    AddressInput, Anchor, Appearance, BookmarkCommand, BrowsingDataCommand, ClosedTabId,
-    DownloadAction, DownloadId, DownloadSettings, ExtensionId, ExtensionSettings, FindCommand,
-    GroupName, HistoryCommand, ImportCommand, MainMenuEntry, Menu, PageAction, Password, Privacy,
-    ProfileId, ProfileLook, ProfileOptions, QuestionAnswer, QuestionId, Rect, SearchSettings,
-    SettingValue, ShortcutCommand, SuggestionCommand, TabId, TabMenuTopic, TabSettings,
-    TransferCommand, UpdateSettings, WarningId, WebsiteCommand, ZoomStep,
+    AddressInput, Anchor, AppCommand, Appearance, BookmarkCommand, BrowsingDataCommand,
+    ClosedTabId, DownloadAction, DownloadId, DownloadSettings, ExtensionId, ExtensionSettings,
+    FindCommand, GroupName, HistoryCommand, ImportCommand, MainMenuEntry, Menu, PageAction,
+    Password, Privacy, ProfileId, ProfileLook, ProfileOptions, QuestionAnswer, QuestionId, Rect,
+    SearchSettings, SettingValue, ShortcutCommand, SuggestionCommand, TabId, TabMenuTopic,
+    TabSettings, TransferCommand, UpdateSettings, WarningId, WebsiteCommand, ZoomStep,
 };
 
 /// Where the page with the settings opens.
@@ -286,6 +286,9 @@ pub enum UiCommand {
     CancelDownloadsAndClose,
     /// Like [`UiCommand::RestartToUpdate`], although unfinished downloads are lost.
     CancelDownloadsAndRestart,
+    Apps {
+        command: AppCommand,
+    },
     /// Asks which browser opens links from other programs. A `defaultBrowserChanged` follows.
     CheckDefaultBrowser,
     /// The same, but first lets the user make Meow that browser.

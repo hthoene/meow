@@ -1,13 +1,13 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    AddOn, AddOnInstallation, Appearance, BookmarkBar, BookmarkMenu, BookmarkMenuTopic,
+    AddOn, AddOnInstallation, AppOffer, Appearance, BookmarkBar, BookmarkMenu, BookmarkMenuTopic,
     BrowserState, DecidedWebsite, DefaultBrowser, Download, DownloadSettings, DragImage,
     ExtensionAction, ExtensionSettings, ExternalExtension, FindBar, FindResult, HistoryList,
-    ImportResult, IncomingTab, Menu, ModuleButton, ModuleSettings, OtherProfile, PageAddress,
-    PageSteps, PasswordAction, PasswordProblem, Privacy, ProfileChoice, Profiles, SearchSettings,
-    ShortcutGroup, ShortcutProblem, ShownMenu, SuggestionList, Tab, TabId, TabMenu, TabPlace,
-    TabSettings, TimeSpan, Updates, Warning, WarningId, WebsiteDetails, WindowState,
+    ImportResult, IncomingTab, InstalledApp, Menu, ModuleButton, ModuleSettings, OtherProfile,
+    PageAddress, PageSteps, PasswordAction, PasswordProblem, Privacy, ProfileChoice, Profiles,
+    SearchSettings, ShortcutGroup, ShortcutProblem, ShownMenu, SuggestionList, Tab, TabId, TabMenu,
+    TabPlace, TabSettings, TimeSpan, Updates, Warning, WarningId, WebsiteDetails, WindowState,
 };
 
 /// What the core reports to the interface.
@@ -219,6 +219,14 @@ pub enum UiEvent {
     /// The answer to [`WebsiteCommand::List`](crate::WebsiteCommand::List), in the order of their names.
     DecidedWebsites {
         websites: Vec<DecidedWebsite>,
+    },
+    /// The answer to [`AppCommand::DescribeOffer`](crate::AppCommand::DescribeOffer).
+    AppOffered {
+        offer: AppOffer,
+    },
+    /// The answer to [`AppCommand::List`](crate::AppCommand::List), in the order of their names.
+    Apps {
+        apps: Vec<InstalledApp>,
     },
     /// The answer to [`FindCommand::Describe`](crate::FindCommand::Describe) and sent whenever
     /// the user types before the bar has the keyboard focus.

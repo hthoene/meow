@@ -9,7 +9,7 @@ use cef::{
     TransitionType, V8Context, V8Value, WrapLoadHandler, rc::Rc, wrap_load_handler,
 };
 
-use crate::{canvas, error_page, interface, page_code::LOAD_ADDITIONS, page_use, zoom};
+use crate::{canvas, error_page, interface, manifest, page_code::LOAD_ADDITIONS, page_use, zoom};
 
 wrap_load_handler! {
     pub(crate) struct Documents;
@@ -41,6 +41,9 @@ wrap_load_handler! {
                 }
                 if !is_own {
                     page_use::watch(frame, &context);
+                }
+                if is_main && is_website {
+                    manifest::watch(&context);
                 }
                 if is_website {
                     add(&context);

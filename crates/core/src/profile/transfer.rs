@@ -74,7 +74,7 @@ impl<E: Engine> Profile<E> {
 
     /// Those that can take a tab, the one that was used last first.
     pub(super) fn other_windows(&self, id: WindowId) -> Vec<OtherWindow> {
-        let others = self.windows.iter().filter(|window| window.id != id);
+        let others = self.browser_windows().filter(|window| window.id != id);
         let open = others.filter(|window| window.shown && window.closing.is_none());
         let described = open.filter_map(|window| {
             Some(OtherWindow {
@@ -98,7 +98,7 @@ impl<E: Engine> Profile<E> {
         let spot = self.engine().locate(window, pointer, &windows);
         let over = spot.interface.filter(|(over, _)| {
             let over = self.window(*over).filter(|over| over.id != window);
-            over.is_some_and(|over| over.shown && over.closing.is_none())
+            over.is_some_and(|over| over.shown && over.closing.is_none() && over.app.is_none())
         });
         let before = self.dragged.take();
         let left = before.as_ref().and_then(|dragged| dragged.over);
@@ -265,7 +265,7 @@ impl<E: Engine> Profile<E> {
         let source = self.window_of(id).filter(|source| *source != target);
         let is_open = self
             .window(target)
-            .is_some_and(|window| window.closing.is_none());
+            .is_some_and(|window| window.closing.is_none() && window.app.is_none());
         let Some(source) = source.filter(|_| is_open && self.engine().can_move_tabs()) else {
             return;
         };

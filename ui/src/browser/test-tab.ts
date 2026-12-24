@@ -24,6 +24,7 @@ export function createTab(
     blockedPopups: [],
     zoom: { percent: 100, changed: false, canEnlarge: true, canShrink: true },
     media: { audible: false, muted: false, camera: false, microphone: false },
+    installable: false,
     unresponsive: false,
   };
 }

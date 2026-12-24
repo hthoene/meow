@@ -163,11 +163,7 @@ export class TabBar {
     const count = tabs.length;
     const isSteady = count === this.#count;
     this.#count = count;
-    return groupsThatFit(arrange(tabs), lengths, {
-      active: group,
-      open: this.#open,
-      isSteady,
-    });
+    return groupsThatFit(arrange(tabs), lengths, { active: group, open: this.#open, isSteady });
   }
 
   #tabsOf({ tabs }: BrowserState): readonly Tab[] {

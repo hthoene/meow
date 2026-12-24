@@ -48,6 +48,8 @@ pub struct Tab {
     pub question: Option<PageQuestion>,
     /// The windows that the page could not open.
     pub blocked_popups: Vec<BlockedPopup>,
+    /// Whether the user can install the website, see [`AppCommand::Install`](crate::AppCommand::Install).
+    pub installable: bool,
     pub zoom: Zoom,
     pub media: TabMedia,
     /// The page has not responded for a while.

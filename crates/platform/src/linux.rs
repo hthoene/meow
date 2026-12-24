@@ -1,5 +1,7 @@
 #[path = "linux/default_browser.rs"]
 mod default_browser;
+#[path = "linux/entries.rs"]
+mod entries;
 #[path = "linux/other_browsers.rs"]
 mod other_browsers;
 
@@ -13,8 +15,11 @@ use std::{
     process::{Command, Stdio},
 };
 
-pub(crate) use self::default_browser::{choose_default_browser, is_default_browser};
-pub(crate) use self::other_browsers::other_browsers;
+pub(crate) use self::{
+    default_browser::{choose_default_browser, is_default_browser},
+    entries::{create_entry, has_entry, remove_entry},
+    other_browsers::other_browsers,
+};
 use crate::folder;
 
 pub(crate) fn data_folder() -> Option<PathBuf> {
@@ -153,6 +158,29 @@ fn command(program: &str, arguments: impl IntoIterator<Item = impl AsRef<OsStr>>
     command
 }
 
+/// An argument for the file of a program. The value is read twice: as a text of the file and then as an argument. Quotation marks are only
+/// there when needed, because `xdg-settings` does not find a program within them.
+fn quoted(program: &str) -> String {
+    let is_plain = |character: char| character.is_alphanumeric() || "/._-+@:,=".contains(character);
+    if program.chars().all(is_plain) {
+        return program.to_owned();
+    }
+    let mut quoted = "\"".to_owned();
+    for character in program.chars() {
+        match character {
+            '\\' => quoted.push_str(r"\\\\"),
+            '"' | '`' | '$' => {
+                quoted.push_str(r"\\");
+                quoted.push(character);
+            }
+            '%' => quoted.push_str("%%"),
+            _ => quoted.push(character),
+        }
+    }
+    quoted.push('"');
+    quoted
+}
+
 /// Without commas, because they separate the files.
 fn address(file: &Path) -> String {
     let mut address = "file://".to_owned();
@@ -175,6 +203,13 @@ mod tests {
     fn a_name_cannot_add_other_files() {
         let file = Path::new("/home/a b,c/\u{fc}.pdf");
         assert_eq!(address(file), "file:///home/a%20b%2Cc/%C3%BC.pdf");
+    }
+
+    #[test]
+    fn the_desktop_starts_a_program_with_an_unusual_path() {
+        assert_eq!(quoted("/opt/meow-1.0/meow"), "/opt/meow-1.0/meow");
+        assert_eq!(quoted("/opt/a b/meow"), r#""/opt/a b/meow""#);
+        assert_eq!(quoted(r"/a$b\c/100%/meow"), r#""/a\\$b\\\\c/100%%/meow""#);
     }
 
     #[test]

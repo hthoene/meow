@@ -97,9 +97,15 @@ impl Installation {
                 state.activate(version.clone());
                 state
             }
-            _ => State::new(version.clone()),
+            _ => State::of_new_installation(version.clone()),
         };
         self.write_state(&state)
+    }
+
+    /// Differs once Meow was removed and installed again, even in the same folder. None if an older installer
+    /// put it there.
+    pub fn id(&self) -> Result<Option<String>, Error> {
+        Ok(self.read_state()?.and_then(|state| state.installation))
     }
 
     /// Tells the system that this installation contains a browser, so that the user can choose it for

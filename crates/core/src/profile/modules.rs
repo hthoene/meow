@@ -99,8 +99,9 @@ impl<E: Engine> Profile<E> {
     /// Without a window, the module gets no answer and with that an error.
     fn open_tab_for_module(&mut self, tab: &NewTab, answer: &Sender<TabId>) {
         let named = tab.window.map(window_from_module);
-        let last = self.windows.first().map(|window| window.id);
-        let Some(window) = named.or(last).filter(|window| self.has_window(*window)) else {
+        let named = named.filter(|window| !self.is_app_window(*window));
+        let window = named.or_else(|| self.window_beside_apps());
+        let Some(window) = window.filter(|window| self.has_window(*window)) else {
             return;
         };
         let opener = tab

@@ -17,7 +17,6 @@ use super::{
 use crate::{
     canvas,
     state::{self, Job, post},
-    window::set_icon,
 };
 
 /// The clock of the interface.
@@ -82,9 +81,9 @@ wrap_window_delegate! {
                 owner.popup.size.set(None);
                 owner.popup.window.replace(Some(window.clone()));
                 canvas::recolor_window(&owner, window);
+                owner.identify(window);
             }
             window.set_to_fill_layout();
-            set_icon(window);
             window.add_child_view(Some(&mut self.view.clone()));
         }
 

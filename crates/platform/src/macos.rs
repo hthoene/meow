@@ -1,3 +1,6 @@
+#[path = "macos/entries.rs"]
+mod entries;
+
 use std::{
     path::{Path, PathBuf},
     process::Command,
@@ -7,6 +10,7 @@ use meow_ui_protocol::BrowserKind;
 use objc2_app_kit::NSWorkspace;
 use objc2_foundation::{NSBundle, NSString, NSURL};
 
+pub(crate) use self::entries::{create_entry, has_entry, remove_entry};
 use crate::folder;
 
 pub(crate) fn data_folder() -> Option<PathBuf> {

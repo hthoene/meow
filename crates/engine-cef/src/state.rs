@@ -15,6 +15,8 @@ use meow_core::{
     ProfileEvent, ProfileId, TabEvent, TabId, WebHooks, WindowEvent, WindowId,
 };
 
+#[cfg(target_os = "windows")]
+use crate::process::IdentifyWindow;
 use crate::{
     CefEngine, Config,
     client::Role,
@@ -62,6 +64,8 @@ pub(crate) struct State {
     pub(crate) send_opt_out: bool,
     pub(crate) interface_files: interface::Files,
     pub(crate) icon: Icon,
+    #[cfg(target_os = "windows")]
+    pub(crate) identify_window: IdentifyWindow,
     start: Cell<Option<StartBrowser>>,
     pub(crate) first_profile: FirstProfile,
     last_window_id: Cell<u32>,
@@ -100,6 +104,8 @@ pub(crate) fn prepare(config: Config) {
         send_opt_out: config.send_opt_out,
         interface_files: config.interface,
         icon: config.icon,
+        #[cfg(target_os = "windows")]
+        identify_window: config.identify_window,
         start: Cell::new(Some(config.start)),
         first_profile: FirstProfile::new(config.first_profile.as_deref()),
         last_window_id: Cell::default(),
@@ -192,6 +198,20 @@ impl State {
     pub(crate) fn private_link_title(&self, tab: TabId) -> Option<&'static str> {
         let handler = self.handler.try_borrow().ok()?;
         handler.as_ref()?.private_link_title(tab)
+    }
+
+    /// The window for what the page of this tab opens, which the core opens first if necessary. None if it
+    /// is busy.
+    pub(crate) fn window_for_tabs(&self, opener: TabId) -> Option<WindowId> {
+        let own = self.window_of(opener)?;
+        if own.app().is_none() {
+            return Some(own.id);
+        }
+        let mut handler = self.handler.try_borrow_mut().ok()?;
+        let window = handler.as_mut()?.window_for_tabs(opener);
+        drop(handler);
+        self.deliver_events();
+        window
     }
 
     fn deliver_events(&self) {

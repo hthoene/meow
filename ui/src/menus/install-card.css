@@ -1,0 +1,62 @@
+@import url('./panel.css');
+@import url('../site-icon.css');
+
+:root {
+  --panel-width: 20rem;
+  --install-icon-size: 2.75rem;
+}
+
+.meow-panel {
+  display: grid;
+  gap: var(--s2g-space-4);
+  padding: var(--s2g-space-4);
+}
+
+.meow-install-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--s2g-space-3);
+  align-items: center;
+
+  & > .meow-site-icon {
+    --s2g-icon-size: var(--install-icon-size);
+  }
+
+  & h1 {
+    font-size: var(--s2g-font-size-lg);
+    font-weight: var(--s2g-weight-semibold);
+    overflow-wrap: anywhere;
+  }
+
+  /* As high as the icon. */
+  & :is(h1, p) {
+    line-height: 1.3;
+  }
+}
+
+/* Its beginning can be chosen freely to look like another website. */
+.meow-install-website {
+  color: var(--s2g-text-secondary);
+  overflow-wrap: anywhere;
+
+  & > strong {
+    color: var(--s2g-text);
+    font-weight: var(--s2g-weight-semibold);
+  }
+}
+
+.meow-install-hint {
+  color: var(--s2g-text-secondary);
+  text-wrap: pretty;
+}
+
+.meow-install-answers {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--s2g-space-2);
+
+  & > .s2g-button:not([data-variant], :hover, :active) {
+    background: transparent;
+  }
+}

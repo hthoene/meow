@@ -5,7 +5,7 @@ use cef::{
     ImplBrowserHost, ImplDownloadImageCallback, ImplImage, WrapDownloadImageCallback,
     base64_encode, rc::Rc, wrap_download_image_callback,
 };
-use meow_core::TabId;
+use meow_core::{AppIcon, TabId};
 
 use crate::{page_icons::IconPage, state};
 
@@ -39,16 +39,21 @@ wrap_download_image_callback! {
             image: Option<&mut Image>,
         ) {
             let icon = image.and_then(|image| encode(image));
+            let icon = icon.map(|icon| data_address("image/png", &icon.png));
             state::with(|state| state.show_icon(self.tab, self.page.clone(), icon));
         }
     }
 }
 
-fn encode(image: &Image) -> Option<String> {
+pub(crate) fn encode(image: &Image) -> Option<AppIcon> {
     let (mut width, mut height) = (0, 0);
     let png = image.as_png(1.0, 1, Some(&mut width), Some(&mut height))?;
     let mut content = vec![0; png.size()];
     let size = png.data(Some(&mut content), 0);
     content.truncate(size);
-    (size > 0).then(|| data_address("image/png", &content))
+    (size > 0).then_some(AppIcon {
+        width_pixels: u32::try_from(width).ok()?,
+        height_pixels: u32::try_from(height).ok()?,
+        png: content,
+    })
 }

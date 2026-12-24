@@ -36,7 +36,8 @@ use crate::{
     ApplicationSettings, ProfileId, Store, UpdateService, WindowId,
     engine::{Engine, PagePlace, ProfileEvent, WindowEvent},
     launch::RequestedProfile,
-    profile::{Profile, ProfileData},
+    opening::Opening,
+    profile::Profile,
     removal::Removal,
 };
 
@@ -137,28 +138,21 @@ impl<E: Engine + 'static> Application<E> {
                 if first.is_temporary() {
                     application.next_temporary.0 -= 1;
                 }
-                application.add(*first, launch.addresses);
+                application.add(*first, launch.opening);
             }
             First::Unprotected(protection) => {
                 let reopens = reopened.contains(&protection.profile);
                 application.begin_with_protection(protection, reopens);
             }
             First::Waiting(id) => {
-                application.open(RequestedProfile::Stored(id), launch.addresses);
+                application.open(RequestedProfile::Stored(id), launch.opening);
             }
-            First::Ask => application.ask(launch.addresses),
+            First::Ask => application.ask(launch.opening),
         }
         for profile in reopened {
-            application.open(RequestedProfile::Stored(profile), Vec::new());
+            application.open(RequestedProfile::Stored(profile), Opening::default());
         }
         application
-    }
-
-    fn add(&mut self, data: ProfileData, addresses: Vec<String>) {
-        let mut profile = Profile::open(Rc::clone(&self.shared), data);
-        profile.open_window(addresses);
-        self.profiles.insert(0, profile);
-        self.notice_private_window();
     }
 
     fn window_event(&mut self, window: WindowId, event: WindowEvent) {
@@ -174,7 +168,7 @@ impl<E: Engine + 'static> Application<E> {
             let answer = chooser.window_event(event);
             self.chooser.take_if(|chooser| chooser.is_closed());
             match answer {
-                Some(Answer::Profile(id, addresses)) => self.choose(id, addresses),
+                Some(Answer::Profile(id, opening)) => self.choose(id, opening),
                 Some(Answer::Password(id, password)) => self.unlock(id, password),
                 Some(Answer::Recover(id)) => self.recover(id),
                 Some(Answer::Delete(id)) => self.delete_locked(id),
@@ -263,7 +257,7 @@ impl<E: Engine + 'static> Application<E> {
             }
             UiCommand::OpenPrivateWindow => {
                 self.shared.engine.close_popup(window);
-                self.open(RequestedProfile::Temporary, Vec::new());
+                self.open(RequestedProfile::Temporary, Opening::default());
             }
             UiCommand::ChooseMainMenuEntry {
                 entry: MainMenuEntry::PrivateWindow,

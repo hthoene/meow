@@ -20,6 +20,7 @@
 
 mod answer;
 mod app;
+mod app_icons;
 mod background;
 mod background_page;
 mod blocked_popups;
@@ -60,6 +61,7 @@ mod interface;
 mod keys;
 mod local_state;
 mod manage;
+mod manifest;
 mod media_access;
 mod navigation;
 mod page_code;
@@ -96,6 +98,8 @@ mod zoom;
 
 pub use engine::CefEngine;
 pub use error::EngineError;
+#[cfg(target_os = "windows")]
+pub use process::IdentifyWindow;
 #[doc(hidden)]
 pub use process::entry;
 pub use process::{AfterEnd, Config, Icon, StartBrowser};

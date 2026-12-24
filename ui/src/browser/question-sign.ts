@@ -12,7 +12,7 @@ import { activeTab } from './state.ts';
 export class QuestionSign {
   readonly #button = byId('question', HTMLButtonElement);
   readonly #icon = byId('question-icon', SVGSVGElement);
-  readonly #form = byId('address-form', HTMLFormElement);
+  readonly #form = byId('address-form', HTMLElement);
   readonly #status = byId('question-status', HTMLElement);
   readonly #send: SendCommand;
   #question: QuestionId | null = null;

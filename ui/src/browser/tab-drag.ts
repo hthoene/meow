@@ -291,8 +291,10 @@ export class TabDrag {
     const slots = this.#slotsOf(tabs);
     const { start: own, size } = slots[from] ?? { start: 0, size: 0 };
     const parent = tab.parentElement ?? this.#list;
-    const scrolled = parent === this.#list ? this.#scrollOffset() : 0;
-    const start = pointer - grip - this.#startOf(parent) + scrolled;
+    // The group itself can still glide.
+    const origin =
+      parent === this.#list ? 0 : this.#vertical ? parent.offsetTop : parent.offsetLeft;
+    const start = pointer - grip - this.#listStart() + this.#scrollOffset() - origin;
     const place = placeDragged(start, slots, from);
     tabs.forEach((other, index) => {
       const shift = other === tab ? place.start - own : makeRoom(index, from, place.slot) * size;

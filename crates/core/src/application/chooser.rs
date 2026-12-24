@@ -15,6 +15,7 @@ use zeroize::Zeroizing;
 
 pub(super) use self::step::{Outcome, Question, ShownConversion};
 use super::Shared;
+use crate::opening::Opening;
 use crate::{
     Backdrop, OwnPages, Settings, WindowId,
     engine::{Engine, NewProfile, Reminder, WindowContent, WindowEvent},
@@ -33,7 +34,7 @@ pub(super) struct Chooser<E: Engine> {
     is_shown: bool,
     is_closed: bool,
     /// What opens in the profile that the user chooses from the list, or none without a list.
-    list: Option<Vec<String>>,
+    list: Option<Opening>,
     /// The first one is visible.
     questions: Vec<Question>,
     /// Hides everything else.
@@ -42,7 +43,7 @@ pub(super) struct Chooser<E: Engine> {
 
 /// What the user wants.
 pub(super) enum Answer {
-    Profile(ProfileId, Vec<String>),
+    Profile(ProfileId, Opening),
     Password(ProfileId, Password),
     /// Tries again to bring the files of the profile to their place.
     Recover(ProfileId),
@@ -101,8 +102,8 @@ impl<E: Engine> Chooser<E> {
         self.window = Some(engine.open_window(self.id, WindowContent::ProfileChoice, None));
     }
 
-    pub(super) fn show_list(&mut self, addresses: Vec<String>) {
-        self.list = Some(addresses);
+    pub(super) fn show_list(&mut self, opening: Opening) {
+        self.list = Some(opening);
         self.show_choice();
     }
 
@@ -111,7 +112,7 @@ impl<E: Engine> Chooser<E> {
         let known = |known: &Question| known.profile == question.profile;
         if let Some(position) = self.questions.iter().position(known) {
             let mut known = self.questions.remove(position);
-            known.addresses.append(&mut question.addresses);
+            known.opening.append(question.opening);
             question = known;
         }
         self.questions.insert(0, question);
@@ -139,12 +140,12 @@ impl<E: Engine> Chooser<E> {
     }
 
     /// Returns what opens in the profile. The user has made their choice with that.
-    pub(super) fn take_question(&mut self, profile: ProfileId) -> Option<Vec<String>> {
+    pub(super) fn take_question(&mut self, profile: ProfileId) -> Option<Opening> {
         let position = self.position(profile)?;
         let question = self.questions.remove(position);
         self.list = None;
         self.show_choice();
-        Some(question.addresses)
+        Some(question.opening)
     }
 
     /// The profile does not exist any more.
@@ -187,11 +188,11 @@ impl<E: Engine> Chooser<E> {
     }
 
     /// The user started Meow again instead of answering.
-    pub(super) fn launch(&mut self, mut addresses: Vec<String>) {
+    pub(super) fn launch(&mut self, opening: Opening) {
         let question = self.questions.first_mut();
-        let waiting = question.map(|question| &mut question.addresses);
+        let waiting = question.map(|question| &mut question.opening);
         if let Some(waiting) = waiting.or(self.list.as_mut()) {
-            waiting.append(&mut addresses);
+            waiting.append(opening);
         }
         self.focus();
     }
@@ -233,8 +234,8 @@ impl<E: Engine> Chooser<E> {
                 }
             }
             Ok(UiCommand::SwitchProfile { id }) => {
-                let addresses = self.list.as_mut().map(take)?;
-                return Some(Answer::Profile(id, addresses));
+                let opening = self.list.as_mut().map(take)?;
+                return Some(Answer::Profile(id, opening));
             }
             Ok(UiCommand::UnlockProfile { id, password }) => {
                 return Some(Answer::Password(id, password));
@@ -257,8 +258,8 @@ impl<E: Engine> Chooser<E> {
             return;
         }
         let list = self.list.get_or_insert_default();
-        for mut question in self.questions.drain(..) {
-            list.append(&mut question.addresses);
+        for question in self.questions.drain(..) {
+            list.append(question.opening);
         }
         self.show_choice();
     }
@@ -288,7 +289,7 @@ impl<E: Engine> Chooser<E> {
     }
 
     /// Returns what opens in the profile that is used now. The list is not needed any more.
-    pub(super) fn take_list(&mut self) -> Vec<String> {
+    pub(super) fn take_list(&mut self) -> Opening {
         self.list.take().unwrap_or_default()
     }
 

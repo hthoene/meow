@@ -11,6 +11,7 @@ mod tab_page;
 mod tool;
 
 use std::{
+    fmt,
     path::{Path, PathBuf},
     sync::Arc,
     time::Duration,
@@ -39,10 +40,10 @@ pub use self::{
     tool::EngineTool,
 };
 use crate::{
-    Anchor, Backdrop, BrowsingData, Certificate, ConnectionPrivacy, DownloadId, DownloadSettings,
-    ExtensionId, Kept, Menu, OwnPages, PageAction, Permission, PopupId, ProfileId, QuestionAnswer,
-    Rect, SitePermission, TabId, TimeSpan, WebHooks, WebsitePrivacy, WindowId, WindowPlace,
-    ZoomStep,
+    Anchor, AppId, Backdrop, BrowsingData, Certificate, ConnectionPrivacy, DownloadId,
+    DownloadSettings, ExtensionId, Kept, Menu, OwnPages, PageAction, Permission, PopupId,
+    ProfileId, QuestionAnswer, Rect, SitePermission, TabId, TimeSpan, WebHooks, WebsitePrivacy,
+    WindowId, WindowPlace, ZoomStep,
 };
 
 /// The websites that a module may work on.
@@ -191,6 +192,8 @@ pub trait Engine: TabMover {
     /// a [`TabEvent::FellAsleep`] if that worked.
     fn sleep_tab(&self, tab: TabId);
     fn stop(&self, tab: TabId);
+    /// Loads an icon in all sizes that the system shows. It always ends with a [`TabEvent::AppIcons`].
+    fn load_app_icons(&self, tab: TabId, address: &str);
     /// Answers a [`TabEvent::PermissionRequested`], unless the page is gone by now. The engine keeps the
     /// answer for the website if the request says so.
     fn answer_permission(&self, tab: TabId, request: PermissionRequestId, allow: bool);
@@ -248,12 +251,37 @@ pub trait Engine: TabMover {
 }
 
 /// What the interface shows in a new window.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WindowContent {
     /// Tabs, the address bar and pages.
     Browser,
     /// Questions about profiles, in a small window without tabs.
     ProfileChoice,
+    /// The single page of an installed website, without tabs.
+    App(Box<AppWindow>),
+}
+
+/// An installed website with its own window, which the system shows as a program of its own. `Debug` hides
+/// which one it is.
+#[derive(Clone, PartialEq, Eq)]
+pub struct AppWindow {
+    pub id: AppId,
+    pub profile: ProfileId,
+    /// See [`AppEntry::title`](crate::AppEntry::title).
+    pub title: String,
+    /// Links that lead away from this website open in a tab.
+    pub address: String,
+    /// As a `data:` address.
+    pub icon: Option<String>,
+}
+
+impl fmt::Debug for AppWindow {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("AppWindow")
+            .field("id", &self.id)
+            .finish_non_exhaustive()
+    }
 }
 
 /// What happens to the window with the suggestions, which shows a page of the interface.
