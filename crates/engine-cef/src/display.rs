@@ -8,7 +8,7 @@ use cef::{
 };
 use meow_core::TabChange;
 
-use crate::{click, client::Role, icon, navigation::report, popup, state};
+use crate::{click, client::Role, content_size, icon, navigation::report, popup, state};
 
 wrap_display_handler! {
     pub(crate) struct Display {
@@ -25,9 +25,9 @@ wrap_display_handler! {
             let (Some(browser), Some(address)) = (browser, address) else {
                 return;
             };
-            if frame.is_none_or(|frame| frame.is_main() == 0) {
+            let Some(frame) = frame.filter(|frame| frame.is_main() != 0) else {
                 return;
-            }
+            };
             let address = address.to_string();
             match self.role {
                 Role::Tab(tab) => {
@@ -44,8 +44,9 @@ wrap_display_handler! {
                 Role::ExtensionPopup(_) if !popup::is_first_page(&address) => {
                     popup::follow_page_size(browser);
                 }
-                Role::Menu(window) | Role::Panel(window) => {
-                    popup::follow_menu_size(window, browser);
+                Role::Menu(_) => content_size::watch(frame),
+                Role::Panel(window) => {
+                    popup::follow_panel_size(window, browser);
                 }
                 Role::ExtensionPopup(_)
                 | Role::HiddenPage(_)
@@ -85,7 +86,7 @@ wrap_display_handler! {
         }
 
         fn on_auto_resize(&self, _browser: Option<&mut Browser>, size: Option<&Size>) -> i32 {
-            let (Role::ExtensionPopup(id) | Role::Menu(id) | Role::Panel(id), Some(size)) =
+            let (Role::ExtensionPopup(id) | Role::Panel(id), Some(size)) =
                 (self.role, size)
             else {
                 return 0;

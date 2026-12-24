@@ -1,0 +1,26 @@
+@import url('../theme/scrollbar.css');
+
+/* The line around a window above the page. It has whole pixels and is mostly a bit larger than its content, so
+   the line belongs to the window. The browser tells how large that is. */
+html[data-s2g-theme] {
+  overflow: hidden;
+  background: var(--s2g-surface-raised);
+}
+
+/* The content scrolls inside the line if the screen has no space for all of it. */
+body {
+  overflow-y: auto;
+  max-block-size: var(--window-space, none);
+}
+
+body::after {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  box-sizing: border-box;
+  inline-size: var(--window-width, 100%);
+  block-size: var(--window-height, 100%);
+  border: var(--s2g-border-width) solid var(--s2g-border-strong);
+  content: '';
+  pointer-events: none;
+}

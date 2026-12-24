@@ -15,7 +15,8 @@ use cef::{
 };
 
 use crate::{
-    deliveries, documents::Documents, first_paint, hang, interface, page_scheme, page_use,
+    content_size, deliveries, documents::Documents, first_paint, hang, interface, page_scheme,
+    page_use,
 };
 
 const MESSAGE: &str = "meow";
@@ -70,6 +71,7 @@ wrap_render_process_handler! {
             let is_known = page_use::answer(frame, message)
                 || deliveries::confirm(frame, message)
                 || first_paint::answer(frame, message)
+                || content_size::answer(frame, message)
                 || hang::answer(frame, message);
             is_known.into()
         }

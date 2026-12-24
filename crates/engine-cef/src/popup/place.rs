@@ -58,7 +58,11 @@ pub(crate) fn bounds(window: &BrowserWindow, size: &Size) -> Option<Rect> {
 
 /// How large a menu may get, which has to fit between its button and the end of the screen. The page scrolls
 /// if that is not enough.
-pub(crate) fn max_menu_size(window: &BrowserWindow) -> Option<Size> {
+pub(crate) fn max_menu_size(window: &BrowserWindow) -> Size {
+    space_below(window).unwrap_or(MAX_SIZE)
+}
+
+fn space_below(window: &BrowserWindow) -> Option<Size> {
     let Place { button, alignment } = window.popup.place.get()?;
     // It moves up instead.
     if matches!(alignment, Alignment::Pointer) {
