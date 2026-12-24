@@ -263,6 +263,7 @@ impl<E: Engine> Profile<E> {
             return;
         };
         let window = self.windows.remove(position);
+        self.forget_drag_with(id);
         if let Some(app) = window.app {
             if let Some(place) = &window.place {
                 self.apps.installed.set_place(&app, place);

@@ -147,4 +147,10 @@ impl<E: Engine> Profile<E> {
         self.engine().focus_interface(window);
         self.emit(window, &UiEvent::FocusAddressBar);
     }
+
+    pub(super) fn focus_address_bar_if_empty(&self, window: WindowId, tab: TabId) {
+        if self.tab(tab).is_some_and(|tab| tab.shown.url.is_empty()) {
+            self.focus_address_bar(window);
+        }
+    }
 }

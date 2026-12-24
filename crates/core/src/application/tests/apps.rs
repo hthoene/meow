@@ -312,3 +312,28 @@ fn an_app_of_a_locked_profile_waits_for_the_password() {
         "{calls:?}"
     );
 }
+
+#[test]
+fn no_tab_moves_into_the_window_of_an_app() {
+    let (mut fixture, _) = Fixture::with_app();
+    fixture.send(&json!({"type": "newTab"}));
+    fixture.take();
+    let topic = json!({"type": "tab", "id": 1});
+    fixture.send(&json!({"type": "openTabMenu", "topic": topic, "anchor": anchor()}));
+    fixture.send(&json!({"type": "describeTabMenu", "topic": null}));
+    let menu = &fixture.messages("tabMenu")[0]["menu"]["content"];
+    assert_eq!(menu["transfer"], json!("newWindow"));
+    fixture.take();
+    let transfer = |command: Value| json!({"type": "transfer", "command": command});
+    fixture.send(&transfer(json!({"type": "move", "id": 1, "window": 2})));
+    let pointer = json!({"x": 2000, "y": 20});
+    let drag = json!({"type": "drag", "id": 1, "pointer": pointer, "width": 200, "height": 32});
+    fixture.send(&transfer(drag));
+    let (calls, messages) = fixture.take();
+    assert!(
+        !calls.iter().any(|call| call.starts_with("move")),
+        "{calls:?}"
+    );
+    let told = |message: &Value| message["type"] == "tabIncoming";
+    assert!(!messages.iter().any(told), "{messages:?}");
+}

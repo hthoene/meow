@@ -1,5 +1,8 @@
 //! The window of a tab.
 
+mod owner;
+mod transfer;
+
 use std::rc::Rc;
 
 #[cfg(target_os = "linux")]
@@ -247,7 +250,8 @@ wrap_window_delegate! {
             _is_menu: Option<&mut i32>,
             _can_activate_menu: Option<&mut i32>,
         ) -> Option<Window> {
-            state::with(|state| state.window_of(self.id)?.native()).flatten()
+            let owner = state::with(|state| state.window_of(self.id)?.native()).flatten();
+            owner.filter(|_| !owner::IS_UNKNOWN_TO_CEF)
         }
 
         #[cfg(target_os = "linux")]
@@ -273,6 +277,9 @@ wrap_window_delegate! {
             if let Some(owner) = state::with(|state| state.window_of(self.id)).flatten() {
                 canvas::recolor_window(&owner, window);
                 owner.identify(window);
+                if let Some(main) = owner.native().filter(|_| owner::IS_UNKNOWN_TO_CEF) {
+                    owner::change(window, &main);
+                }
             }
             window.add_child_view(view.map(|view| View::from(&view)).as_mut());
         }

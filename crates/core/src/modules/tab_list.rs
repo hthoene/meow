@@ -61,9 +61,17 @@ impl TabList {
         }
     }
 
-    pub(crate) fn remove(&self, id: protocol::TabId) {
-        for window in self.write().iter_mut() {
+    /// Returns whether the tab was there.
+    pub(crate) fn remove(&self, id: protocol::TabId) -> bool {
+        let mut windows = self.write();
+        let window = windows
+            .iter_mut()
+            .find(|window| window.position(id).is_some());
+        if let Some(window) = window {
             window.tabs.retain(|tab| tab.id() != id);
+            true
+        } else {
+            false
         }
     }
 

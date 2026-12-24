@@ -32,6 +32,7 @@ mod shortcut;
 mod state;
 mod suggestion;
 mod tab;
+mod transfer;
 #[cfg(test)]
 mod typescript;
 mod update;
@@ -99,8 +100,9 @@ pub use state::{BrowserState, Platform, WindowState};
 pub use suggestion::{AddressInput, Suggestion, SuggestionCommand, SuggestionKind, SuggestionList};
 pub use tab::{
     ClosedTab, ClosedTabId, GroupName, StartTabs, Tab, TabId, TabMenu, TabMenuContent,
-    TabMenuTopic, TabPlace, TabSettings,
+    TabMenuTopic, TabPlace, TabSettings, TabTransfer,
 };
+pub use transfer::{DragImage, IncomingTab, OtherWindow, Point, TransferCommand, WindowId};
 pub use update::{
     UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings, UpdateStatus, Updates,
 };

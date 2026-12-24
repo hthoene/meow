@@ -36,6 +36,7 @@ mod tab_changes;
 mod tab_menu;
 mod tabs;
 mod tidying;
+mod transfer;
 mod unused;
 mod warnings;
 mod websites;
@@ -62,6 +63,7 @@ use self::{
     session::{Memory, Saved},
     shortcuts::Recording,
     tidying::Tidying,
+    transfer::DraggedTab,
     warnings::Warnings,
 };
 pub(crate) use self::{
@@ -173,6 +175,8 @@ pub(crate) struct Profile<E: Engine> {
     memory: Memory,
     pinned_tabs: PinnedTabs,
     tidying: Tidying,
+    /// The tab that the user drags outside of its bar.
+    dragged: Option<DraggedTab>,
     recording: Option<Recording>,
     /// What the user looked for last, in any tab.
     last_search: FindText,
@@ -214,6 +218,7 @@ impl<E: Engine> Profile<E> {
             memory: Memory::default(),
             pinned_tabs: PinnedTabs::default(),
             tidying: Tidying::default(),
+            dragged: None,
             recording: None,
             last_search: FindText::default(),
             last_request: 0,

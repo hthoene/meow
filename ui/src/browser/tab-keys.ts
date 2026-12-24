@@ -24,3 +24,25 @@ export function focusTarget(
       return undefined;
   }
 }
+
+/** Keeps exactly one tab reachable with the Tab key: the focused one, otherwise the visible one. */
+export class TabStop {
+  #button: HTMLButtonElement | undefined;
+
+  constructor(list: HTMLElement, active: () => HTMLButtonElement | undefined) {
+    list.addEventListener('focusin', ({ target }) => {
+      this.set(target);
+    });
+    list.addEventListener('focusout', ({ relatedTarget }) => {
+      if (!list.contains(relatedTarget as Node | null)) this.set(active());
+    });
+  }
+
+  set(target: EventTarget | null | undefined): void {
+    if (target === this.#button) return;
+    if (this.#button) this.#button.tabIndex = -1;
+    const button = target instanceof HTMLButtonElement ? target : undefined;
+    if (button) button.tabIndex = 0;
+    this.#button = button;
+  }
+}

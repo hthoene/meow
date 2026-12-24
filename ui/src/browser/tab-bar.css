@@ -97,6 +97,27 @@
   }
 }
 
+/* It follows the pointer outside of the bar, see `drag-image`. */
+.meow-tab[data-away] {
+  display: none;
+}
+
+/* Where a tab from another window goes. */
+.meow-drop-mark {
+  position: fixed;
+  z-index: 3;
+  inline-size: var(--s2g-focus-width);
+  block-size: var(--length);
+  border-radius: var(--s2g-radius-pill);
+  background: var(--s2g-accent-text);
+  pointer-events: none;
+
+  &[data-vertical] {
+    inline-size: var(--length);
+    block-size: var(--s2g-focus-width);
+  }
+}
+
 /* A fine line between two resting tabs. */
 .meow-tab + .meow-tab:not(:hover, :has(> [aria-selected='true']))::before {
   content: '';

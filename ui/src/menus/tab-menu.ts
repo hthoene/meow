@@ -1,6 +1,15 @@
 import { isWebsite, splitAddress } from '../browser/address.ts';
+import { tabTitle } from '../browser/tab-view.ts';
 import { texts } from '../language.ts';
-import type { ClosedTab, TabMenuContent, TabMenuTopic, UiCommand } from '../protocol.ts';
+import type {
+  ClosedTab,
+  TabId,
+  TabMenuContent,
+  TabMenuTopic,
+  TabTransfer,
+  UiCommand,
+  WindowId,
+} from '../protocol.ts';
 import { Menu } from './menu.ts';
 
 /** What the menu was opened for, to return to it from the closed tabs. */
@@ -23,8 +32,10 @@ function createEntries(content: TabMenuContent): HTMLElement[] {
       return [...createTabEntries(content), createDivider(), ...createReopen(content.canReopen)];
     case 'bar':
       return [createEntry(texts().newTab, { type: 'newTab' }), ...createReopen(content.canReopen)];
+    case 'windows':
+      return createWindows(content);
     case 'recentlyClosed':
-      return [createBack(), ...content.tabs.map(createClosed)];
+      return [createBack(texts().recentlyClosed), ...content.tabs.map(createClosed)];
   }
 }
 
@@ -33,12 +44,14 @@ function createTabEntries({
   pinned,
   hasOthers,
   hasNext,
+  transfer,
 }: Extract<TabMenuContent, { type: 'tab' }>): HTMLElement[] {
   const pin = pinned ? texts().unpinTab : texts().pinTab;
   return [
     createEntry(texts().reload, { type: 'reload', id }),
     createEntry(texts().duplicateTab, { type: 'duplicateTab', id }),
     createEntry(pin, { type: 'pinTab', id, pinned: !pinned }),
+    ...createTransfer(id, transfer),
     createDivider(),
     createEntry(texts().close, { type: 'closeTab', id }),
     createEntry(texts().closeOtherTabs, hasOthers && { type: 'closeOtherTabs', id }),
@@ -47,16 +60,59 @@ function createTabEntries({
 }
 
 function createReopen(canReopen: boolean): HTMLElement[] {
-  const recent = createEntry(
-    texts().recentlyClosed,
-    canReopen && { type: 'describeTabMenu', topic: { type: 'recentlyClosed' } },
-  );
-  recent.ariaHasPopup = 'menu';
+  const recent = createSubmenu(texts().recentlyClosed, canReopen && { type: 'recentlyClosed' });
   return [createEntry(texts().reopenTab, canReopen && { type: 'reopenTab', id: null }), recent];
 }
 
-function createBack(): HTMLElement {
-  const back = createEntry(texts().recentlyClosed, { type: 'describeTabMenu', topic: origin });
+function createTransfer(id: TabId, transfer: TabTransfer): HTMLElement[] {
+  switch (transfer) {
+    case 'impossible':
+      return [];
+    case 'windows':
+      return [createSubmenu(texts().moveToWindow, { type: 'windows', id })];
+    case 'nowhere':
+      return [createEntry(texts().moveToNewWindow, false)];
+    case 'newWindow':
+      return [createEntry(texts().moveToNewWindow, moveTo(id, null))];
+  }
+}
+
+function createWindows({
+  id,
+  canLeave,
+  windows,
+}: Extract<TabMenuContent, { type: 'windows' }>): HTMLElement[] {
+  return [
+    createBack(texts().moveToWindow),
+    createEntry(texts().newWindow, canLeave && moveTo(id, null)),
+    createDivider(),
+    ...windows.map(({ id: window, tab, others }) => {
+      const entry = createEntry(tabTitle(tab), moveTo(id, window));
+      entry.title = tabTitle(tab);
+      if (others > 0) entry.append(createNote(texts().otherTabs(others)));
+      return entry;
+    }),
+  ];
+}
+
+function moveTo(id: TabId, window: WindowId | null): UiCommand {
+  return { type: 'transfer', command: { type: 'move', id, window } };
+}
+
+function createSubmenu(name: string, topic: TabMenuTopic | false): HTMLElement {
+  const entry = createEntry(name, topic && { type: 'describeTabMenu', topic });
+  entry.ariaHasPopup = 'menu';
+  return entry;
+}
+
+function createNote(text: string): HTMLElement {
+  const note = document.createElement('small');
+  note.textContent = text;
+  return note;
+}
+
+function createBack(name: string): HTMLElement {
+  const back = createEntry(name, { type: 'describeTabMenu', topic: origin });
   back.dataset['back'] = '';
   back.ariaDescription = texts().back;
   return back;
@@ -65,10 +121,8 @@ function createBack(): HTMLElement {
 function createClosed({ id, title, url }: ClosedTab): HTMLElement {
   const { host } = isWebsite(url) ? new URL(url) : splitAddress(url, null);
   const entry = createEntry(title || url, { type: 'reopenTab', id });
-  const website = document.createElement('small');
-  website.textContent = host.replace(/^www\./, '');
   entry.title = url;
-  if (host) entry.append(website);
+  if (host) entry.append(createNote(host.replace(/^www\./, '')));
   return entry;
 }
 

@@ -6,7 +6,7 @@ use crate::{
     FindCommand, GroupName, HistoryCommand, ImportCommand, MainMenuEntry, Menu, PageAction,
     Password, Privacy, ProfileId, ProfileLook, ProfileOptions, QuestionAnswer, QuestionId, Rect,
     SearchSettings, SettingValue, ShortcutCommand, SuggestionCommand, TabId, TabMenuTopic,
-    TabSettings, UpdateSettings, WarningId, WebsiteCommand, ZoomStep,
+    TabSettings, TransferCommand, UpdateSettings, WarningId, WebsiteCommand, ZoomStep,
 };
 
 /// Where the page with the settings opens.
@@ -108,6 +108,9 @@ pub enum UiCommand {
     /// [`UiEvent::TabMenu`](crate::UiEvent::TabMenu).
     DescribeTabMenu {
         topic: Option<TabMenuTopic>,
+    },
+    Transfer {
+        command: TransferCommand,
     },
     /// Replaces the settings for tabs, like [`UiCommand::SetAppearance`].
     SetTabSettings {

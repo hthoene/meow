@@ -25,10 +25,11 @@ type QueryTree = unsafe extern "C" fn(
     *mut c_uint,
 ) -> c_int;
 type Free = unsafe extern "C" fn(*mut c_void) -> c_int;
-type Synchronize = unsafe extern "C" fn(*mut XDisplay, c_int) -> c_int;
+pub(crate) type Synchronize = unsafe extern "C" fn(*mut XDisplay, c_int) -> c_int;
 
-type ErrorHandler = unsafe extern "C" fn(*mut XDisplay, *mut c_void) -> c_int;
-type SetErrorHandler = unsafe extern "C" fn(Option<ErrorHandler>) -> Option<ErrorHandler>;
+pub(crate) type ErrorHandler = unsafe extern "C" fn(*mut XDisplay, *mut c_void) -> c_int;
+pub(crate) type SetErrorHandler =
+    unsafe extern "C" fn(Option<ErrorHandler>) -> Option<ErrorHandler>;
 
 /// The name of X11 for no picture at all.
 const NONE: c_ulong = 0;
@@ -81,12 +82,15 @@ unsafe fn clear_backgrounds(display: *mut XDisplay, window: c_ulong) -> Option<(
 }
 
 /// The inner window can be gone by now. Xlib would end the program because of that.
-unsafe extern "C" fn ignore_error(_display: *mut XDisplay, _error: *mut c_void) -> c_int {
+pub(crate) unsafe extern "C" fn ignore_error(
+    _display: *mut XDisplay,
+    _error: *mut c_void,
+) -> c_int {
     0
 }
 
 /// A function of Xlib. Chromium brings the library, so it stays loaded.
-unsafe fn function<T>(name: &CStr) -> Option<T> {
+pub(crate) unsafe fn function<T>(name: &CStr) -> Option<T> {
     // SAFETY: the name ends with a zero.
     let found = unsafe { libc::dlsym(libc::RTLD_DEFAULT, name.as_ptr()) };
     // SAFETY: the caller names the type of the function, which has the size of a pointer.

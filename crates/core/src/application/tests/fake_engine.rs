@@ -11,11 +11,11 @@ use serde_json::Value;
 
 use crate::{
     Backdrop, BrowsingData, Certificate, ConnectionPrivacy, DialogId, DownloadId, DownloadRequest,
-    DownloadSettings, Engine, EngineTool, FindStep, Insets, Kept, Menu, ModulePlace, NewProfile,
-    PageAction, PageCommand, Permission, PermissionRequestId, PermissionSite, PopupId, ProfileId,
-    QuestionAnswer, Rect, Reminder, RestartReason, SitePermission, Sites, SuggestionWindow, TabId,
-    TabPages, TimeSpan, UpdateService, UpdateSettings, UpdateStatus, WebsitePrivacy, WindowContent,
-    WindowId, WindowPlace, ZoomStep,
+    DownloadSettings, DragImage, Engine, EngineTool, FindStep, Insets, Kept, Menu, ModulePlace,
+    NewProfile, PageAction, PageCommand, Permission, PermissionRequestId, PermissionSite, Point,
+    PointerSpot, PopupId, ProfileId, QuestionAnswer, Rect, Reminder, RestartReason, SitePermission,
+    Sites, SuggestionWindow, TabId, TabMover, TabPages, TimeSpan, UpdateService, UpdateSettings,
+    UpdateStatus, WebsitePrivacy, WindowContent, WindowId, WindowPlace, ZoomStep,
 };
 
 /// Records what the browser asks for.
@@ -326,6 +326,31 @@ impl Engine for FakeEngine {
         _kept: Kept,
     ) {
         self.log(format!("run in {} for {module}", tab.0));
+    }
+}
+
+/// All windows lie beside each other. The position tells which one it is and what is in it.
+impl TabMover for FakeEngine {
+    fn can_move_tabs(&self) -> bool {
+        true
+    }
+    fn move_tab(&self, tab: TabId, window: WindowId) {
+        self.log(format!("move {} to {}", tab.0, window.0));
+    }
+    fn locate(&self, _window: WindowId, point: Point, windows: &[WindowId]) -> PointerSpot {
+        let mut windows = windows.iter();
+        let window = windows.find(|window| point.x.total_cmp(&f64::from(window.0 * 1000)).is_eq());
+        PointerSpot {
+            desktop: (500, 400),
+            interface: window.map(|window| (*window, Point { x: 0.0, y: point.y })),
+        }
+    }
+    fn control_drag_image(&self, window: WindowId, action: DragImage) {
+        self.log(match action {
+            DragImage::Prepare => format!("prepare the image in {}", window.0),
+            DragImage::Show { .. } => format!("show the image in {}", window.0),
+            DragImage::Close => format!("close the image in {}", window.0),
+        });
     }
 }
 

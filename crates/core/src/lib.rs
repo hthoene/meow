@@ -49,11 +49,11 @@ pub use clock::{Clock, system_time};
 pub use default_browser::DefaultBrowserService;
 pub use engine::{
     AppWindow, Arguments, ClickTarget, DialogId, DialogKind, DialogRequest, DownloadReport,
-    DownloadRequest, DownloadStatus, Engine, EngineEvent, EngineFolders, EngineTool, EventHandler,
-    FindStep, Insets, MediaKind, MenuAction, MenuChoice, MenuEntry, ModulePlace, NavigationStep,
-    NewProfile, NewTab, PageCommand, PageFailure, PagePlace, PermissionRequest,
-    PermissionRequestId, PermissionSite, ProfileEvent, Reminder, Sites, SuggestionWindow,
-    TabChange, TabEvent, TabPage, TabPages, WindowContent, WindowEvent, WindowId,
+    DownloadRequest, DownloadStatus, DragImage, Engine, EngineEvent, EngineFolders, EngineTool,
+    EventHandler, FindStep, Insets, MediaKind, MenuAction, MenuChoice, MenuEntry, ModulePlace,
+    NavigationStep, NewProfile, NewTab, PageCommand, PageFailure, PagePlace, PermissionRequest,
+    PermissionRequestId, PermissionSite, PointerSpot, ProfileEvent, Reminder, Sites,
+    SuggestionWindow, TabChange, TabEvent, TabMover, TabPage, TabPages, WindowContent, WindowEvent,
 };
 pub use extension::{Extension, ExtensionSource, ExtensionStatus, ManifestError};
 pub use file_opener::FileOpener;
@@ -65,9 +65,9 @@ pub use meow_ui_protocol::{
     Connection, ConnectionPrivacy, Danger, Decision, DefaultBrowser, DownloadFailure, DownloadId,
     DownloadSettings, ExtensionId, FindCommand, FindResult, FindText, HttpsMode, ImportProblem,
     Imported, Menu, MessageReply, PageAction, PageAddress, PageProblem, PageText, Password,
-    Permission, Platform, PopupId, ProfileEntry, ProfileId, QuestionAnswer, Rect, SecureDns, Site,
-    SitePermission, TabId, TimeSpan, UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings,
-    UpdateStatus, WebsitePrivacy, WindowState, Zoom, ZoomStep,
+    Permission, Platform, Point, PopupId, ProfileEntry, ProfileId, QuestionAnswer, Rect, SecureDns,
+    Site, SitePermission, TabId, TimeSpan, UpdateChannel, UpdateMode, UpdateObstacle,
+    UpdateSettings, UpdateStatus, WebsitePrivacy, WindowId, WindowState, Zoom, ZoomStep,
 };
 pub use modules::{Additions, IsolatedScript, Kept, OwnFile, OwnPages, WebHooks};
 pub use programs::Programs;

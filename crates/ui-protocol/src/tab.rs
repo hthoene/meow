@@ -3,7 +3,8 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Appearance, BlockedPopup, Connection, PageAddress, PageQuestion, TabMedia, WebsiteName, Zoom,
+    Appearance, BlockedPopup, Connection, OtherWindow, PageAddress, PageQuestion, TabMedia,
+    WebsiteName, Zoom,
 };
 
 /// Identifies a tab for as long as the browser runs.
@@ -163,9 +164,26 @@ pub enum TabMenuTopic {
     Tab {
         id: TabId,
     },
+    /// The windows to which this tab can move.
+    Windows {
+        id: TabId,
+    },
     /// The free space beside the tabs.
     Bar,
     RecentlyClosed,
+}
+
+/// Where a tab can move, apart from the bar it is in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub enum TabTransfer {
+    Impossible,
+    /// It is already the only one of the only window.
+    Nowhere,
+    NewWindow,
+    /// To a window that is already open, or a new one.
+    Windows,
 }
 
 /// Everything a menu of the tab bar shows.
@@ -192,7 +210,14 @@ pub enum TabMenuContent {
         has_others: bool,
         /// The same for [`UiCommand::CloseTabsAfter`](crate::UiCommand::CloseTabsAfter).
         has_next: bool,
+        transfer: TabTransfer,
         can_reopen: bool,
+    },
+    Windows {
+        id: TabId,
+        /// Whether the tab can get a window of its own, because it is not the only one.
+        can_leave: bool,
+        windows: Vec<OtherWindow>,
     },
     Bar {
         can_reopen: bool,

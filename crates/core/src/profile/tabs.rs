@@ -342,6 +342,7 @@ impl<E: Engine> Profile<E> {
         let removed = removed.filter(|_| !is_closing);
         let closed = removed.and_then(|(index, tab)| self.remember_closed(id, index, &tab));
         self.warnings.forget(tab);
+        self.forget_drag_of(tab);
         self.apps.offers.forget(tab);
         self.follow_visit(tab, None);
         self.stop_waiting_for(tab);
@@ -387,14 +388,8 @@ impl<E: Engine> Profile<E> {
             self.show_active(id);
         }
     }
-
-    fn focus_address_bar_if_empty(&self, window: WindowId, tab: TabId) {
-        if self.tab(tab).is_some_and(|tab| tab.shown.url.is_empty()) {
-            self.focus_address_bar(window);
-        }
-    }
 }
 
-fn position(index: usize) -> u32 {
+pub(super) fn position(index: usize) -> u32 {
     u32::try_from(index).unwrap_or(u32::MAX)
 }

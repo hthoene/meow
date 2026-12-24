@@ -22,7 +22,9 @@ use crate::{
     display::Display,
     downloads::DownloadEvents,
     find_bar::{Focus, Matches},
-    first_paint, hang,
+    first_paint,
+    floating::Content,
+    hang,
     hooks::Hooks,
     interface, manifest,
     navigation::{Load, Requests},
@@ -44,8 +46,8 @@ pub(crate) enum Role {
     Menu(WindowId),
     /// The panel of a module, which is a page in a popup.
     Panel(WindowId),
-    /// The page of the interface with the suggestions of the address bar.
-    Suggestions(WindowId),
+    /// A page of the interface that never gets the keyboard focus.
+    Floating(WindowId, Content),
     /// The page of the interface that searches this tab.
     FindBar(TabId),
     /// A page of Chromium that never appears, for the call with this number.
@@ -102,7 +104,7 @@ wrap_client! {
         }
 
         fn focus_handler(&self) -> Option<FocusHandler> {
-            matches!(self.role, Role::FindBar(_) | Role::Suggestions(_)).then(Focus::new)
+            matches!(self.role, Role::FindBar(_) | Role::Floating(..)).then(Focus::new)
         }
 
         fn find_handler(&self) -> Option<FindHandler> {

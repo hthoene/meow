@@ -31,6 +31,7 @@ mod sessions;
 mod shortcuts;
 mod suggestions;
 mod tidying;
+mod transfer;
 mod updates;
 mod warnings;
 mod websites;

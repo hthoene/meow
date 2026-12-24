@@ -2,12 +2,12 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     AddOn, AddOnInstallation, AppOffer, Appearance, BookmarkBar, BookmarkMenu, BookmarkMenuTopic,
-    BrowserState, DecidedWebsite, DefaultBrowser, Download, DownloadSettings, ExtensionAction,
-    ExtensionSettings, ExternalExtension, FindBar, FindResult, HistoryList, ImportResult,
-    InstalledApp, Menu, ModuleButton, ModuleSettings, OtherProfile, PageAddress, PageSteps,
-    PasswordAction, PasswordProblem, Privacy, ProfileChoice, Profiles, SearchSettings,
-    ShortcutGroup, ShortcutProblem, ShownMenu, SuggestionList, Tab, TabId, TabMenu, TabPlace,
-    TabSettings, TimeSpan, Updates, Warning, WarningId, WebsiteDetails, WindowState,
+    BrowserState, DecidedWebsite, DefaultBrowser, Download, DownloadSettings, DragImage,
+    ExtensionAction, ExtensionSettings, ExternalExtension, FindBar, FindResult, HistoryList,
+    ImportResult, IncomingTab, InstalledApp, Menu, ModuleButton, ModuleSettings, OtherProfile,
+    PageAddress, PageSteps, PasswordAction, PasswordProblem, Privacy, ProfileChoice, Profiles,
+    SearchSettings, ShortcutGroup, ShortcutProblem, ShownMenu, SuggestionList, Tab, TabId, TabMenu,
+    TabPlace, TabSettings, TimeSpan, Updates, Warning, WarningId, WebsiteDetails, WindowState,
 };
 
 /// What the core reports to the interface.
@@ -61,6 +61,13 @@ pub enum UiEvent {
     },
     TabMenu {
         menu: Box<TabMenu>,
+    },
+    /// A tab from another window is over the interface of this one, or not any more.
+    TabIncoming {
+        tab: Option<IncomingTab>,
+    },
+    DragImage {
+        image: Box<DragImage>,
     },
     WindowChanged {
         window: WindowState,

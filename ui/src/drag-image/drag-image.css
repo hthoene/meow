@@ -1,0 +1,48 @@
+@import url('../theme/appearance.css');
+@import url('../site-icon.css');
+
+svg {
+  flex: none;
+  inline-size: var(--s2g-icon-size);
+  block-size: var(--s2g-icon-size);
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+body {
+  container-type: inline-size;
+}
+
+/* The page is the tab, and the window around it is as large as that. */
+.meow-drag-image {
+  display: flex;
+  align-items: center;
+  gap: var(--s2g-space-2);
+  box-sizing: border-box;
+  block-size: 100vh;
+  padding-inline: var(--s2g-space-2);
+  border: var(--s2g-border-width) solid var(--s2g-border-strong);
+  background: var(--s2g-surface-raised);
+  color: var(--s2g-text);
+  font-size: var(--s2g-font-size-body);
+
+  & > span:last-child {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Pinned tabs only show their icon. */
+  @container (inline-size < 3.5rem) {
+    justify-content: center;
+    padding: 0;
+
+    & > span:last-child {
+      display: none;
+    }
+  }
+}

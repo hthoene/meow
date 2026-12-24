@@ -2,6 +2,7 @@
 
 mod dialog;
 mod download;
+mod drag;
 mod event;
 mod menu;
 mod page;
@@ -27,6 +28,7 @@ use meow_module_api::{
 pub use self::{
     dialog::{DialogId, DialogKind, DialogRequest},
     download::{DownloadReport, DownloadRequest, DownloadStatus},
+    drag::{DragImage, PointerSpot, TabMover},
     event::{
         Arguments, EngineEvent, EventHandler, FindStep, PagePlace, ProfileEvent, Reminder,
         TabEvent, WindowEvent,
@@ -41,7 +43,7 @@ use crate::{
     Anchor, AppId, Backdrop, BrowsingData, Certificate, ConnectionPrivacy, DownloadId,
     DownloadSettings, ExtensionId, Kept, Menu, OwnPages, PageAction, Permission, PopupId,
     ProfileId, QuestionAnswer, Rect, SitePermission, TabId, TimeSpan, WebHooks, WebsitePrivacy,
-    WindowPlace, ZoomStep,
+    WindowId, WindowPlace, ZoomStep,
 };
 
 /// The websites that a module may work on.
@@ -51,7 +53,7 @@ pub type Sites = Arc<[UrlPattern]>;
 /// Results arrive as an [`EngineEvent`], never from inside the call.
 ///
 /// A profile has windows, and a window has tabs. Profiles share nothing but the process.
-pub trait Engine {
+pub trait Engine: TabMover {
     /// Prepares a profile. It can be used once [`ProfileEvent::Ready`] arrives.
     fn open_profile(&self, profile: NewProfile);
     /// Gives up a profile whose windows are gone and closes its files. The engine ends with the last
@@ -294,10 +296,6 @@ pub enum SuggestionWindow {
     },
     Hide,
 }
-
-/// Identifies a window for as long as the browser runs.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct WindowId(pub u32);
 
 /// What the engine needs to know about a profile.
 #[expect(missing_debug_implementations, reason = "the hooks belong to modules")]
