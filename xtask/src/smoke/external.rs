@@ -146,7 +146,7 @@ fn try_loop(devtools: u16, is_shown: &str) -> Result<(), Error> {
     let start = Instant::now();
     let (mut round, mut hangs) = (0_u64, 0);
     let mut slowest = Duration::ZERO;
-    while start.elapsed() < Duration::from_secs(minutes * 60) && hangs < 6 {
+    while start.elapsed() < Duration::from_secs(minutes * 60) && hangs < 2 {
         round += 1;
         // Every second round does not wait for the toolbar, so it switches off earlier.
         let is_early = round % 2 == 0;
