@@ -1,0 +1,228 @@
+@import url('../theme/appearance.css');
+
+.meow-json-xml {
+  --meow-number-width: 2.5rem;
+  --meow-fold-width: 1.75rem;
+
+  padding: var(--s2g-space-4) 0 var(--s2g-space-6);
+  font-size: var(--s2g-font-size-body);
+}
+
+.meow-json-xml-sheet {
+  font-family: var(--s2g-font-mono);
+  font-size: round(calc(var(--s2g-font-size-body) * 1.06), var(--s2g-border-width));
+  line-height: 1.6;
+  font-variant-ligatures: none;
+}
+
+.meow-json-xml-block {
+  overflow: clip;
+}
+
+.meow-json-xml-row {
+  display: grid;
+  grid-template-columns:
+    minmax(var(--meow-number-width), max-content) var(--meow-fold-width)
+    minmax(0, 1fr);
+  padding-inline-end: var(--s2g-space-6);
+}
+
+.meow-json-xml-row-number {
+  color: color-mix(in srgb, var(--s2g-text-muted) 65%, transparent);
+  text-align: end;
+  user-select: none;
+}
+
+.meow-json-xml-fold {
+  display: grid;
+  place-items: center;
+  block-size: 1lh;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--s2g-text-muted);
+  font: inherit;
+  user-select: none;
+
+  &:hover {
+    color: var(--s2g-text);
+  }
+
+  & > svg {
+    inline-size: 0.875rem;
+    block-size: 0.875rem;
+  }
+}
+
+.meow-json-xml-code {
+  margin-inline-start: calc(var(--meow-depth, 0) * 2ch);
+  padding-inline-start: 2ch;
+  overflow-wrap: anywhere;
+  text-indent: -2ch;
+  white-space: pre-wrap;
+}
+
+.meow-json-xml-row[data-continues] .meow-json-xml-code {
+  text-indent: 0;
+}
+
+.meow-json-xml a {
+  color: inherit;
+  text-decoration-color: color-mix(in srgb, currentcolor 45%, transparent);
+  text-underline-offset: 0.2em;
+}
+
+.meow-json-xml-string {
+  color: var(--s2g-syntax-string);
+}
+
+.meow-json-xml-number {
+  color: var(--s2g-syntax-number);
+}
+
+.meow-json-xml-word {
+  color: var(--s2g-syntax-keyword);
+}
+
+.meow-json-xml-punctuation {
+  color: var(--s2g-text-muted);
+}
+
+.meow-json-xml-comment {
+  color: var(--s2g-syntax-comment);
+}
+
+.meow-json-xml-attribute {
+  color: var(--s2g-text-secondary);
+}
+
+.meow-json-xml-chip {
+  margin-inline: 0.5ch;
+  padding: 0 0.75ch;
+  border: 0;
+  border-radius: var(--s2g-radius-xs);
+  background: var(--s2g-surface-sunken);
+  color: var(--s2g-text-secondary);
+  font-family: var(--s2g-font-sans);
+  font-size: var(--s2g-font-size-sm);
+  line-height: inherit;
+  text-indent: 0;
+  user-select: none;
+
+  &:hover {
+    color: var(--s2g-text);
+  }
+}
+
+.meow-json-xml-row[data-wrong] {
+  background: var(--s2g-danger-soft);
+
+  & .meow-json-xml-row-number {
+    color: var(--s2g-text);
+  }
+}
+
+.meow-json-xml-wrong {
+  border-block-end: var(--s2g-focus-width) solid var(--s2g-danger);
+}
+
+.meow-json-xml-problem {
+  /* The text begins where that of the rows does, and ends before the symbols. */
+  margin-block: 0 var(--s2g-space-4);
+  margin-inline: calc(var(--meow-number-width) + var(--meow-fold-width))
+    calc(8 * var(--s2g-space-6));
+  color: var(--s2g-text-secondary);
+
+  & strong {
+    color: var(--s2g-text);
+    font-weight: var(--s2g-weight-semibold);
+  }
+}
+
+.meow-json-xml-line {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--s2g-text);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.meow-json-xml-tools {
+  position: fixed;
+  z-index: 1;
+  inset-block-start: round(var(--s2g-space-3), 1px);
+  inset-inline-end: round(var(--s2g-space-3), 1px);
+  display: flex;
+  padding: calc(var(--s2g-space-1) / 2);
+  border: var(--s2g-border-width) solid var(--s2g-border);
+  border-radius: var(--s2g-radius-md);
+  background: var(--s2g-surface-raised);
+  user-select: none;
+}
+
+.meow-json-xml-tool {
+  display: grid;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--s2g-radius-sm);
+  background: transparent;
+  color: var(--s2g-text-secondary);
+
+  &:hover {
+    background: var(--s2g-surface-sunken);
+    color: var(--s2g-text);
+  }
+
+  &[aria-pressed='true'] {
+    background: var(--s2g-accent-soft);
+    color: var(--s2g-text);
+  }
+
+  & > svg {
+    inline-size: var(--s2g-icon-size);
+    block-size: var(--s2g-icon-size);
+  }
+}
+
+.meow-json-xml-fold > svg,
+.meow-json-xml-tool > svg {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Only for screen readers. */
+.meow-json-xml-status {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+::highlight(meow-json-xml-hit) {
+  background-color: color-mix(in srgb, var(--s2g-accent-text) 24%, var(--s2g-surface));
+  color: var(--s2g-text);
+}
+
+::highlight(meow-json-xml-current) {
+  background-color: var(--s2g-accent);
+  color: var(--s2g-on-accent);
+}
+
+@media print {
+  .meow-json-xml-tools {
+    display: none;
+  }
+
+  .meow-json-xml * {
+    color: CanvasText;
+  }
+}

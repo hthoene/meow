@@ -32,6 +32,7 @@ const MODULES: &[ModuleEntry] = &[
     meow_module_ad_blocking::MODULE,
     meow_module_dangerous_websites::MODULE,
     meow_module_tidy_tabs::MODULE,
+    meow_module_json_xml::MODULE,
 ];
 
 entry_point!(config);

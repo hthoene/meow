@@ -4,25 +4,27 @@
 //! page cannot reach it. A tab is connected to it as soon as a module needs that.
 
 mod media;
+mod scripts;
 
 use std::{collections::HashMap, sync::Arc};
 
-use cef::{
-    Browser, DevToolsMessageObserver, ImplBrowser, ImplBrowserHost, ImplDevToolsMessageObserver,
-    Registration, WrapDevToolsMessageObserver, rc::Rc, wrap_dev_tools_message_observer,
+use self::scripts::Installed;
+use crate::{
+    document_view::{BESIDE, REPORT},
+    page_code,
+    state::{self, State},
 };
-use meow_core::{IsolatedScript, Kept, PageCommand, ProfileEvent, TabId};
+use cef::{
+    Browser, CefString, DevToolsMessageObserver, ImplBrowser, ImplBrowserHost,
+    ImplDevToolsMessageObserver, Registration, WrapDevToolsMessageObserver, rc::Rc,
+    wrap_dev_tools_message_observer,
+};
+use meow_core::{Kept, PageCommand, ProfileEvent, TabId};
 use meow_module_api::{
     Error, ErrorKind, UrlPattern,
     pages::{ScriptResult, ScriptRunId, ScriptWorld},
 };
 use serde_json::{Value, json};
-use tracing::warn;
-
-use crate::{
-    page_code,
-    state::{self, State},
-};
 
 /// The connection to one tab.
 pub(crate) struct Inspector {
@@ -37,13 +39,6 @@ pub(crate) struct Inspector {
     worlds: HashMap<String, World>,
     /// Collected while the state is borrowed, because CEF may answer at once.
     outbox: Vec<Value>,
-}
-
-struct Installed {
-    code: Arc<str>,
-    /// Chromium's name for the script, once it is known.
-    identifier: Option<String>,
-    is_wanted: bool,
 }
 
 pub(crate) enum Question {
@@ -75,10 +70,20 @@ enum World {
     Ready(Value),
 }
 
-struct Code {
+pub(crate) struct Code {
     text: String,
     run: Option<ScriptRunId>,
     kept: Kept,
+}
+
+impl From<String> for Code {
+    fn from(text: String) -> Self {
+        Self {
+            text,
+            run: None,
+            kept: Kept::default(),
+        }
+    }
 }
 
 impl Inspector {
@@ -107,54 +112,6 @@ impl Inspector {
             .push(json!({ "id": id, "method": method, "params": parameters }));
     }
 
-    /// Installs scripts that are missing and removes those that are not wanted any more.
-    fn install(&mut self, scripts: &[IsolatedScript]) {
-        for installed in &mut self.scripts {
-            installed.is_wanted = scripts
-                .iter()
-                .any(|script| Arc::ptr_eq(&script.script, &installed.code));
-        }
-        for script in scripts {
-            let mut installed = self.scripts.iter();
-            if installed.any(|installed| Arc::ptr_eq(&installed.code, &script.script)) {
-                continue;
-            }
-            self.scripts.push(Installed {
-                code: script.script.clone(),
-                identifier: None,
-                is_wanted: true,
-            });
-            let parameters = json!({
-                "source": page_code::isolated(script),
-                "worldName": world_name(&script.module),
-            });
-            let question = Question::AddScript(script.script.clone());
-            self.ask(
-                "Page.addScriptToEvaluateOnNewDocument",
-                &parameters,
-                Some(question),
-            );
-        }
-        self.remove_unwanted();
-    }
-
-    fn remove_unwanted(&mut self) {
-        let is_removable = |script: &Installed| !script.is_wanted && script.identifier.is_some();
-        let (removed, kept) = std::mem::take(&mut self.scripts)
-            .into_iter()
-            .partition(is_removable);
-        self.scripts = kept;
-        let removed: Vec<Installed> = removed;
-        for identifier in removed.into_iter().filter_map(|script| script.identifier) {
-            let parameters = json!({ "identifier": identifier });
-            self.ask(
-                "Page.removeScriptToEvaluateOnNewDocument",
-                &parameters,
-                None,
-            );
-        }
-    }
-
     fn evaluate(&mut self, code: Code, context: Option<&Value>) {
         let mut parameters = json!({
             "expression": code.text,
@@ -169,7 +126,7 @@ impl Inspector {
     }
 
     /// Runs code in the environment of a module, and creates that first if the page has none.
-    fn evaluate_isolated(&mut self, module: &str, code: Code) {
+    pub(crate) fn evaluate_isolated(&mut self, module: &str, code: Code) {
         match self.worlds.get_mut(module) {
             Some(World::Creating(waiting)) => waiting.push(code),
             Some(World::Ready(context)) => {
@@ -189,20 +146,7 @@ impl Inspector {
     /// Continues with an answer. Returns the result if it was the last one.
     fn receive(&mut self, id: i32, succeeded: bool, answer: &Value) -> Option<Outcome> {
         match self.waiting.remove(&id)? {
-            Question::AddScript(code) => {
-                let identifier = answer
-                    .get("identifier")
-                    .and_then(Value::as_str)
-                    .map(str::to_owned);
-                let mut scripts = self.scripts.iter_mut();
-                if let Some(script) = scripts.find(|script| Arc::ptr_eq(&script.code, &code)) {
-                    script.identifier = identifier;
-                }
-                if !succeeded {
-                    warn!("a script of a module could not be added to a tab");
-                }
-                self.remove_unwanted();
-            }
+            Question::AddScript(code) => self.confirm_script(&code, succeeded, answer),
             Question::FindFrame { module } => {
                 let parameters = json!({
                     "frameId": answer.pointer("/frameTree/frame/id"),
@@ -216,6 +160,12 @@ impl Inspector {
                     .get("executionContextId")
                     .cloned()
                     .unwrap_or_default();
+                if module == BESIDE {
+                    // Chromium only gives the function to environments that exist already.
+                    let parameters =
+                        json!({ "name": REPORT, "executionContextName": world_name(BESIDE) });
+                    self.ask("Runtime.addBinding", &parameters, None);
+                }
                 let world = World::Ready(context.clone());
                 if let Some(World::Creating(waiting)) = self.worlds.insert(module, world) {
                     for code in waiting {
@@ -275,16 +225,6 @@ fn outcome(succeeded: bool, answer: &Value) -> Result<String, Error> {
 }
 
 impl State {
-    /// Gives a new tab the scripts of all modules.
-    pub(crate) fn inspect(&self, tab: TabId, browser: &Browser, scripts: &[IsolatedScript]) {
-        let is_connected = self.inspectors.borrow().contains_key(&tab);
-        if !is_connected && scripts.is_empty() {
-            return;
-        }
-        self.connect_inspector(tab, browser);
-        self.with_inspector(tab, |inspector| inspector.install(scripts));
-    }
-
     pub(crate) fn connect_inspector(&self, tab: TabId, browser: &Browser) {
         let is_connected = self.inspectors.borrow().contains_key(&tab);
         if !is_connected {
@@ -370,6 +310,19 @@ wrap_dev_tools_message_observer! {
     }
 
     impl DevToolsMessageObserver {
+        fn on_dev_tools_event(
+            &self,
+            _browser: Option<&mut Browser>,
+            method: Option<&CefString>,
+            event: Option<&[u8]>,
+        ) {
+            if method.is_some_and(|method| method.to_string() == "Runtime.bindingCalled") {
+                let event = event.and_then(|event| serde_json::from_slice(event).ok());
+                let event = event.unwrap_or_default();
+                state::with(|state| state.receive_from_beside(self.tab, &event));
+            }
+        }
+
         fn on_dev_tools_method_result(
             &self,
             _browser: Option<&mut Browser>,

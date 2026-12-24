@@ -9,7 +9,10 @@ use cef::{
     TransitionType, V8Context, V8Value, WrapLoadHandler, rc::Rc, wrap_load_handler,
 };
 
-use crate::{canvas, error_page, interface, manifest, page_code::LOAD_ADDITIONS, page_use, zoom};
+use crate::{
+    canvas, document_view, error_page, interface, manifest, page_code::LOAD_ADDITIONS, page_use,
+    zoom,
+};
 
 wrap_load_handler! {
     pub(crate) struct Documents;
@@ -30,7 +33,7 @@ wrap_load_handler! {
             if is_own && !is_main {
                 return;
             }
-            if let Some(context) = frame.v8_context().filter(|context| context.enter() != 0) {
+            if let Some(mut context) = frame.v8_context().filter(|context| context.enter() != 0) {
                 if is_main {
                     zoom::watch(&context);
                 }
@@ -45,16 +48,23 @@ wrap_load_handler! {
                 if is_main && is_website {
                     manifest::watch(&context);
                 }
-                if is_website {
-                    add(&context);
+                // Nothing is added to local files, but a module can show them in its own way.
+                if is_website || (is_main && address.starts_with("file://")) {
+                    add(frame, &mut context);
                 }
                 context.exit();
+            }
+        }
+
+        fn on_load_end(&self, _browser: Option<&mut Browser>, frame: Option<&mut Frame>, _status: i32) {
+            if let Some(frame) = frame {
+                document_view::finish(frame);
             }
         }
     }
 }
 
-fn add(context: &V8Context) {
+fn add(frame: &Frame, context: &mut V8Context) {
     let Some(scripts) = run(context, &CefString::from(LOAD_ADDITIONS)) else {
         return;
     };
@@ -64,10 +74,14 @@ fn add(context: &V8Context) {
             run(context, &CefString::from(&script.string_value()));
         }
     }
+    let view = scripts.value_bykey(Some(&CefString::from("view")));
+    if let Some(view) = view.filter(|view| view.is_object() != 0) {
+        document_view::prepare(frame, context, view);
+    }
 }
 
 /// The content security policy of the page does not apply to this. Returns none if it failed.
-fn run(context: &V8Context, script: &CefString) -> Option<V8Value> {
+pub(crate) fn run(context: &V8Context, script: &CefString) -> Option<V8Value> {
     let mut result = None;
     let mut exception = None;
     let succeeded = context.eval(

@@ -11,18 +11,37 @@ use serde_json::Value;
 
 /// Asks for the additions to a new document, applies the styles and returns the scripts. Nothing of
 /// it stays in the page, and a page without additions loads as usual.
+///
+/// The request names the type of a page that is not HTML, because a module may want to show it. How comes
+/// back in `view`. Chromium turns some types into plain text, but still knows what the website sent.
 pub(crate) const LOAD_ADDITIONS: &str = r"
 (() => {
   try {
+    let kind = '';
+    if (window === top && !/^(text\/html|application\/xhtml\+xml)$/.test(document.contentType)) {
+      kind = performance.getEntriesByType('navigation')[0]?.contentType || document.contentType;
+    }
+    if (!kind && location.protocol === 'file:') return [];
     const request = new XMLHttpRequest();
-    request.open('GET', 'meow-page://document/?' + location.href.split('#', 1)[0], false);
+    const address = location.href.split('#', 1)[0];
+    request.open('GET', 'meow-page://document/' + kind + '?' + address, false);
     request.send();
     if (!request.responseText) return [];
-    const { styles, scripts } = JSON.parse(request.responseText);
+    const { styles, scripts, view } = JSON.parse(request.responseText);
     for (const style of styles) {
       const sheet = new CSSStyleSheet();
       sheet.replaceSync(style);
       document.adoptedStyleSheets.push(sheet);
+    }
+    if (view) {
+      // A website can forbid scripts. Then nothing that waits for an event ever runs.
+      let isBlocked = true;
+      const probe = new EventTarget();
+      probe.addEventListener('probe', () => {
+        isBlocked = false;
+      });
+      probe.dispatchEvent(new Event('probe'));
+      scripts.view = { ...view, kind, isBlocked };
     }
     return scripts;
   } catch {

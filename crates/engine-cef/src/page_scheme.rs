@@ -3,7 +3,8 @@
 //! Pages reach Meow through an own scheme that the content security policy of a page does not apply
 //! to. A page could call it as well, but all it gets is what applies to itself anyway.
 //!
-//! - `meow-page://document/?<address>` returns what belongs into a document before it is shown.
+//! - `meow-page://document/<type>?<address>` returns what belongs into a document before it is shown. The
+//!   type is empty for HTML.
 //! - `meow-page://message/<module>` takes a message of an isolated script.
 
 use std::{borrow::Cow, sync::Arc};
@@ -12,7 +13,7 @@ use cef::{
     CefString, Frame, ImplFrame, ImplPostData, ImplPostDataElement, ImplRequest, Request,
     sys::cef_scheme_options_t,
 };
-use meow_core::{EngineEvent, TabEvent, host_of};
+use meow_core::{Additions, EngineEvent, TabEvent, WebHooks, host_of};
 use meow_module_api::{
     pages::{Document, Resource},
     tabs::TabId,
@@ -22,13 +23,14 @@ use serde_json::json;
 
 use crate::{
     client::Role,
+    document_view,
     hooks::Hooks,
     page_code,
     state::{Job, post},
 };
 
 pub(crate) const SCHEME: &str = "meow-page";
-const DOCUMENT: &str = "meow-page://document/?";
+const DOCUMENT: &str = "meow-page://document/";
 const MESSAGE: &str = "meow-page://message/";
 
 pub(crate) const SCHEME_OPTIONS: i32 = cef_scheme_options_t::CEF_SCHEME_OPTION_STANDARD as i32
@@ -55,9 +57,12 @@ pub(crate) fn answer(
     };
     let page = TabId::from_raw(tab.0.into());
     let is_from = |document: &str| host_of(document) == host_of(origin);
-    let body = if let Some(document) = address.strip_prefix(DOCUMENT) {
-        if is_from(document) || origin == "null" {
-            additions(hooks, page, frame, document)
+    let body = if let Some(question) = address.strip_prefix(DOCUMENT) {
+        let (mime, document) = question.split_once('?')?;
+        // Local files have no host, and no website may ask about them.
+        let is_file = document.starts_with("file:");
+        if origin == "null" || is_from(document) && is_file == origin.starts_with("file:") {
+            additions(hooks, page, frame, (mime, document))
         } else {
             Vec::new()
         }
@@ -81,10 +86,10 @@ pub(crate) fn answer(
     Some(Arc::new(Resource::new("application/json", body)))
 }
 
-/// Styles and scripts for a document, or nothing at all.
-fn additions(hooks: &Hooks, tab: TabId, frame: &Frame, address: &str) -> Vec<u8> {
-    let hooks = hooks.get().filter(|hooks| hooks.changes_documents());
-    let Some(hooks) = hooks else {
+/// Styles, scripts and the view for a document, or nothing at all.
+fn additions(hooks: &Hooks, tab: TabId, frame: &Frame, (mime, address): (&str, &str)) -> Vec<u8> {
+    let changes = |hooks: &&WebHooks| hooks.changes_documents() || hooks.has_viewer();
+    let Some(hooks) = hooks.get().filter(changes) else {
         return Vec::new();
     };
     let host = host_of(address);
@@ -94,8 +99,18 @@ fn additions(hooks: &Hooks, tab: TabId, frame: &Frame, address: &str) -> Vec<u8>
     if !document.main_frame {
         document.page_host = host_of(&page);
     }
-    let additions = hooks.on_document(&document);
-    if additions.styles.is_empty() && additions.scripts.is_empty() {
+    // Modules and add-ons have access to websites. That does not include the files of the user.
+    let additions = if address.starts_with("file:") {
+        Additions::default()
+    } else {
+        hooks.on_document(&document)
+    };
+    let view = (!mime.is_empty() && document.main_frame).then(|| {
+        document.mime = mime;
+        hooks.view(&document)
+    });
+    let view = view.flatten().map(|view| document_view::describe(&view));
+    if additions.styles.is_empty() && additions.scripts.is_empty() && view.is_none() {
         return Vec::new();
     }
     let scripts = additions.scripts.iter();
@@ -103,7 +118,7 @@ fn additions(hooks: &Hooks, tab: TabId, frame: &Frame, address: &str) -> Vec<u8>
         .map(|(script, run_at)| page_code::scheduled(script, *run_at))
         .collect();
     let styles: Vec<&str> = additions.styles.iter().map(|style| &**style).collect();
-    json!({ "styles": styles, "scripts": scripts })
+    json!({ "styles": styles, "scripts": scripts, "view": view })
         .to_string()
         .into_bytes()
 }

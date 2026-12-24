@@ -22,7 +22,7 @@ use crate::{
     hooks::Hooks,
     interface, page_scheme, popup, programs,
     state::{self, Job, post},
-    web_requests,
+    web_requests, xml_text,
 };
 
 pub(crate) fn report(tab: TabId, change: TabChange) {
@@ -76,6 +76,7 @@ wrap_load_handler! {
                     state.withdraw_media_prompts(tab);
                     state.dismiss_dialogs(tab);
                     state.forget_popups(tab);
+                    state.with_tab(tab, |tab| tab.shown_by = None);
                 });
                 let address = CefString::from(&frame.url()).to_string();
                 if interface::is_own_address(&address) {
@@ -199,6 +200,9 @@ wrap_request_handler! {
                 }
                 state::with(|state| state.begin_first_page(tab, frame, is_plain));
             }
+            if is_main {
+                xml_text::note_source(&self.hooks, self.role, browser);
+            }
             if let Role::Tab(tab) = self.role
                 && is_dangerous(&self.hooks, tab, &address, is_main)
             {
@@ -232,12 +236,14 @@ wrap_request_handler! {
             frame: Option<&mut Frame>,
             request: Option<&mut Request>,
             _is_navigation: i32,
-            _is_download: i32,
+            is_download: i32,
             initiator: Option<&CefString>,
             _disable_default_handling: Option<&mut i32>,
         ) -> Option<ResourceRequestHandler> {
             let (browser, frame) = (browser.as_deref(), frame.as_deref());
-            web_requests::handler(&self.hooks, self.role, browser, frame, request?, initiator)
+            let request = request?;
+            let shows_page = matches!(self.role, Role::Tab(_)) && is_download == 0;
+            web_requests::handler(&self.hooks, self.role, browser, frame, request, initiator, shows_page)
         }
 
         /// Runs on the IO thread.

@@ -13,11 +13,12 @@ use meow_module_api::{
     UrlPattern,
     navigation::{NavigationGuard, Visit, Warning},
     network::{Request, RequestAction, RequestFilter, ResourceKind, Response, ResponseAction},
-    pages::{Document, DocumentHook, RunAt, ScriptWorld},
+    pages::{Document, DocumentHook, DocumentViewer, RunAt, ScriptWorld, View},
 };
 
 pub(crate) use self::hooks::{Hooks, matches_any};
-use super::rules::RequestAddress;
+use super::{rules::RequestAddress, themes::ActiveTheme};
+use crate::Backdrop;
 
 /// The filters, hooks and page scripts of all modules.
 ///
@@ -29,6 +30,7 @@ pub struct WebHooks {
     /// The websites that the user opens in spite of a warning, and until when. Only in memory, so that
     /// nothing on the disk tells about them.
     continued: RwLock<HashMap<String, Option<Instant>>>,
+    theme: Arc<ActiveTheme>,
 }
 
 impl std::fmt::Debug for WebHooks {
@@ -46,6 +48,16 @@ pub struct Additions {
     pub scripts: Vec<(Arc<str>, RunAt)>,
 }
 
+/// How a module shows a document instead of the engine.
+#[expect(missing_debug_implementations, reason = "the content is long")]
+pub struct DocumentView {
+    pub view: View,
+    /// The colours and the language as JSON, see [`Engine::change_view`](crate::Engine::change_view).
+    pub look: String,
+    /// What is behind the document before it is shown.
+    pub backdrop: Backdrop,
+}
+
 /// A script that runs in every page, separated from the page's own ones.
 #[derive(Clone)]
 #[expect(missing_debug_implementations, reason = "the content is long")]
@@ -59,6 +71,13 @@ pub struct IsolatedScript {
 }
 
 impl WebHooks {
+    pub(crate) fn new(theme: Arc<ActiveTheme>) -> Self {
+        Self {
+            theme,
+            ..Self::default()
+        }
+    }
+
     /// The warning that has to appear instead of a page, unless the user has already seen it.
     pub fn on_navigation(&self, visit: &Visit<'_>) -> Option<Warning> {
         let modules = self.modules();
@@ -187,6 +206,27 @@ impl WebHooks {
             }
         }
         additions
+    }
+
+    /// Whether documents have to be shown to [`Self::view`].
+    pub fn has_viewer(&self) -> bool {
+        let modules = self.modules();
+        modules.iter().any(|hooks| hooks.document_viewer.is_some())
+    }
+
+    /// How to show a document that is not HTML, or nothing if no module wants to.
+    pub fn view(&self, document: &Document<'_>) -> Option<DocumentView> {
+        let modules = self.modules();
+        let mut concerned = modules.iter().filter(|hooks| hooks.may_see(document.url));
+        let view = concerned.find_map(|hooks| {
+            let viewer = hooks.document_viewer.as_ref()?;
+            hooks.watch(viewer, |viewer| viewer.view(document))
+        })?;
+        Some(DocumentView {
+            view,
+            look: self.theme.look(),
+            backdrop: Backdrop::of(&self.theme.appearance()),
+        })
     }
 
     /// The scripts that need an environment of their own.

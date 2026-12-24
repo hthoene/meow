@@ -35,7 +35,7 @@ use crate::{
     navigation::NavigationGuard,
     network::{Http, Network, RequestFilter, Rule},
     notifications::Notifications,
-    pages::{DocumentHook, PageScript, Pages},
+    pages::{DocumentHook, DocumentViewer, PageScript, Pages},
     permission::Permission,
     settings::{SettingValue, Settings},
     storage::Storage,
@@ -73,6 +73,7 @@ struct State {
     filter: Option<Arc<dyn RequestFilter>>,
     navigation_guard: Option<Arc<dyn NavigationGuard>>,
     document_hook: Option<Arc<dyn DocumentHook>>,
+    document_viewer: Option<Arc<dyn DocumentViewer>>,
 }
 
 impl TestHost {
@@ -82,6 +83,7 @@ impl TestHost {
             feature::NETWORK_RULES,
             feature::REQUEST_FILTER,
             feature::DOCUMENT_HOOK,
+            feature::DOCUMENT_VIEWER,
             feature::NAVIGATION_GUARD,
             feature::SYSTEM_NOTIFICATIONS,
         ];
@@ -152,6 +154,11 @@ impl TestHost {
     /// The document hook the module set.
     pub fn document_hook(&self) -> Option<Arc<dyn DocumentHook>> {
         self.state().document_hook.clone()
+    }
+
+    /// The document viewer the module set.
+    pub fn document_viewer(&self) -> Option<Arc<dyn DocumentViewer>> {
+        self.state().document_viewer.clone()
     }
 
     /// The page script the module added under this name.

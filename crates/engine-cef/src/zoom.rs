@@ -99,6 +99,12 @@ fn percent(level: f64) -> u32 {
     (FACTOR.powf(level) * 100.0).round() as u32
 }
 
+/// How much larger than usual a page is.
+pub(crate) fn factor(browser: &Browser) -> f64 {
+    let level = browser.host().map_or(0.0, |host| host.zoom_level());
+    FACTOR.powf(level)
+}
+
 impl State {
     pub(crate) fn report_zoom(&self, tab: TabId) {
         let zoom = self.tab_browser(tab).and_then(|browser| describe(&browser));
