@@ -4,7 +4,7 @@ use cef::{ImplBrowser, ImplView, ImplWindow, Size, Window};
 
 use super::{
     Kind,
-    place::{MIN_SIZE, bounds, max_menu_size, pixels_of_window},
+    place::{MIN_SIZE, bounds, max_menu_size},
     report, visible_tab,
 };
 use crate::{
@@ -38,7 +38,8 @@ pub(super) fn resize_menu(window: &BrowserWindow, size: &Size) {
         .popup
         .browser()
         .and_then(|browser| browser.main_frame());
-    if let (Some(frame), Some(pixels)) = (frame, pixels_of_window(window, size)) {
+    let pixels = bounds(window, size).and_then(|bounds| content_size::pixels(window, &bounds));
+    if let (Some(frame), Some(pixels)) = (frame, pixels) {
         content_size::tell(&frame, pixels, max_menu_size(window).height);
     }
     resize(window, size);

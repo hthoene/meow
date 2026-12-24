@@ -1,6 +1,6 @@
 @import url('../theme/scrollbar.css');
 
-/* The line around a menu or card. The window has whole pixels and is mostly a bit larger than its content, so
+/* The line around a window above the page. It has whole pixels and is mostly a bit larger than its content, so
    the line belongs to the window. The browser tells how large that is. */
 html[data-s2g-theme] {
   overflow: hidden;

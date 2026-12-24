@@ -6,11 +6,14 @@
 //! the window is in pixels.
 
 use cef::{
-    CefString, Frame, ImplFrame, ImplListValue, ImplProcessMessage, ImplV8Context, ImplV8Handler,
-    ImplV8Value, ProcessId, ProcessMessage, Size, V8Context, V8Handler, V8Value, WrapV8Handler,
+    CefString, Frame, ImplDisplay, ImplFrame, ImplListValue, ImplProcessMessage, ImplV8Context,
+    ImplV8Handler, ImplV8Value, ImplWindow, ProcessId, ProcessMessage, Rect, Size, V8Context,
+    V8Handler, V8Value, WrapV8Handler, display_convert_screen_rect_to_pixels,
     process_message_create, rc::Rc, v8_context_get_current_context, v8_value_create_function,
     wrap_v8_handler,
 };
+
+use crate::{tab, window::BrowserWindow};
 
 const QUESTION: &str = "measure";
 const ANSWER: &str = "measured";
@@ -83,6 +86,17 @@ fn whole(length: f64) -> i32 {
 pub(crate) fn watch(frame: &Frame) {
     let mut message = process_message_create(Some(&CefString::from(QUESTION)));
     frame.send_process_message(ProcessId::RENDERER, message.as_mut());
+}
+
+/// How many pixels a window gets that belongs to this one. Windows also rounds the place, which can add one.
+pub(crate) fn pixels(owner: &BrowserWindow, bounds: &Rect) -> Option<(i32, i32)> {
+    if cfg!(target_os = "windows") {
+        let pixels = display_convert_screen_rect_to_pixels(Some(bounds));
+        return Some((pixels.width, pixels.height));
+    }
+    let scale = f64::from(owner.native()?.display()?.device_scale_factor());
+    let pixels = |length| tab::pixels((f64::from(length) * scale).ceil());
+    Some((pixels(bounds.width), pixels(bounds.height)))
 }
 
 /// Tells the page how many pixels its window has, and how high it can be.

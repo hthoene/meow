@@ -3,16 +3,16 @@
 use std::cell::{Cell, RefCell};
 
 use cef::{
-    BrowserView, ImplPanel, ImplPanelDelegate, ImplView, ImplViewDelegate, ImplWindow,
-    ImplWindowDelegate, Rect, RuntimeStyle, Size, View, Window, WindowDelegate, WrapWindowDelegate,
-    rc::Rc, window_create_top_level, wrap_window_delegate,
+    BrowserView, ImplBrowser, ImplBrowserView, ImplPanel, ImplPanelDelegate, ImplView,
+    ImplViewDelegate, ImplWindow, ImplWindowDelegate, Rect, RuntimeStyle, Size, View, Window,
+    WindowDelegate, WrapWindowDelegate, rc::Rc, window_create_top_level, wrap_window_delegate,
 };
 use meow_core::WindowId;
 
 use crate::{
     canvas,
     client::Role,
-    state,
+    content_size, state,
     tab::{self, pixels},
     window::BrowserWindow,
 };
@@ -54,6 +54,8 @@ pub(crate) struct Floating {
     view: RefCell<Option<BrowserView>>,
     /// Relative to the window of Meow. None while nothing is visible.
     place: Cell<Option<(i32, i32, i32, i32)>>,
+    /// The size that its page knows, for the line around it.
+    pixels: Cell<Option<(i32, i32)>>,
 }
 
 impl Floating {
@@ -70,6 +72,7 @@ impl Floating {
 
     pub(crate) fn close(&self) {
         self.place.take();
+        self.pixels.take();
         self.view.take();
         let window = self.window.take();
         if let Some(window) = window {
@@ -80,7 +83,23 @@ impl Floating {
     /// The window of Meow has another place now.
     pub(crate) fn follow_window(&self, owner: &BrowserWindow) {
         if let (Some(window), Some(bounds)) = (self.window(), self.bounds(owner)) {
+            self.tell_size(owner, &bounds);
             window.set_bounds(Some(&bounds));
+        }
+    }
+
+    fn tell_size(&self, owner: &BrowserWindow, bounds: &Rect) {
+        let pixels = content_size::pixels(owner, bounds);
+        let browser = self
+            .view
+            .borrow()
+            .as_ref()
+            .and_then(ImplBrowserView::browser);
+        let frame = browser.and_then(|browser| browser.main_frame());
+        if let (Some(frame), Some(size)) = (frame, pixels)
+            && self.pixels.replace(pixels) != pixels
+        {
+            content_size::tell(&frame, size, bounds.height);
         }
     }
 
@@ -125,6 +144,9 @@ pub(crate) fn show(owner: &BrowserWindow, content: Content, place: &meow_core::R
     floating.follow_window(owner);
     if let Some(window) = floating.window().filter(|_| !was_visible) {
         canvas::show_window(&window);
+        // Without the focus, it appears where it was before, maybe behind the page. Chromium then puts it above
+        // the page that it takes for the last one of this window, which can be in another one by now.
+        window.bring_to_top();
     }
 }
 
