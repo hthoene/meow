@@ -5,9 +5,10 @@ use crate::{
     BrowserState, DecidedWebsite, DefaultBrowser, Download, DownloadSettings, DragImage,
     ExtensionAction, ExtensionSettings, ExternalExtension, FindBar, FindResult, HistoryList,
     ImportResult, IncomingTab, InstalledApp, Menu, ModuleButton, ModuleSettings, OtherProfile,
-    PageAddress, PageSteps, PasswordAction, PasswordProblem, Privacy, ProfileChoice, Profiles,
-    SearchSettings, ShortcutGroup, ShortcutProblem, ShownMenu, SuggestionList, Tab, TabId, TabMenu,
-    TabPlace, TabSettings, TimeSpan, Updates, Warning, WarningId, WebsiteDetails, WindowState,
+    PageAddress, PageSteps, PasswordAction, PasswordProblem, Point, Privacy, ProfileChoice,
+    Profiles, SearchSettings, ShortcutGroup, ShortcutProblem, ShownMenu, SuggestionList, Tab,
+    TabId, TabMenu, TabPlace, TabSettings, TimeSpan, Updates, Warning, WarningId, WebsiteDetails,
+    WindowState,
 };
 
 /// What the core reports to the interface.
@@ -71,6 +72,10 @@ pub enum UiEvent {
     },
     WindowChanged {
         window: WindowState,
+    },
+    /// A right click on a part that moves the window. The page does not hear of it otherwise.
+    TitleBarClicked {
+        pointer: Point,
     },
     ExtensionsChanged {
         extensions: Vec<ExtensionAction>,

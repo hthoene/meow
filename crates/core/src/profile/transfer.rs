@@ -9,7 +9,7 @@ use super::{Profile, tabs::position};
 use crate::{
     Area, WindowId, WindowPlace,
     engine::{DragImage, Engine, WindowContent},
-    tabs::Place,
+    tabs::{OpenTab, Place},
     window::Window,
 };
 
@@ -52,6 +52,10 @@ impl<E: Engine> Profile<E> {
                     None => self.move_to_new_window(id, None),
                 }
             }
+            TransferCommand::Merge { window: source } => {
+                self.close_menu(window);
+                self.merge(window, source);
+            }
         }
     }
 
@@ -84,6 +88,20 @@ impl<E: Engine> Profile<E> {
             })
         });
         described.collect()
+    }
+
+    /// Those whose tabs can come to this one.
+    pub(super) fn mergeable_windows(&self, id: WindowId) -> Vec<OtherWindow> {
+        if self.takes_tabs(id) && self.engine().can_move_tabs() {
+            self.other_windows(id)
+        } else {
+            Vec::new()
+        }
+    }
+
+    fn takes_tabs(&self, id: WindowId) -> bool {
+        self.window(id)
+            .is_some_and(|window| window.closing.is_none() && window.app.is_none())
     }
 
     fn drag_outside(&mut self, window: WindowId, id: TabId, pointer: Point, size: (f64, f64)) {
@@ -263,32 +281,24 @@ impl<E: Engine> Profile<E> {
     /// Moves a tab and shows it there. A window without tabs closes.
     fn move_to_window(&mut self, id: TabId, target: WindowId, place: Place) {
         let source = self.window_of(id).filter(|source| *source != target);
-        let is_open = self
-            .window(target)
-            .is_some_and(|window| window.closing.is_none() && window.app.is_none());
-        let Some(source) = source.filter(|_| is_open && self.engine().can_move_tabs()) else {
+        let is_possible = self.takes_tabs(target) && self.engine().can_move_tabs();
+        let Some(source) = source.filter(|_| is_possible) else {
             return;
         };
         self.keep_window(source);
-        let Some(window) = self.window_mut(source) else {
+        let active = self.window(source).and_then(|window| window.tabs.active());
+        let was_active = active == Some(id);
+        let Some(tab) = self.take_out(id, source) else {
             return;
         };
-        let was_active = window.tabs.active() == Some(id);
-        let Some((_, mut tab)) = window.tabs.remove(id) else {
-            return;
-        };
-        let is_empty = window.tabs.all().is_empty();
-        self.emit(source, &UiEvent::TabClosed { id });
+        let is_empty = self
+            .window(source)
+            .is_none_or(|window| window.tabs.all().is_empty());
         if was_active && !is_empty {
             // Before the page goes, so that nothing flashes below it.
             self.show_active(source);
         }
-        if tab.is_in_engine {
-            self.engine().move_tab(id, target);
-        }
-        tab.is_new_there = true;
-        tab.shown.group = None;
-        self.put(target, tab, place);
+        self.bring_in(tab, target, place);
         self.arrange(source);
         self.arrange(target);
         if self.window(target).is_some_and(|window| window.shown) {
@@ -298,6 +308,48 @@ impl<E: Engine> Profile<E> {
         if is_empty {
             self.close_window(source);
         }
+    }
+
+    /// Brings all tabs of another window behind those of this one, or of all others. The visible tab stays.
+    fn merge(&mut self, target: WindowId, source: Option<WindowId>) {
+        let windows = self.mergeable_windows(target).into_iter();
+        let sources: Vec<_> = windows
+            .map(|window| window.id)
+            .filter(|id| source.is_none_or(|source| source == *id))
+            .collect();
+        for source in &sources {
+            let tabs = self.window(*source).map(|window| window.tabs.ids());
+            let tabs: Vec<_> = tabs.into_iter().flatten().collect();
+            for id in tabs {
+                if let Some(tab) = self.take_out(id, *source) {
+                    self.bring_in(tab, target, Place::End);
+                }
+            }
+        }
+        if sources.is_empty() {
+            return;
+        }
+        self.arrange(target);
+        self.engine().focus_window(target);
+        for source in sources {
+            self.close_window(source);
+        }
+    }
+
+    fn take_out(&mut self, id: TabId, source: WindowId) -> Option<OpenTab> {
+        let (_, tab) = self.window_mut(source)?.tabs.remove(id)?;
+        self.emit(source, &UiEvent::TabClosed { id });
+        Some(tab)
+    }
+
+    /// Adds a tab from another window without showing it.
+    fn bring_in(&mut self, mut tab: OpenTab, target: WindowId, place: Place) {
+        if tab.is_in_engine {
+            self.engine().move_tab(tab.id(), target);
+        }
+        tab.is_new_there = true;
+        tab.shown.group = None;
+        self.put(target, tab, place);
     }
 }
 

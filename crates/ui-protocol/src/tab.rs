@@ -170,6 +170,8 @@ pub enum TabMenuTopic {
     },
     /// The free space beside the tabs.
     Bar,
+    /// The windows whose tabs can come here.
+    Merge,
     RecentlyClosed,
 }
 
@@ -221,6 +223,11 @@ pub enum TabMenuContent {
     },
     Bar {
         can_reopen: bool,
+        /// How many windows have tabs that can come here.
+        other_windows: u32,
+    },
+    Merge {
+        windows: Vec<OtherWindow>,
     },
     /// The one that was closed last comes first.
     RecentlyClosed {

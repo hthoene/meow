@@ -3,6 +3,7 @@ import { tabTitle } from '../browser/tab-view.ts';
 import { texts } from '../language.ts';
 import type {
   ClosedTab,
+  OtherWindow,
   TabId,
   TabMenuContent,
   TabMenuTopic,
@@ -31,7 +32,13 @@ function createEntries(content: TabMenuContent): HTMLElement[] {
     case 'tab':
       return [...createTabEntries(content), createDivider(), ...createReopen(content.canReopen)];
     case 'bar':
-      return [createEntry(texts().newTab, { type: 'newTab' }), ...createReopen(content.canReopen)];
+      return [
+        createEntry(texts().newTab, { type: 'newTab' }),
+        ...createReopen(content.canReopen),
+        ...createMerge(content.otherWindows),
+      ];
+    case 'merge':
+      return createSources(content.windows);
     case 'windows':
       return createWindows(content);
     case 'recentlyClosed':
@@ -86,13 +93,38 @@ function createWindows({
     createBack(texts().moveToWindow),
     createEntry(texts().newWindow, canLeave && moveTo(id, null)),
     createDivider(),
-    ...windows.map(({ id: window, tab, others }) => {
-      const entry = createEntry(tabTitle(tab), moveTo(id, window));
-      entry.title = tabTitle(tab);
-      if (others > 0) entry.append(createNote(texts().otherTabs(others)));
-      return entry;
-    }),
+    ...windows.map((window) => createWindow(window, moveTo(id, window.id))),
   ];
+}
+
+/** With a single other window, there is nothing to choose. */
+function createMerge(otherWindows: number): HTMLElement[] {
+  if (otherWindows === 0) return [];
+  const entry =
+    otherWindows === 1
+      ? createEntry(texts().mergeWindow, mergeFrom(null))
+      : createSubmenu(texts().mergeWindows, { type: 'merge' });
+  return [createDivider(), entry];
+}
+
+function createSources(windows: OtherWindow[]): HTMLElement[] {
+  return [
+    createBack(texts().mergeWindows),
+    createEntry(texts().allWindows, mergeFrom(null)),
+    createDivider(),
+    ...windows.map((window) => createWindow(window, mergeFrom(window.id))),
+  ];
+}
+
+function createWindow({ tab, others }: OtherWindow, command: UiCommand): HTMLElement {
+  const entry = createEntry(tabTitle(tab), command);
+  entry.title = tabTitle(tab);
+  if (others > 0) entry.append(createNote(texts().otherTabs(others)));
+  return entry;
+}
+
+function mergeFrom(window: WindowId | null): UiCommand {
+  return { type: 'transfer', command: { type: 'merge', window } };
 }
 
 function moveTo(id: TabId, window: WindowId | null): UiCommand {

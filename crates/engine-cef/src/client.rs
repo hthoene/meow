@@ -332,10 +332,14 @@ wrap_drag_handler! {
             _frame: Option<&mut Frame>,
             regions: Option<&[DraggableRegion]>,
         ) {
-            let window = state::with(|state| state.window(self.window)?.native()).flatten();
-            if let Some(window) = window {
-                window.set_draggable_regions(regions);
+            let Some(window) = state::with(|state| state.window(self.window)).flatten() else {
+                return;
+            };
+            if let Some(native) = window.native() {
+                native.set_draggable_regions(regions);
             }
+            #[cfg(target_os = "linux")]
+            window.title_bar.keep(regions.unwrap_or_default());
         }
     }
 }
