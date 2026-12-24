@@ -236,6 +236,8 @@ impl ProtectedFolder {
     /// Like [`ProtectedFolder::block_readable`], for a profile that is somewhere else. A folder in its
     /// place is only what Chromium created there after the profile was moved away.
     fn clear_and_block(&self) -> io::Result<()> {
+        // A file in the place of this folder stays there, so waiting for its end would be in vain.
+        create_parent(&self.readable)?;
         repeat_while_in_use(|| {
             if self.readable.is_dir() {
                 remove(&self.readable)?;
