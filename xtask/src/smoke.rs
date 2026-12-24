@@ -2,6 +2,7 @@
 //! own data and its own port for the developer tools. They run one after the other, because Meow closes a
 //! menu once another window gets the focus.
 
+mod above_page;
 mod add_on;
 mod canvas;
 mod downloads;
@@ -13,6 +14,7 @@ mod page;
 mod private_windows;
 mod profiles;
 mod protected;
+mod screen;
 mod sleep;
 mod tabs;
 mod transfer;
@@ -38,7 +40,7 @@ const PAUSE: Duration = Duration::from_millis(100);
 type Part = fn(&Start<'_>, &str) -> Result<(), Error>;
 
 /// New parts are added here.
-const PARTS: [(&str, Part); 11] = [
+const PARTS: [(&str, Part); 12] = [
     ("extensions", extensions::check),
     ("private", private_windows::check),
     ("protected", protected::check),
@@ -48,6 +50,7 @@ const PARTS: [(&str, Part); 11] = [
     ("downloads", downloads::check),
     ("sleep", sleep::check),
     ("canvas", canvas::check),
+    ("above-page", above_page::check),
     ("add-on", add_on::check),
     ("installed", installed::check),
 ];

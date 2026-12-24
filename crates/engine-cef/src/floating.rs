@@ -125,6 +125,9 @@ pub(crate) fn show(owner: &BrowserWindow, content: Content, place: &meow_core::R
     floating.follow_window(owner);
     if let Some(window) = floating.window().filter(|_| !was_visible) {
         canvas::show_window(&window);
+        // Without the focus, it appears where it was before, maybe behind the page. Chromium then puts it above
+        // the page that it takes for the last one of this window, which can be in another one by now.
+        window.bring_to_top();
     }
 }
 
