@@ -1,5 +1,6 @@
 @import url('./panel.css');
 @import url('@slop2gether/theme/components/checkbox.css');
+@import url('./dialog.css');
 
 :root {
   --panel-width: 20rem;

@@ -1,8 +1,10 @@
 //! What the core needs from a browser engine.
 
+mod dialog;
 mod download;
 mod event;
 mod menu;
+mod page;
 mod permission;
 mod tool;
 
@@ -21,19 +23,21 @@ use meow_module_api::{
 };
 
 pub use self::{
+    dialog::{DialogId, DialogKind, DialogRequest},
     download::{DownloadReport, DownloadRequest, DownloadStatus},
     event::{
-        Arguments, EngineEvent, EventHandler, FindStep, NavigationStep, NewTab, PagePlace,
-        ProfileEvent, Reminder, TabChange, TabEvent, WindowEvent,
+        Arguments, EngineEvent, EventHandler, FindStep, PagePlace, ProfileEvent, Reminder,
+        TabEvent, WindowEvent,
     },
     menu::{ClickTarget, MediaKind, MenuAction, MenuChoice, MenuEntry},
+    page::{NavigationStep, NewTab, PageFailure, TabChange},
     permission::{PermissionRequest, PermissionRequestId, PermissionSite},
     tool::EngineTool,
 };
 use crate::{
     Anchor, Backdrop, BrowsingData, Certificate, ConnectionPrivacy, DownloadId, DownloadSettings,
-    ExtensionId, Kept, Menu, OwnPages, PageAction, Permission, PopupId, ProfileId, Rect,
-    SitePermission, TabId, TimeSpan, WebHooks, WebsitePrivacy, WindowPlace, ZoomStep,
+    ExtensionId, Kept, Menu, OwnPages, PageAction, Permission, PopupId, ProfileId, QuestionAnswer,
+    Rect, SitePermission, TabId, TimeSpan, WebHooks, WebsitePrivacy, WindowPlace, ZoomStep,
 };
 
 /// The websites that a module may work on.
@@ -182,6 +186,8 @@ pub trait Engine {
     /// Answers a [`TabEvent::PermissionRequested`], unless the page is gone by now. The engine keeps the
     /// answer for the website if the request says so.
     fn answer_permission(&self, tab: TabId, request: PermissionRequestId, allow: bool);
+    /// Answers a [`TabEvent::DialogRequested`], unless nothing waits for it by now.
+    fn answer_dialog(&self, tab: TabId, dialog: DialogId, answer: &QuestionAnswer);
     /// Lets the website ask for these permissions again.
     fn forget_permissions(
         &self,
@@ -200,6 +206,9 @@ pub trait Engine {
     fn permissions(&self, profile: ProfileId, page: &str) -> Vec<SitePermission>;
     /// The same for all websites, unless the profile is temporary.
     fn decided_permissions(&self, profile: ProfileId) -> Vec<(PermissionSite, SitePermission)>;
+    /// Shows this [`ErrorPage`](meow_ui_protocol::ErrorPage) as JSON in the place of the page that failed,
+    /// unless something else is there by now.
+    fn show_error_page(&self, tab: TabId, page: &str);
     /// Who vouches for the page of a tab.
     fn certificate(&self, tab: TabId) -> Option<Certificate>;
     /// Opens the window of a [`TabEvent::PopupBlocked`], connected to the page if that is still there.

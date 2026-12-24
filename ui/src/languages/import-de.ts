@@ -24,7 +24,7 @@ export const imports: typeof english = {
     ],
     edge: (address) => [
       `Öffne ${address} in Edge.`,
-      'Öffne dort das Menü „…“, wähle „Kennwörter exportieren“ und speichere die Datei.',
+      'Öffne das Menü „…“ neben „Kennwörter“, wähle „Kennwörter exportieren“ und speichere die Datei.',
       'Wähle diese Datei hier aus.',
     ],
     firefox: (address) => [

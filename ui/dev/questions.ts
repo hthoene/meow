@@ -1,7 +1,15 @@
-import type { PageQuestion, Permission, QuestionTopic, WebsiteName } from '../src/protocol.ts';
+import type {
+  MessageReply,
+  PageQuestion,
+  Permission,
+  QuestionTopic,
+  WebsiteName,
+} from '../src/protocol.ts';
 
 /**
  * Reads options such as `?ask=camera,microphone&asker=www.|railguide.example&around=www.|harbour.example`.
+ * `message=Continue?&reply=yesOrNo` is a message of the page, also with `reply=nothing` or `reply=text`. `leave`
+ * and `signIn` or `signIn=proxy` wait as well.
  * `program=Mail` asks about a link instead, and `program=` is one that no program opens.
  */
 export function createQuestion(options: URLSearchParams): PageQuestion | null {
@@ -13,6 +21,11 @@ export function createQuestion(options: URLSearchParams): PageQuestion | null {
 }
 
 function createTopic(options: URLSearchParams): QuestionTopic | null {
+  if (options.has('leave')) return { type: 'leave' };
+  const signIn = options.get('signIn');
+  if (signIn !== null) return { type: 'signIn', isProxy: signIn === 'proxy' };
+  const text = options.get('message');
+  if (text !== null) return { type: 'message', text, reply: createReply(options.get('reply')) };
   const program = options.get('program');
   if (program !== null) {
     const address = options.get('link') ?? 'mailto:tickets@railguide.example?subject=Question';
@@ -27,4 +40,9 @@ function createTopic(options: URLSearchParams): QuestionTopic | null {
 function createName(name: string): WebsiteName {
   const [before = '', domain = ''] = name.split('|');
   return { before, domain };
+}
+
+function createReply(type: string | null): MessageReply {
+  if (type === 'text') return { type, suggestion: 'Window seat' };
+  return { type: type === 'nothing' ? 'nothing' : 'yesOrNo' };
 }

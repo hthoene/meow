@@ -11,7 +11,7 @@ import { createBox, createButton, createCheckbox, createRow } from './row.ts';
 /** The browsers with their names, and where the user gets a file with the passwords. */
 const BROWSERS = {
   chrome: { name: 'Chrome', steps: 'chromium', address: 'chrome://password-manager/settings' },
-  edge: { name: 'Edge', steps: 'edge', address: 'edge://wallet/passwords' },
+  edge: { name: 'Edge', steps: 'edge', address: 'edge://settings/autofill/passwords' },
   firefox: { name: 'Firefox', steps: 'firefox', address: 'about:logins' },
   brave: { name: 'Brave', steps: 'chromium', address: 'brave://password-manager/settings' },
   vivaldi: { name: 'Vivaldi', steps: 'chromium', address: 'vivaldi://password-manager/settings' },

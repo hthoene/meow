@@ -32,6 +32,9 @@ const SHARED_RECORDS: [&str; 2] = [
     "SegmentationPlatformUkmEngine",
     "SegmentationPlatformUmaFromSqlDb",
 ];
+/// Warns about websites without encryption in a dialog of Chrome instead of a page, which `error_page` could
+/// not replace.
+const DIALOG_FEATURE: &str = "HttpsFirstDialogUi";
 /// Lets developers start Meow with an unpacked extension.
 const RELEASE_ONLY_FEATURE: &str = "DisableLoadExtensionCommandLineSwitch";
 /// The signal is sent with every request and visible to scripts.
@@ -47,6 +50,7 @@ type Preferences = Vec<(&'static str, Value)>;
 /// Chromium reads its features only once, while it starts.
 pub(crate) fn configure(command_line: &CommandLine, send_opt_out: bool) {
     let mut disabled = [&UNUSED_FEATURES[..], &SHARED_RECORDS].concat();
+    disabled.push(DIALOG_FEATURE);
     if cfg!(debug_assertions) {
         disabled.push(RELEASE_ONLY_FEATURE);
     }

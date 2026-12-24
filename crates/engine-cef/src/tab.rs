@@ -3,9 +3,9 @@
 use std::rc::Rc;
 
 use cef::{
-    BrowserSettings, BrowserView, BrowserViewDelegate, CefString, ChromeToolbarType, ImplBrowser,
-    ImplBrowserViewDelegate, ImplFrame, ImplPanel, ImplPanelDelegate, ImplViewDelegate,
-    ImplWindowDelegate, Rect, RuntimeStyle, Size, View, Window, WindowDelegate,
+    Browser, BrowserSettings, BrowserView, BrowserViewDelegate, CefString, ChromeToolbarType,
+    ImplBrowser, ImplBrowserViewDelegate, ImplFrame, ImplPanel, ImplPanelDelegate,
+    ImplViewDelegate, ImplWindowDelegate, Rect, RuntimeStyle, Size, View, Window, WindowDelegate,
     WrapBrowserViewDelegate, WrapWindowDelegate, browser_view_create, rc::Rc as _,
     window_create_top_level, wrap_browser_view_delegate, wrap_window_delegate,
 };
@@ -16,6 +16,8 @@ use crate::{
     blocked_popups::BlockedPopups,
     canvas::{self, Canvas},
     client::{MeowClient, Role},
+    crash::Crash,
+    dialogs::Dialog,
     find_bar::FindBar,
     hang::Pulse,
     permissions::Prompt,
@@ -23,6 +25,15 @@ use crate::{
     state::{self, Job, State, post},
     window::{BrowserWindow, set_icon},
 };
+
+/// How a tab goes that the user closed, unless its page asks them to stay and they do.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum End {
+    /// Its browser closes.
+    Close,
+    /// It only has to leave its page.
+    LeavePage,
+}
 
 /// A tab in the engine. The window is missing while it is created.
 pub(crate) struct Tab {
@@ -35,6 +46,7 @@ pub(crate) struct Tab {
     pub(crate) never_shown: Option<String>,
     pub(crate) canvas: Canvas,
     pub(crate) prompts: Vec<Prompt>,
+    pub(crate) dialogs: Vec<Dialog>,
     pub(crate) pulse: Pulse,
     /// The number by which extensions know its window, once anyone needed it.
     pub(crate) extension_window: Option<i64>,
@@ -42,8 +54,11 @@ pub(crate) struct Tab {
     pub(crate) is_muted: bool,
     pub(crate) popups: BlockedPopups,
     pub(crate) find_bar: Option<FindBar>,
-    /// The user closed it, and it only has to leave its page.
-    pub(crate) is_leaving: bool,
+    /// Until its page shows that.
+    pub(crate) crash: Option<Crash>,
+    /// An error took the place of the page, but it is not known yet who describes it.
+    pub(crate) has_new_error: bool,
+    pub(crate) end: Option<End>,
 }
 
 /// CEF rounds coordinates to whole units, which are independent of the scale of the screen.
@@ -97,7 +112,20 @@ pub(crate) fn open(state: &State, id: TabId, owner: &Rc<BrowserWindow>, address:
 }
 
 impl State {
+    pub(crate) fn with_browser(&self, tab: TabId, action: impl FnOnce(&Browser)) {
+        if let Some(browser) = self.tab_browser(tab) {
+            action(&browser);
+        }
+    }
+
+    /// A message of the page must not keep the user there.
+    pub(crate) fn leave_page(&self, tab: TabId, action: impl FnOnce(&Browser)) {
+        self.dismiss_messages(tab);
+        self.with_browser(tab, action);
+    }
+
     pub(crate) fn navigate(&self, tab: TabId, address: &str) {
+        self.dismiss_messages(tab);
         let window = self.window_of(tab);
         if window.is_some_and(|window| !window.profile.can_show(address)) {
             return;
@@ -119,12 +147,15 @@ fn open_window(state: &State, id: TabId, owner: Rc<BrowserWindow>, view: Browser
         never_shown: None,
         canvas: Canvas::default(),
         prompts: Vec::new(),
+        dialogs: Vec::new(),
         pulse: Pulse::default(),
         extension_window: None,
         is_muted: false,
         popups: BlockedPopups::default(),
         find_bar: None,
-        is_leaving: false,
+        crash: None,
+        has_new_error: false,
+        end: None,
     });
     window_create_top_level(Some(&mut TabWindow::new(id)));
 }

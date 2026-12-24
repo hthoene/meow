@@ -23,12 +23,12 @@ export const imports = {
     ],
     edge: (address: string) => [
       `Open ${address} in Edge.`,
-      'Open the menu “…” there, choose “Export passwords” and save the file.',
+      'Open the menu “…” next to “Passwords”, choose “Export passwords” and save the file.',
       'Choose this file here.',
     ],
     firefox: (address: string) => [
       `Open ${address} in Firefox.`,
-      'Open the menu “…” there, choose “Export passwords…” and save the file.',
+      'Open the menu “…” there, choose “Export Passwords…” and save the file.',
       'Choose this file here.',
     ],
     unknown: () => [

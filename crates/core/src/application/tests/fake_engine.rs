@@ -10,11 +10,11 @@ use meow_ui_protocol::{Anchor, ExtensionId};
 use serde_json::Value;
 
 use crate::{
-    Backdrop, BrowsingData, Certificate, ConnectionPrivacy, DownloadId, DownloadRequest,
+    Backdrop, BrowsingData, Certificate, ConnectionPrivacy, DialogId, DownloadId, DownloadRequest,
     DownloadSettings, Engine, EngineTool, FindStep, Insets, Kept, Menu, ModulePlace, NewProfile,
     PageAction, PageCommand, Permission, PermissionRequestId, PermissionSite, PopupId, ProfileId,
-    Rect, Reminder, RestartReason, SitePermission, Sites, SuggestionWindow, TabId, TimeSpan,
-    UpdateService, UpdateSettings, UpdateStatus, WebsitePrivacy, WindowContent, WindowId,
+    QuestionAnswer, Rect, Reminder, RestartReason, SitePermission, Sites, SuggestionWindow, TabId,
+    TimeSpan, UpdateService, UpdateSettings, UpdateStatus, WebsitePrivacy, WindowContent, WindowId,
     WindowPlace, ZoomStep,
 };
 
@@ -234,6 +234,9 @@ impl Engine for FakeEngine {
     fn answer_permission(&self, tab: TabId, request: PermissionRequestId, allow: bool) {
         self.log(format!("permission {} in {}: {allow}", request.0, tab.0));
     }
+    fn answer_dialog(&self, tab: TabId, dialog: DialogId, answer: &QuestionAnswer) {
+        self.log(format!("dialog {} in {}: {answer:?}", dialog.0, tab.0));
+    }
     fn forget_permissions(
         &self,
         _profile: ProfileId,
@@ -268,6 +271,9 @@ impl Engine for FakeEngine {
     }
     fn open_blocked_popup(&self, tab: TabId, popup: PopupId) {
         self.log(format!("open popup {} of {}", popup.0, tab.0));
+    }
+    fn show_error_page(&self, tab: TabId, page: &str) {
+        self.log(format!("show error in {}: {page}", tab.0));
     }
     fn open_find_bar(&self, tab: TabId, text: &str) {
         self.log(format!("open find bar of {} with {text:?}", tab.0));
