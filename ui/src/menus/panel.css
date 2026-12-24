@@ -1,5 +1,5 @@
 @import url('../theme/appearance.css');
-@import url('../theme/scrollbar.css');
+@import url('./frame.css');
 @import url('@slop2gether/theme/components/button.css');
 
 /* A menu that is more than a list of commands. The page is the menu, and the window around it follows its
@@ -33,15 +33,6 @@ ul {
   color: var(--s2g-text);
   outline: 0;
   user-select: none;
-
-  /* The window has whole pixels and may be a bit lower than its content. */
-  &::after {
-    position: fixed;
-    inset: 0;
-    border: var(--s2g-border-width) solid var(--s2g-border-strong);
-    content: '';
-    pointer-events: none;
-  }
 }
 
 .meow-panel-head {

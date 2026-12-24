@@ -16,6 +16,7 @@ use crate::{
     bridge::{self, Received},
     canvas, chrome_windows,
     commands::{Commands, Keyboard},
+    content_size,
     context_menu::ContextMenu,
     deliveries,
     dialogs::Dialogs,
@@ -31,7 +32,7 @@ use crate::{
     page_scheme, page_use,
     passwords::ChosenFile,
     permissions::Permissions,
-    programs,
+    popup, programs,
     state::{self, Job, Link, post},
     zoom,
 };
@@ -184,6 +185,14 @@ wrap_client! {
             if let Some(number) = first_paint::answered(message.as_deref()) {
                 if let Role::ExtensionPopup(id) | Role::Menu(id) | Role::Panel(id) = self.role {
                     post(Job::ShowPopup(id, number));
+                }
+                return 1;
+            }
+            if let Some(content) = content_size::measured(message.as_deref()) {
+                if let Role::Menu(id) = self.role
+                    && let Some(window) = state::with(|state| state.window(id)).flatten()
+                {
+                    popup::fit(&window, content);
                 }
                 return 1;
             }

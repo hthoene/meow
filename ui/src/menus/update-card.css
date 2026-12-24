@@ -1,4 +1,5 @@
 @import url('../theme/appearance.css');
+@import url('./frame.css');
 @import url('@slop2gether/theme/components/button.css');
 
 /* The page is the card, and the window around it follows its size. */
@@ -13,7 +14,7 @@ body {
   align-items: center;
   gap: var(--s2g-space-4) var(--s2g-space-3);
   padding: var(--s2g-space-4);
-  border: var(--s2g-border-width) solid var(--s2g-border-strong);
+  border: var(--s2g-border-width) solid transparent;
   background: var(--s2g-surface-raised);
 
   & > img {
