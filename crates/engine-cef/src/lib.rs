@@ -61,6 +61,7 @@ mod manage;
 mod media_access;
 mod navigation;
 mod page_code;
+mod page_icons;
 mod page_scheme;
 mod page_use;
 mod permissions;
