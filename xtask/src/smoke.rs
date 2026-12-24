@@ -60,8 +60,17 @@ const PARTS: [(&str, Part); 13] = [
 /// `args` go to Meow.
 pub(crate) fn check(root: &Path, args: &[&str]) -> Result<(), Error> {
     let target = Target::host()?;
-    cef::imports::check(root, target)?;
-    let bundle = bundle::create(root, target, Profile::Debug)?;
+    let bundle = if let Ok(built) = env::var("TRY_BUNDLE") {
+        root.join(built)
+    } else {
+        cef::imports::check(root, target)?;
+        let bundle = bundle::create(root, target, Profile::Debug)?;
+        println!("TRY bundle {}", bundle.display());
+        if env::var("TRY_BUILD").is_ok() {
+            return Ok(());
+        }
+        bundle
+    };
     let data = env::temp_dir().join(format!("meow-smoke-{}", std::process::id()));
     let site = listen()?;
     let address = format!("http://127.0.0.1:{}", port(&site)?);

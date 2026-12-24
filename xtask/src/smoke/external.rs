@@ -67,7 +67,7 @@ pub(super) fn check(devtools: u16) -> Result<(), Error> {
     wait("the extension after the user agreed", || {
         (is_running(devtools) && run(devtools, &is_shown)? == true).then_some(())
     })?;
-    try_loop(devtools, &is_shown)
+    try_stop(devtools, &is_shown)
 }
 
 /// Whether an interface shows the extension, which it only does while the extension is switched on.
@@ -132,69 +132,52 @@ fn is_running(devtools: u16) -> bool {
     targets(devtools).iter().any(is_own)
 }
 
-/// Temporary: repeats only the step that hangs.
-fn try_loop(devtools: u16, is_shown: &str) -> Result<(), Error> {
-    use std::{env, thread, time::{Duration, Instant}};
-    let minutes: u64 = env::var("TRY_MINUTES").ok().and_then(|n| n.parse().ok()).unwrap_or(5);
-    if env::var("TRY_BUSY").is_ok_and(|busy| busy == "1") {
-        for _ in 0..6 {
-            thread::spawn(|| loop {
-                std::hint::black_box(0);
-            });
-        }
-    }
-    let start = Instant::now();
-    let (mut round, mut hangs) = (0_u64, 0);
-    let mut slowest = Duration::ZERO;
-    while start.elapsed() < Duration::from_secs(minutes * 60) && hangs < 2 {
-        round += 1;
-        // Every second round does not wait for the toolbar, so it switches off earlier.
-        let is_early = round % 2 == 0;
-        if is_early {
-            thread::sleep(Duration::from_millis(round * 37 % 300));
-        }
-        let off = Instant::now();
-        switch(devtools, false)?;
-        let mut is_stopped = false;
-        while off.elapsed() < Duration::from_secs(12) {
-            if run(devtools, is_shown) == Some(Value::from(false)) && !is_running(devtools) {
-                is_stopped = true;
-                break;
-            }
-            thread::sleep(Duration::from_millis(50));
-        }
-        slowest = slowest.max(off.elapsed().min(Duration::from_secs(12)));
-        if !is_stopped {
-            hangs += 1;
-            println!("TRY hang in round {round}, early {is_early}");
-            for pause in [0, 5, 15] {
-                thread::sleep(Duration::from_secs(pause));
-                describe(devtools, is_shown);
-            }
-        }
-        switch(devtools, true)?;
-        wait("the extension to start again", || {
-            (is_running(devtools) && (is_early || run(devtools, is_shown)? == true)).then_some(())
-        })?;
-    }
-    println!("TRY rounds {round} hangs {hangs} slowest {slowest:?}");
-    Err(Error::Smoke("only a try".to_owned()))
-}
-
 fn describe(devtools: u16, is_shown: &str) {
     println!("TRY shown {:?}", run(devtools, is_shown));
     let origin = format!("chrome-extension://{ID}/");
     for target in targets(devtools) {
-        println!("TRY target {} {} {}", target["type"], target["url"], target["id"]);
-        if target["url"].as_str().is_some_and(|address| address.starts_with(&origin)) {
+        println!(
+            "TRY target {} {} {}",
+            target["type"], target["url"], target["id"]
+        );
+        if target["url"]
+            .as_str()
+            .is_some_and(|address| address.starts_with(&origin))
+        {
             for script in [
                 "1 + 1",
                 "chrome.runtime.id",
                 "JSON.stringify([self.registration?.active?.state, self.registration?.installing?.state, self.registration?.waiting?.state, self.serviceWorker?.state])",
                 "self.registration.unregister().then(String)",
             ] {
-                println!("TRY worker {script}: {:?}", page::evaluate(devtools, &target, script));
+                println!(
+                    "TRY worker {script}: {:?}",
+                    page::evaluate(devtools, &target, script)
+                );
             }
         }
     }
+}
+
+/// Temporary: says what is left if the extension does not stop.
+fn try_stop(devtools: u16, is_shown: &str) -> Result<(), Error> {
+    use std::{
+        thread,
+        time::{Duration, Instant},
+    };
+    let off = Instant::now();
+    switch(devtools, false)?;
+    while off.elapsed() < Duration::from_secs(12) {
+        if run(devtools, is_shown) == Some(Value::from(false)) && !is_running(devtools) {
+            println!("TRY stopped after {:?}", off.elapsed());
+            return Ok(());
+        }
+        thread::sleep(Duration::from_millis(100));
+    }
+    println!("TRY hang");
+    for pause in [0, 10, 25] {
+        thread::sleep(Duration::from_secs(pause));
+        describe(devtools, is_shown);
+    }
+    Err(Error::Smoke("a stopped extension".to_owned()))
 }

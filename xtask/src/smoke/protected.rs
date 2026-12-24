@@ -68,6 +68,7 @@ pub(super) fn check(start: &Start<'_>, address: &str) -> Result<(), Error> {
         return Ok(());
     }
     let _entry = external::Entry::create(start.root, start.data)?;
+    try_loop(start, address)?;
     let sets = format!("{address}{SET_COOKIE}?{SECRET}");
     let shows = format!("{address}{SHOW_COOKIE}?{SECRET}");
     let id = create(start, address, &sets)?;
@@ -295,4 +296,52 @@ impl Profile<'_> {
         }
         Ok(())
     }
+}
+
+/// Temporary: switches the extension off in one new profile after the other.
+fn try_loop(start: &Start<'_>, address: &str) -> Result<(), Error> {
+    use std::{
+        env, thread,
+        time::{Duration, Instant},
+    };
+    let seconds = env::var("TRY_SECONDS")
+        .ok()
+        .and_then(|n| n.parse().ok())
+        .unwrap_or(60);
+    if env::var("TRY_BUSY").is_ok_and(|busy| busy == "1") {
+        for _ in 0..2 {
+            thread::spawn(|| {
+                loop {
+                    std::hint::black_box(0);
+                }
+            });
+        }
+    }
+    let mut last = format!("{address}/round-1");
+    let mut meow = start.meow(&["--profile=1".to_owned(), last.clone()])?;
+    expect(start, &last)?;
+    let begin = Instant::now();
+    let (mut id, mut hangs) = (1, 0);
+    while begin.elapsed() < Duration::from_secs(seconds) && hangs < 2 {
+        id += 1;
+        let profile =
+            json!({ "type": "createProfile", "look": { "name": "Try" }, "password": PASSWORD });
+        send(start, &profile)?;
+        wait_for_windows(start, 2)?;
+        let page = format!("{address}/round-{id}");
+        hand_over(start, id, &page)?;
+        expect(start, &page)?;
+        close(start.devtools, "url", EMPTY)?;
+        close(start.devtools, "url", &last)?;
+        last = page;
+        wait_for_windows(start, 1)?;
+        if external::check(start.devtools).is_err() {
+            hangs += 1;
+            println!("TRY failed in round {id}");
+        }
+    }
+    println!("TRY rounds {} hangs {hangs}", id - 1);
+    drop(meow.kill());
+    drop(meow.wait());
+    Err(Error::Smoke("only a try".to_owned()))
 }

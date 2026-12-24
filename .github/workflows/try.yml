@@ -10,18 +10,9 @@ env:
   CARGO_TERM_COLOR: always
   CEF_PATH: ${{ github.workspace }}/.cef
 jobs:
-  windows: # Uses the caches of the job with this name.
-    name: try ${{ matrix.busy }} ${{ matrix.copy }}
-    strategy:
-      fail-fast: false
-      matrix:
-        busy: [0, 1]
-        copy: [1, 2]
+  build:
     runs-on: windows-2025
     timeout-minutes: 25
-    env:
-      TRY_MINUTES: 3
-      TRY_BUSY: ${{ matrix.busy }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -34,4 +25,37 @@ jobs:
         with:
           key: smoke
       - run: xtask smoke
+        env:
+          TRY_BUILD: 1
+      - run: cp "$RUNNER_TEMP/xtask/xtask.exe" target/bundle/
+        shell: bash
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bundle
+          path: target/bundle
+          retention-days: 1
+          compression-level: 1
+  loop:
+    name: loop ${{ matrix.busy }} ${{ matrix.copy }}
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        busy: [0, 1]
+        copy: [1, 2, 3]
+    runs-on: windows-2025
+    timeout-minutes: 12
+    env:
+      TRY_SECONDS: 180
+      TRY_BUSY: ${{ matrix.busy }}
+      TRY_BUNDLE: target/bundle/x86_64-pc-windows-msvc/debug
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bundle
+          path: target/bundle
+      - run: target/bundle/xtask.exe smoke
         continue-on-error: true
