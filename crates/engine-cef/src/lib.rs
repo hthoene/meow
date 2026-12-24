@@ -33,6 +33,7 @@ mod click;
 mod client;
 mod commands;
 mod connection;
+mod content_size;
 mod context_menu;
 mod crash;
 mod databases;
