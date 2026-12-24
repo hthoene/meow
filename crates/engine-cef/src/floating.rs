@@ -143,9 +143,10 @@ pub(crate) fn show(owner: &BrowserWindow, content: Content, place: &meow_core::R
     let was_visible = floating.place.replace(Some(place)).is_some();
     floating.follow_window(owner);
     if let Some(window) = floating.window().filter(|_| !was_visible) {
-        // Only the focus does that otherwise. A page that got it since this window exists would cover it.
-        if std::env::var_os("MEOW_TRY_OLD").is_none() { window.bring_to_top(); }
         canvas::show_window(&window);
+        // Without the focus, it appears where it was before, maybe behind the page. Chromium then puts it above
+        // the page that it takes for the last one of this window, which can be in another one by now.
+        if std::env::var_os("MEOW_TRY_OLD").is_none() { window.bring_to_top(); }
     }
 }
 

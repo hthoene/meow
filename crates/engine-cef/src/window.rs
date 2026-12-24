@@ -29,6 +29,9 @@ use crate::{
     suggestions::Suggestions,
 };
 
+#[cfg(target_os = "linux")]
+use crate::title_bar::Regions;
+
 const MIN_SIZE: Size = Size {
     width: 480,
     height: 320,
@@ -49,6 +52,8 @@ pub(crate) struct BrowserWindow {
     pub(crate) suggestions: Suggestions,
     pub(crate) drag_image: Floating,
     pub(crate) placement: Placement,
+    #[cfg(target_os = "linux")]
+    pub(crate) title_bar: Regions,
 }
 
 impl BrowserWindow {
@@ -70,6 +75,8 @@ impl BrowserWindow {
             suggestions: Suggestions::default(),
             drag_image: Floating::default(),
             placement: Placement::new(&content, place),
+            #[cfg(target_os = "linux")]
+            title_bar: Regions::default(),
             content,
         }
     }

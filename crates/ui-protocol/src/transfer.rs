@@ -43,6 +43,8 @@ pub enum TransferCommand {
     DescribeImage,
     /// Moves a tab to another window, or to a new one.
     Move { id: TabId, window: Option<WindowId> },
+    /// Brings the tabs of another window here, or those of all others. Windows without tabs close.
+    Merge { window: Option<WindowId> },
 }
 
 /// A tab from another window that is over the interface of this one.

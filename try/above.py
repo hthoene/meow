@@ -68,6 +68,5 @@ def run(mode, old=False):
         w = one(); time.sleep(.5); w = floats(); shot(tag + '-drag'); check(tag + ': dragged tab above the page', w and covers(w[0]) == 1, w and (covers(w[0]), w)); u32.SetCursorPos(int(x), int(y)); time.sleep(.4); u32.mouse_event(4, 0, 0, 0, 0); time.sleep(.5); check(tag + ': image gone', not floats(), floats())
     check(tag + ': closes', close(p)) 
     [x.kill() for x in procs()]; time.sleep(1)
-run('dark', old=True); [x.kill() for x in procs()]; time.sleep(1)
 for mode in ('dark', 'pitchBlack'): run(mode)
 finish()

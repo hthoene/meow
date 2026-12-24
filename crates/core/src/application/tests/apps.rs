@@ -323,6 +323,10 @@ fn no_tab_moves_into_the_window_of_an_app() {
     fixture.send(&json!({"type": "describeTabMenu", "topic": null}));
     let menu = &fixture.messages("tabMenu")[0]["menu"]["content"];
     assert_eq!(menu["transfer"], json!("newWindow"));
+    let bar = json!({"type": "describeTabMenu", "topic": {"type": "bar"}});
+    fixture.send(&bar);
+    let menu = &fixture.messages("tabMenu")[0]["menu"]["content"];
+    assert_eq!(menu["otherWindows"], json!(0));
     fixture.take();
     let transfer = |command: Value| json!({"type": "transfer", "command": command});
     fixture.send(&transfer(json!({"type": "move", "id": 1, "window": 2})));

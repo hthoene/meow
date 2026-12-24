@@ -2,8 +2,11 @@
 
 use serde_json::{Value, json};
 
-use super::fixture::{Fixture, anchor};
-use crate::{TabEvent, WindowEvent};
+use super::{
+    fixture::{Fixture, anchor},
+    private_windows::with_private_window,
+};
+use crate::{Point, TabEvent, WindowEvent};
 
 impl Fixture {
     fn transfer(&mut self, window: u32, command: &Value) {
@@ -21,6 +24,25 @@ impl Fixture {
             "type": "drag", "id": tab, "pointer": {"x": x, "y": 20}, "width": 200, "height": 32,
         });
         self.transfer(1, &drag);
+    }
+
+    /// Moves a tab to a third window, so that the order of use is 3, 1, 2.
+    fn with_third_window(tab: u32) -> Self {
+        let mut fixture = Self::with_two_windows();
+        fixture.focus(1);
+        fixture.move_tab(tab, None);
+        fixture.draw(3);
+        fixture.focus(3);
+        fixture.take();
+        fixture
+    }
+
+    fn menu(&mut self, window: u32, topic: &Value) -> Value {
+        let open = json!({"type": "openTabMenu", "topic": topic, "anchor": anchor()});
+        self.send_from(window, &open);
+        self.take();
+        self.send_from(window, &json!({"type": "describeTabMenu", "topic": null}));
+        self.messages("tabMenu")[0]["menu"]["content"].clone()
     }
 }
 
@@ -149,20 +171,98 @@ fn a_tab_that_does_not_move_returns_to_its_place() {
 #[test]
 fn the_menu_offers_the_other_windows() {
     let mut fixture = Fixture::with_two_windows();
-    let mut describe = |topic: Value| {
-        let open = json!({"type": "openTabMenu", "topic": topic, "anchor": anchor()});
-        fixture.send(&open);
-        fixture.take();
-        fixture.send(&json!({"type": "describeTabMenu", "topic": null}));
-        fixture.messages("tabMenu")[0]["menu"]["content"].clone()
-    };
-    let menu = describe(json!({"type": "tab", "id": 4}));
+    let menu = fixture.menu(1, &json!({"type": "tab", "id": 4}));
     assert_eq!(menu["transfer"], json!("windows"));
-    let menu = describe(json!({"type": "windows", "id": 4}));
+    let menu = fixture.menu(1, &json!({"type": "windows", "id": 4}));
     assert_eq!(menu["canLeave"], json!(true));
     let [window] = menu["windows"].as_array().unwrap().as_slice() else {
         panic!("there is one other window");
     };
     assert_eq!((&window["id"], &window["others"]), (&json!(2), &json!(0)));
     assert_eq!(window["tab"]["url"], json!("https://d.example/"));
+}
+
+#[test]
+fn a_window_takes_all_tabs_of_another_one() {
+    let mut fixture = Fixture::with_two_windows();
+    fixture.open(2, "https://a.example/2");
+    fixture.send(&json!({"type": "pinTab", "id": 4, "pinned": true}));
+    fixture.send_from(2, &json!({"type": "pinTab", "id": 2, "pinned": true}));
+    assert_eq!(fixture.bar(1), ["b", "", "a", "c*"]);
+    assert_eq!(fixture.bar(2), ["d", "a2*"]);
+    fixture.take();
+    fixture.transfer(1, &json!({"type": "merge", "window": 2}));
+    // Nothing else appears, and nothing loads again.
+    assert_eq!(
+        fixture.calls(),
+        [
+            "move 2 to 1",
+            "move 6 to 1",
+            "focus window 1",
+            "close window 2"
+        ]
+    );
+    fixture.window(2, WindowEvent::Closed);
+    assert_eq!(fixture.bar(1), ["b", "d", "", "a>a", "a2>a", "c*"]);
+    let menu = fixture.menu(1, &json!({"type": "bar"}));
+    let expected = json!({"type": "bar", "canReopen": false, "otherWindows": 0});
+    assert_eq!(menu, expected);
+}
+
+#[test]
+fn a_window_takes_the_tabs_of_all_others() {
+    let mut fixture = Fixture::with_third_window(4);
+    let menu = fixture.menu(3, &json!({"type": "bar"}));
+    assert_eq!(menu["otherWindows"], json!(2));
+    let menu = fixture.menu(3, &json!({"type": "merge"}));
+    let windows = menu["windows"].as_array().unwrap().iter();
+    let windows: Vec<_> = windows
+        .map(|window| (window["id"].clone(), window["others"].clone()))
+        .collect();
+    assert_eq!(windows, [(json!(1), json!(2)), (json!(2), json!(0))]);
+    fixture.transfer(3, &json!({"type": "merge", "window": null}));
+    let calls = fixture.calls();
+    assert!(calls.ends_with(&["close window 1".to_owned(), "close window 2".to_owned()]));
+    assert_eq!(fixture.bar(3), ["b*", "", "a", "c", "d"]);
+}
+
+#[test]
+fn a_window_that_closes_keeps_its_tabs() {
+    let mut fixture = Fixture::with_two_windows();
+    fixture.window(2, WindowEvent::CloseRequested);
+    let menu = fixture.menu(1, &json!({"type": "bar"}));
+    assert_eq!(menu["otherWindows"], json!(0));
+    fixture.take();
+    fixture.transfer(1, &json!({"type": "merge", "window": 2}));
+    let calls = fixture.calls();
+    assert!(
+        !calls.iter().any(|call| call.starts_with("move")),
+        "{calls:?}"
+    );
+}
+
+#[test]
+fn private_windows_and_other_profiles_stay_apart() {
+    let mut fixture = with_private_window();
+    for window in [1, 2, 3] {
+        let menu = fixture.menu(window, &json!({"type": "bar"}));
+        assert_eq!(menu["otherWindows"], json!(0));
+    }
+    fixture.take();
+    fixture.transfer(3, &json!({"type": "merge", "window": 2}));
+    let calls = fixture.calls();
+    assert!(
+        !calls.iter().any(|call| call.starts_with("move")),
+        "{calls:?}"
+    );
+}
+
+#[test]
+fn the_interface_hears_of_clicks_beside_the_tabs() {
+    let mut fixture = Fixture::with_two_windows();
+    fixture.take();
+    let pointer = Point { x: 700.0, y: 20.0 };
+    fixture.window(2, WindowEvent::TitleBarClicked(pointer));
+    let expected = json!({"type": "titleBarClicked", "pointer": {"x": 700.0, "y": 20.0}});
+    assert_eq!(fixture.messages("titleBarClicked"), [expected]);
 }

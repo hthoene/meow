@@ -2,7 +2,7 @@
 
 use meow_ui_protocol::{Anchor, Menu, TabId, TabMenu, TabMenuContent, TabMenuTopic, UiEvent};
 
-use super::Profile;
+use super::{Profile, tabs::position};
 use crate::{WindowId, engine::Engine, window::MenuTopic};
 
 impl<E: Engine> Profile<E> {
@@ -64,7 +64,13 @@ impl<E: Engine> Profile<E> {
                     windows: self.other_windows(window),
                 }
             }
-            TabMenuTopic::Bar => TabMenuContent::Bar { can_reopen },
+            TabMenuTopic::Bar => TabMenuContent::Bar {
+                can_reopen,
+                other_windows: position(self.mergeable_windows(window).len()),
+            },
+            TabMenuTopic::Merge => TabMenuContent::Merge {
+                windows: self.mergeable_windows(window),
+            },
             TabMenuTopic::RecentlyClosed => TabMenuContent::RecentlyClosed {
                 tabs: self.memory.closed.describe(),
             },

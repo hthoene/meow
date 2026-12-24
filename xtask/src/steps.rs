@@ -18,8 +18,8 @@ pub(crate) enum Scope {
 
 pub(crate) fn check(root: &Path, scope: Scope) -> Result<(), Error> {
     // Without CEF_PATH every build would load its own CEF, which takes minutes.
-    cef::load(root, Target::host()?)?;
-    let mut chains = vec![cargo_steps(scope)];
+    let cef = cef::load(root, Target::host()?)?;
+    let mut chains = vec![cargo_steps(scope, &cef)?];
     let mut failed = Vec::new();
     if scope != Scope::Host {
         if !ui_is_installed(root) {
@@ -40,7 +40,8 @@ pub(crate) fn check(root: &Path, scope: Scope) -> Result<(), Error> {
 
 /// Runs one step of the checks for an operating system. CI spreads them over several machines.
 pub(crate) fn check_host_step(root: &Path, name: &str) -> Result<(), Error> {
-    let steps = cargo_steps(Scope::Host);
+    let cef = cef::load(root, Target::host()?)?;
+    let steps = cargo_steps(Scope::Host, &cef)?;
     let step = steps.iter().find(|step| step.name() == name);
     let step = step.ok_or_else(|| Error::Step(name.to_owned()))?;
     if report(step.name(), || step.run(root).map(drop)) {
@@ -51,7 +52,7 @@ pub(crate) fn check_host_step(root: &Path, name: &str) -> Result<(), Error> {
 }
 
 /// Steps that share Cargo's build folder and would only wait for each other side by side.
-fn cargo_steps(scope: Scope) -> Vec<Step> {
+fn cargo_steps(scope: Scope, cef: &Path) -> Result<Vec<Step>, Error> {
     let mut steps = vec![
         Step::new(
             "clippy",
@@ -69,24 +70,20 @@ fn cargo_steps(scope: Scope) -> Vec<Step> {
             .env("CARGO_BUILD_WARNINGS", "deny"),
         );
     }
-    if scope == Scope::Fast {
-        steps.push(Step::new(
-            "tests",
-            "cargo test --workspace --lib --bins --tests --locked --no-fail-fast",
-        ));
+    let tests = if scope == Scope::Fast {
+        "cargo test --workspace --lib --bins --tests --locked --no-fail-fast"
     } else {
-        steps.push(Step::new(
-            "tests",
-            "cargo test --workspace --all-features --locked --no-fail-fast",
-        ));
-    }
+        "cargo test --workspace --all-features --locked --no-fail-fast"
+    };
+    let (variable, folders) = cef::library_path(cef)?;
+    steps.push(Step::new("tests", tests).env(variable, folders));
     if scope == Scope::Full {
         steps.push(
             Step::new("docs", "cargo doc --workspace --no-deps --locked")
                 .env("RUSTDOCFLAGS", "--deny warnings"),
         );
     }
-    steps
+    Ok(steps)
 }
 
 fn independent_steps(scope: Scope) -> Vec<Step> {

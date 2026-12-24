@@ -46,6 +46,9 @@ def pull(dx, dy, drop=True):
     time.sleep(.6)
     if drop: u32.mouse_event(4, 0, 0, 0, 0)
 def mains(): return [w for w in windows() if w['cls'].startswith('Chrome_WidgetWin') and not w['owner'] and w['w'] > 300]
+def ui():
+    # the page of the largest window
+    q = [Page(t) for t in targets() if 'meow://ui/index' in t['url']]; return max(q, key=lambda p: p.js('innerWidth*innerHeight'))
 def page_click(): g = page_window(); click(g['x'] + g['w'] // 2, g['y'] + g['hh'] - 60)
 def stack(): return ' > '.join(('LIST' if x['noactivate'] else 'main' if x['what'] == 'main' else 'page') + ('' if x['vis'] else '-') for x in order())
 def edges(name):
@@ -66,6 +69,10 @@ def run(tag, mode, old):
         key('ctrl', 't'); time.sleep(1); type_text('s'); seen(f'{tag} new tab beside it', 1); key('esc'); key('esc')
         key('ctrl', '1'); time.sleep(.8); into_field(); type_text('har'); seen(f'{tag} back to the moved tab', 1); key('esc'); key('esc'); page_click(); time.sleep(.4)
         pull(250, 350, drop=False); seen(f'{tag} image of a dragged tab', 1); key('esc'); u32.mouse_event(4, 0, 0, 0, 0)
+    @step(tag + ' stale')
+    def _():
+        time.sleep(.5); key('ctrl', '2'); time.sleep(.8); n = main_window(); pull(300, 500); check(f'{tag}: two windows', wait(lambda: len(mains()) == 2, 8)); time.sleep(1.2)
+        other = next(w for w in mains() if w['h'] != n['h']); u32.SetWindowPos(other['h'], 0, 1300, 560, 560, 400, 0x14); time.sleep(.8); into_field(); time.sleep(.4); say(main_window()['h'] == n['h'], stack()); type_text('har'); seen(f'{tag} after a tab left this window', 1); key('esc'); key('esc')
     [x.kill() for x in procs()]; time.sleep(1)
 if os.environ.get('RELEASE'): run('0.1.3', 'dark', False)
 else:

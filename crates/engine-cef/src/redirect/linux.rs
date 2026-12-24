@@ -6,6 +6,7 @@ mod files;
 mod folders;
 mod library;
 mod mapping;
+mod messages;
 mod paths;
 mod processes;
 mod status;
@@ -71,6 +72,7 @@ fn all_replacements() -> Vec<Replacement> {
         files::REPLACEMENTS,
         folders::REPLACEMENTS,
         mapping::REPLACEMENTS,
+        messages::REPLACEMENTS,
         paths::REPLACEMENTS,
         processes::REPLACEMENTS,
         status::REPLACEMENTS,

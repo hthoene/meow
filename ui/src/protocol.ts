@@ -17,7 +17,7 @@ focus: boolean, } | { "type": "answerQuestion", id: QuestionId, answer: Question
 /**
  * What the core reports to the interface.
  */
-export type UiEvent = { "type": "snapshot", state: BrowserState, } | { "type": "tabOpened", tab: Tab, index: number, } | { "type": "tabUpdated", tab: Tab, } | { "type": "tabClosed", id: TabId, } | { "type": "tabMoved", id: TabId, index: number, } | { "type": "tabActivated", id: TabId, at: number, } | { "type": "tabsArranged", tabs: Array<TabPlace>, } | { "type": "tabsTidied", count: number, minutes: number, } | { "type": "tabSettingsChanged", settings: TabSettings, } | { "type": "tabMenu", menu: TabMenu, } | { "type": "tabIncoming", tab: IncomingTab | null, } | { "type": "dragImage", image: DragImage, } | { "type": "windowChanged", window: WindowState, } | { "type": "extensionsChanged", extensions: Array<ExtensionAction>, } | { "type": "externalExtensionsChanged", extensions: Array<ExternalExtension>, } | { "type": "extensionSettingsChanged", settings: ExtensionSettings, } | { "type": "appearanceChanged", appearance: Appearance, } | { "type": "moduleButtonsChanged", buttons: Array<ModuleButton>, } | { "type": "modulePanelRequested", module: string, command: string, } | { "type": "modulesChanged", modules: Array<ModuleSettings>, } | { "type": "addOnsChanged", addOns: Array<AddOn>, } | { "type": "addOnInstallationChanged", installation: AddOnInstallation, } | { "type": "searchSettingsChanged", settings: SearchSettings, } | { "type": "shortcutsChanged", groups: Array<ShortcutGroup>, } | { "type": "shortcutPressed", keys: string, problem: ShortcutProblem | null, } | { "type": "privacyChanged", privacy: Privacy, } | { "type": "profilesChanged", profiles: Profiles, } | { "type": "updatesChanged", updates: Updates, } | { "type": "defaultBrowserChanged", browser: DefaultBrowser, } | { "type": "downloadsChanged", downloads: Array<Download>, } | { "type": "downloadSettingsChanged", settings: DownloadSettings, folder: string, } | { "type": "downloadMenuRequested", menu: Menu, } | { "type": "pageSavedChanged", saved: boolean, } | { "type": "bookmarkBarChanged", bar: BookmarkBar, } | { "type": "bookmarkMenu", menu: BookmarkMenu, } | { "type": "bookmarkMenuRequested", topic: BookmarkMenuTopic, } | { "type": "pageSteps", steps: PageSteps, } | { "type": "menuShown", menu: ShownMenu | null, } | { "type": "historyFound", list: HistoryList, } | { "type": "historyChanged" } | { "type": "suggestions", list: SuggestionList, } | { "type": "suggestionSelected", index: number | null, } | { "type": "suggestionChosen" } | { "type": "visitedPagesCounted", span: TimeSpan, count: number, } | { "type": "cacheMeasured", sizeBytes: number, } | { "type": "browsingDataCleared", 
+export type UiEvent = { "type": "snapshot", state: BrowserState, } | { "type": "tabOpened", tab: Tab, index: number, } | { "type": "tabUpdated", tab: Tab, } | { "type": "tabClosed", id: TabId, } | { "type": "tabMoved", id: TabId, index: number, } | { "type": "tabActivated", id: TabId, at: number, } | { "type": "tabsArranged", tabs: Array<TabPlace>, } | { "type": "tabsTidied", count: number, minutes: number, } | { "type": "tabSettingsChanged", settings: TabSettings, } | { "type": "tabMenu", menu: TabMenu, } | { "type": "tabIncoming", tab: IncomingTab | null, } | { "type": "dragImage", image: DragImage, } | { "type": "windowChanged", window: WindowState, } | { "type": "titleBarClicked", pointer: Point, } | { "type": "extensionsChanged", extensions: Array<ExtensionAction>, } | { "type": "externalExtensionsChanged", extensions: Array<ExternalExtension>, } | { "type": "extensionSettingsChanged", settings: ExtensionSettings, } | { "type": "appearanceChanged", appearance: Appearance, } | { "type": "moduleButtonsChanged", buttons: Array<ModuleButton>, } | { "type": "modulePanelRequested", module: string, command: string, } | { "type": "modulesChanged", modules: Array<ModuleSettings>, } | { "type": "addOnsChanged", addOns: Array<AddOn>, } | { "type": "addOnInstallationChanged", installation: AddOnInstallation, } | { "type": "searchSettingsChanged", settings: SearchSettings, } | { "type": "shortcutsChanged", groups: Array<ShortcutGroup>, } | { "type": "shortcutPressed", keys: string, problem: ShortcutProblem | null, } | { "type": "privacyChanged", privacy: Privacy, } | { "type": "profilesChanged", profiles: Profiles, } | { "type": "updatesChanged", updates: Updates, } | { "type": "defaultBrowserChanged", browser: DefaultBrowser, } | { "type": "downloadsChanged", downloads: Array<Download>, } | { "type": "downloadSettingsChanged", settings: DownloadSettings, folder: string, } | { "type": "downloadMenuRequested", menu: Menu, } | { "type": "pageSavedChanged", saved: boolean, } | { "type": "bookmarkBarChanged", bar: BookmarkBar, } | { "type": "bookmarkMenu", menu: BookmarkMenu, } | { "type": "bookmarkMenuRequested", topic: BookmarkMenuTopic, } | { "type": "pageSteps", steps: PageSteps, } | { "type": "menuShown", menu: ShownMenu | null, } | { "type": "historyFound", list: HistoryList, } | { "type": "historyChanged" } | { "type": "suggestions", list: SuggestionList, } | { "type": "suggestionSelected", index: number | null, } | { "type": "suggestionChosen" } | { "type": "visitedPagesCounted", span: TimeSpan, count: number, } | { "type": "cacheMeasured", sizeBytes: number, } | { "type": "browsingDataCleared", 
 /**
  * Whether everything is gone that the user chose.
  */
@@ -263,7 +263,7 @@ title: string, url: PageAddress, };
 /**
  * What a menu of the tab bar is about.
  */
-export type TabMenuTopic = { "type": "tab", id: TabId, } | { "type": "windows", id: TabId, } | { "type": "bar" } | { "type": "recentlyClosed" };
+export type TabMenuTopic = { "type": "tab", id: TabId, } | { "type": "windows", id: TabId, } | { "type": "bar" } | { "type": "merge" } | { "type": "recentlyClosed" };
 
 /**
  * Everything a menu of the tab bar shows.
@@ -283,7 +283,11 @@ hasNext: boolean, transfer: TabTransfer, canReopen: boolean, } | { "type": "wind
 /**
  * Whether the tab can get a window of its own, because it is not the only one.
  */
-canLeave: boolean, windows: Array<OtherWindow>, } | { "type": "bar", canReopen: boolean, } | { "type": "recentlyClosed", tabs: Array<ClosedTab>, };
+canLeave: boolean, windows: Array<OtherWindow>, } | { "type": "bar", canReopen: boolean, 
+/**
+ * How many windows have tabs that can come here.
+ */
+otherWindows: number, } | { "type": "merge", windows: Array<OtherWindow>, } | { "type": "recentlyClosed", tabs: Array<ClosedTab>, };
 
 /**
  * Where a tab can move, apart from the bar it is in.
@@ -311,7 +315,7 @@ others: number, };
 /**
  * Moves tabs to other windows of the same profile. Their pages do not load again.
  */
-export type TransferCommand = { "type": "drag", id: TabId, pointer: Point, width: number, height: number, } | { "type": "drop" } | { "type": "cancel" } | { "type": "take", before: TabId | null, } | { "type": "describeImage" } | { "type": "move", id: TabId, window: WindowId | null, };
+export type TransferCommand = { "type": "drag", id: TabId, pointer: Point, width: number, height: number, } | { "type": "drop" } | { "type": "cancel" } | { "type": "take", before: TabId | null, } | { "type": "describeImage" } | { "type": "move", id: TabId, window: WindowId | null, } | { "type": "merge", window: WindowId | null, };
 
 /**
  * A point inside the interface, in CSS pixels. It is outside if the pointer has left the window.

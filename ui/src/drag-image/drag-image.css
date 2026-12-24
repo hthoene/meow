@@ -27,6 +27,7 @@ body {
   block-size: 100vh;
   padding-inline: var(--s2g-space-2);
   border: var(--s2g-border-width) solid transparent;
+  background: var(--s2g-surface-raised);
   color: var(--s2g-text);
   font-size: var(--s2g-font-size-body);
 
