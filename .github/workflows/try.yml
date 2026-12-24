@@ -26,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        seed: [trace]
+        seed: [moved]
     runs-on: windows-2025
     timeout-minutes: 15
     steps:
@@ -46,7 +46,8 @@ jobs:
           pip install -q websocket-client psutil pillow frida
           gh release download v0.1.3 -R $env:GITHUB_REPOSITORY -p '*setup.exe' -D $env:RUNNER_TEMP
           Start-Process (Get-Item "$env:RUNNER_TEMP\*setup.exe") '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait
-          python try/trace.py "$env:LOCALAPPDATA\Programs\Meow\meow.exe"
+          $env:RELEASE = 1
+          python try/moved.py "$env:LOCALAPPDATA\Programs\Meow\meow.exe" 100
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

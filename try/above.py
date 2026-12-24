@@ -6,7 +6,7 @@ def set_dpi():
     n, m = ctypes.c_uint32(), ctypes.c_uint32(); u32.GetDisplayConfigBufferSizes(2, ctypes.byref(n), ctypes.byref(m)); p, q = (ctypes.c_byte * (72 * n.value))(), (ctypes.c_byte * (64 * m.value))()
     say('query', u32.QueryDisplayConfig(2, ctypes.byref(n), p, ctypes.byref(m), q, None)); import struct; lo, hi, sid = struct.unpack_from('<IiI', bytes(p), 0)
     g = ctypes.create_string_buffer(struct.pack('<iIIiIiii', -3, 32, lo, hi, sid, 0, 0, 0), 32); say('get', u32.DisplayConfigGetDeviceInfo(g), struct.unpack_from('<iii', g.raw, 20))
-    lowest = struct.unpack_from('<i', g.raw, 20)[0]; steps = [100, 125, 150, 175, 200]; s = ctypes.create_string_buffer(struct.pack('<iIIiIi', -4, 24, lo, hi, sid, steps.index(scale) + lowest), 24); say('set', u32.DisplayConfigSetDeviceInfo(s)); time.sleep(3)
+    lowest = struct.unpack_from('<i', g.raw, 20)[0]; steps = [100, 125, 150, 175, 200, 225, 250]; s = ctypes.create_string_buffer(struct.pack('<iIIiIi', -4, 24, lo, hi, sid, steps.index(scale) + lowest), 24); say('set', u32.DisplayConfigSetDeviceInfo(s)); time.sleep(3)
 if scale != 100:
     try: set_dpi()
     except Exception as e: say('dpi', repr(e))
@@ -24,7 +24,7 @@ def order():
     """All windows of Meow from front to back, with hidden ones"""
     main = main_window()['h']; page = page_window()['h'] if [w for w in windows() if w['owner'] and w['w'] > 300] else 0
     return [dict(h=w['h'], what='main' if w['h'] == main else 'owned' if w['owner'] == main else w['cls'][:20], vis=bool(u32.IsWindowVisible(w['h'])), box=(w['x'], w['y'], w['w'], w['hh']), noactivate=bool(u32.GetWindowLongW(w['h'], -20) & 0x08000000), topmost=bool(u32.GetWindowLongW(w['h'], -20) & 8)) for w in windows(visible=False) if w['cls'].startswith('Chrome_WidgetWin') and (w['owner'] == main or w['h'] == main)]
-def floats(): return [w for w in order() if w['noactivate'] and w['vis']]
+def floats(): return [w for w in order() if w['noactivate'] and w['vis'] and not w['topmost']]
 def grab(w): x, y, a, b = w['box']; return ImageGrab.grab((x, y, x + a, y + b)).convert('RGB')
 def covers(w):
     """The part of its pixels that belongs to it: asks the system what is at each point"""

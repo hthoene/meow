@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use super::{
     Start, close,
     page::evaluate,
-    profiles::{send, target},
+    profiles::{EMPTY, send, target, wait_for_windows},
     screen::{self, SELECT_SCREEN, WHITE},
     supervise, wait, wait_for_end,
 };
@@ -19,32 +19,44 @@ const PLACE: &str = "[screenX, screenY, innerWidth, innerHeight]";
 
 pub(super) fn check(start: &Start<'_>, address: &str) -> Result<(), Error> {
     screen::use_dark_mode(start)?;
-    let [other, page] = ["other", "above-page"].map(|name| format!("{address}/{name}"));
-    let meow = start.meow(&[SELECT_SCREEN.to_owned(), other.clone(), page.clone()])?;
+    let [page, other] = ["above-page", "other"].map(|name| format!("{address}/{name}"));
+    let meow = start.meow(&[SELECT_SCREEN.to_owned(), page.clone(), other.clone()])?;
     supervise(meow, |meow| {
-        wait("the first page", || target(start, &other))?;
-        // The window of the second page comes to the front after the one with the list is there.
+        // Chromium itself puts the list above the pages that were created in the same window. The first tab of
+        // the program therefore moves to a new one.
+        wait("the other page", || target(start, &other))?;
+        send_to(
+            start,
+            "transfer",
+            &json!({ "type": "move", "id": 1, "window": null }),
+        )?;
+        wait_for_windows(start, 2)?;
+        close(start.devtools, "url", &other)?;
+        wait_for_windows(start, 1)?;
+        // Its page comes to the front after the window with the list is there.
         send_to(start, "suggestions", &json!({ "type": "prepare" }))?;
         wait("the page with the list", || target(start, SUGGESTIONS))?;
-        send(start, &json!({ "type": "activateTab", "id": 2 }))?;
+        send(start, &json!({ "type": "newTab" }))?;
+        wait("an empty tab", || target(start, EMPTY))?;
+        send(start, &json!({ "type": "activateTab", "id": 1 }))?;
         screen::watch(start, &page)?;
 
         // An address bar in the middle of the page.
         let place = json!({ "x": 100, "y": 200, "width": 300, "height": 30 });
         let find =
-            json!({ "type": "find", "tab": 2, "number": 1, "text": "127.0.0.1", "place": place });
+            json!({ "type": "find", "tab": 1, "number": 1, "text": "127.0.0.1", "place": place });
         send_to(start, "suggestions", &find)?;
         expect_above(start, &page, SUGGESTIONS)?;
         send_to(start, "suggestions", &json!({ "type": "hide" }))?;
 
         let pointer = json!({ "x": 100, "y": 300 });
         let drag =
-            json!({ "type": "drag", "id": 2, "pointer": pointer, "width": 200, "height": 40 });
+            json!({ "type": "drag", "id": 1, "pointer": pointer, "width": 200, "height": 40 });
         send_to(start, "transfer", &drag)?;
         expect_above(start, &page, DRAG_IMAGE)?;
         send_to(start, "transfer", &json!({ "type": "cancel" }))?;
 
-        for page in [&other, &page] {
+        for page in [EMPTY, &page] {
             close(start.devtools, "url", page)?;
         }
         wait_for_end(meow)
