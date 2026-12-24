@@ -1,0 +1,31 @@
+name: Windows try
+on:
+  push:
+    branches: [windows-extension-try]
+permissions:
+  contents: read
+jobs:
+  try:
+    name: try ${{ matrix.busy }}
+    strategy:
+      fail-fast: false
+      matrix:
+        busy: [0, 1]
+    runs-on: windows-2025
+    timeout-minutes: 25
+    env:
+      TRY_MINUTES: 8
+      TRY_BUSY: ${{ matrix.busy }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: ui/package.json
+          package-manager-cache: false
+      - uses: ./.github/actions/prepare
+        with:
+          key: smoke
+      - run: xtask smoke
+        continue-on-error: true

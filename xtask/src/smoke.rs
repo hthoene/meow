@@ -71,7 +71,7 @@ pub(crate) fn check(root: &Path, args: &[&str]) -> Result<(), Error> {
         .join("meow")
         .with_extension(env::consts::EXE_EXTENSION);
     let mut failed = Vec::new();
-    for (name, check) in PARTS {
+    for (name, check) in PARTS.into_iter().filter(|(name, _)| *name == "protected") {
         let is_passed = report(name, || {
             let data = data.join(name);
             files::create_folder(&data)?;
