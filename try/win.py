@@ -87,7 +87,7 @@ class Page:
         if b:
             for ty in ('mousePressed', 'mouseReleased'): s.cmd('Input.dispatchMouseEvent', type=ty, x=b[0], y=b[1], button='left', clickCount=1)
         return b and b[2]
-def ui(): return find('meow://ui/')
+def ui(): return find('meow://ui/index')
 def ui_click(selector):
     """A real click on a part of the interface."""
     b = ui().js(f"(()=>{{let e=document.querySelector({json.dumps(selector)});if(!e)return null;let q=e.getBoundingClientRect();return [q.x+q.width/2,q.y+q.height/2]}})()")

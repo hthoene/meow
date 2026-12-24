@@ -50,7 +50,6 @@ def run(mode, old=False):
     p = start(exe, *FLAGS); time.sleep(1.5)
     @step(tag + ' empty tab')
     def _(): list_test(tag + '-empty', 'sa')
-    if old: key('esc'); close(p); return
     @step(tag + ' escape')
     def _(): key('esc'); check(tag + ': escape hides', none(), order())
     @step(tag + ' website')
