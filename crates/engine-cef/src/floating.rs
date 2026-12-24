@@ -125,7 +125,7 @@ pub(crate) fn show(owner: &BrowserWindow, content: Content, place: &meow_core::R
     floating.follow_window(owner);
     if let Some(window) = floating.window().filter(|_| !was_visible) {
         // Windows only does that for windows that get the focus. The page would cover this one.
-        if cfg!(target_os = "windows") {
+        if cfg!(target_os = "windows") && std::env::var_os("MEOW_TRY_OLD").is_none() {
             window.bring_to_top();
         }
         canvas::show_window(&window);
