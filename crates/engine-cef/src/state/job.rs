@@ -122,10 +122,7 @@ impl State {
                     extensions::find(&profile);
                 }
             }
-            Job::ReportExtensions(id, extensions) => {
-                let event = ProfileEvent::ExtensionsChanged(extensions.clone());
-                self.emit_for_profile(*id, event);
-            }
+            Job::ReportExtensions(id, extensions) => self.report_extensions(*id, extensions),
             Job::TakeOverNewTab(browser) => self.take_over_new_tab(browser),
             Job::FinishCall(number, outcome) => self.finish_call(*number, outcome),
             Job::ExpireCall(number) => self.expire_call(*number),

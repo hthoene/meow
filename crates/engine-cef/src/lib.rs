@@ -61,6 +61,7 @@ mod icon;
 mod inspector;
 mod interface;
 mod keys;
+mod leftover_workers;
 mod local_state;
 mod manage;
 mod manifest;
