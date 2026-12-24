@@ -1,4 +1,5 @@
 @import url('../theme/appearance.css');
+@import url('../menus/frame.css');
 @import url('../site-icon.css');
 
 svg {
@@ -15,11 +16,13 @@ svg {
 /* The page is the list, and the window around it follows its height. */
 .meow-suggestions {
   box-sizing: border-box;
+
+  /* The page itself is up to a pixel wider than its window. */
+  inline-size: var(--window-width, 100%);
   margin: 0;
 
-  /* Whole pixels, so that the space is the same on all sides. */
-  padding: round(up, var(--s2g-space-1) - var(--s2g-border-width), var(--s2g-border-width));
-  border: var(--s2g-border-width) solid var(--s2g-border-strong);
+  /* With the line of the window, and in whole pixels, so that the space is the same on all sides. */
+  padding: round(up, var(--s2g-space-1), var(--s2g-border-width));
   background: var(--s2g-surface-raised);
   list-style: none;
   user-select: none;

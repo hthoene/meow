@@ -1,6 +1,6 @@
 //! Where a popup appears and how large it may get.
 
-use cef::{ImplDisplay, ImplWindow, Rect, Size, display_convert_screen_rect_to_pixels};
+use cef::{ImplDisplay, ImplWindow, Rect, Size};
 
 use crate::{tab, window::BrowserWindow};
 
@@ -54,17 +54,6 @@ pub(crate) fn bounds(window: &BrowserWindow, size: &Size) -> Option<Rect> {
         width: size.width,
         height: size.height,
     })
-}
-
-/// How many pixels the window gets for a page of this size. Windows also rounds the place, which can add one.
-pub(super) fn pixels_of_window(window: &BrowserWindow, size: &Size) -> Option<(i32, i32)> {
-    if cfg!(target_os = "windows") {
-        let pixels = display_convert_screen_rect_to_pixels(Some(&bounds(window, size)?));
-        return Some((pixels.width, pixels.height));
-    }
-    let scale = f64::from(window.native()?.display()?.device_scale_factor());
-    let pixels = |length| tab::pixels((f64::from(length) * scale).ceil());
-    Some((pixels(size.width), pixels(size.height)))
 }
 
 /// How large a menu may get, which has to fit between its button and the end of the screen. The page scrolls
