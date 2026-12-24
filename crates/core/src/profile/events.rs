@@ -26,6 +26,7 @@ impl<E: Engine> Profile<E> {
                 self.show_found_programs();
                 self.continue_installation();
                 self.receive_history();
+                self.receive_import();
             }
             ProfileEvent::Reminded(Reminder::SaveTabs) => self.save_tabs(),
             ProfileEvent::Reminded(Reminder::LoadPinnedTabs) => self.load_pinned_tabs(),
@@ -33,6 +34,7 @@ impl<E: Engine> Profile<E> {
             ProfileEvent::Download(report) => self.change_download(report),
             ProfileEvent::DownloadFolder(folder) => self.change_download_folder(folder),
             ProfileEvent::DataCleared { is_complete } => self.finish_clearing(is_complete),
+            ProfileEvent::PasswordsImported(imported) => self.finish_passwords(imported),
             ProfileEvent::CacheMeasured { size_bytes } => {
                 self.emit_to_all(&UiEvent::CacheMeasured { size_bytes });
             }

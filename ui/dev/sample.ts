@@ -204,6 +204,7 @@ function createPrivacy(): BrowserState['privacy'] {
     dnsServer: null,
     preloadPages: true,
     checkSpelling: true,
+    offerToSavePasswords: true,
     detectNetworkSignIn: false,
   };
 }

@@ -105,6 +105,10 @@ impl Engine for FakeEngine {
         self.log(format!("forget {address}"));
     }
     fn measure_cache(&self, _profile: ProfileId) {}
+    fn import_passwords(&self, profile: ProfileId, file: &Path) {
+        let name = file.file_name().unwrap().display();
+        self.log(format!("import {name} in {}", profile.0));
+    }
 
     fn open_window(
         &self,

@@ -1,13 +1,14 @@
 //! Work for the UI thread that has to wait until CEF is done with the current call.
 
-use std::sync::Arc;
+use std::{sync::Arc, time::Duration};
 
 use cef::{
     Browser, ImplTask, ImplWindow, Task, ThreadId, Window, WrapTask, post_delayed_task, rc::Rc,
     wrap_task,
 };
 use meow_core::{
-    DownloadId, EngineEvent, EngineTool, Extension, ProfileEvent, ProfileId, TabId, WindowId,
+    DownloadId, EngineEvent, EngineTool, Extension, ProfileEvent, ProfileId, Reminder, TabId,
+    WindowId,
 };
 
 use super::{State, with};
@@ -72,6 +73,12 @@ impl Job {
 
 pub(crate) fn post(job: Job) {
     post_delayed(job, 0);
+}
+
+/// Reports to the profile after this time.
+pub(crate) fn remind(profile: ProfileId, reminder: Reminder, delay: Duration) {
+    let job = Job::report(profile, move || ProfileEvent::Reminded(reminder));
+    post_delayed(job, i64::try_from(delay.as_millis()).unwrap_or(i64::MAX));
 }
 
 /// Can be called on every thread.

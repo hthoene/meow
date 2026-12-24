@@ -3,11 +3,11 @@ use serde::{Deserialize, Serialize};
 use crate::{
     AddOn, AddOnInstallation, Appearance, BookmarkBar, BookmarkMenu, BookmarkMenuTopic,
     BrowserState, DecidedWebsite, DefaultBrowser, Download, DownloadSettings, ExtensionAction,
-    ExtensionSettings, ExternalExtension, FindBar, FindResult, HistoryList, Menu, ModuleButton,
-    ModuleSettings, PageAddress, PageSteps, PasswordAction, PasswordProblem, Privacy,
-    ProfileChoice, Profiles, SearchSettings, ShortcutGroup, ShortcutProblem, ShownMenu,
-    SuggestionList, Tab, TabId, TabMenu, TabPlace, TabSettings, TimeSpan, Updates, Warning,
-    WarningId, WebsiteDetails, WindowState,
+    ExtensionSettings, ExternalExtension, FindBar, FindResult, HistoryList, ImportResult, Menu,
+    ModuleButton, ModuleSettings, OtherProfile, PageAddress, PageSteps, PasswordAction,
+    PasswordProblem, Privacy, ProfileChoice, Profiles, SearchSettings, ShortcutGroup,
+    ShortcutProblem, ShownMenu, SuggestionList, Tab, TabId, TabMenu, TabPlace, TabSettings,
+    TimeSpan, Updates, Warning, WarningId, WebsiteDetails, WindowState,
 };
 
 /// What the core reports to the interface.
@@ -191,6 +191,19 @@ pub enum UiEvent {
     BrowsingDataCleared {
         /// Whether everything is gone that the user chose.
         is_complete: bool,
+    },
+    /// The answer to [`ImportCommand::FindBrowsers`](crate::ImportCommand::FindBrowsers). Profiles of the
+    /// same browser stand together, and the one that was used last comes first.
+    OtherProfilesFound {
+        profiles: Vec<OtherProfile>,
+    },
+    /// The name of the file with passwords. None if the user has not chosen any.
+    PasswordFileChosen {
+        name: Option<String>,
+    },
+    /// The answer to [`ImportCommand::Start`](crate::ImportCommand::Start).
+    ImportFinished {
+        result: ImportResult,
     },
     /// The answer to [`WebsiteCommand::Describe`](crate::WebsiteCommand::Describe).
     Website {

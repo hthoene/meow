@@ -34,6 +34,7 @@ import { Choice } from './choice.ts';
 import { ColorField } from './color-field.ts';
 import { DownloadSection } from './download-section.ts';
 import { ExtensionSection } from './extension-section.ts';
+import { ImportSection } from './import-section.ts';
 import { ModuleSection } from './module-section.ts';
 import { accentPresets } from './palette.ts';
 import { PrivacySection } from './privacy-section.ts';
@@ -78,6 +79,7 @@ const tabSection = new TabSection(send);
 const updates = new UpdateSection(send);
 const websites = new WebsiteSection(send);
 const system = new SystemSection(send);
+const imports = new ImportSection(send);
 const mode = new Choice<ColorMode>('mode', (value) => {
   if (appearance) change({ ...appearance, mode: value });
   showFields();
@@ -158,6 +160,11 @@ function receive(event: UiEvent): void {
     case 'cacheMeasured':
     case 'browsingDataCleared':
       privacy.receive(event);
+      return;
+    case 'otherProfilesFound':
+    case 'passwordFileChosen':
+    case 'importFinished':
+      imports.receive(event);
       return;
     case 'defaultBrowserChanged':
       system.show(event.browser);
@@ -280,6 +287,7 @@ function showAppearance(current: Appearance): void {
     updates.translate();
     websites.translate();
     system.translate();
+    imports.translate();
   }
   language.show(configuredLanguage(current.language) ?? SYSTEM);
   mode.show(current.mode);

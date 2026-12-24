@@ -96,6 +96,7 @@ pub(super) fn is_closed_to_private_windows(command: &UiCommand) -> bool {
             | UiCommand::RemoveAddOn { .. }
             | UiCommand::Bookmarks { .. }
             | UiCommand::BrowsingData { .. }
+            | UiCommand::Import { .. }
             | UiCommand::Shortcuts { .. }
             | UiCommand::SetUpdateSettings { .. }
             | UiCommand::CheckForUpdate

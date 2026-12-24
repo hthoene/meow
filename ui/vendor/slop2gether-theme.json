@@ -10,6 +10,7 @@
     "components/checkbox.css",
     "components/choice.css",
     "components/color-field.css",
+    "components/description-list.css",
     "components/dialog.css",
     "components/dialog.d.mts",
     "components/dialog.mjs",

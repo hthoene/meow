@@ -5,7 +5,7 @@
 
 mod window;
 
-use std::rc::Rc;
+use std::{path::PathBuf, rc::Rc};
 
 use cef::{
     Browser, CefString, DevToolsMessageObserver, Frame, ImplBrowser, ImplBrowserHost,
@@ -22,6 +22,7 @@ use crate::{
     browsing_data::{self, ForgottenPage},
     client::Role,
     manage::{self, Change},
+    passwords,
     profile::Profile,
     sleep,
     state::{Job, State, post, post_delayed},
@@ -45,6 +46,7 @@ pub(crate) enum Purpose {
         data: BrowsingData,
     },
     ForgetVisits(Vec<ForgottenPage>),
+    ImportPasswords(PathBuf),
 }
 
 /// A call that is being made, or waits for an earlier one about the same.
@@ -73,12 +75,14 @@ impl Purpose {
             Self::Sleep(_) => sleep::PAGE,
             Self::ClearData { .. } => browsing_data::PAGE,
             Self::ForgetVisits(_) => browsing_data::HISTORY_PAGE,
+            Self::ImportPasswords(_) => passwords::PAGE,
         }
     }
 
     fn timeout_milliseconds(&self) -> i64 {
         match self {
             Self::ClearData { .. } => browsing_data::TIMEOUT_MILLISECONDS,
+            Self::ImportPasswords(_) => passwords::TIMEOUT_MILLISECONDS,
             Self::ChangeExtension(..) | Self::Sleep(_) | Self::ForgetVisits(_) => {
                 TIMEOUT_MILLISECONDS
             }
@@ -108,7 +112,8 @@ impl Purpose {
             (Self::ChangeExtension(one, _), Self::ChangeExtension(other, _)) => one == other,
             (Self::Sleep(_), Self::Sleep(_))
             | (Self::ClearData { .. }, Self::ClearData { .. })
-            | (Self::ForgetVisits(_), Self::ForgetVisits(_)) => true,
+            | (Self::ForgetVisits(_), Self::ForgetVisits(_))
+            | (Self::ImportPasswords(_), Self::ImportPasswords(_)) => true,
             _ => false,
         }
     }
@@ -208,6 +213,7 @@ impl State {
             Purpose::Sleep(tabs) => self.sleep_script(tabs),
             Purpose::ClearData { span, data, .. } => browsing_data::clear_script(*span, *data),
             Purpose::ForgetVisits(pages) => browsing_data::forget_script(pages),
+            Purpose::ImportPasswords(_) => passwords::SCRIPT.to_owned(),
         };
         let registration = host.add_dev_tools_message_observer(Some(&mut Answer::new(number)));
         let mut calls = self.calls.borrow_mut();
@@ -259,6 +265,7 @@ impl State {
                 browsing_data::report_cleared(&finished.profile, *data, outcome);
             }
             Purpose::ForgetVisits(_) => browsing_data::report_forgotten(&finished.profile, outcome),
+            Purpose::ImportPasswords(_) => self.report_passwords(finished.profile.id, outcome),
         }
         self.start_next_call(&finished.profile, &finished.purpose);
     }
@@ -291,6 +298,12 @@ impl State {
         if let Some(call) = calls.iter_mut().find(|call| call.number == number) {
             call.window = Some(window.clone());
         }
+    }
+
+    pub(crate) fn purpose_of(&self, number: u32) -> Option<Purpose> {
+        let calls = self.calls.borrow();
+        let call = calls.iter().find(|call| call.number == number)?;
+        Some(call.purpose.clone())
     }
 
     /// The window that the user gave the order in.

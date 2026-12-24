@@ -39,7 +39,7 @@ mod new_tabs;
 mod windows;
 
 pub(crate) use self::{
-    job::{Job, post, post_delayed},
+    job::{Job, post, post_delayed, remind},
     new_tabs::Link,
 };
 

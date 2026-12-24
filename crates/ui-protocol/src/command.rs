@@ -5,8 +5,8 @@ use serde::{Deserialize, Serialize};
 use crate::{
     Anchor, Appearance, BookmarkCommand, BrowsingDataCommand, ClosedTabId, DownloadAction,
     DownloadId, DownloadSettings, ExtensionId, ExtensionSettings, FindCommand, GroupName,
-    HistoryCommand, MainMenuEntry, Menu, PageAction, Password, Privacy, ProfileId, ProfileLook,
-    ProfileOptions, QuestionAnswer, QuestionId, Rect, SearchSettings, SettingValue,
+    HistoryCommand, ImportCommand, MainMenuEntry, Menu, PageAction, Password, Privacy, ProfileId,
+    ProfileLook, ProfileOptions, QuestionAnswer, QuestionId, Rect, SearchSettings, SettingValue,
     ShortcutCommand, SuggestionCommand, TabId, TabMenuTopic, TabSettings, UpdateSettings,
     WarningId, WebsiteCommand, ZoomStep,
 };
@@ -308,6 +308,9 @@ pub enum UiCommand {
     },
     BrowsingData {
         command: BrowsingDataCommand,
+    },
+    Import {
+        command: ImportCommand,
     },
     Suggestions {
         command: SuggestionCommand,

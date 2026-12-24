@@ -8,6 +8,7 @@ use std::{
 };
 
 pub use clipboard::Clipboard;
+use meow_ui_protocol::BrowserKind;
 
 #[cfg_attr(target_os = "windows", path = "windows.rs")]
 #[cfg_attr(target_os = "linux", path = "linux.rs")]
@@ -109,6 +110,12 @@ pub fn is_default_browser() -> Option<bool> {
 /// user may still have to confirm it there.
 pub fn choose_default_browser(program: &Path, icon: &[u8]) -> bool {
     system::choose_default_browser(program, icon)
+}
+
+/// Where other browsers store the data of this user, whether they are installed or not. The most common
+/// ones come first.
+pub fn other_browsers() -> Vec<(BrowserKind, PathBuf)> {
+    system::other_browsers()
 }
 
 /// Tells the system that it should look again which programs there are.

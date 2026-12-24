@@ -64,6 +64,7 @@ mod page_code;
 mod page_icons;
 mod page_scheme;
 mod page_use;
+mod passwords;
 mod permissions;
 mod popup;
 mod privacy;

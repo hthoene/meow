@@ -11,6 +11,7 @@ mod find_bar;
 mod fixture;
 mod groups;
 mod history;
+mod import;
 mod main_menu;
 mod managing;
 mod module_commands;

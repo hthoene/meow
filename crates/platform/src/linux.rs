@@ -1,5 +1,7 @@
 #[path = "linux/default_browser.rs"]
 mod default_browser;
+#[path = "linux/other_browsers.rs"]
+mod other_browsers;
 
 use std::{
     env,
@@ -12,6 +14,7 @@ use std::{
 };
 
 pub(crate) use self::default_browser::{choose_default_browser, is_default_browser};
+pub(crate) use self::other_browsers::other_browsers;
 use crate::folder;
 
 pub(crate) fn data_folder() -> Option<PathBuf> {

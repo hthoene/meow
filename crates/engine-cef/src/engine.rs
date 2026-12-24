@@ -15,12 +15,11 @@ use meow_module_api::{
 };
 
 use crate::{
-    manage::Change,
     popup, privacy,
     profile::Profile,
     quiet::Purpose,
     redirect,
-    state::{Job, State, post, post_delayed},
+    state::{Job, State, post, remind},
     suggestions,
     window::BrowserWindow,
     zoom,
@@ -99,9 +98,7 @@ impl Engine for CefEngine {
     }
 
     fn remind(&self, profile: ProfileId, reminder: Reminder, delay: Duration) {
-        let remind = Job::report(profile, move || ProfileEvent::Reminded(reminder));
-        let delay = i64::try_from(delay.as_millis()).unwrap_or(i64::MAX);
-        post_delayed(remind, delay);
+        remind(profile, reminder, delay);
     }
 
     fn update_isolated_scripts(&self, profile: ProfileId) {
@@ -109,8 +106,8 @@ impl Engine for CefEngine {
     }
 
     fn set_extension_enabled(&self, profile: ProfileId, extension: &ExtensionId, enabled: bool) {
-        let change = Change::to_enabled(enabled);
-        self.state.change_extension(profile, extension, change);
+        self.state
+            .set_extension_enabled(profile, extension, enabled);
     }
 
     fn fetch(
@@ -146,6 +143,10 @@ impl Engine for CefEngine {
 
     fn measure_cache(&self, profile: ProfileId) {
         self.state.measure_cache(profile);
+    }
+
+    fn import_passwords(&self, profile: ProfileId, file: &Path) {
+        self.state.import_passwords(profile, file);
     }
 
     fn open_window(
@@ -239,10 +240,7 @@ impl Engine for CefEngine {
     }
 
     fn remove_extension(&self, window: WindowId, extension: &ExtensionId) {
-        self.with_window(window, |known| {
-            let (profile, change) = (known.profile.id, Change::Remove { asks_in: window });
-            self.state.change_extension(profile, extension, change);
-        });
+        self.state.remove_extension(window, extension);
     }
 
     fn next_tab_id(&self) -> TabId {
@@ -367,8 +365,8 @@ impl Engine for CefEngine {
     }
 
     fn zoom(&self, tab: TabId, step: ZoomStep) {
-        let change = |browser: &_| zoom::change(browser, step);
-        self.state.with_browser(tab, change);
+        self.state
+            .with_browser(tab, |browser| zoom::change(browser, step));
     }
 
     fn control_page(&self, tab: TabId, action: PageAction) {

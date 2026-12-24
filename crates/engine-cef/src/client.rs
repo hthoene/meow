@@ -1,7 +1,7 @@
 //! What Meow answers when CEF asks about a browser.
 
 use cef::{
-    Browser, BrowserSettings, CefString, Client, CommandHandler, ContextMenuHandler,
+    Browser, BrowserSettings, CefString, Client, CommandHandler, ContextMenuHandler, DialogHandler,
     DictionaryValue, DisplayHandler, DownloadHandler, DragHandler, DraggableRegion, FindHandler,
     FocusHandler, Frame, ImplBrowser, ImplClient, ImplDragHandler, ImplLifeSpanHandler, ImplWindow,
     JsdialogHandler, KeyboardHandler, LifeSpanHandler, LoadHandler, PermissionHandler,
@@ -27,6 +27,7 @@ use crate::{
     interface,
     navigation::{Load, Requests},
     page_scheme, page_use,
+    passwords::ChosenFile,
     permissions::Permissions,
     programs,
     state::{self, Job, Link, post},
@@ -72,6 +73,13 @@ wrap_client! {
 
         fn jsdialog_handler(&self) -> Option<JsdialogHandler> {
             Some(Dialogs::new(self.role))
+        }
+
+        fn dialog_handler(&self) -> Option<DialogHandler> {
+            match self.role {
+                Role::HiddenPage(call) => Some(ChosenFile::new(call)),
+                _ => None,
+            }
         }
 
         fn load_handler(&self) -> Option<LoadHandler> {
