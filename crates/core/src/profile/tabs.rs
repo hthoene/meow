@@ -24,7 +24,8 @@ impl<E: Engine> Profile<E> {
                 bottom: 0.0,
             },
         );
-        let Some(window) = self.window_mut(id).filter(|window| !window.shown) else {
+        let window = self.window_mut(id);
+        let Some(window) = window.filter(|window| !window.shown && !window.is_ending()) else {
             return;
         };
         window.shown = true;

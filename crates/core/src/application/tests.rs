@@ -86,6 +86,18 @@ fn only_the_first_tab_exists_before_the_window_is_shown() {
 }
 
 #[test]
+fn a_window_that_closes_before_it_is_shown_opens_no_other_tab() {
+    for addresses in [&[][..], &["https://a.example/", "https://b.example/"]] {
+        let mut fixture = Fixture::hidden(addresses);
+        fixture.send(&json!({"type": "closeWindow"}));
+        fixture.tab(1, TabEvent::Closed);
+        fixture.take();
+        fixture.draw(1);
+        assert_eq!(fixture.calls(), ["top 80"]);
+    }
+}
+
+#[test]
 fn typing_an_address_loads_it_in_that_tab() {
     let mut fixture = Fixture::new();
     fixture.send(&json!({"type": "navigate", "id": 1, "input": "example.org"}));
