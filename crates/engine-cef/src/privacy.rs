@@ -12,7 +12,7 @@ use crate::state::State;
 
 /// Parts of Chromium that contact Google in the background for features that Meow does not have, or
 /// that only work with a key for Google's services.
-const UNUSED_FEATURES: [&str; 9] = [
+const UNUSED_FEATURES: [&str; 10] = [
     // Whether the AI mode of the search is available, asked at every start.
     "AimEnabled",
     // Describes the forms of every visited page to a server that rejects builds without a key.
@@ -22,6 +22,8 @@ const UNUSED_FEATURES: [&str; 9] = [
     "OmniboxOnDeviceHeadProviderNonIncognito",
     "OptimizationHints",
     "OptimizationTargetPrediction",
+    // A button for PDFs that needs an account at Google. Without one, a click ends Meow.
+    "PdfSaveToDrive",
     // Loads data for deciding when to offer a translation.
     "TranslateRankerEnforcement",
     "TranslateRankerQuery",

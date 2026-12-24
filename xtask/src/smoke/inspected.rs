@@ -88,7 +88,7 @@ fn inspect(start: &Start<'_>, page: &str) -> Result<(), Error> {
     expect(start, page)
 }
 
-fn starting_with(start: &Start<'_>, address: &str) -> Option<Value> {
+pub(super) fn starting_with(start: &Start<'_>, address: &str) -> Option<Value> {
     let mut targets = targets(start.devtools).into_iter();
     targets.find(|target| {
         let url = target.get("url").and_then(Value::as_str);
