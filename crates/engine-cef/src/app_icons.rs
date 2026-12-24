@@ -51,23 +51,31 @@ wrap_download_image_callback! {
             let mut found = self.found.borrow_mut();
             found.push(image.and_then(|image| encode(image)));
             if found.len() == SIZES_PIXELS.len() {
-                let icons = sorted(found.drain(..).flatten().collect());
+                let sizes = sorted(found.drain(..).flatten().collect());
                 drop(found);
+                let icons = AppIcons {
+                    shown: shown(&sizes).map(|icon| data_address("image/png", &icon.png)),
+                    sizes,
+                };
                 state::with(|state| state.emit_for_tab(self.tab, TabEvent::AppIcons(icons)));
             }
         }
     }
 }
 
-fn sorted(mut sizes: Vec<AppIcon>) -> AppIcons {
-    let size = |icon: &AppIcon| icon.width_pixels.max(icon.height_pixels);
+fn sorted(mut sizes: Vec<AppIcon>) -> Vec<AppIcon> {
     sizes.sort_by_key(|icon| std::cmp::Reverse(size(icon)));
     sizes.dedup_by_key(|icon| size(icon));
-    let fitting = sizes.iter().find(|icon| size(icon) <= SHOWN_PIXELS);
-    AppIcons {
-        shown: fitting.map(|icon| data_address("image/png", &icon.png)),
-        sizes,
-    }
+    sizes
+}
+
+/// The one for the interface, from sorted sizes.
+fn shown(sizes: &[AppIcon]) -> Option<&AppIcon> {
+    sizes.iter().find(|icon| size(icon) <= SHOWN_PIXELS)
+}
+
+fn size(icon: &AppIcon) -> u32 {
+    icon.width_pixels.max(icon.height_pixels)
 }
 
 #[cfg(test)]
@@ -81,14 +89,10 @@ mod tests {
             height_pixels: size,
             png: Vec::new(),
         };
-        let sizes = |icons: &AppIcons| -> Vec<_> {
-            icons.sizes.iter().map(|icon| icon.width_pixels).collect()
-        };
         // A small one of the website is there several times.
-        assert_eq!(
-            sizes(&sorted([16, 48, 48, 32, 48].map(icon).into())),
-            [48, 32, 16]
-        );
-        assert_eq!(sorted(Vec::new()), AppIcons::default());
+        let sizes = sorted([16, 48, 48, 32, 48].map(icon).into());
+        assert_eq!(sizes, [48, 32, 16].map(icon));
+        assert_eq!(shown(&sizes), Some(&icon(48)));
+        assert_eq!(shown(&sorted(Vec::new())), None);
     }
 }
