@@ -33,6 +33,8 @@ export function applyEvent(state: BrowserState, event: UiEvent): BrowserState {
       return { ...state, pageSaved: event.saved };
     case 'bookmarkBarChanged':
       return { ...state, bookmarkBar: event.bar };
+    case 'shortcutsChanged':
+      return { ...state, shortcuts: event.groups };
     case 'extensionSettingsChanged':
     case 'appearanceChanged':
     case 'privacyChanged':

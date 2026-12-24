@@ -12,5 +12,4 @@ export const mainMenu: typeof english = {
   fullScreen: 'Vollbild',
   findOnPage: 'Auf der Seite suchen',
   print: 'Drucken',
-  keys: { control: 'Strg', shift: 'Umschalt', delete: 'Entf' },
 };

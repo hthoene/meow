@@ -9,6 +9,10 @@ use serde::{Deserialize, Serialize};
 pub enum Menu {
     /// Everything that has no button of its own.
     Main,
+    /// The pages before the visible one in its tab.
+    Back,
+    /// Those after it.
+    Forward,
     /// The size of the visible page.
     Zoom,
     /// What a page asks, see [`ShowQuestion`](crate::UiCommand::ShowQuestion).

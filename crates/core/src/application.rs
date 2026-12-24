@@ -16,7 +16,9 @@ use std::{
     rc::Rc,
 };
 
-use meow_ui_protocol::{ConnectionPrivacy, MainMenuEntry, Privacy, Profiles, UiCommand};
+use meow_ui_protocol::{
+    BrowserAction, ConnectionPrivacy, MainMenuEntry, Privacy, Profiles, UiCommand,
+};
 use tracing::{debug, warn};
 use zeroize::Zeroizing;
 
@@ -27,12 +29,13 @@ use self::{
     conversion::Conversion,
     preparation::{FIRST_TEMPORARY, First},
     private_windows::{
-        is_closed_to_private_windows, is_shortcut_closed_to_private_windows, private_link_title,
+        is_action_closed_to_private_windows, is_closed_to_private_windows, private_link_title,
     },
     updates::{abandons_restart, command_abandons_restart},
 };
 use crate::{
-    ApplicationSettings, KeyPress, Launch, ProfileId, Store, TabId, UpdateService, WindowId,
+    ApplicationSettings, KeyPress, KeyUse, Launch, ProfileId, Store, TabId, UpdateService,
+    WindowId,
     engine::{
         ClickTarget, Engine, EngineEvent, EventHandler, MenuEntry, PagePlace, ProfileEvent,
         WindowEvent,
@@ -40,7 +43,6 @@ use crate::{
     launch::RequestedProfile,
     profile::{Profile, ProfileData},
     removal::Removal,
-    shortcut::Shortcut,
 };
 
 /// What all profiles use together.
@@ -204,9 +206,19 @@ impl<E: Engine + 'static> Application<E> {
             } else {
                 warn!("ignored an unknown message of the interface");
             }
+            return self.remove_closed();
+        }
+        let action = match (&event, self.profiles.get(position)) {
+            (WindowEvent::Shortcut { key, .. }, Some(profile)) => profile.action(window, *key),
+            _ => None,
+        };
+        if action == Some(BrowserAction::PrivateWindow) {
+            self.open_private_page(String::new());
         } else if let Some(address) = private_page(&event) {
             self.open_private_page(address);
-        } else if self.is_private(position) && is_shortcut_closed_to_private_windows(&event) {
+        } else if self.is_private(position)
+            && action.is_some_and(is_action_closed_to_private_windows)
+        {
             debug!("ignored a shortcut that private windows do not have");
         } else if let Some(profile) = self.profiles.get_mut(position) {
             profile.window_event(window, event);
@@ -282,6 +294,7 @@ impl<E: Engine + 'static> Application<E> {
             | UiCommand::CancelDownloadsAndRestart) => {
                 self.update_command(position, window, command);
             }
+            UiCommand::Shortcuts { command } => self.shortcut_command(position, window, command),
             UiCommand::CheckDefaultBrowser => {
                 self.ask_for_default_browser(|system| system.status());
             }
@@ -335,9 +348,6 @@ fn private_page(event: &WindowEvent) -> Option<String> {
             address,
             place: PagePlace::PrivateWindow,
         } => Some(address.clone()),
-        WindowEvent::Shortcut(key) if key.shortcut() == Some(Shortcut::PrivateWindow) => {
-            Some(String::new())
-        }
         _ => None,
     }
 }
@@ -367,9 +377,19 @@ impl<E: Engine + 'static> EventHandler for Application<E> {
         }
     }
 
-    fn uses_key(&self, window: WindowId, key: KeyPress) -> bool {
+    fn key_use(&self, window: WindowId, key: KeyPress) -> KeyUse {
         let mut profiles = self.profiles.iter();
-        key.is_shortcut() || profiles.any(|profile| profile.uses_key(window, key))
+        let profile = profiles.find(|profile| profile.has_window(window));
+        profile.map_or_else(
+            || KeyUse::usual(key, self.shared.environment.platform),
+            |profile| profile.key_use(window, key),
+        )
+    }
+
+    fn key_of(&self, tab: TabId, action: BrowserAction) -> Option<KeyPress> {
+        let mut profiles = self.profiles.iter();
+        let profile = profiles.find(|profile| profile.window_of(tab).is_some())?;
+        profile.key_of(action)
     }
 
     fn page_menu(&self, tab: TabId, target: &ClickTarget) -> Vec<MenuEntry> {

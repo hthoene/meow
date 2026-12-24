@@ -2,7 +2,7 @@ use meow_module_api::tabs::Transition;
 use serde_json::{Value, json};
 
 use super::fixture::{Fixture, wait};
-use crate::{Key, NavigationStep, ProfileEvent, TabEvent, engine::TabChange};
+use crate::{NavigationStep, ProfileEvent, TabEvent, engine::TabChange};
 
 const PAGE: &str = "https://a.example/";
 
@@ -98,17 +98,9 @@ fn a_restored_tab_is_no_visit() {
 #[test]
 fn the_shortcut_shows_the_page_once() {
     let mut fixture = Fixture::new();
-    fixture.press(Key::Character(if cfg!(target_os = "macos") {
-        'Y'
-    } else {
-        'H'
-    }));
+    fixture.press("Mod+H");
     assert_eq!(fixture.calls(), ["open meow://history/ in 1", "show 2"]);
-    fixture.press(Key::Character(if cfg!(target_os = "macos") {
-        'Y'
-    } else {
-        'H'
-    }));
+    fixture.press("Mod+H");
     assert!(fixture.calls().iter().all(|call| !call.starts_with("open")));
 }
 
@@ -116,12 +108,12 @@ fn the_shortcut_shows_the_page_once() {
 fn a_removed_page_is_also_gone_from_the_closed_tabs() {
     let mut fixture = Fixture::new();
     visit(&mut fixture, 1, PAGE, "First");
-    fixture.press(Key::Character('T'));
+    fixture.press("Mod+T");
     visit(&mut fixture, 2, PAGE, "First");
     fixture.send(&json!({"type": "closeTab", "id": 2}));
     fixture.tab(2, TabEvent::Closed);
     // Pages of Meow are not listed.
-    fixture.press(Key::Character('T'));
+    fixture.press("Mod+T");
     visit(&mut fixture, 3, "meow://settings/", "Settings");
     fixture.send(&json!({"type": "closeTab", "id": 3}));
     fixture.tab(3, TabEvent::Closed);

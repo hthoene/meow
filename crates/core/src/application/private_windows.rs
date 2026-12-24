@@ -1,15 +1,14 @@
 //! Private windows share a temporary profile. They show nothing of the stored ones and change nothing that
 //! outlives the last of them.
 
-use meow_ui_protocol::{MainMenuEntry, UiCommand};
+use meow_ui_protocol::{BrowserAction, MainMenuEntry, ShortcutCommand, UiCommand};
 
 use super::Application;
 use crate::{
-    Settings,
-    engine::{Engine, WindowEvent},
+    Settings, WindowId,
+    engine::Engine,
     launch::RequestedProfile,
     profile::{Profile, addresses},
-    shortcut::Shortcut,
 };
 
 impl<E: Engine + 'static> Application<E> {
@@ -37,6 +36,23 @@ impl<E: Engine + 'static> Application<E> {
             profile.open_window(Vec::new());
         } else {
             self.open(RequestedProfile::Temporary, addresses(address));
+        }
+    }
+
+    /// Private windows have the shortcuts of the profile from which the user opened them.
+    pub(super) fn shortcut_command(
+        &mut self,
+        position: usize,
+        window: WindowId,
+        command: ShortcutCommand,
+    ) {
+        let Some(profile) = self.profiles.get_mut(position) else {
+            return;
+        };
+        profile.shortcut_command(window, command);
+        let shortcuts = profile.settings().shortcuts.clone();
+        for private in self.profiles.iter_mut().filter(|open| open.is_temporary()) {
+            private.change_shortcuts(shortcuts.clone());
         }
     }
 
@@ -80,6 +96,7 @@ pub(super) fn is_closed_to_private_windows(command: &UiCommand) -> bool {
             | UiCommand::RemoveAddOn { .. }
             | UiCommand::Bookmarks { .. }
             | UiCommand::BrowsingData { .. }
+            | UiCommand::Shortcuts { .. }
             | UiCommand::SetUpdateSettings { .. }
             | UiCommand::CheckForUpdate
             | UiCommand::CheckDefaultBrowser
@@ -97,12 +114,9 @@ pub(super) fn is_closed_to_private_windows(command: &UiCommand) -> bool {
 }
 
 /// Whether a shortcut belongs to what private windows do not have. Pages do not get it either.
-pub(super) fn is_shortcut_closed_to_private_windows(event: &WindowEvent) -> bool {
-    let WindowEvent::Shortcut(key) = event else {
-        return false;
-    };
+pub(super) fn is_action_closed_to_private_windows(action: BrowserAction) -> bool {
     matches!(
-        key.shortcut(),
-        Some(Shortcut::SavePage | Shortcut::BookmarkBar | Shortcut::ClearBrowsingData)
+        action,
+        BrowserAction::SaveBookmark | BrowserAction::BookmarkBar | BrowserAction::ClearBrowsingData
     )
 }

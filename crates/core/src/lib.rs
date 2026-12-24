@@ -49,14 +49,15 @@ pub use engine::{
     EngineFolders, EngineTool, EventHandler, FindStep, Insets, MediaKind, MenuAction, MenuChoice,
     MenuEntry, ModulePlace, NavigationStep, NewProfile, NewTab, PageCommand, PageFailure,
     PagePlace, PermissionRequest, PermissionRequestId, PermissionSite, ProfileEvent, Reminder,
-    Sites, SuggestionWindow, TabChange, TabEvent, WindowContent, WindowEvent, WindowId,
+    Sites, SuggestionWindow, TabChange, TabEvent, TabPage, TabPages, WindowContent, WindowEvent,
+    WindowId,
 };
 pub use extension::{Extension, ExtensionSource, ExtensionStatus, ManifestError};
 pub use file_opener::FileOpener;
 pub use folders::{Folders, ProfileFolder};
 pub use launch::{Launch, Protection};
 pub use meow_ui_protocol::{
-    Anchor, BlockedPopup, BrowsingData, Certificate, CertificateFlaw, Connection,
+    Anchor, BlockedPopup, BrowserAction, BrowsingData, Certificate, CertificateFlaw, Connection,
     ConnectionPrivacy, Danger, Decision, DefaultBrowser, DownloadFailure, DownloadId,
     DownloadSettings, ExtensionId, FindCommand, FindResult, FindText, HttpsMode, Menu, PageAction,
     PageAddress, PageProblem, Password, Permission, Platform, PopupId, ProfileEntry, ProfileId,
@@ -66,7 +67,7 @@ pub use meow_ui_protocol::{
 pub use modules::{Additions, IsolatedScript, Kept, OwnFile, OwnPages, WebHooks};
 pub use programs::Programs;
 pub use settings::{ApplicationSettings, Settings};
-pub use shortcut::{Key, KeyPress};
+pub use shortcut::{Key, KeyPress, KeyUse};
 pub use store::{Configuration, Store};
 pub use stored_file::StoredFile;
 pub use updates::{RestartReason, UpdateService};

@@ -43,7 +43,7 @@ use meow_module_api::{
     network::{FetchId, FetchResult},
     pages::{ScriptResult, ScriptRunId},
 };
-use meow_ui_protocol::{Appearance, ModuleSettings, Platform, SettingsArea};
+use meow_ui_protocol::{Appearance, ModuleSettings, SettingsArea};
 use tracing::{error, warn};
 
 #[cfg(test)]
@@ -54,7 +54,6 @@ use self::{
     host::Shared,
     options::ModuleOptions,
     running::{Ending, Running},
-    shortcuts::ModuleShortcut,
     web_hooks::matches_any,
     worker::Message,
 };
@@ -94,12 +93,10 @@ pub(crate) struct Modules {
     add_ons: Vec<InstalledAddOn>,
     runner: &'static dyn AddOnRunner,
     info: HostInfo,
-    platform: Platform,
     /// Every module gets a folder for its data in this one.
     folder: Files,
     shared: Shared,
     own_pages: Arc<OwnPages>,
-    shortcuts: Vec<ModuleShortcut>,
     /// The language of the system.
     language: String,
     /// Which module waits for the result of a request.
@@ -124,10 +121,8 @@ impl Modules {
             add_ons: Vec::new(),
             runner: environment.add_ons,
             info: describe_host(environment, settings),
-            platform: environment.platform,
             folder: folder.modules(),
             own_pages: Arc::new(OwnPages::new(shared.theme.clone())),
-            shortcuts: Vec::new(),
             shared,
             language: environment.language.clone(),
             fetches: HashMap::new(),
@@ -162,9 +157,6 @@ impl Modules {
 
     /// Adapts what is made from all modules together. Has to follow every change of their list.
     fn update_surroundings(&mut self) {
-        let modules = self.running.iter();
-        let manifests = modules.map(|(index, module)| (*index, &module.manifest));
-        self.shortcuts = shortcuts::collect(manifests, self.platform);
         let modules = self.running.values();
         let pages = modules.map(|module| (module.source.clone(), module.manifest.clone()));
         self.own_pages.replace(pages.collect());

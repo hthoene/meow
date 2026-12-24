@@ -6,8 +6,9 @@ use crate::{
     Anchor, Appearance, BookmarkCommand, BrowsingDataCommand, ClosedTabId, DownloadAction,
     DownloadId, DownloadSettings, ExtensionId, ExtensionSettings, FindCommand, GroupName,
     HistoryCommand, MainMenuEntry, Menu, PageAction, Password, Privacy, ProfileId, ProfileLook,
-    ProfileOptions, QuestionId, Rect, SearchSettings, SettingValue, SuggestionCommand, TabId,
-    TabMenuTopic, TabSettings, UpdateSettings, WarningId, WebsiteCommand, ZoomStep,
+    ProfileOptions, QuestionId, Rect, SearchSettings, SettingValue, ShortcutCommand,
+    SuggestionCommand, TabId, TabMenuTopic, TabSettings, UpdateSettings, WarningId, WebsiteCommand,
+    ZoomStep,
 };
 
 /// What someone typed into the address bar. `Debug` hides it to keep it out of logs.
@@ -138,6 +139,13 @@ pub enum UiCommand {
     },
     Forward {
         id: TabId,
+    },
+    /// Asks for the pages in the open menu of the button for back or forward.
+    DescribeSteps,
+    /// Shows a [`PageStep`](crate::PageStep) of the tab again.
+    GoToStep {
+        id: TabId,
+        position: u32,
     },
     Reload {
         id: TabId,
@@ -309,6 +317,9 @@ pub enum UiCommand {
     /// Replaces the settings for searches, like [`UiCommand::SetAppearance`].
     SetSearchSettings {
         settings: SearchSettings,
+    },
+    Shortcuts {
+        command: ShortcutCommand,
     },
     /// Comes from the find bar of this tab.
     Find {

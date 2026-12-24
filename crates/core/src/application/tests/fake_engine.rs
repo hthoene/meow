@@ -13,8 +13,8 @@ use crate::{
     Backdrop, BrowsingData, Certificate, ConnectionPrivacy, DownloadId, DownloadRequest,
     DownloadSettings, Engine, EngineTool, FindStep, Insets, Kept, Menu, ModulePlace, NewProfile,
     PageAction, PageCommand, Permission, PermissionRequestId, PermissionSite, PopupId, ProfileId,
-    Rect, Reminder, RestartReason, SitePermission, Sites, SuggestionWindow, TabId, TimeSpan,
-    UpdateService, UpdateSettings, UpdateStatus, WebsitePrivacy, WindowContent, WindowId,
+    Rect, Reminder, RestartReason, SitePermission, Sites, SuggestionWindow, TabId, TabPages,
+    TimeSpan, UpdateService, UpdateSettings, UpdateStatus, WebsitePrivacy, WindowContent, WindowId,
     WindowPlace, ZoomStep,
 };
 
@@ -28,6 +28,8 @@ pub(super) struct Log {
     pub(super) kept: Option<OsString>,
     /// What the user decided for websites.
     pub(super) decided: Vec<(PermissionSite, SitePermission)>,
+    /// What every tab can return to.
+    pub(super) pages: TabPages,
     last_window: u32,
     pub(super) last_tab: u32,
 }
@@ -205,6 +207,12 @@ impl Engine for FakeEngine {
     }
     fn go_back(&self, tab: TabId) {
         self.log(format!("back {}", tab.0));
+    }
+    fn tab_pages(&self, _tab: TabId) -> TabPages {
+        self.0.borrow().pages.clone()
+    }
+    fn go_to_page(&self, tab: TabId, position: u32) {
+        self.log(format!("go to page {position} of {}", tab.0));
     }
     fn go_forward(&self, tab: TabId) {
         self.log(format!("forward {}", tab.0));

@@ -6,8 +6,8 @@ use meow_core::{
     DownloadSettings, Engine, EngineEvent, EngineTool, ExtensionId, FindStep, Insets, Kept, Menu,
     ModulePlace, NewProfile, PageAction, PageCommand, Permission, PermissionRequestId,
     PermissionSite, PopupId, ProfileEvent, ProfileId, Rect, Reminder, SitePermission, Sites,
-    SuggestionWindow, TabId, TimeSpan, WebsitePrivacy, WindowContent, WindowId, WindowPlace,
-    ZoomStep,
+    SuggestionWindow, TabId, TabPages, TimeSpan, WebsitePrivacy, WindowContent, WindowId,
+    WindowPlace, ZoomStep,
 };
 use meow_module_api::{
     network::{FetchId, FetchRequest},
@@ -281,6 +281,14 @@ impl Engine for CefEngine {
 
     fn go_forward(&self, tab: TabId) {
         self.with_browser(tab, ImplBrowser::go_forward);
+    }
+
+    fn tab_pages(&self, tab: TabId) -> TabPages {
+        self.state.tab_pages(tab)
+    }
+
+    fn go_to_page(&self, tab: TabId, position: u32) {
+        self.state.go_to_page(tab, position);
     }
 
     fn reload(&self, tab: TabId) {

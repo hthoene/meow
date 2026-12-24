@@ -1,6 +1,7 @@
 import { setAttribute, setLabel, setText } from './dom.ts';
 import { de } from './languages/de.ts';
 import { en, type Texts } from './languages/en.ts';
+import type { BrowserAction } from './protocol.ts';
 
 /** Every language of the interface by its tag. A new one is added here. */
 export const LANGUAGES = { de, en } as const satisfies Record<string, Texts>;
@@ -25,7 +26,13 @@ const TEXT_TARGETS = {
   },
 };
 
+/** A part of a text that names a shortcut, as in `[ Or press {newTab}.]`. */
+const SHORTCUT_PART = /\[([^[\]{}]*)\{(\w+)\}([^[\]{}]*)\]/g;
+
+type DescribeShortcut = (action: BrowserAction) => string | null;
+
 let current: LanguageTag | null = null;
+let describeShortcut: DescribeShortcut = () => null;
 
 /** The texts in the language of the page. */
 export function texts(): Texts {
@@ -49,12 +56,22 @@ export function applyLanguage(configured: string | null): boolean {
   if (next === current) return false;
   current = next;
   document.documentElement.lang = next;
+  showTexts();
+  return true;
+}
+
+/** Writes the shortcuts into the texts that name them. A text leaves out one without keys. */
+export function applyShortcuts(describe: DescribeShortcut): void {
+  describeShortcut = describe;
+  showTexts();
+}
+
+function showTexts(): void {
   for (const [name, show] of Object.entries(TEXT_TARGETS)) {
     for (const element of document.querySelectorAll<HTMLElement>(`[data-${name}]`)) {
-      show(element, plainText(LANGUAGES[next], element.dataset[name] ?? ''));
+      show(element, plainText(texts(), element.dataset[name] ?? ''));
     }
   }
-  return true;
 }
 
 /** Names another text for an element and shows it, also after the language changes. */
@@ -74,5 +91,8 @@ export function setLabelName(element: HTMLElement, name: keyof Texts): void {
 export function plainText(from: Texts, name: string): string {
   const text = Object.entries(from).find(([key]) => key === name)?.[1];
   if (typeof text !== 'string') throw new Error(`There is no text named ${name}`);
-  return text;
+  return text.replace(SHORTCUT_PART, (_, before: string, action: string, after: string) => {
+    const keys = describeShortcut(action as BrowserAction);
+    return keys === null ? '' : before + keys + after;
+  });
 }

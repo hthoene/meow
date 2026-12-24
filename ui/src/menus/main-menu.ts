@@ -1,8 +1,14 @@
 import { applyEvent } from '../browser/state.ts';
 import { texts } from '../language.ts';
-import type { BrowserState, MainMenuEntry, UiCommand, UiEvent } from '../protocol.ts';
+import type {
+  BrowserAction,
+  BrowserState,
+  MainMenuEntry,
+  UiCommand,
+  UiEvent,
+} from '../protocol.ts';
+import { describeKeys, keysOf } from '../shortcut.ts';
 import { Menu } from './menu.ts';
-import { describeShortcut, type Shortcut } from './shortcut.ts';
 import { ZoomControl } from './zoom-control.ts';
 
 let state: BrowserState | null = null;
@@ -19,19 +25,19 @@ function receive(event: UiEvent): void {
 
 function show(state: BrowserState): void {
   const isPrivate = state.profiles.current === null;
-  const choose = (entry: MainMenuEntry, name: string, shortcut?: Shortcut) =>
-    createEntry(name, { type: 'chooseMainMenuEntry', entry }, shortcut);
+  const choose = (entry: MainMenuEntry, name: string, action?: BrowserAction) =>
+    createEntry(name, { type: 'chooseMainMenuEntry', entry }, action);
   // A new window of a private one is private as well, and nothing is stored.
   const forProfiles = (...entries: HTMLElement[]) => (isPrivate ? [] : entries);
   menu.showContext(
-    choose('newWindow', texts().newWindow, { key: 'N' }),
-    ...forProfiles(choose('privateWindow', texts().newPrivateWindow, { key: 'N', shift: true })),
+    choose('newWindow', texts().newWindow, 'newWindow'),
+    ...forProfiles(choose('privateWindow', texts().newPrivateWindow, 'privateWindow')),
     createDivider(),
     ...forProfiles(
       choose('bookmarks', texts().bookmarks),
-      choose('history', texts().history, { key: 'H', macKey: 'Y' }),
+      choose('history', texts().history, 'history'),
     ),
-    choose('downloads', texts().downloads, { key: 'J' }),
+    choose('downloads', texts().downloads, 'downloads'),
     ...forProfiles(choose('extensions', texts().extensions)),
     createDivider(),
     zoom.create(
@@ -42,29 +48,24 @@ function show(state: BrowserState): void {
         texts().fullScreen,
       ),
     ),
-    choose('findOnPage', texts().findOnPage, { key: 'F' }),
-    choose('print', texts().print, { key: 'P' }),
+    choose('findOnPage', texts().findOnPage, 'findOnPage'),
+    choose('print', texts().print, 'print'),
     createDivider(),
-    ...forProfiles(
-      choose('clearBrowsingData', texts().clearBrowsingData, {
-        key: 'Delete',
-        shift: true,
-        macKey: '⌫',
-      }),
-    ),
+    ...forProfiles(choose('clearBrowsingData', texts().clearBrowsingData, 'clearBrowsingData')),
     createEntry(texts().settings, { type: 'openSettings', place: 'anywhere' }),
   );
 }
 
-function createEntry(name: string, command: UiCommand, shortcut?: Shortcut): HTMLButtonElement {
+function createEntry(name: string, command: UiCommand, action?: BrowserAction): HTMLButtonElement {
   const title = document.createElement('span');
   title.textContent = name;
   const entry = menu.createEntry(command, title);
   entry.className = 'meow-main-entry';
-  if (shortcut && state) {
-    const keys = document.createElement('kbd');
-    keys.textContent = describeShortcut(shortcut, state.platform);
-    entry.append(keys);
+  const keys = action && state ? keysOf(state.shortcuts, action) : null;
+  if (keys !== null && state) {
+    const shortcut = document.createElement('kbd');
+    shortcut.textContent = describeKeys(keys, state.platform);
+    entry.append(shortcut);
   }
   return entry;
 }

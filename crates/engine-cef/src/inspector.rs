@@ -56,6 +56,8 @@ enum Question {
     },
     /// With what the module handed over for it, which Chromium keeps until then.
     Evaluate(Option<ScriptRunId>, Kept),
+    /// The pages of the tab, to go to the one at this position.
+    Pages(u32),
     /// One of the steps to find out whether the page plays or records something.
     Media(media::Look),
 }
@@ -225,6 +227,13 @@ impl Inspector {
                 let result = ScriptResult::new(run?, outcome(succeeded, answer));
                 return Some(Outcome::Script(result));
             }
+            Question::Pages(position) => {
+                let entry = answer.pointer(&format!("/entries/{position}/id"));
+                if let Some(entry) = entry {
+                    let parameters = json!({ "entryId": entry });
+                    self.ask("Page.navigateToHistoryEntry", &parameters, None);
+                }
+            }
             Question::Media(look) => return self.continue_look(look, answer),
         }
         None
@@ -240,7 +249,10 @@ impl Inspector {
                 interrupted.extend(*run);
                 false
             }
-            Question::FindFrame { .. } | Question::CreateWorld { .. } | Question::Media(_) => false,
+            Question::FindFrame { .. }
+            | Question::CreateWorld { .. }
+            | Question::Pages(_)
+            | Question::Media(_) => false,
         });
         for world in std::mem::take(&mut self.worlds).into_values() {
             if let World::Creating(waiting) = world {
@@ -319,6 +331,17 @@ impl State {
         let text = guard + &text;
         let code = Code { text, run, kept };
         self.with_inspector(tab, |inspector| inspector.evaluate_isolated(module, code));
+    }
+
+    /// CEF itself only goes to the next page before or after the visible one.
+    pub(crate) fn go_to_page(&self, tab: TabId, position: u32) {
+        if let Some(browser) = self.tab_browser(tab) {
+            self.connect_inspector(tab, &browser);
+            self.with_inspector(tab, |inspector| {
+                let question = Question::Pages(position);
+                inspector.ask("Page.getNavigationHistory", &json!({}), Some(question));
+            });
+        }
     }
 
     /// The tab shows another page.

@@ -16,6 +16,7 @@ mod module_commands;
 mod module_pages;
 mod open_tabs;
 mod page_state;
+mod page_steps;
 mod passwords;
 mod pinned_tabs;
 mod private_windows;
@@ -24,6 +25,7 @@ mod programs;
 mod questions;
 mod recovery;
 mod sessions;
+mod shortcuts;
 mod suggestions;
 mod tidying;
 mod updates;
@@ -31,12 +33,12 @@ mod warnings;
 mod websites;
 
 use meow_ui_protocol::Appearance;
-use serde_json::json;
+use serde_json::{Value, json};
 
 use self::fixture::Fixture;
 use crate::{
-    Arguments, EngineEvent, Key, NewTab, PagePlace, ProfileEvent, ProfileId, TabChange, TabEvent,
-    TabId, WindowEvent, WindowId,
+    Arguments, EngineEvent, NewTab, PagePlace, ProfileEvent, ProfileId, TabChange, TabEvent, TabId,
+    WindowEvent, WindowId,
 };
 
 #[test]
@@ -105,9 +107,9 @@ fn changed_privacy_reaches_the_engine_and_the_interface() {
 #[test]
 fn a_tab_closes_only_after_its_page_agreed() {
     let mut fixture = Fixture::new();
-    fixture.press(Key::Character('T'));
+    fixture.press("Mod+T");
     fixture.take();
-    fixture.press(Key::Character('W'));
+    fixture.press("Mod+W");
     let (calls, messages) = fixture.take();
     assert_eq!(calls, ["close 2"]);
     assert!(messages.is_empty());
@@ -161,8 +163,8 @@ fn a_tab_opened_by_a_page_in_the_background_stays_there() {
 #[test]
 fn every_move_is_answered_with_the_place_of_the_tab() {
     let mut fixture = Fixture::new();
-    fixture.press(Key::Character('T'));
-    fixture.press(Key::Character('T'));
+    fixture.press("Mod+T");
+    fixture.press("Mod+T");
     fixture.take();
     let mut answer = |before: Option<u32>| {
         fixture.send(&json!({"type": "moveTab", "id": 3, "before": before}));
@@ -269,8 +271,8 @@ fn module_settings_are_shown_translated_and_changed() {
     }));
     let shown = |fixture: &Fixture| {
         let messages = fixture.take().1;
-        let last = messages.last().unwrap();
-        assert_eq!(last["type"], "modulesChanged");
+        let is_wanted = |message: &&Value| message["type"] == "modulesChanged";
+        let last = messages.iter().rfind(is_wanted).unwrap();
         last["modules"][0]["settings"][0].clone()
     };
     let setting = shown(&fixture);

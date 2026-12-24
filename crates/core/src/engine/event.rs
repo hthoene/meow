@@ -6,23 +6,24 @@ use meow_module_api::{
     navigation::Warning, network::FetchResult, pages::ScriptResult, tabs::Transition,
     ui::PageMessage,
 };
-use meow_ui_protocol::{BlockedPopup, Connection, PageProblem, Zoom};
+use meow_ui_protocol::{BlockedPopup, BrowserAction, Connection, PageProblem, Zoom};
 
 use super::{
     ClickTarget, DownloadReport, MenuChoice, MenuEntry, PermissionRequest, PermissionRequestId,
     WindowId,
 };
 use crate::{
-    Extension, ExtensionId, FindCommand, FindResult, KeyPress, ProfileId, TabId, WindowPlace,
-    WindowState, address,
+    Extension, ExtensionId, FindCommand, FindResult, KeyPress, KeyUse, ProfileId, TabId,
+    WindowPlace, WindowState, address,
 };
 
 /// Receives the events of an [`Engine`](crate::Engine) on the UI thread.
 pub trait EventHandler {
     fn handle(&mut self, event: EngineEvent);
-    /// Whether a combination is a shortcut, so that the page must not get it. If so, a
-    /// [`WindowEvent::Shortcut`] follows.
-    fn uses_key(&self, window: WindowId, key: KeyPress) -> bool;
+    /// Who gets a combination. If that is Meow, a [`WindowEvent::Shortcut`] follows.
+    fn key_use(&self, window: WindowId, key: KeyPress) -> KeyUse;
+    /// The combination for something that the browser does, if this tab has one.
+    fn key_of(&self, tab: TabId, action: BrowserAction) -> Option<KeyPress>;
     /// What modules add to the context menu that opens in a tab.
     fn page_menu(&self, tab: TabId, target: &ClickTarget) -> Vec<MenuEntry>;
     /// What the entry for a [`TabEvent::SearchRequested`] in this menu is called.
@@ -146,8 +147,12 @@ pub enum WindowEvent {
         address: String,
         json: String,
     },
-    /// A key combination that [`EventHandler::uses_key`] wants.
-    Shortcut(KeyPress),
+    /// A key combination that that Meow uses, see [`EventHandler::key_use`].
+    Shortcut {
+        key: KeyPress,
+        /// Whether the user held the key down for a while already.
+        is_repeated: bool,
+    },
     Changed(WindowState),
     /// The user moved the visible window or changed its size.
     Placed(WindowPlace),
@@ -362,7 +367,7 @@ impl fmt::Debug for WindowEvent {
             Self::InterfaceMessage(_) => "InterfaceMessage",
             Self::PageRequested { .. } => "PageRequested",
             Self::PanelMessage { .. } => "PanelMessage",
-            Self::Shortcut(_) => "Shortcut",
+            Self::Shortcut { .. } => "Shortcut",
             Self::Changed(_) => "Changed",
             Self::Placed(_) => "Placed",
             Self::PopupChanged { .. } => "PopupChanged",

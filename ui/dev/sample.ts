@@ -163,6 +163,8 @@ export function createState(options: URLSearchParams): BrowserState {
     modules: [...createModules(), ...createAddOnSettings(options)],
     addOns: createAddOns(options),
     addOnInstallation: { type: 'idle' },
+    // The stand-in for the shortcuts sets them.
+    shortcuts: [],
     privacy: createPrivacy(),
     profiles: createProfiles(options),
     ...createDownloads(Number(options.get('downloads') ?? '0')),

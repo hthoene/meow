@@ -1,0 +1,106 @@
+/* The rows are lower than those of other settings, so that more of them are visible at once. */
+.meow-shortcut {
+  --row: round(up, var(--s2g-control-height), 2px);
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--s2g-space-3);
+  min-block-size: calc(var(--row) + var(--s2g-space-1));
+  padding-inline: var(--s2g-space-4);
+
+  .meow-rows > * + & {
+    border-block-start: var(--s2g-border-width) solid var(--s2g-border);
+  }
+}
+
+.meow-shortcut-name {
+  display: grid;
+  flex: 1 1 8rem;
+  min-inline-size: 0;
+  padding-block: var(--s2g-space-1);
+  overflow-wrap: anywhere;
+}
+
+.meow-shortcut-problem {
+  color: var(--s2g-danger);
+  font-size: var(--s2g-font-size-sm);
+}
+
+.meow-shortcut-keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: end;
+  gap: 0 var(--s2g-space-3);
+}
+
+.meow-shortcut-others {
+  color: var(--s2g-text-muted);
+  font-size: var(--s2g-font-size-sm);
+}
+
+.meow-shortcut-change {
+  display: grid;
+  place-items: center;
+  inline-size: var(--row);
+  block-size: var(--row);
+  margin-inline-end: calc(-1 * var(--s2g-space-2));
+  padding: 0;
+  border: 0;
+  border-radius: var(--s2g-radius-sm);
+  background: none;
+  color: var(--s2g-text-secondary);
+
+  & > svg {
+    inline-size: var(--s2g-icon-size);
+    block-size: var(--s2g-icon-size);
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  &:hover {
+    color: var(--s2g-text);
+  }
+
+  /* A pencil in every row would be too much, but without a mouse there is no other way to find it. */
+  @media (hover: hover) {
+    .meow-shortcut:not(:hover) > * > &:not(:focus-visible) {
+      opacity: 0;
+    }
+  }
+}
+
+.meow-shortcut-reset {
+  padding: var(--s2g-space-1) 0;
+  border: 0;
+  background: none;
+  color: var(--s2g-text-secondary);
+  font: inherit;
+  font-size: var(--s2g-font-size-sm);
+
+  &:disabled {
+    opacity: 0.4;
+  }
+
+  &:enabled:hover {
+    color: var(--s2g-text);
+    text-decoration: underline;
+  }
+}
+
+.meow-shortcut-editor {
+  padding-inline: var(--s2g-space-4);
+
+  /* The field below needs the whole width, also for the name and the keys. */
+  &.s2g-shortcut-editor > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .meow-rows > * + & {
+    border-block-start: var(--s2g-border-width) solid var(--s2g-border);
+  }
+}

@@ -66,6 +66,7 @@ impl<E: Engine> Profile<E> {
             self.forget_program(id);
             self.follow_visit(id, Some(address));
             self.forget_popups(id);
+            self.end_recording(id);
         }
         // Extensions can also load the page of a tab that sleeps.
         if matches!(step, NavigationStep::Started { .. }) {

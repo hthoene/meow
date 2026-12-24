@@ -6,16 +6,37 @@ use cef::{
     WrapContextMenuHandler, rc::Rc, sys::cef_menu_id_t, wrap_context_menu_handler,
 };
 use meow_core::{
-    ClickTarget, MediaKind, MenuAction, MenuChoice, MenuEntry, PagePlace, TabEvent, TabId,
+    BrowserAction, ClickTarget, MediaKind, MenuAction, MenuChoice, MenuEntry, PagePlace, TabEvent,
+    TabId,
 };
 
-use crate::{client::Role, commands::source_address, state};
+use crate::{
+    client::Role,
+    commands::source_address,
+    keys, state,
+    tools::{PRINT, SAVE_PAGE, VIEW_SOURCE},
+};
 
 // From `cef_command_ids.h`, which the crate does not contain.
+const BACK: i32 = 33000;
+const FORWARD: i32 = 33001;
+const RELOAD: i32 = 33002;
+const INSPECT: i32 = 50162;
 const OPEN_LINK_PRIVATELY: i32 = 50102;
 const VIEW_FRAME_SOURCE: i32 = 50181;
 /// Search for the selection, in the panel of Chrome or in a new tab.
 const SEARCH: [i32; 2] = [50191, 50192];
+
+/// Entries of Chrome that show the shortcut for something that the browser does.
+const WITH_SHORTCUT: [(i32, BrowserAction); 7] = [
+    (BACK, BrowserAction::Back),
+    (FORWARD, BrowserAction::Forward),
+    (RELOAD, BrowserAction::Reload),
+    (SAVE_PAGE, BrowserAction::SavePage),
+    (PRINT, BrowserAction::Print),
+    (VIEW_SOURCE, BrowserAction::PageSource),
+    (INSPECT, BrowserAction::InspectElement),
+];
 
 const FIRST_ID: i32 = cef_menu_id_t::MENU_ID_USER_FIRST as i32;
 const LAST_ID: i32 = cef_menu_id_t::MENU_ID_USER_LAST as i32;
@@ -43,6 +64,7 @@ wrap_context_menu_handler! {
             let (Some(params), Some(model)) = (params, model) else {
                 return;
             };
+            show_shortcuts(self.tab, model);
             // Chrome's title promises a window that Meow does not have.
             let title = state::with(|state| state.private_link_title(self.tab)).flatten();
             match title {
@@ -103,6 +125,29 @@ wrap_context_menu_handler! {
                 Some(())
             });
             chosen.flatten().is_some().into()
+        }
+    }
+}
+
+/// Chrome knows only its own combinations.
+fn show_shortcuts(tab: TabId, model: &MenuModel) {
+    for (command, action) in WITH_SHORTCUT {
+        if model.index_of(command) < 0 {
+            continue;
+        }
+        model.remove_accelerator(command);
+        let key = state::with(|state| state.key_of(tab, action)).flatten();
+        if let Some(key) = key
+            && let Some(code) = keys::code(key.key)
+            && !key.control
+        {
+            model.set_accelerator(
+                command,
+                code,
+                key.shift.into(),
+                key.command.into(),
+                key.alt.into(),
+            );
         }
     }
 }
