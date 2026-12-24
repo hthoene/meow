@@ -18,5 +18,5 @@ export const bookmarks = {
   noBarBookmarks: 'Pages you save appear here.',
   bookmarksBar: 'Bookmarks bar',
   bookmarksBarHint:
-    'Shows your bookmarks below the address bar. You can also press Ctrl + Shift + B, or Cmd + Shift + B on a Mac.',
+    'Shows your bookmarks below the address bar.[ You can also press {bookmarkBar}.]',
 };

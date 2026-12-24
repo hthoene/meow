@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use super::fixture::Fixture;
 use crate::{
-    Arguments, EngineEvent, EventHandler, Folders, Key, PagePlace, ProfileEntry, ProfileEvent,
+    Arguments, EngineEvent, EventHandler, Folders, PagePlace, ProfileEntry, ProfileEvent,
     ProfileId, TabChange, TabEvent, TabId, WindowEvent, store::Store,
 };
 
@@ -102,17 +102,7 @@ fn every_profile_learns_about_changed_connections() {
 #[test]
 fn a_profile_ends_with_its_last_window_and_the_others_go_on() {
     let mut fixture = two_open_profiles();
-    fixture.window(
-        1,
-        WindowEvent::Shortcut(crate::KeyPress {
-            key: Key::Character('N'),
-            command: true,
-            control: false,
-            shift: false,
-            alt: false,
-            alt_graph: false,
-        }),
-    );
+    fixture.press("Mod+N");
     assert_eq!(
         fixture.calls(),
         ["open window in 1", "open about:blank in 3"]
@@ -136,7 +126,7 @@ fn a_profile_ends_with_its_last_window_and_the_others_go_on() {
 #[test]
 fn tabs_stay_in_their_window() {
     let mut fixture = Fixture::new();
-    fixture.press(Key::Character('N'));
+    fixture.press("Mod+N");
     fixture.draw(2);
     fixture.take();
     fixture.send_from(2, &json!({"type": "newTab"}));
@@ -169,7 +159,7 @@ fn tabs_stay_in_their_window() {
 #[test]
 fn settings_reach_every_window_of_the_profile() {
     let mut fixture = Fixture::new();
-    fixture.press(Key::Character('N'));
+    fixture.press("Mod+N");
     fixture.take();
     fixture.send(&json!({"type": "setPrivacy", "privacy": {"preloadPages": false}}));
     assert_eq!(fixture.told("privacyChanged"), [1, 2]);

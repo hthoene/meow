@@ -3,7 +3,7 @@ import type { SendCommand } from '../host.ts';
 import { setTextName, texts } from '../language.ts';
 import type { DecidedWebsite, Decision } from '../protocol.ts';
 import { createName, fullName } from '../question.ts';
-import { createBox, createText } from './row.ts';
+import { createBox, createText, createTitle } from './row.ts';
 
 /** What the user decided for websites. Chromium keeps it, so the page asks for the list. */
 export class WebsiteSection {
@@ -16,14 +16,15 @@ export class WebsiteSection {
 
   constructor(send: SendCommand) {
     this.#send = send;
-    const title = createText('h2', 'heading', '');
-    title.id = 'websites-title';
-    setTextName(title, 'websites');
     setTextName(this.#hint, 'websitesHint');
     setTextName(this.#empty, 'noWebsites');
     this.#list.id = 'website-list';
     this.#empty.hidden = true;
-    this.#section.append(createBox('', title, this.#hint), this.#list, this.#empty);
+    this.#section.append(
+      createBox('', createTitle('websites'), this.#hint),
+      this.#list,
+      this.#empty,
+    );
     // Answers to questions of pages do not arrive here.
     addEventListener('focus', () => {
       this.#ask();

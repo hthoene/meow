@@ -27,7 +27,6 @@ mod bridge;
 mod browsing_data;
 mod canvas;
 mod chrome_entries;
-mod chrome_keys;
 mod chrome_windows;
 mod click;
 mod client;
@@ -83,6 +82,7 @@ mod sound;
 mod state;
 mod suggestions;
 mod tab;
+mod tab_pages;
 mod tools;
 #[cfg(target_os = "linux")]
 mod unfilled;

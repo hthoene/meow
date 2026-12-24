@@ -20,5 +20,5 @@ export const bookmarks: typeof english = {
   noBarBookmarks: 'Hier erscheinen Seiten, die du speicherst.',
   bookmarksBar: 'Lesezeichenleiste',
   bookmarksBarHint:
-    'Zeigt deine Lesezeichen unter der Adressleiste. Das geht auch mit Strg + Umschalt + B oder auf dem Mac mit Cmd + Umschalt + B.',
+    'Zeigt deine Lesezeichen unter der Adressleiste.[ Das geht auch mit {bookmarkBar}.]',
 };

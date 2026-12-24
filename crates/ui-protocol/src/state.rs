@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     AddOn, AddOnInstallation, Appearance, BookmarkBar, Download, DownloadSettings, ExtensionAction,
     ExtensionSettings, ExternalExtension, ModuleButton, ModuleSettings, Privacy, Profiles,
-    SearchSettings, Tab, TabId, TabSettings, Updates,
+    SearchSettings, ShortcutGroup, Tab, TabId, TabSettings, Updates,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -48,6 +48,8 @@ pub struct BrowserState {
     pub add_ons: Vec<AddOn>,
     pub add_on_installation: AddOnInstallation,
     pub search: SearchSettings,
+    /// In the order of the settings.
+    pub shortcuts: Vec<ShortcutGroup>,
     pub privacy: Privacy,
     pub profiles: Profiles,
     pub updates: Updates,

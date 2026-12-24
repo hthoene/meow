@@ -1,0 +1,36 @@
+@import url('./menu.css');
+@import url('../site-icon.css');
+
+:root {
+  --menu-width: 22rem;
+}
+
+svg {
+  inline-size: var(--s2g-icon-size);
+  block-size: var(--s2g-icon-size);
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.meow-menu .meow-step[role] {
+  display: flex;
+  align-items: center;
+  gap: var(--s2g-space-3);
+
+  /* Even pixels keep icon and text of every row at the same height. */
+  min-block-size: round(up, var(--s2g-control-height), 2px);
+  padding-block: 0;
+
+  & > .meow-site-icon {
+    color: var(--s2g-text-secondary);
+  }
+
+  & > span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

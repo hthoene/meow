@@ -11,7 +11,7 @@ use cef::{
 };
 use meow_core::{FindCommand, FindText, TabEvent, TabId};
 
-use crate::{chrome_keys, client::Role, commands, keys, state};
+use crate::{client::Role, commands, keys, state};
 
 /// The user does not notice a single pixel in the colour of the window. Chromium gives no focus to what is
 /// hidden or empty.
@@ -85,10 +85,7 @@ wrap_textfield_delegate! {
                 state::with(|state| state.emit_for_tab(self.tab, TabEvent::FindTyped(command)));
                 return 1;
             }
-            let window = state::with(|state| state.window_of(self.tab)).flatten();
-            let is_used = commands::use_key(Role::FindBar(self.tab), event)
-                || window.is_some_and(|window| chrome_keys::pass_on(window.id, event));
-            is_used.into()
+            commands::use_key(Role::FindBar(self.tab), event).into()
         }
 
         fn on_after_user_action(&self, textfield: Option<&mut Textfield>) {

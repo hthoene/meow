@@ -160,7 +160,9 @@ pub(crate) fn open_menu(window: &BrowserWindow, menu: Menu, anchor: Anchor) {
         | Menu::RestartWithDownloads
         | Menu::Popups
         | Menu::Bookmarks => Alignment::End,
-        Menu::Question | Menu::Website | Menu::BookmarkFolder => Alignment::Start,
+        Menu::Question | Menu::Website | Menu::BookmarkFolder | Menu::Back | Menu::Forward => {
+            Alignment::Start
+        }
         Menu::Tabs | Menu::BookmarkActions => Alignment::Pointer,
     };
     let address = interface::menu_page(menu);

@@ -4,9 +4,10 @@ use crate::{
     AddOn, AddOnInstallation, Appearance, BookmarkBar, BookmarkMenu, BookmarkMenuTopic,
     BrowserState, DecidedWebsite, DefaultBrowser, Download, DownloadSettings, ExtensionAction,
     ExtensionSettings, ExternalExtension, FindBar, FindResult, HistoryList, Menu, ModuleButton,
-    ModuleSettings, PageAddress, PasswordAction, PasswordProblem, Privacy, ProfileChoice, Profiles,
-    SearchSettings, ShownMenu, SuggestionList, Tab, TabId, TabMenu, TabPlace, TabSettings,
-    TimeSpan, Updates, Warning, WarningId, WebsiteDetails, WindowState,
+    ModuleSettings, PageAddress, PageSteps, PasswordAction, PasswordProblem, Privacy,
+    ProfileChoice, Profiles, SearchSettings, ShortcutGroup, ShortcutProblem, ShownMenu,
+    SuggestionList, Tab, TabId, TabMenu, TabPlace, TabSettings, TimeSpan, Updates, Warning,
+    WarningId, WebsiteDetails, WindowState,
 };
 
 /// What the core reports to the interface.
@@ -99,6 +100,14 @@ pub enum UiEvent {
     SearchSettingsChanged {
         settings: SearchSettings,
     },
+    ShortcutsChanged {
+        groups: Vec<ShortcutGroup>,
+    },
+    /// What the user pressed after [`ShortcutCommand::Record`](crate::ShortcutCommand::Record).
+    ShortcutPressed {
+        keys: String,
+        problem: Option<ShortcutProblem>,
+    },
     PrivacyChanged {
         privacy: Privacy,
     },
@@ -141,6 +150,11 @@ pub enum UiEvent {
     /// [`BookmarkCommand::OpenMenu`](crate::BookmarkCommand::OpenMenu).
     BookmarkMenuRequested {
         topic: BookmarkMenuTopic,
+    },
+    /// The answer to [`UiCommand::DescribeSteps`](crate::UiCommand::DescribeSteps), for the open menu only.
+    /// It can come again with more icons.
+    PageSteps {
+        steps: Box<PageSteps>,
     },
     /// Which menu is open now, so that its button stands out.
     MenuShown {

@@ -134,7 +134,7 @@ impl<E: Engine + 'static> Application<E> {
 pub(super) fn abandons_restart(event: &WindowEvent) -> bool {
     matches!(
         event,
-        WindowEvent::CloseRequested | WindowEvent::Shortcut(_)
+        WindowEvent::CloseRequested | WindowEvent::Shortcut { .. }
     )
 }
 

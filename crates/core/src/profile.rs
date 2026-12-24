@@ -18,6 +18,7 @@ mod module_commands;
 mod module_pages;
 mod modules;
 mod open_tabs;
+mod page_steps;
 mod pinned_tabs;
 mod popups;
 mod programs;
@@ -53,6 +54,7 @@ use self::{
     programs::FoundPrograms,
     questions::Questions,
     session::{Memory, Saved},
+    shortcuts::Recording,
     tidying::Tidying,
     warnings::Warnings,
 };
@@ -68,6 +70,7 @@ use crate::{
     bookmarks::Bookmarks,
     engine::{Engine, NewProfile, WindowContent},
     modules::{Modules, Navigations},
+    shortcut::Keymap,
     tabs::Place,
     window::Window,
 };
@@ -77,6 +80,7 @@ use crate::{
 pub(crate) struct ProfileData {
     modules: Modules,
     settings: Store<Settings>,
+    keymap: Keymap,
     saved: Saved,
     saved_bookmarks: SavedBookmarks,
     folder: ProfileFolder,
@@ -118,8 +122,10 @@ impl ProfileData {
         (saved, saved_bookmarks): (Saved, SavedBookmarks),
         environment: &Environment,
     ) -> Self {
+        let modules = Modules::start(environment, &folder, settings.get());
         Self {
-            modules: Modules::start(environment, &folder, settings.get()),
+            keymap: shortcuts::keymap(environment.platform, settings.get(), &modules),
+            modules,
             settings,
             saved,
             saved_bookmarks,
@@ -160,6 +166,7 @@ pub(crate) struct Profile<E: Engine> {
     memory: Memory,
     pinned_tabs: PinnedTabs,
     tidying: Tidying,
+    recording: Option<Recording>,
     /// What the user looked for last, in any tab.
     last_search: FindText,
     /// The number of the last question to a search engine.
@@ -199,6 +206,7 @@ impl<E: Engine> Profile<E> {
             memory: Memory::default(),
             pinned_tabs: PinnedTabs::default(),
             tidying: Tidying::default(),
+            recording: None,
             last_search: FindText::default(),
             last_suggestion_request: 0,
             last_key: 0,

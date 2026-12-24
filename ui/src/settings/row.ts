@@ -1,3 +1,4 @@
+import { setTextName } from '../language.ts';
 import type { Texts } from '../languages/en.ts';
 
 /** The names of settings, whose explanation is the text with `Hint` at the end. */
@@ -65,6 +66,14 @@ export function createBox(className: string, ...children: HTMLElement[]): HTMLEl
   box.className = className;
   box.append(...children);
   return box;
+}
+
+/** The title of a category, whose text has the name of its section. */
+export function createTitle(name: 'shortcuts' | 'system' | 'websites'): HTMLElement {
+  const title = createText('h2', 'heading', '');
+  title.id = `${name}-title`;
+  setTextName(title, name);
+  return title;
 }
 
 /** Text in one of the styles of the theme's Typography. */

@@ -213,7 +213,7 @@ impl<E: Engine> Chooser<E> {
             WindowEvent::Closed => self.is_closed = true,
             WindowEvent::PageRequested { .. }
             | WindowEvent::PanelMessage { .. }
-            | WindowEvent::Shortcut(_)
+            | WindowEvent::Shortcut { .. }
             | WindowEvent::Changed(_)
             | WindowEvent::Placed(_)
             | WindowEvent::PopupChanged { .. } => {}

@@ -101,17 +101,22 @@ pub(crate) fn create_view(
 
 pub(crate) const EMPTY_PAGE: &str = "about:blank";
 
-/// Creates the hidden window of a new tab.
-pub(crate) fn open(state: &State, id: TabId, owner: &Rc<BrowserWindow>, address: &str) {
-    let before = owner.pages();
-    let view = create_view(&owner.profile, Role::Tab(id), address, RuntimeStyle::CHROME);
-    if let Some(view) = view {
-        open_window(state, id, Rc::clone(owner), view);
-        state.expect_background(id, owner, &before);
-    }
-}
-
 impl State {
+    /// Creates the hidden window of a new tab.
+    pub(crate) fn open_tab(&self, id: TabId, owner: WindowId, address: &str) {
+        let Some(owner) = self.window(owner) else {
+            return;
+        };
+        let can_show = owner.profile.can_show(address);
+        let address = if can_show { address } else { EMPTY_PAGE };
+        let before = owner.pages();
+        let view = create_view(&owner.profile, Role::Tab(id), address, RuntimeStyle::CHROME);
+        if let Some(view) = view {
+            open_window(self, id, Rc::clone(&owner), view);
+            self.expect_background(id, &owner, &before);
+        }
+    }
+
     pub(crate) fn with_browser(&self, tab: TabId, action: impl FnOnce(&Browser)) {
         if let Some(browser) = self.tab_browser(tab) {
             action(&browser);

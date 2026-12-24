@@ -20,11 +20,13 @@ mod main_menu;
 mod menu;
 mod module;
 mod page;
+mod page_steps;
 mod place;
 mod privacy;
 mod profile;
 mod question;
 mod search;
+mod shortcut;
 mod state;
 mod suggestion;
 mod tab;
@@ -68,6 +70,7 @@ pub use module::{
     SettingValue, SettingsArea,
 };
 pub use page::{PageAction, TabMedia};
+pub use page_steps::{PageStep, PageSteps};
 pub use place::{Anchor, Rect};
 pub use privacy::{
     ConnectionPrivacy, DnsServer, HttpsMode, InvalidDnsServer, InvalidSite, Privacy, SecureDns,
@@ -82,6 +85,10 @@ pub use question::{
     MessageReply, PageQuestion, PageText, Permission, QuestionAnswer, QuestionId, QuestionTopic,
 };
 pub use search::{InvalidSearchAddress, SearchAddress, SearchEngine, SearchSettings};
+pub use shortcut::{
+    BrowserAction, Shortcut, ShortcutCommand, ShortcutGroup, ShortcutOwner, ShortcutProblem,
+    ShortcutTopic,
+};
 pub use state::{BrowserState, Platform, WindowState};
 pub use suggestion::{Suggestion, SuggestionCommand, SuggestionKind, SuggestionList};
 pub use tab::{

@@ -46,7 +46,7 @@ struct Installed {
     is_wanted: bool,
 }
 
-enum Question {
+pub(crate) enum Question {
     AddScript(Arc<str>),
     FindFrame {
         module: String,
@@ -56,6 +56,8 @@ enum Question {
     },
     /// With what the module handed over for it, which Chromium keeps until then.
     Evaluate(Option<ScriptRunId>, Kept),
+    /// The pages of the tab, to go to the one at this position.
+    Pages(u32),
     /// One of the steps to find out whether the page plays or records something.
     Media(media::Look),
 }
@@ -97,7 +99,7 @@ impl Inspector {
         inspector
     }
 
-    fn ask(&mut self, method: &str, parameters: &Value, question: Option<Question>) {
+    pub(crate) fn ask(&mut self, method: &str, parameters: &Value, question: Option<Question>) {
         self.last_id += 1;
         let id = self.last_id;
         self.waiting.extend(question.map(|question| (id, question)));
@@ -225,6 +227,7 @@ impl Inspector {
                 let result = ScriptResult::new(run?, outcome(succeeded, answer));
                 return Some(Outcome::Script(result));
             }
+            Question::Pages(position) => self.show_page(position, answer),
             Question::Media(look) => return self.continue_look(look, answer),
         }
         None
@@ -240,7 +243,10 @@ impl Inspector {
                 interrupted.extend(*run);
                 false
             }
-            Question::FindFrame { .. } | Question::CreateWorld { .. } | Question::Media(_) => false,
+            Question::FindFrame { .. }
+            | Question::CreateWorld { .. }
+            | Question::Pages(_)
+            | Question::Media(_) => false,
         });
         for world in std::mem::take(&mut self.worlds).into_values() {
             if let World::Creating(waiting) = world {
@@ -279,7 +285,7 @@ impl State {
         self.with_inspector(tab, |inspector| inspector.install(scripts));
     }
 
-    fn connect_inspector(&self, tab: TabId, browser: &Browser) {
+    pub(crate) fn connect_inspector(&self, tab: TabId, browser: &Browser) {
         let is_connected = self.inspectors.borrow().contains_key(&tab);
         if !is_connected {
             let inspector = Inspector::connect(browser, tab);
@@ -337,7 +343,11 @@ impl State {
         }
     }
 
-    fn with_inspector<T>(&self, tab: TabId, action: impl FnOnce(&mut Inspector) -> T) -> Option<T> {
+    pub(crate) fn with_inspector<T>(
+        &self,
+        tab: TabId,
+        action: impl FnOnce(&mut Inspector) -> T,
+    ) -> Option<T> {
         let (result, browser, messages) = {
             let mut inspectors = self.inspectors.borrow_mut();
             let inspector = inspectors.get_mut(&tab)?;
