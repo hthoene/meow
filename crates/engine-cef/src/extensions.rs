@@ -12,9 +12,7 @@ use cef::{
     PreferenceObserver, Registration, WrapPreferenceObserver, rc::Rc, wrap_preference_observer,
     write_json,
 };
-use meow_core::{
-    Extension, ExtensionId, ExtensionSource, ExtensionStatus, ProfileEvent, ProfileId,
-};
+use meow_core::{Extension, ExtensionId, ExtensionSource, ExtensionStatus, ProfileId};
 use meow_files::Files;
 use serde_json::{Map, Value};
 use tracing::warn;
@@ -22,7 +20,7 @@ use tracing::warn;
 use crate::{
     icon,
     profile::Profile,
-    state::{self, Job, State, post, post_delayed},
+    state::{self, Job, post, post_delayed},
 };
 
 /// Chrome opens its windows for an installed extension within this time.
@@ -99,16 +97,6 @@ pub(crate) fn find(profile: &Profile) {
             .collect();
         post(Job::ReportExtensions(id, extensions));
     });
-}
-
-impl State {
-    pub(crate) fn report_extensions(&self, id: ProfileId, extensions: &[Extension]) {
-        if let Some(profile) = self.profile(id) {
-            self.stop_leftover_workers(&profile, extensions);
-        }
-        let event = ProfileEvent::ExtensionsChanged(extensions.to_vec());
-        self.emit_for_profile(id, event);
-    }
 }
 
 /// Reads an entry of Chrome's list. Returns none for parts of Chrome itself.

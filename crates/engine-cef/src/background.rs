@@ -101,12 +101,7 @@ impl BrowserWindow {
         states.iter().all(Option::is_some).then_some(())
     }
 
-    pub(crate) fn request(
-        &self,
-        method: &str,
-        params: &Value,
-        session: Option<&str>,
-    ) -> Option<Value> {
+    fn request(&self, method: &str, params: &Value, session: Option<&str>) -> Option<Value> {
         protocol::request(&self.interface_browser()?, method, params, session)
     }
 

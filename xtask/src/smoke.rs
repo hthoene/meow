@@ -34,7 +34,7 @@ use serde_json::Value;
 
 use crate::{bundle, bundle::Profile, cef, cef::Target, error::Error, files, runner::report};
 
-const TIMEOUT: Duration = Duration::from_secs(60);
+const TIMEOUT: Duration = Duration::from_secs(15);
 const PAUSE: Duration = Duration::from_millis(100);
 
 /// Gets the address of a server with empty pages.

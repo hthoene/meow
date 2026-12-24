@@ -335,8 +335,10 @@ fn try_loop(start: &Start<'_>, address: &str) -> Result<(), Error> {
         close(start.devtools, "url", &last)?;
         last = page;
         wait_for_windows(start, 1)?;
-        if external::check(start.devtools).is_err() {
+        if let Err(cause) = external::check(start.devtools) {
             hangs += 1;
+            println!("TRY cause {cause}");
+            external::describe(start.devtools, &external::is_shown());
             println!("TRY failed in round {id}");
         }
     }

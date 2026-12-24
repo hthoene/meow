@@ -60,6 +60,9 @@ pub(super) fn check(devtools: u16) -> Result<(), Error> {
         let is_asked = run(devtools, &asks())? == true;
         (is_asked && !is_running(devtools)).then_some(())
     })?;
+    if let Ok(flag) = std::env::var("TRY_FLAG") {
+        drop(std::fs::write(flag, ""));
+    }
     wait("a click on the answer", || {
         run(devtools, &format!("{QUESTION}.click()"))
     })?;
@@ -67,7 +70,11 @@ pub(super) fn check(devtools: u16) -> Result<(), Error> {
     wait("the extension after the user agreed", || {
         (is_running(devtools) && run(devtools, &is_shown)? == true).then_some(())
     })?;
-    try_stop(devtools, &is_shown)
+    let result = try_stop(devtools, &is_shown);
+    if let Ok(flag) = std::env::var("TRY_FLAG") {
+        drop(std::fs::remove_file(flag));
+    }
+    result
 }
 
 /// Whether an interface shows the extension, which it only does while the extension is switched on.
@@ -132,7 +139,7 @@ fn is_running(devtools: u16) -> bool {
     targets(devtools).iter().any(is_own)
 }
 
-fn describe(devtools: u16, is_shown: &str) {
+pub(super) fn describe(devtools: u16, is_shown: &str) {
     println!("TRY shown {:?}", run(devtools, is_shown));
     let origin = format!("chrome-extension://{ID}/");
     for target in targets(devtools) {
@@ -175,7 +182,7 @@ fn try_stop(devtools: u16, is_shown: &str) -> Result<(), Error> {
         thread::sleep(Duration::from_millis(100));
     }
     println!("TRY hang");
-    for pause in [0, 10, 25] {
+    for pause in [0, 8] {
         thread::sleep(Duration::from_secs(pause));
         describe(devtools, is_shown);
     }
