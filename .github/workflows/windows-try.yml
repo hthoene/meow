@@ -1,0 +1,80 @@
+name: Windows try
+on:
+  push:
+    branches: [windows-json-view-try]
+permissions:
+  contents: read
+  actions: read
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: 0
+  CARGO_TERM_COLOR: always
+  CEF_PATH: ${{ github.workspace }}/.cef
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      run: ${{ steps.plan.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: plan
+        run: cat try/plan >> "$GITHUB_OUTPUT"
+  windows:
+    needs: plan
+    if: needs.plan.outputs.run == ''
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: ui/package.json
+          package-manager-cache: false
+      - uses: ./.github/actions/prepare
+        with:
+          key: smoke
+      - run: xtask bundle
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bundle
+          path: target/bundle/x86_64-pc-windows-msvc/debug
+          compression-level: 1
+          retention-days: 2
+  try:
+    needs: [plan, windows]
+    if: always() && needs.plan.result == 'success' && needs.windows.result != 'cancelled'
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['100', '150']
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: try
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bundle
+          path: bundle
+          run-id: ${{ needs.plan.outputs.run || github.run_id }}
+          github-token: ${{ github.token }}
+      - shell: pwsh
+        env:
+          PYTHONUTF8: 1
+          SHOTS: ${{ github.workspace }}\shots
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          pip install -q websocket-client psutil pillow
+          python try/view.py "$env:GITHUB_WORKSPACE\bundle\meow.exe" ${{ matrix.part }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: shots-${{ matrix.part }}
+          path: shots
+          retention-days: 3
