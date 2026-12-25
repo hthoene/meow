@@ -72,7 +72,7 @@ pub(crate) fn show(window: &BrowserWindow, picture: i32) {
         let front = focused_window(window).filter(|_| is_quiet);
         let takes_focus = front.is_none();
         window.popup.front.replace(front);
-        canvas::show_window(&popup);
+        canvas::show_above_page(&popup);
         if takes_focus {
             popup.activate();
         }

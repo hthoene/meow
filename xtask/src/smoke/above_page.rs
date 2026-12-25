@@ -1,17 +1,18 @@
-//! Checks that what floats above a page really covers it: the suggestions of the address bar and the image of
-//! a dragged tab. Their windows never get the focus, which would bring them to the front.
+//! Checks that what lies above a page really covers it: the menu of a tab, the suggestions of the address bar
+//! and the image of a dragged tab. The last two never get the focus, which would bring them to the front.
 
 use serde_json::{Value, json};
 
 use super::{
     Start, close,
     page::evaluate,
-    profiles::{EMPTY, send, target, wait_for_windows},
+    profiles::{EMPTY, INTERFACE, send, target, wait_for_windows},
     screen::{self, SELECT_SCREEN, WHITE},
-    supervise, wait, wait_for_end,
+    supervise, targets, wait, wait_for_end,
 };
 use crate::error::Error;
 
+const TAB_MENU: &str = "meow://ui/tab-menu.html";
 const SUGGESTIONS: &str = "meow://ui/suggestions.html";
 const DRAG_IMAGE: &str = "meow://ui/drag-image.html";
 /// Where the window is on the screen.
@@ -22,15 +23,25 @@ pub(super) fn check(start: &Start<'_>, address: &str) -> Result<(), Error> {
     let [page, other] = ["above-page", "other"].map(|name| format!("{address}/{name}"));
     let meow = start.meow(&[SELECT_SCREEN.to_owned(), page.clone(), other.clone()])?;
     supervise(meow, |meow| {
-        // Chromium itself puts the list above the pages that were created in the same window. The first tab of
-        // the program therefore moves to a new one.
+        // Chromium itself puts the menu and the list above the pages that were created in the same window. The
+        // first tab of the program therefore moves to a new one.
         wait("the other page", || target(start, &other))?;
+        send(start, &json!({ "type": "activateTab", "id": 2 }))?;
+        screen::watch(start, &other)?;
         send_to(
             start,
             "transfer",
             &json!({ "type": "move", "id": 1, "window": null }),
         )?;
         wait_for_windows(start, 2)?;
+        // A menu closes when the new window takes the focus.
+        wait("the focus in the new window", || {
+            let page = target(start, &page)?;
+            (evaluate(start.devtools, &page, "document.hasFocus()")? == true).then_some(())
+        })?;
+        // That tab appeared last, so Chromium would put the menu right above it.
+        open_tab_menu(start, &other)?;
+        expect_above(start, &other, TAB_MENU)?;
         close(start.devtools, "url", &other)?;
         wait_for_windows(start, 1)?;
         // Its page comes to the front after the window with the list is there.
@@ -60,6 +71,26 @@ pub(super) fn check(start: &Start<'_>, address: &str) -> Result<(), Error> {
             close(start.devtools, "url", page)?;
         }
         wait_for_end(meow)
+    })
+}
+
+/// Clicks the tab of this page with the right button, whose menu opens in the middle of the page.
+fn open_tab_menu(start: &Start<'_>, page: &str) -> Result<(), Error> {
+    let name = page.rsplit('/').next().unwrap_or(page);
+    let script = format!(
+        "(() => {{
+            const tabs = [...document.querySelectorAll('.meow-tab')];
+            const tab = tabs.find((tab) => tab.textContent.includes('{name}'));
+            tab?.dispatchEvent(new MouseEvent('contextmenu', {{ clientX: 100, clientY: 200 }}));
+            return Boolean(tab);
+        }})()"
+    );
+    wait("the window of a page", || {
+        let targets = targets(start.devtools);
+        let mut windows = targets.iter().filter(|target| target["url"] == INTERFACE);
+        windows
+            .any(|window| evaluate(start.devtools, window, &script) == Some(Value::Bool(true)))
+            .then_some(())
     })
 }
 
