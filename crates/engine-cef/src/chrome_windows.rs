@@ -1,7 +1,10 @@
 //! Windows that Chrome opens itself, for example if an extension asks for one. Meow shows their pages in its
 //! own windows instead.
 
-use cef::{Browser, ImplBrowser, ImplBrowserHost, WindowOpenDisposition};
+use cef::{
+    Browser, ImplBrowser, ImplBrowserHost, WindowOpenDisposition,
+    browser_host_get_browser_by_identifier,
+};
 use meow_core::{PagePlace, ProfileEvent};
 
 use crate::{
@@ -33,7 +36,10 @@ pub(crate) fn take_over(browser: &Browser, address: String) -> bool {
         return false;
     };
     if NEW_TAB_PAGES.contains(&address.as_str()) {
-        post_delayed(Job::TakeOverNewTab(browser.clone()), NOTICE_MILLISECONDS);
+        post_delayed(
+            Job::TakeOverNewTab(browser.identifier()),
+            NOTICE_MILLISECONDS,
+        );
         return true;
     }
     // Without the browser, nobody knows its profile any more.
@@ -68,7 +74,10 @@ impl State {
 
     /// Closes a new tab in a window of Chrome. It moves to Meow, unless Chrome only opened it because
     /// of an installation.
-    pub(crate) fn take_over_new_tab(&self, browser: &Browser) {
+    pub(crate) fn take_over_new_tab(&self, browser: i32) {
+        let Some(browser) = &browser_host_get_browser_by_identifier(browser) else {
+            return;
+        };
         let profile = self.profile_of_browser(browser);
         if profile.is_none_or(|profile| !extensions::has_just_changed(&profile)) {
             let place = PagePlace::Tab { foreground: true };

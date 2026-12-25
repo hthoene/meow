@@ -3,8 +3,7 @@
 use std::{sync::Arc, time::Duration};
 
 use cef::{
-    Browser, ImplTask, ImplWindow, Task, ThreadId, Window, WrapTask, post_delayed_task, rc::Rc,
-    wrap_task,
+    ImplTask, ImplWindow, Task, ThreadId, Window, WrapTask, post_delayed_task, rc::Rc, wrap_task,
 };
 use meow_core::{
     DownloadId, EngineEvent, EngineTool, Extension, ProfileEvent, ProfileId, Reminder, TabId,
@@ -32,7 +31,8 @@ pub(crate) enum Job {
     EndEarlyTyping(EarlyTyping),
     FindExtensions(ProfileId),
     ReportExtensions(ProfileId, Vec<Extension>),
-    TakeOverNewTab(Browser),
+    /// With the number of the browser, which may be gone by then.
+    TakeOverNewTab(i32),
     FinishCall(u32, hidden_page::Outcome),
     ExpireCall(u32),
     DropQuestion(i32),
@@ -126,7 +126,7 @@ impl State {
                 let event = ProfileEvent::ExtensionsChanged(extensions.clone());
                 self.emit_for_profile(*id, event);
             }
-            Job::TakeOverNewTab(browser) => self.take_over_new_tab(browser),
+            Job::TakeOverNewTab(browser) => self.take_over_new_tab(*browser),
             Job::FinishCall(number, outcome) => self.finish_call(*number, outcome),
             Job::ExpireCall(number) => self.expire_call(*number),
             Job::DropQuestion(number) => self.receive_answer(*number, true),
