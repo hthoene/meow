@@ -14,7 +14,7 @@ use super::{State, with};
 use crate::{
     background_page::Subject, dialogs::SignIn, early_typing::EarlyTyping, extensions,
     find_bar::FindBar, hidden_page, popup, release::Released, second_storage::News, suggestions,
-    window::BrowserWindow,
+    window::{self, BrowserWindow},
 };
 
 #[derive(Clone)]
@@ -28,6 +28,8 @@ pub(crate) enum Job {
     /// If the suggestions were needed only so often.
     ReleaseSuggestions(WindowId, u32),
     Activate(Window),
+    /// Even if it seems to be active.
+    ActivateAgain(Window),
     AcceptFocus(WindowId, Window),
     RemoveFindBar(TabId, FindBar),
     EndEarlyTyping(EarlyTyping),
@@ -119,6 +121,7 @@ impl State {
                 }
             }
             Job::Activate(window) => window.activate(),
+            Job::ActivateAgain(window) => window::activate_again(window),
             Job::AcceptFocus(id, popup) => self.accept_focus(*id, popup),
             Job::RemoveFindBar(tab, bar) => self.remove_find_bar(*tab, bar),
             Job::EndEarlyTyping(early) => early.end(),

@@ -96,7 +96,12 @@ impl BrowserWindow {
 
     pub(crate) fn focus_interface(&self) {
         if let (Some(window), Some(interface)) = (self.native(), self.interface()) {
-            window.activate();
+            if cfg!(target_os = "linux") && window.is_active() != 0 {
+                // CEF gives the focus to the page of a new tab a moment later.
+                post(Job::ActivateAgain(window));
+            } else {
+                window.activate();
+            }
             interface.request_focus();
         }
     }
@@ -146,6 +151,14 @@ impl BrowserWindow {
         let mut view = interface::create_view(self).map(|view| View::from(&view));
         window.add_child_view(view.as_mut());
         self.interface.replace(view);
+    }
+}
+
+/// X11 reports later that another window takes the focus. Until then, CEF does not activate this one, because
+/// it still seems to be active. Showing a visible window always activates it.
+pub(crate) fn activate_again(window: &Window) {
+    if window.is_visible() != 0 {
+        window.show();
     }
 }
 
