@@ -4,7 +4,9 @@
   display: none;
   flex: none;
   align-items: center;
-  margin-inline: calc(-1 * var(--s2g-space-1)) calc(var(--s2g-space-6) - var(--s2g-space-1));
+
+  /* The empty edge of the symbols counts for the distances. */
+  margin-inline: calc(-1 * var(--s2g-space-1)) calc(-1.5 * var(--s2g-space-1));
 
   .meow-group-head & {
     margin-inline-end: calc(-1 * var(--s2g-space-1));
@@ -61,16 +63,46 @@
   inline-size: var(--folded-group-width);
 }
 
-/* Less than a letter or two would be left of the title. The signs move up to the icon. */
-@container tab (inline-size < 8rem) {
-  .meow-tabs > .meow-tab[data-signs] .meow-tab-title {
-    display: none;
+/* Too little of a title to read is not drawn. */
+.meow-tab[data-signs]:not(.meow-group-head) :is(.meow-tab-title, .meow-tab-account) {
+  mask-repeat: no-repeat;
+  mask-size: clamp(0%, (100% - 1.25rem) * 1000, 100%) 100%;
+}
+
+/* With enough room, the signs stand behind the title and in front of the close button. */
+@container tab (inline-size >= 8rem) {
+  .meow-tab[data-signs]:not(.meow-group-head, [data-recording][data-sound]) .meow-tab-signs {
+    order: 1;
+    margin-inline-end: calc(var(--s2g-space-6) - var(--s2g-space-1));
+
+    & ~ .meow-tab-title {
+      margin-inline-end: 0;
+    }
   }
 }
 
+@container tab (inline-size >= 9.5rem) {
+  .meow-tab[data-recording][data-sound]:not(.meow-group-head) .meow-tab-signs {
+    order: 1;
+    margin-inline-end: calc(var(--s2g-space-6) - var(--s2g-space-1));
+
+    & ~ .meow-tab-title {
+      margin-inline-end: 0;
+    }
+  }
+}
+
+/* Both signs leave no room for the title behind the name of an account. */
 @container tab (inline-size < 9.5rem) {
-  .meow-tabs > .meow-tab[data-recording][data-sound] .meow-tab-title {
-    display: none;
+  .meow-tab[data-recording][data-sound]:not(.meow-group-head) .meow-tab-account {
+    flex: 1;
+    min-inline-size: 0;
+    max-inline-size: none;
+    margin-inline-end: var(--close-room, 0);
+
+    & + .meow-tab-title {
+      display: none;
+    }
   }
 }
 
@@ -84,28 +116,24 @@
   }
 }
 
-/* Tabs in a group have no icon, so both signs fit instead of the title. */
-@container tab (5.5rem <= inline-size < 6.5rem) {
-  .meow-group > .meow-tab[data-recording][data-sound] .meow-tab-title {
-    display: none;
-  }
-}
-
-/* Even narrower tabs have no close button. */
 @container tab (inline-size < 5.5rem) {
-  /* The empty edge of the symbol counts for the distance to the end of the tab. */
-  .meow-tab-signs {
-    margin-inline-end: calc(-1.5 * var(--s2g-space-1));
-  }
-
-  .meow-tabs > .meow-tab[data-signs] > [role='tab'] {
-    justify-content: center;
-    padding: 0;
-  }
-
   .meow-tab[data-recording] {
     & > .meow-tab-sound,
     & .meow-tab-signs::after {
+      display: none;
+    }
+  }
+}
+
+/* Only icon and sign fit. */
+@container tab (inline-size < 5.125rem) {
+  .meow-tabs > .meow-tab[data-signs] {
+    & > [role='tab'] {
+      justify-content: center;
+      padding: 0;
+    }
+
+    & :is(.meow-tab-title, .meow-tab-account) {
       display: none;
     }
   }

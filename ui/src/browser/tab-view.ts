@@ -53,7 +53,7 @@ export class TabView {
     this.#close.tabIndex = -1;
     this.#close.append(createIcon('close'));
     this.element.append(this.button, this.#close);
-    this.#signs = new TabSigns(this.element, this.#title, send);
+    this.#signs = new TabSigns(this.element, this.#icon.element, send);
 
     this.button.addEventListener('pointerdown', (event) => {
       if (event.button === 0) send({ type: 'activateTab', id });

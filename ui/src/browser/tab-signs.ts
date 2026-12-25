@@ -60,8 +60,8 @@ export class TabSigns {
   readonly #button = document.createElement('button');
   #tabs: readonly Tab[] = [];
 
-  /** The signs stand behind the title. */
-  constructor(tab: HTMLElement, title: HTMLElement, send: SendCommand) {
+  /** The signs stand behind `previous`. */
+  constructor(tab: HTMLElement, previous: HTMLElement, send: SendCommand) {
     this.#tab = tab;
     this.#room.className = 'meow-tab-signs';
     this.#recording.classList.add('meow-tab-recording');
@@ -69,7 +69,7 @@ export class TabSigns {
     this.#button.tabIndex = -1;
     this.#button.className = 'meow-tab-sound';
     this.#button.append(createIcon('sound'));
-    title.after(this.#room);
+    previous.after(this.#room);
     this.#button.addEventListener('click', () => {
       const muted = signsOf(this.#tabs).sound === 'playing';
       for (const { id, media } of this.#tabs) {
