@@ -6,8 +6,8 @@ use meow_core::{
     DownloadRequest, DownloadSettings, Engine, EngineEvent, EngineTool, ExtensionId, FindStep,
     Insets, Kept, Menu, ModulePlace, NewProfile, PageAction, PageCommand, Permission,
     PermissionRequestId, PermissionSite, PopupId, ProfileEvent, ProfileId, QuestionAnswer, Rect,
-    Reminder, SitePermission, Sites, SuggestionWindow, TabId, TabPages, TimeSpan, WebsitePrivacy,
-    WindowContent, WindowId, WindowPlace, ZoomStep,
+    Reminder, SitePermission, Sites, Storage, SuggestionWindow, TabId, TabPages, TimeSpan,
+    WebsitePrivacy, WindowContent, WindowId, WindowPlace, ZoomStep,
 };
 use meow_module_api::{
     network::{FetchId, FetchRequest},
@@ -241,8 +241,8 @@ impl Engine for CefEngine {
         self.state.next_tab_id()
     }
 
-    fn open_tab(&self, tab: TabId, window: WindowId, address: &str) {
-        self.state.open_tab(tab, window, address);
+    fn open_tab(&self, tab: TabId, window: WindowId, address: &str, storage: Storage) {
+        self.state.open_tab(tab, window, address, storage);
     }
 
     fn close_tab(&self, tab: TabId) {
@@ -318,8 +318,8 @@ impl Engine for CefEngine {
         self.state.decide_permission(profile, site, new);
     }
 
-    fn permissions(&self, profile: ProfileId, page: &str) -> Vec<SitePermission> {
-        self.state.permissions(profile, page)
+    fn permissions(&self, id: ProfileId, storage: Storage, page: &str) -> Vec<SitePermission> {
+        self.state.permissions(id, storage, page)
     }
 
     fn decided_permissions(&self, profile: ProfileId) -> Vec<(PermissionSite, SitePermission)> {

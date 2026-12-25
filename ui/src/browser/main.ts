@@ -3,6 +3,8 @@ import { byId } from '../dom.ts';
 import { connectHost } from '../host.ts';
 import { applyLanguage } from '../language.ts';
 import type { BrowserState, UiEvent } from '../protocol.ts';
+import { AccountNotice } from './account-notice.ts';
+import { AccountSign } from './account-sign.ts';
 import { AddressBar } from './address-bar.ts';
 import { BookmarkBar } from './bookmark-bar.ts';
 import { BookmarkButton } from './bookmark-button.ts';
@@ -13,6 +15,7 @@ import { BarLayout } from './layout.ts';
 import { InstallSign } from './install-sign.ts';
 import { MainMenuButton } from './main-menu-button.ts';
 import { ModuleButtons } from './module-buttons.ts';
+import { PausedPage } from './paused-page.ts';
 import { PopupSign } from './popup-sign.ts';
 import { HangNotice } from './hang-notice.ts';
 import { ProfileButton } from './profile-button.ts';
@@ -43,7 +46,10 @@ const parts = [
   new ZoomSign(send),
   new PopupSign(send),
   new InstallSign(send),
+  new AccountSign(send),
   new HangNotice(send),
+  new AccountNotice(send),
+  new PausedPage(send),
   new TidyNotice(send),
   new ModuleButtons(send),
   new ExtensionBar(send),

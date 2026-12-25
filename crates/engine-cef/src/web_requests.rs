@@ -25,7 +25,8 @@ use meow_module_api::{
 use tracing::error;
 
 use crate::{
-    answer::Answer, client::Role, crash, hooks::Hooks, page_scheme, response_filter, xml_text,
+    answer::Answer, client::Role, crash, hooks::Hooks, page_scheme, response_filter,
+    second_storage, xml_text,
 };
 
 /// Returns none if no module cares about the request, which is then not slowed down at all. `shows_page` is
@@ -41,14 +42,16 @@ pub(crate) fn handler(
 ) -> Option<ResourceRequestHandler> {
     let initiator = initiator.map_or_default(CefString::to_string);
     let address = CefString::from(&request.url()).to_string();
+    let answer_with = |resource| {
+        let answer = Arc::new(Mutex::new(Some(resource)));
+        Some(Filter::new(hooks.clone(), None, false, answer))
+    };
     if page_scheme::is_own_address(&address) {
         let answer = page_scheme::answer(hooks, role, frame, request, &address, &initiator)?;
-        return Some(Filter::new(
-            hooks.clone(),
-            None,
-            false,
-            Arc::new(Mutex::new(Some(answer))),
-        ));
+        return answer_with(answer);
+    }
+    if role == Role::Chrome && second_storage::is_empty_page(&address) {
+        return answer_with(Arc::new(Resource::new("text/html", b"".as_slice())));
     }
     if let Some(handler) = crash::handler(role, request) {
         return Some(handler);

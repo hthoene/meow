@@ -12,6 +12,7 @@ use crate::{
     launch::{Protection, RequestedProfile},
     profile::ProfileData,
     removal::Removal,
+    secrets::Secrets,
 };
 
 /// What stays the same while Meow runs.
@@ -29,6 +30,7 @@ pub struct Environment {
     /// Asked on the threads of modules, because another program may answer slowly.
     pub clipboard: Arc<dyn Clipboard + Send + Sync>,
     pub clock: Clock,
+    pub secrets: &'static dyn Secrets,
     pub file_opener: &'static dyn FileOpener,
     pub programs: &'static dyn Programs,
     pub default_browser: &'static dyn DefaultBrowserService,

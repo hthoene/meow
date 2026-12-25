@@ -79,7 +79,14 @@ impl Fixture {
     fn click(&mut self, address: &str) {
         let place = PagePlace::Tab { foreground: true };
         let address = address.to_owned();
-        self.window(2, WindowEvent::PageRequested { address, place });
+        self.window(
+            2,
+            WindowEvent::PageRequested {
+                address,
+                place,
+                source: None,
+            },
+        );
     }
 
     /// The user closes the first window, whose only tab is the first one.

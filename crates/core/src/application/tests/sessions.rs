@@ -20,6 +20,7 @@ impl Fixture {
         let event = WindowEvent::PageRequested {
             address: address.to_owned(),
             place: PagePlace::Tab { foreground: true },
+            source: None,
         };
         self.window(window, event);
     }

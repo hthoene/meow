@@ -3,7 +3,7 @@
 use std::ops::Range;
 
 use meow_module_api::tabs::Timestamp;
-use meow_ui_protocol::{ClosedTab, ClosedTabId, PageAddress};
+use meow_ui_protocol::{AccountId, ClosedTab, ClosedTabId, PageAddress};
 use serde::{Deserialize, Serialize};
 use tracing::warn;
 
@@ -48,12 +48,20 @@ struct Entry {
     title: String,
     url: String,
     at: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    account: Option<AccountId>,
 }
 
 impl ClosedTabs {
     pub(crate) fn open(file: StoredFile) -> Self {
         let mut closed = Self::default();
-        for Entry { title, url, at } in load(&file) {
+        for Entry {
+            title,
+            url,
+            at,
+            account,
+        } in load(&file)
+        {
             let at = Timestamp(at);
             let tab = SavedTab {
                 asked: None,
@@ -63,6 +71,7 @@ impl ClosedTabs {
                 icon: None,
                 pinned: false,
                 last_used: at,
+                account,
             };
             closed.push(tab, at, None);
         }
@@ -171,6 +180,7 @@ impl ClosedTabs {
             title: tab.title.clone(),
             url: tab.url.clone(),
             at: at.0,
+            account: tab.account,
         });
         writer.save(entries.collect());
     }
@@ -201,6 +211,7 @@ mod tests {
             icon: Some("data:icon".to_owned()),
             pinned: true,
             last_used: Timestamp(1),
+            account: None,
         }
     }
 

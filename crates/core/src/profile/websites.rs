@@ -68,7 +68,10 @@ impl<E: Engine> Profile<E> {
             website,
             connection: tab.shown.connection,
             certificate: self.engine().certificate(tab.id()),
-            permissions: with_usual(&self.engine().permissions(self.id(), &tab.shown.url)),
+            permissions: {
+                let (id, storage) = (self.id(), self.storage_of(tab.id()));
+                with_usual(&self.engine().permissions(id, storage, &tab.shown.url))
+            },
         };
         let details = Box::new(details);
         self.emit(window, &UiEvent::Website { details });

@@ -8,8 +8,8 @@ import type {
 
 /**
  * Reads options such as `?ask=camera,microphone&asker=www.|railguide.example&around=www.|harbour.example`.
- * `message=Continue?&reply=yesOrNo` is a message of the page, also with `reply=nothing` or `reply=text`. `leave`
- * and `signIn` or `signIn=proxy` wait as well.
+ * `message=Continue?&reply=yesOrNo` is a message of the page, also with `reply=nothing` or `reply=text`. `leave`,
+ * `switch` and `signIn` or `signIn=proxy` wait as well.
  * `program=Mail` asks about a link instead, and `program=` is one that no program opens.
  */
 export function createQuestion(options: URLSearchParams): PageQuestion | null {
@@ -22,6 +22,7 @@ export function createQuestion(options: URLSearchParams): PageQuestion | null {
 
 function createTopic(options: URLSearchParams): QuestionTopic | null {
   if (options.has('leave')) return { type: 'leave' };
+  if (options.has('switch')) return { type: 'switchAccount', from: 'Work', to: 'Moderator' };
   const signIn = options.get('signIn');
   if (signIn !== null) return { type: 'signIn', isProxy: signIn === 'proxy' };
   const text = options.get('message');

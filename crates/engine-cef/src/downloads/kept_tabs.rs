@@ -6,10 +6,11 @@
 use std::rc::Rc;
 
 use cef::{Browser, CefString, ImplBrowser, ImplBrowserView, ImplFrame, ImplWindow};
-use meow_core::{ProfileId, TabEvent, TabId, WindowId};
+use meow_core::{ProfileId, Storage, TabEvent, TabId, WindowId};
 
 use super::text;
 use crate::{
+    profile::Profile,
     state::{Job, State, close_browser, post},
     tab::{EMPTY_PAGE, End, Tab},
     window::BrowserWindow,
@@ -93,6 +94,14 @@ impl State {
     pub(crate) fn kept_browsers(&self, profile: ProfileId) -> Vec<Browser> {
         let tabs = self.kept_tabs.borrow();
         let own = tabs.iter().filter(|tab| tab.owner.profile.id == profile);
+        own.filter_map(|tab| tab.view.browser()).collect()
+    }
+
+    pub(crate) fn kept_browsers_in(&self, profile: &Profile, storage: Storage) -> Vec<Browser> {
+        let tabs = self.kept_tabs.borrow();
+        let own = tabs
+            .iter()
+            .filter(|tab| tab.owner.profile.id == profile.id && tab.storage == storage);
         own.filter_map(|tab| tab.view.browser()).collect()
     }
 

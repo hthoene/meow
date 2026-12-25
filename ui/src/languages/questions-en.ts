@@ -45,11 +45,15 @@ export const questions = {
   titles: {
     message: ['', ' says'],
     leave: ['Leave ', '?'],
+    /** Around the name of an account. */
+    switchAccount: ['Switch to ', '?'],
     signIn: ['Sign in to ', ''],
     signInToProxy: ['Sign in to the proxy ', ''],
   } satisfies Record<string, readonly [string, string]>,
   leaveHint: 'What you changed on this page may not be saved.',
+  switchHint: (account: string): string => `What you started in tabs with ${account} will be lost.`,
   leave: 'Leave',
+  switch: 'Switch',
   stay: 'Stay',
   confirm: 'OK',
   signInName: 'Name',

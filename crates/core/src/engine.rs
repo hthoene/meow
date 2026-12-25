@@ -1,5 +1,6 @@
 //! What the core needs from a browser engine.
 
+mod accounts;
 mod dialog;
 mod download;
 mod drag;
@@ -26,6 +27,7 @@ use meow_module_api::{
 };
 
 pub use self::{
+    accounts::{AccountStorage, Domain, Extent, Storage, WebsiteData},
     dialog::{DialogId, DialogKind, DialogRequest},
     download::{DownloadReport, DownloadRequest, DownloadStatus},
     drag::{DragImage, PointerSpot, TabMover},
@@ -53,7 +55,7 @@ pub type Sites = Arc<[UrlPattern]>;
 /// Results arrive as an [`EngineEvent`], never from inside the call.
 ///
 /// A profile has windows, and a window has tabs. Profiles share nothing but the process.
-pub trait Engine: TabMover {
+pub trait Engine: TabMover + AccountStorage {
     /// Prepares a profile. It can be used once [`ProfileEvent::Ready`] arrives.
     fn open_profile(&self, profile: NewProfile);
     /// Gives up a profile whose windows are gone and closes its files. The engine ends with the last
@@ -166,8 +168,9 @@ pub trait Engine: TabMover {
 
     /// Returns an identifier that no tab has yet. The engine also needs some for tabs that pages open.
     fn next_tab_id(&self) -> TabId;
-    /// Loads the page of a tab. It stays hidden until [`Engine::show_tab`].
-    fn open_tab(&self, tab: TabId, window: WindowId, address: &str);
+    /// Loads the page of a tab. It stays hidden until [`Engine::show_tab`]. If the second storage is gone,
+    /// [`TabEvent::Unloaded`] and [`ProfileEvent::AccountsLost`] follow instead.
+    fn open_tab(&self, tab: TabId, window: WindowId, address: &str, storage: Storage);
     /// Asks the page to close. The tab is gone once [`TabEvent::Closed`] arrives, which never
     /// happens if the user decides to stay on the page.
     fn close_tab(&self, tab: TabId);
@@ -214,7 +217,7 @@ pub trait Engine: TabMover {
         permission: SitePermission,
     );
     /// What is decided for the website of this page. Everything else has its default.
-    fn permissions(&self, profile: ProfileId, page: &str) -> Vec<SitePermission>;
+    fn permissions(&self, id: ProfileId, storage: Storage, page: &str) -> Vec<SitePermission>;
     /// The same for all websites, unless the profile is temporary.
     fn decided_permissions(&self, profile: ProfileId) -> Vec<(PermissionSite, SitePermission)>;
     /// Shows this [`ErrorPage`](meow_ui_protocol::ErrorPage) as JSON in the place of the page that failed,

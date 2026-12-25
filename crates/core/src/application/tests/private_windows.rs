@@ -135,7 +135,14 @@ fn what_shall_stay_private_opens_in_a_private_window() {
         Some("Open link in private window")
     );
     let (address, place) = link("a");
-    fixture.window(1, WindowEvent::PageRequested { address, place });
+    fixture.window(
+        1,
+        WindowEvent::PageRequested {
+            address,
+            place,
+            source: None,
+        },
+    );
     assert_eq!(fixture.engine.0.borrow().profiles[1].id, TEMPORARY);
     assert!(fixture.calls().is_empty());
     fixture.ready(TEMPORARY);
@@ -176,6 +183,7 @@ fn a_page_can_open_in_a_new_window() {
     let request = WindowEvent::PageRequested {
         address: "https://a.example/".to_owned(),
         place: PagePlace::Window,
+        source: None,
     };
     fixture.window(1, request);
     assert_eq!(

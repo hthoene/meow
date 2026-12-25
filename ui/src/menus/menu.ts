@@ -8,7 +8,7 @@ import { entryAfter } from './menu-keys.ts';
 /** The page of a menu, which opens above the website. The browser closes it when it loses the focus. */
 export class Menu {
   readonly #element = byId('menu', HTMLElement);
-  readonly #send: SendCommand;
+  readonly send: SendCommand;
 
   /** The answer to the first command has to contain the appearance. */
   constructor(receive: (event: UiEvent) => void, first: UiCommand = { type: 'ready' }) {
@@ -16,7 +16,7 @@ export class Menu {
     this.#element.addEventListener('keydown', (event) => {
       this.#moveFocus(event);
     });
-    this.#send = connectHost((event) => {
+    this.send = connectHost((event) => {
       if (event.type === 'snapshot') this.#adapt(event.state.appearance);
       if (event.type === 'tabMenu' || event.type === 'bookmarkMenu') {
         this.#adapt(event.menu.appearance);
@@ -24,7 +24,7 @@ export class Menu {
       if (event.type === 'pageSteps') this.#adapt(event.steps.appearance);
       receive(event);
     });
-    this.#send(first);
+    this.send(first);
   }
 
   /** Replaces the content and focuses the chosen entry, or else the first one. */
@@ -42,8 +42,19 @@ export class Menu {
     this.#element.focus();
   }
 
-  /** The browser closes the menu with the command. Without one, the entry is there but disabled. */
-  createEntry(command: UiCommand | false, ...content: (Element | string)[]): HTMLButtonElement {
+  /** Makes room for something else in the same window. */
+  hide(): void {
+    this.#element.hidden = true;
+  }
+
+  /**
+   * The browser closes the menu with the command. Instead, an entry can do something in the menu. Without
+   * either, it is there but disabled.
+   */
+  createEntry(
+    command: UiCommand | (() => void) | false,
+    ...content: (Element | string)[]
+  ): HTMLButtonElement {
     const entry = document.createElement('button');
     entry.type = 'button';
     entry.role = 'menuitem';
@@ -51,7 +62,8 @@ export class Menu {
     entry.append(...content);
     if (command === false) entry.ariaDisabled = 'true';
     entry.addEventListener('click', () => {
-      if (command) this.#send(command);
+      if (typeof command === 'function') command();
+      else if (command) this.send(command);
     });
     return entry;
   }
@@ -68,7 +80,8 @@ export class Menu {
   }
 
   #moveFocus(event: KeyboardEvent): void {
-    const entries = [...this.#element.querySelectorAll('button')];
+    // What stands beside an entry is not one of its own.
+    const entries = [...this.#element.querySelectorAll<HTMLElement>('button:not([data-beside])')];
     const current = entries.findIndex((entry) => entry === document.activeElement);
     const names = entries.map((entry) => entry.textContent);
     const isPlain = !event.ctrlKey && !event.altKey && !event.metaKey;

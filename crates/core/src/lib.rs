@@ -2,6 +2,7 @@
 //!
 //! This crate defines the traits that the engine and the platform implement. It knows neither of them.
 
+mod accounts;
 mod add_ons;
 mod address;
 mod application;
@@ -27,6 +28,7 @@ mod query;
 mod removal;
 mod route;
 mod search;
+mod secrets;
 mod session;
 mod settings;
 mod shortcut;
@@ -48,12 +50,13 @@ pub use backdrop::Backdrop;
 pub use clock::{Clock, system_time};
 pub use default_browser::DefaultBrowserService;
 pub use engine::{
-    AppWindow, Arguments, ClickTarget, DialogId, DialogKind, DialogRequest, DownloadReport,
-    DownloadRequest, DownloadStatus, DragImage, Engine, EngineEvent, EngineFolders, EngineTool,
-    EventHandler, FindStep, Insets, MediaKind, MenuAction, MenuChoice, MenuEntry, ModulePlace,
-    NavigationStep, NewProfile, NewTab, PageCommand, PageFailure, PagePlace, PermissionRequest,
-    PermissionRequestId, PermissionSite, PointerSpot, ProfileEvent, Reminder, Sites,
-    SuggestionWindow, TabChange, TabEvent, TabMover, TabPage, TabPages, WindowContent, WindowEvent,
+    AccountStorage, AppWindow, Arguments, ClickTarget, DialogId, DialogKind, DialogRequest, Domain,
+    DownloadReport, DownloadRequest, DownloadStatus, DragImage, Engine, EngineEvent, EngineFolders,
+    EngineTool, EventHandler, Extent, FindStep, Insets, MediaKind, MenuAction, MenuChoice,
+    MenuEntry, ModulePlace, NavigationStep, NewProfile, NewTab, PageCommand, PageFailure,
+    PagePlace, PermissionRequest, PermissionRequestId, PermissionSite, PointerSpot, ProfileEvent,
+    Reminder, Sites, Storage, SuggestionWindow, TabChange, TabEvent, TabMover, TabPage, TabPages,
+    WebsiteData, WindowContent, WindowEvent,
 };
 pub use extension::{Extension, ExtensionSource, ExtensionStatus, ManifestError};
 pub use file_opener::FileOpener;
@@ -71,6 +74,7 @@ pub use meow_ui_protocol::{
 };
 pub use modules::{Additions, DocumentView, IsolatedScript, Kept, OwnFile, OwnPages, WebHooks};
 pub use programs::Programs;
+pub use secrets::{OpenedSecret, ProtectedSecret, Secrets};
 pub use settings::{ApplicationSettings, Settings};
 pub use shortcut::{Key, KeyPress, KeyUse};
 pub use store::{Configuration, Store};

@@ -1,6 +1,9 @@
 //! An engine that writes down what it is asked for.
 
-use std::{cell::RefCell, ffi::OsString, path::Path, rc::Rc, sync::Arc, time::Duration};
+use std::{
+    cell::RefCell, collections::VecDeque, ffi::OsString, path::Path, rc::Rc, sync::Arc,
+    time::Duration,
+};
 
 use meow_module_api::{
     network::{FetchId, FetchRequest},
@@ -9,13 +12,14 @@ use meow_module_api::{
 use meow_ui_protocol::{Anchor, ExtensionId};
 use serde_json::Value;
 
+use super::fake_accounts::AccountCall;
 use crate::{
     Backdrop, BrowsingData, Certificate, ConnectionPrivacy, DialogId, DownloadId, DownloadRequest,
     DownloadSettings, DragImage, Engine, EngineTool, FindStep, Insets, Kept, Menu, ModulePlace,
     NewProfile, PageAction, PageCommand, Permission, PermissionRequestId, PermissionSite, Point,
     PointerSpot, PopupId, ProfileId, QuestionAnswer, Rect, Reminder, RestartReason, SitePermission,
-    Sites, SuggestionWindow, TabId, TabMover, TabPages, TimeSpan, UpdateService, UpdateSettings,
-    UpdateStatus, WebsitePrivacy, WindowContent, WindowId, WindowPlace, ZoomStep,
+    Sites, Storage, SuggestionWindow, TabId, TabMover, TabPages, TimeSpan, UpdateService,
+    UpdateSettings, UpdateStatus, WebsitePrivacy, WindowContent, WindowId, WindowPlace, ZoomStep,
 };
 
 /// Records what the browser asks for.
@@ -30,6 +34,7 @@ pub(super) struct Log {
     pub(super) decided: Vec<(PermissionSite, SitePermission)>,
     /// What every tab can return to.
     pub(super) pages: TabPages,
+    pub(super) account_calls: VecDeque<AccountCall>,
     last_window: u32,
     pub(super) last_tab: u32,
 }
@@ -38,7 +43,7 @@ pub(super) struct Log {
 pub(super) struct FakeEngine(pub(super) Rc<RefCell<Log>>);
 
 impl FakeEngine {
-    fn log(&self, call: String) {
+    pub(super) fn log(&self, call: String) {
         self.0.borrow_mut().calls.push(call);
     }
 }
@@ -198,8 +203,11 @@ impl Engine for FakeEngine {
         log.last_tab += 1;
         TabId(log.last_tab)
     }
-    fn open_tab(&self, _tab: TabId, window: WindowId, address: &str) {
-        self.log(format!("open {address} in {}", window.0));
+    fn open_tab(&self, _tab: TabId, window: WindowId, address: &str, storage: Storage) {
+        self.log(match storage {
+            Storage::Profile => format!("open {address} in {}", window.0),
+            Storage::Accounts => format!("open {address} in {} with an account", window.0),
+        });
     }
     fn close_tab(&self, tab: TabId) {
         self.log(format!("close {}", tab.0));
@@ -270,7 +278,12 @@ impl Engine for FakeEngine {
         log.decided.retain(is_other);
         log.decided.push((site.clone(), permission));
     }
-    fn permissions(&self, _profile: ProfileId, page: &str) -> Vec<SitePermission> {
+    fn permissions(
+        &self,
+        _profile: ProfileId,
+        _storage: Storage,
+        page: &str,
+    ) -> Vec<SitePermission> {
         let log = self.0.borrow();
         let own = log.decided.iter().filter(|(site, _)| site.page == page);
         own.map(|(_, permission)| *permission).collect()

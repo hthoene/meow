@@ -51,6 +51,19 @@ pub(crate) fn website_name(address: &str) -> Option<WebsiteName> {
     })
 }
 
+/// The domain that a website registered, which is the same for all of its subdomains. Hosts without one stand
+/// for themselves.
+pub(crate) fn domain_of(address: &str) -> Option<String> {
+    let url = Url::parse(address).ok()?;
+    let host = url.host_str().filter(|host| !host.is_empty())?;
+    if !matches!(url.scheme(), "http" | "https") {
+        return None;
+    }
+    let is_address = host.starts_with('[') || host.parse::<IpAddr>().is_ok();
+    let domain = psl::domain_str(host).filter(|_| !is_address);
+    Some(domain.unwrap_or(host).to_owned())
+}
+
 /// Whether both addresses belong to the same website in the strictest sense. That is never true for pages
 /// without a host.
 pub(crate) fn is_same_origin(one: &str, other: &str) -> bool {

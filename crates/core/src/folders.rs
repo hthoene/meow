@@ -4,7 +4,7 @@
 //! application.json              what applies to all profiles
 //! profiles/                     belongs to the engine, which also keeps shared data here
 //! profiles/profile-<id>/        everything about one profile, the engine's part and Meow's
-//! profiles/profile-<id>/Meow/   settings, bookmarks, history, open and closed tabs, add-ons, data of modules
+//! profiles/profile-<id>/Meow/   settings, bookmarks, history, open and closed tabs, accounts, add-ons, data of modules
 //! protected/profile-<id>/       the same for a profile with a password, see `meow-files`
 //! apps/profile-<id>/<app>/      icons of installed websites and where the system has their entry
 //! temporary/<id>/               data of modules in a temporary profile
@@ -208,6 +208,16 @@ impl ProfileFolder {
     /// The file for installed websites.
     pub(crate) fn apps(&self) -> StoredFile {
         self.own_file("apps.json").irreplaceable()
+    }
+
+    /// The file with the names of accounts on websites.
+    pub(crate) fn accounts(&self) -> StoredFile {
+        self.own_file("accounts.json").irreplaceable()
+    }
+
+    /// The folder for what websites stored about accounts, see [`vault`](crate::accounts::vault).
+    pub(crate) fn account_data(&self) -> Files {
+        self.own.folder("accounts")
     }
 
     fn own_file(&self, name: &'static str) -> StoredFile {

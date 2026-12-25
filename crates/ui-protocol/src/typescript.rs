@@ -5,29 +5,30 @@ use std::{env, fs, path::Path};
 use ts_rs::{Config, TS};
 
 use crate::{
-    AddOn, AddOnAccess, AddOnInstallation, AddOnOffer, AddOnPermission, AddOnProblem, AddOnState,
-    AddressBarWidth, AddressInput, Anchor, AppCommand, AppId, AppOffer, Appearance, BlockedPopup,
-    Bookmark, BookmarkBar, BookmarkCommand, BookmarkContent, BookmarkId, BookmarkList,
-    BookmarkMenu, BookmarkMenuTopic, BookmarkName, BrowserAction, BrowserKind, BrowserState,
-    BrowsingData, BrowsingDataCommand, Certificate, CertificateFlaw, ClosedPage, ClosedTab,
-    ClosedTabId, ColorMode, Colors, Connection, Danger, DecidedWebsite, Decision, DefaultBrowser,
-    DnsServer, Download, DownloadAction, DownloadButton, DownloadFailure, DownloadId,
-    DownloadSettings, DownloadState, DragImage, ErrorPage, ExtensionAccess, ExtensionAction,
-    ExtensionId, ExtensionPermission, ExtensionSettings, ExternalExtension, FindBar, FindCommand,
-    FindInput, FindResult, FindText, FirstProfile, GroupName, HexColor, HistoryCommand,
-    HistoryList, HistorySearch, HttpsMode, ImportCommand, ImportProblem, ImportResult, Imported,
-    IncomingTab, InstalledApp, Layout, MainMenuEntry, Menu, MessageReply, ModuleButton,
-    ModuleButtonChoice, ModuleSetting, ModuleSettings, OtherProfile, OtherWindow, PageAction,
-    PageAddress, PageProblem, PageQuestion, PageStep, PageSteps, PageText, PageVisit, Password,
-    PasswordAction, PasswordProblem, Permission, Platform, Point, PopupId, Privacy, ProfileButton,
-    ProfileChoice, ProfileEntry, ProfileId, ProfileLook, ProfileName, ProfileOptions, ProfileStep,
-    ProfileSymbol, Profiles, QuestionAnswer, QuestionId, QuestionTopic, Rect, ReplacedAddOn,
-    SearchAddress, SearchEngine, SearchSettings, SearchText, SecureDns, SettingControl,
-    SettingOption, SettingValue, SettingsArea, SettingsPlace, Shortcut, ShortcutCommand,
-    ShortcutGroup, ShortcutOwner, ShortcutProblem, ShortcutTopic, ShownMenu, Site, SitePermission,
-    StartTabs, Suggestion, SuggestionCommand, SuggestionKind, SuggestionList, Tab, TabId, TabMedia,
-    TabMenu, TabMenuContent, TabMenuTopic, TabPlace, TabPlacement, TabSettings, TabTransfer,
-    Threat, TimeSpan, TransferCommand, UiCommand, UiEvent, UpdateChannel, UpdateMode,
+    Account, AccountCommand, AccountId, AccountMenu, AccountName, AddOn, AddOnAccess,
+    AddOnInstallation, AddOnOffer, AddOnPermission, AddOnProblem, AddOnState, AddressBarWidth,
+    AddressInput, Anchor, AppCommand, AppId, AppOffer, Appearance, BlockedPopup, Bookmark,
+    BookmarkBar, BookmarkCommand, BookmarkContent, BookmarkId, BookmarkList, BookmarkMenu,
+    BookmarkMenuTopic, BookmarkName, BrowserAction, BrowserKind, BrowserState, BrowsingData,
+    BrowsingDataCommand, Certificate, CertificateFlaw, ClosedPage, ClosedTab, ClosedTabId,
+    ColorMode, Colors, Connection, Danger, DecidedWebsite, Decision, DefaultBrowser, DnsServer,
+    Download, DownloadAction, DownloadButton, DownloadFailure, DownloadId, DownloadSettings,
+    DownloadState, DragImage, ErrorPage, ExtensionAccess, ExtensionAction, ExtensionId,
+    ExtensionPermission, ExtensionSettings, ExternalExtension, FindBar, FindCommand, FindInput,
+    FindResult, FindText, FirstProfile, GroupName, HexColor, HistoryCommand, HistoryList,
+    HistorySearch, HttpsMode, ImportCommand, ImportProblem, ImportResult, Imported, IncomingTab,
+    InstalledApp, Layout, MainMenuEntry, Menu, MessageReply, ModuleButton, ModuleButtonChoice,
+    ModuleSetting, ModuleSettings, OtherProfile, OtherWindow, PageAction, PageAddress, PageProblem,
+    PageQuestion, PageStep, PageSteps, PageText, PageVisit, Password, PasswordAction,
+    PasswordProblem, Permission, Platform, Point, PopupId, Privacy, ProfileButton, ProfileChoice,
+    ProfileEntry, ProfileId, ProfileLook, ProfileName, ProfileOptions, ProfileStep, ProfileSymbol,
+    Profiles, QuestionAnswer, QuestionId, QuestionTopic, Rect, ReplacedAddOn, SearchAddress,
+    SearchEngine, SearchSettings, SearchText, SecureDns, SettingControl, SettingOption,
+    SettingValue, SettingsArea, SettingsPlace, Shortcut, ShortcutCommand, ShortcutGroup,
+    ShortcutOwner, ShortcutProblem, ShortcutTopic, ShownMenu, Site, SitePermission, StartTabs,
+    Suggestion, SuggestionCommand, SuggestionKind, SuggestionList, Tab, TabAccount, TabId,
+    TabMedia, TabMenu, TabMenuContent, TabMenuTopic, TabPlace, TabPlacement, TabSettings,
+    TabTransfer, Threat, TimeSpan, TransferCommand, UiCommand, UiEvent, UpdateChannel, UpdateMode,
     UpdateObstacle, UpdateSettings, UpdateStatus, Updates, VersionOrder, Warning, WarningId,
     WebsiteCommand, WebsiteDetails, WebsiteName, WindowId, WindowState, Zoom, ZoomStep,
 };
@@ -70,6 +71,7 @@ fn add_on_declarations(config: &Config) -> String {
 
 fn tab_declarations(config: &Config) -> String {
     [
+        declare::<TabId>(config),
         declare::<Tab>(config),
         declare::<TabMedia>(config),
         declare::<PageAction>(config),
@@ -111,6 +113,18 @@ fn website_declarations(config: &Config) -> String {
         declare::<PopupId>(config),
         declare::<BlockedPopup>(config),
         declare::<WebsiteCommand>(config),
+    ]
+    .concat()
+}
+
+fn account_declarations(config: &Config) -> String {
+    [
+        declare::<AccountId>(config),
+        declare::<AccountName>(config),
+        declare::<Account>(config),
+        declare::<TabAccount>(config),
+        declare::<AccountMenu>(config),
+        declare::<AccountCommand>(config),
     ]
     .concat()
 }
@@ -223,10 +237,10 @@ fn declarations() -> String {
         declare::<BrowserState>(&config),
         declare::<Platform>(&config),
         declare::<WindowState>(&config),
-        declare::<TabId>(&config),
         tab_declarations(&config),
         question_declarations(&config),
         website_declarations(&config),
+        account_declarations(&config),
         declare::<ExtensionId>(&config),
         declare::<ExtensionAction>(&config),
         declare::<ExternalExtension>(&config),

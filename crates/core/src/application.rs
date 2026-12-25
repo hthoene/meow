@@ -235,6 +235,8 @@ impl<E: Engine + 'static> Application<E> {
             self.open_private_page(address);
         } else if let Some(profile) = self.profiles.iter_mut().find(|known| known.id() == id) {
             profile.profile_event(event);
+            // It may only have waited until its accounts are saved.
+            self.remove_closed();
         }
     }
 
@@ -336,6 +338,7 @@ fn private_page(event: &WindowEvent) -> Option<String> {
         WindowEvent::PageRequested {
             address,
             place: PagePlace::PrivateWindow,
+            ..
         } => Some(address.clone()),
         _ => None,
     }

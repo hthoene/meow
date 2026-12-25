@@ -9,7 +9,7 @@ use meow_ui_protocol::{BlockedPopup, BrowserAction, Imported};
 
 use super::{
     ClickTarget, DialogId, DialogRequest, DownloadReport, MenuChoice, MenuEntry, NavigationStep,
-    NewTab, PageFailure, PermissionRequest, PermissionRequestId, TabChange, WindowId,
+    NewTab, PageFailure, PermissionRequest, PermissionRequestId, TabChange, WebsiteData, WindowId,
 };
 use crate::{
     AppIcons, Extension, ExtensionId, FindCommand, FindResult, KeyPress, KeyUse, Point, ProfileId,
@@ -32,6 +32,9 @@ pub trait EventHandler {
     /// The window for what the page of a tab opens. That is another one for an installed website, and may
     /// have to open first. None if the tab is gone.
     fn window_for_tabs(&mut self, opener: TabId) -> Option<WindowId>;
+    /// Whether a link that the user clicked on this page leads away from the website of the account in the
+    /// tab. It opens in another tab then, beside the accounts.
+    fn leaves_account(&self, tab: TabId, page: &str, address: &str) -> bool;
 }
 
 /// Something that happened in the engine.
@@ -122,6 +125,16 @@ pub enum ProfileEvent {
     PasswordsImported(Imported),
     /// Where files are saved from now on.
     DownloadFolder(String),
+    /// The answer to [`AccountStorage::read_accounts`](crate::AccountStorage::read_accounts), or none if that
+    /// failed.
+    AccountsRead(Option<Vec<WebsiteData>>),
+    /// The answer to [`AccountStorage::replace_accounts`](crate::AccountStorage::replace_accounts). If that
+    /// failed, nobody knows what the second storage contains.
+    AccountsReplaced {
+        succeeded: bool,
+    },
+    /// The second storage ended on its own.
+    AccountsLost,
 }
 
 /// What the core wants to do later.
@@ -131,6 +144,9 @@ pub enum Reminder {
     /// How far the conversion of a profile is.
     ShowProgress,
     LoadPinnedTabs,
+    SaveAccounts,
+    /// Whether this step of a change of accounts still runs.
+    AccountStep(u32),
     /// Others stop waiting for the page of this tab.
     LoadsTooLong(TabId),
 }
@@ -145,6 +161,8 @@ pub enum WindowEvent {
     PageRequested {
         address: String,
         place: PagePlace,
+        /// The tab whose page wants it.
+        source: Option<TabId>,
     },
     /// The panel of a module sent something to it.
     PanelMessage {
@@ -188,6 +206,9 @@ pub enum TabEvent {
     /// The page opened a tab that already exists in the engine.
     Opened(NewTab),
     Closed,
+    /// The page has ended after [`AccountStorage::unload_tab`](crate::AccountStorage::unload_tab), or could not
+    /// open because the second storage is gone.
+    Unloaded,
     /// The answer to [`Engine::ask_if_unused`](crate::Engine::ask_if_unused).
     UseKnown {
         /// Something plays or records, a download runs, the user started to fill something in, or
@@ -292,6 +313,9 @@ impl fmt::Debug for ProfileEvent {
             Self::CacheMeasured { .. } => "CacheMeasured",
             Self::PasswordsImported(_) => "PasswordsImported",
             Self::DownloadFolder(_) => "DownloadFolder",
+            Self::AccountsRead(_) => "AccountsRead",
+            Self::AccountsReplaced { .. } => "AccountsReplaced",
+            Self::AccountsLost => "AccountsLost",
         })
     }
 }
@@ -318,6 +342,7 @@ impl fmt::Debug for TabEvent {
         formatter.write_str(match self {
             Self::Opened(_) => "Opened",
             Self::Closed => "Closed",
+            Self::Unloaded => "Unloaded",
             Self::UseKnown { .. } => "UseKnown",
             Self::Kept => "Kept",
             Self::FellAsleep => "FellAsleep",

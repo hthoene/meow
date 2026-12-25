@@ -229,7 +229,7 @@ impl<E: Engine> Profile<E> {
         });
         if let Some(address) = tab.filter(|address| !address.is_empty()) {
             let place = PagePlace::Tab { foreground: true };
-            self.open_requested(Some(window), address, place);
+            self.open_requested(Some(window), address, place, None);
         }
     }
 
