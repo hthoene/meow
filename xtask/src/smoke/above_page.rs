@@ -81,7 +81,11 @@ pub(super) fn check(start: &Start<'_>, address: &str) -> Result<(), Error> {
         expect_above(start, &page, DRAG_IMAGE)?;
         send_to(start, "transfer", &json!({ "type": "cancel" }))?;
 
-        ask_while_typing(start, &page)?;
+        // The other systems have no window manager here, so the focused window would cover the page, and
+        // Chromium asks nothing for a page that nobody sees.
+        if cfg!(windows) {
+            ask_while_typing(start, &page)?;
+        }
 
         for page in [EMPTY, &page] {
             close(start.devtools, "url", page)?;

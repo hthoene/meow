@@ -21,6 +21,7 @@ use meow_core::{Anchor, ExtensionId, Menu, WindowEvent, WindowId};
 pub(crate) use self::{
     appear::{fit, resize, show, show_filled},
     place::MIN_SIZE,
+    unfocused::accept_focus,
 };
 use self::{
     appear::{resize_menu, show_drawn, take_focus},

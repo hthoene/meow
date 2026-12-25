@@ -81,6 +81,7 @@ pub(crate) fn show(window: &BrowserWindow, picture: i32) {
 }
 
 pub(super) fn take_focus(window: &BrowserWindow, popup: &Window) {
+    unfocused::accept_focus(popup);
     popup.activate();
     // A card that appeared without the focus has not given it to its page yet.
     let view = window.popup.view.borrow().clone();

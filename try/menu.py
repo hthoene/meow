@@ -98,7 +98,7 @@ if part == 'focus':
         c = find('question'); b = c.js("(r=>[r.x+r.width/2,r.y+r.height/2])(document.getElementById('allow').getBoundingClientRect())"); w = card(); snap(a, 'card'); press(int(w['x'] + b[0]), int(w['y'] + b[1])); check('a click on Allow in the quiet card works', wait(lambda: not card(), 4))
     @step('find bar')
     def _():
-        visit(5); aside(a); key('ctrl', 'f'); time.sleep(.8); q.js(ASK % 500); seen.clear(); t = typed(); got = find('find-bar').js("document.querySelector('input').value"); check('find bar: card', bool(card())); check('find bar: no letter lost', got == t, (got, len(seen))); visit(6); aside(a); key('ctrl', 'f'); time.sleep(.8)
+        visit(5); aside(a); time.sleep(.4); key('ctrl', 'f'); time.sleep(1); shot('find-bar'); say([t['url'] for t in targets()], u32.GetForegroundWindow() == page_of(a)['h']); q.js(ASK % 500); seen.clear(); t = typed(); got = find('find-bar').js("document.querySelector('input').value"); check('find bar: card', bool(card())); check('find bar: no letter lost', got == t, (got, len(seen))); visit(6); aside(a); key('ctrl', 'f'); time.sleep(.8)
         q.js("setTimeout(()=>{alert('Ferry is late');window.done=1},600);1"); t = typed('boats in the harbor'); got = find('find-bar').js("document.querySelector('input').value"); check('find bar: alert card', bool(card())); check('find bar with alert: no letter lost', got.endswith(t), got)
         x, y = spot(a, '#question', 0, .5); press(x, y); time.sleep(.8); w = card(); check('sign gives the card the focus', w and u32.GetForegroundWindow() == w['h'], w); key('enter'); check('Enter answers it after that', wait(lambda: not card(), 4)); time.sleep(.3)
     @step('messages')
@@ -110,7 +110,7 @@ if part == 'focus':
         visit(9); aside(a); q.js(ASK % 200); wait(card, 5); time.sleep(.8); check('page keeps the focus', u32.GetForegroundWindow() == page_of(a)['h']); x, y = spot(a, '#question', 0, .5); press(x, y); time.sleep(.9); w = card(); c = find('question'); check('sign gives the question the focus', w and u32.GetForegroundWindow() == w['h'] and c.js('document.hasFocus()'), w); key('tab'); check('Tab reaches the card', c.js('document.activeElement.tagName') in ('INPUT', 'BUTTON'), c.js('document.activeElement.outerHTML.slice(0,90)')); key('esc'); check('Escape closes it', wait(lambda: not card(), 4)); check('the sign stays', not p.js("document.getElementById('question').hidden"))
     @step('menus')
     def _():
-        press(*spot(a, '#main-menu', 0, .5)); w = wait(card, 4); time.sleep(.5); check('menu has the focus', w and u32.GetForegroundWindow() == card()['h']); c = find('main-menu'); before = c.js('document.activeElement.outerHTML.slice(0,80)'); key('down'); key('down'); check('arrows move in the menu', c.js('document.hasFocus()') and before != c.js('document.activeElement.outerHTML.slice(0,80)')); key('esc'); check('Escape closes the menu', wait(lambda: not card(), 4))
+        press(*spot(a, '#main-menu', 0, .5)); w = wait(card, 4); time.sleep(.5); check('menu has the focus', w and u32.GetForegroundWindow() == card()['h']); c = find('main-menu'); before = c.js('document.activeElement.outerHTML.slice(0,80)'); u32.keybd_event(40,0,0,0); u32.keybd_event(40,0,2,0); time.sleep(.3); check('arrows move in the menu', c.js('document.hasFocus()') and before != c.js('document.activeElement.outerHTML.slice(0,80)')); key('esc'); check('Escape closes the menu', wait(lambda: not card(), 4))
     run_[0] = False
 elif part == 'typing':
     a = begin(); b = drag_out(a)
