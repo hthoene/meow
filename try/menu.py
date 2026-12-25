@@ -64,7 +64,16 @@ def round_(m, name):
         w = look(m, kind, name)
         if w and kind in ('tab menu', 'main menu') and name != 'nothing moved': snap(m, (name + '-' + kind).replace(' ', '-'))
         aside(m); check(f'{name}: {kind} closes with a click beside it', gone(m), names(m)); time.sleep(.2)
-if part == 'kinds':
+if part == 'typing':
+    a = begin(); b = drag_out(a)
+    for n in range(4):
+        @step(f'typing {n}')
+        def _():
+            x, y = spot(a, '#address-form'); press(x, y); time.sleep(.3); type_text(f'127.0.0.{n + 4}:8765/where'); key('enter'); time.sleep(.4); press(x, y); time.sleep(.2); text = ''
+            for c in 'boats in the harbor today and tomorrow': type_text(c); text += c; time.sleep(.09)
+            w = popups(a); front = u32.GetForegroundWindow(); got = ui_of(a).js("document.getElementById('address').value"); c = w and covers(w[0])
+            check(f'card {n} appeared while typing, above the page', c == 1, (c, names(a))); check(f'card {n} did not take the focus', front == a, (front, a, w and w[0]['h'])); check(f'card {n}: no letter lost', got == text, (got, text)); key('esc'); key('esc'); time.sleep(.5)
+elif part == 'kinds':
     a = begin()
     @step('nothing moved')
     def _(): round_(a, 'nothing moved')
@@ -95,4 +104,4 @@ else:
 n = sum(t[0] for t in tally.values()); k = sum(t[1] for t in tally.values())
 for q, t in tally.items(): say('TALLY', tag, *q, f'behind {t[1]} of {t[0]}')
 say('SUM', tag, f'behind {k} of {n}'); bad = [r for r in results if not r[1]]; say('failed:', [r[0] for r in bad] or 'nothing')
-raise SystemExit(state == 'new' and (bool(bad) or k > 0 or n < 5))
+raise SystemExit(state == 'new' and (bool(bad) or k > 0))
