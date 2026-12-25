@@ -28,6 +28,8 @@ pub(crate) enum Job {
     /// If the suggestions were needed only so often.
     ReleaseSuggestions(WindowId, u32),
     Activate(Window),
+    /// Even if it seems to be active.
+    ActivateAgain(WindowId),
     AcceptFocus(WindowId, Window),
     RemoveFindBar(TabId, FindBar),
     EndEarlyTyping(EarlyTyping),
@@ -119,6 +121,7 @@ impl State {
                 }
             }
             Job::Activate(window) => window.activate(),
+            Job::ActivateAgain(id) => for_window(id, |_, window| window.activate_again()),
             Job::AcceptFocus(id, popup) => self.accept_focus(*id, popup),
             Job::RemoveFindBar(tab, bar) => self.remove_find_bar(*tab, bar),
             Job::EndEarlyTyping(early) => early.end(),
