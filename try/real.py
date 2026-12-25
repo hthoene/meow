@@ -1,0 +1,30 @@
+from helper import *
+def f():
+    a=start(U+'/#a'); a.js("login('u1')"); dev(); u=UI(); u.send(type='activateTab',id=u.tabs()['#a']['id']); check('nothing before the first account',not files() and not [t for t in targets() if 'anchor' in t['url']],files())
+    say('ram',ram()); ids=u.tabs(); A=ids['#a']['id']; t0=time.time(); u.acc('add',tab=A,name='Work',first='Home'); check('first other account',u.settled('#a','Work'),round((time.time()-t0)*1000)); say('ram',ram())
+    a=page('#a'); w=a.js('who()'); check('it starts empty',not tagged(w),w); a.js("login('u2')"); w=a.js('who()'); check('signed in',tagged(w)=={'u2'} ,w); e=a.js("ext('who')"); check('extension works there',isinstance(e,dict) and e.get('get') and e.get('exec')=='#a' and e.get('query'),e)
+    b=go(U+'/#b'); w=b.js('who()'); check('other tabs keep the first account',tagged(w)=={'u1'},w); check('its name',u.settled('#b','Home'))
+    u.send(type='activateTab',id=A); time.sleep(.4); a=page('#a'); a.js("window.open('/#c');1",userGesture=True); check('a link of the website keeps the account',u.settled('#c','Work')); c=page('#c'); check('with its data',tagged(c.js('who()'))=={'u2'})
+    SHOP=f'https://shop.test:{SITE}'; c.js(f"const l=document.createElement('a');l.href='{SHOP}/#shop';l.target='_blank';l.rel='noopener';document.body.append(l);l.click();1",userGesture=True); time.sleep(2.6); s=u.tabs().get('#shop'); check('another website opens without it',s and not s['account'],s)
+    C=u.tabs()['#c']['id']; u.send(type='activateTab',id=C); time.sleep(.3); t0=time.time(); u.acc('add',tab=C,name='Club'); check('third account',u.settled('#c','Club'),round((time.time()-t0)*1000))
+    c=page('#c'); w=c.js('who()'); check('it starts empty as well',not tagged(w),w); c.js("login('u3')"); st=u.tabs(); check('the tab of the former waits',st['#a']['account']=={**st['#a']['account'],'name':'Work','paused':True} and st['#a']['asleep'],st['#a'])
+    c.js("busy('u3')"); time.sleep(.3)
+    for i,(h,n,k) in enumerate((('#a','Work','u2'),('#c','Club','u3'),('#a','Work','u2'),('#c','Club','u3'))):
+        t0=time.time(); u.send(type='activateTab',id=u.tabs()[h]['id']); ok=u.settled(h,n); ms=round((time.time()-t0)*1000); p=page(h); w=p.js('who()') if p else None; check(f'{i} switch to {n}',ok and w and tagged(w)=={k} and w['http'].get('sid')==k and w['ls'].get('token')==k and w['richOk'],ms,'' if w and tagged(w)=={k} else w)
+        if p: p.js(f"busy('{k}')"); time.sleep(.2)
+    w=page('#b').js('who()'); check('first account untouched',tagged(w)=={'u1'},w)
+    p=page('#c'); p.js("document.body.insertAdjacentHTML('beforeend','<textarea id=x></textarea>');x.focus();1"); p.cmd('Input.insertText',text='draft'); 
+    for ty in ('keyDown','keyUp'): p.cmd('Input.dispatchKeyEvent',type=ty,key='a',text='a',windowsVirtualKeyCode=65)
+    time.sleep(.3); u.send(type='activateTab',id=A); q=wait(lambda: u.tabs()['#c'].get('question'),6,.1); check('asks before a draft is lost',q and q['topic']['type']=='switchAccount',q); time.sleep(.7); shot('question')
+    if q:
+        u.send(type='answerQuestion',id=q['id'],answer=dict(type='decline')); time.sleep(1); check('stays',u.settled('#c','Club') and page('#c').js('x.value').startswith('draft'))
+        u.send(type='activateTab',id=A); q=wait(lambda: u.tabs()['#c'].get('question'),6,.1); time.sleep(.8); u.send(type='showQuestion',id=q['id'],place=dict(x=0,y=0,width=200,height=100),focus=False); time.sleep(.8); u.send(type='answerQuestion',id=q['id'],answer=dict(type='accept')); check('switches after the answer',u.settled('#a','Work'))
+    page('#a').js("localStorage.last='u2-last';1"); say('files',files()); code=quit_(); check('ends cleanly',code==0,code)
+    a=start(U+'/#again'); u=UI(); check('back after a restart',u.settled('#a','Work',20)); u.send(type='activateTab',id=u.tabs()['#a']['id']); p=page('#a'); w=p.js('who()'); check('still signed in',tagged(w)=={'u2'} and w['ls'].get('last')=='u2-last' and w['http'].get('sid')=='u2',w); check('extension still works',(p.js("ext('who')") or {}).get('exec')=='#a')
+    p.js("localStorage.kill='u2-kill';1"); time.sleep(33); kill(); subprocess.run(['pkill','-9','-f',D]) if not WIN else None; time.sleep(.8)
+    a=start(U+'/#more'); u=UI(); u.settled('#a','Work',20); u.send(type='activateTab',id=u.tabs()['#a']['id']); u.settled('#a','Work'); w=page('#a').js('who()'); check('survives a kill',w['ls'].get('kill')=='u2-kill' and w['http'].get('sid')=='u2',w)
+    m=u.said('accounts'); u.acc('describe'); time.sleep(.3); m=u.said('accounts')[-1]['menu']; say('menu',m); W_=[x['id'] for x in m['accounts'] if x['name']=='Work'][0]; u.acc('remove',account=W_); check('removed: first account',u.settled('#a','Home')); w=page('#a').js('who()'); check('with its data',tagged(w)=={'u1'},w); check('one file less',len(files())==2,files())
+    u.send(type='browsingData',command=dict(type='clear',span='all',data=dict(history=False,cookies=True,cache=False,downloads=False))); check('clearing removes the rest',wait(lambda: len(files())<=1,8),files()); check('and is reported',wait(lambda: u.said('browsingDataCleared'),10),u.said('browsingDataCleared'))
+    code=quit_(); check('ends cleanly again',code==0,code)
+    text=open(LOG,errors='replace').read(); own='\n'.join(l for l in text.split('\n') if ' meow' in l or 'meow_' in l); check('log says nothing about accounts',not any(x in own for x in ('Work','Club','site.test','shop.test')),[l[:200] for l in own.split('\n') if any(x in l for x in ('Work','Club','site.test','shop.test'))][:5]); say('errors',[l[:220] for l in text.split('\n') if 'ERROR' in l and 'meow' in l][:12])
+main(f)
