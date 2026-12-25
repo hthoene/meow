@@ -12,7 +12,7 @@ def f():
     a=start(U+'/#a'); a.js("login('u1')"); u=UI(); w=Watch(); go(U+'/#b')
     if NORD=='nord':
         ok=wait(lambda: len((u.state() or {}).get('externalExtensions',[]))>=2,60,.5); say('external',[(e['name'],e['enabled'],e['isQuestion']) for e in u.state()['externalExtensions']])
-        if ok: u.send(type='switchExtension',id=IDS['NordPass'],enabled=True); time.sleep(6); say('external',[(e['name'],e['enabled'],e['isQuestion']) for e in u.state()['externalExtensions']],[t['url'] for t in (u.state())['tabs']])
+        if ok: u.send(type='setExtensionEnabled',id=IDS['NordPass'],enabled=True); time.sleep(6); say('external',[(e['name'],e['enabled'],e['isQuestion']) for e in u.state()['externalExtensions']],[t['url'] for t in (u.state())['tabs']])
     def urls(): s=u.state(); return [('*' if t['id']==s['activeTab'] else '')+t['url'].replace(U,'')[:60]+('(z)' if t['asleep'] else '') for t in s['tabs']]
     def ids(x): return [t['id'] for t in u.state()['tabs'] if t['url'].startswith(x)]
     def main():
@@ -29,8 +29,17 @@ def f():
         if WIN: u32.SetCursorPos(int(b[0]+b[2]),int(b[1]+b[3])); time.sleep(.05); u32.mouse_event(2,0,0,0,0); time.sleep(.04); u32.mouse_event(4,0,0,0,0)
         else:
             for t in ('mousePressed','mouseReleased'): p.cmd('Input.dispatchMouseEvent',type=t,x=b[0],y=b[1],button='left',clickCount=1)
+    def menu():
+        def ok():
+            for t in targets():
+                if 'meow://ui/main-menu' in t['url']:
+                    try:
+                        s=S(t)
+                        if s.js("document.querySelectorAll('.meow-main-entry').length")>4: return s
+                    except Exception: pass
+        return wait(ok,6,.1) or shot('no-menu')
     def choose(n):
-        press(u.p,"document.getElementById('main-menu')"); time.sleep(.7); m=tab('meow://ui/main-menu',5); e="[...document.querySelectorAll('.meow-main-entry')].at(%d)"%n; t=m.js(e+'.textContent')
+        press(u.p,"document.getElementById('main-menu')"); time.sleep(.7); m=menu(); e="[...document.querySelectorAll('.meow-main-entry')].at(%d)"%n; t=m.js(e+'.textContent')
         try: press(m,e)
         except Exception as x: say('press',str(x)[:80])
         return t
@@ -48,7 +57,6 @@ def f():
     def first(): u.send(type='activateTab',id=u.tabs()['#a']['id']); time.sleep(.6)
     S_=dict(type='openSettings',place='anywhere')
     if ACCT=='acct': first(); u.acc('add',tab=u.tabs()['#a']['id'],name='Work',first='Home'); check('account',u.settled('#a','Work')); time.sleep(1)
-    m=choose(-1); say('entries',S(find('main-menu')).js("[...document.querySelectorAll('.meow-main-entry')].map(e=>e.textContent)") if any('main-menu' in t['url'] for t in targets()) else '-'); time.sleep(1.5); closes('meow://settings')
     first(); step('settings-plain'); closes('meow://settings')
     first(); step('extensions',EXT); step('settings from extensions'); step('settings open already'); closes('meow://settings')
     first(); step('settings beside extensions'); closes('meow://settings'); step('settings by command',cmd=S_); closes('meow://settings')
