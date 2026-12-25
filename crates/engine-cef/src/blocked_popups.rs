@@ -1,7 +1,7 @@
 //! Windows that pages want to open on their own. Chromium would hold them back without telling Meow, so
 //! `app` switches that off and this takes its place.
 
-use cef::{Browser, CefString, Frame, ImplBrowser, ImplFrame};
+use cef::{Browser, CefString, Frame, ImplBrowser, ImplBrowserHost, ImplFrame};
 use meow_core::{BlockedPopup, PageAddress, PagePlace, PopupId, TabEvent, TabId};
 use serde_json::json;
 
@@ -81,10 +81,8 @@ impl State {
         {
             return false;
         }
-        let profile = self.profile_of_browser(browser);
-        if profile
-            .is_some_and(|profile| site_permissions::may_open_windows(&profile.context(), &page))
-        {
+        let context = browser.host().and_then(|host| host.request_context());
+        if context.is_some_and(|context| site_permissions::may_open_windows(&context, &page)) {
             return false;
         }
         if let Role::Tab(tab) = role {

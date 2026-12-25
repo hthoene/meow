@@ -19,6 +19,8 @@ pub enum Menu {
     Question,
     /// The connection and the permissions of the visible website.
     Website,
+    /// The accounts of the visible website.
+    Accounts,
     /// The windows that the visible page could not open.
     Popups,
     /// The question whether to install the visible website.

@@ -1,12 +1,13 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    AddressInput, Anchor, AppCommand, Appearance, BookmarkCommand, BrowsingDataCommand,
-    ClosedTabId, DownloadAction, DownloadId, DownloadSettings, ExtensionId, ExtensionSettings,
-    FindCommand, GroupName, HistoryCommand, ImportCommand, MainMenuEntry, Menu, PageAction,
-    Password, Privacy, ProfileId, ProfileLook, ProfileOptions, QuestionAnswer, QuestionId, Rect,
-    SearchSettings, SettingValue, ShortcutCommand, SuggestionCommand, TabId, TabMenuTopic,
-    TabSettings, TransferCommand, UpdateSettings, WarningId, WebsiteCommand, ZoomStep,
+    AccountCommand, AddressInput, Anchor, AppCommand, Appearance, BookmarkCommand,
+    BrowsingDataCommand, ClosedTabId, DownloadAction, DownloadId, DownloadSettings, ExtensionId,
+    ExtensionSettings, FindCommand, GroupName, HistoryCommand, ImportCommand, MainMenuEntry, Menu,
+    PageAction, Password, Privacy, ProfileId, ProfileLook, ProfileOptions, QuestionAnswer,
+    QuestionId, Rect, SearchSettings, SettingValue, ShortcutCommand, SuggestionCommand, TabId,
+    TabMenuTopic, TabSettings, TransferCommand, UpdateSettings, WarningId, WebsiteCommand,
+    ZoomStep,
 };
 
 /// Where the page with the settings opens.
@@ -172,6 +173,9 @@ pub enum UiCommand {
     },
     Website {
         command: WebsiteCommand,
+    },
+    Accounts {
+        command: AccountCommand,
     },
     OpenSettings {
         #[serde(default)]

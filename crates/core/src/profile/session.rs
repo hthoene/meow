@@ -14,6 +14,7 @@ use tracing::{error, warn};
 use super::Profile;
 use crate::{
     ProfileFolder, WindowId,
+    accounts::AccountList,
     apps::Apps,
     closed_tabs::{ClosedTabs, FormerPlace},
     engine::{Engine, WindowContent},
@@ -29,7 +30,7 @@ use crate::{
 const LEAVING_MILLISECONDS: u64 = 10_000;
 
 /// Includes the permissions of visits that did not end.
-type LastTime = (Session, ClosedTabs, Vec<VisitAnswer>, Apps);
+type LastTime = (Session, ClosedTabs, Vec<VisitAnswer>, Apps, AccountList);
 
 /// What is left of the last run, which is read while the engine starts.
 pub(super) enum Saved {
@@ -41,6 +42,7 @@ impl Saved {
     pub(super) fn load(folder: &ProfileFolder) -> Self {
         let (session, closed) = (folder.session(), folder.closed_tabs());
         let (visits, apps) = (folder.visits(), folder.apps());
+        let accounts = folder.accounts();
         Self::Loading(thread::spawn(move || {
             let visits = Visits::read(&visits);
             (
@@ -48,6 +50,7 @@ impl Saved {
                 ClosedTabs::open(closed),
                 visits,
                 Apps::open(apps),
+                AccountList::open(&accounts),
             )
         }))
     }
@@ -95,7 +98,8 @@ pub(super) struct Memory {
 impl<E: Engine> Profile<E> {
     /// Has to happen before the first window opens. Returns the installed websites that return with it.
     pub(super) fn read_last_time(&mut self) -> Vec<AppId> {
-        let (mut session, closed, visits, apps) = self.data.saved.take();
+        let (mut session, closed, visits, apps, accounts) = self.data.saved.take();
+        self.restore_accounts(accounts);
         self.end_last_visits(visits);
         self.memory.closed = closed;
         if !self.is_temporary() {
@@ -182,7 +186,7 @@ impl<E: Engine> Profile<E> {
         }
         for (index, address) in addresses.into_iter().flatten().enumerate() {
             let wanted = self.wanted(address);
-            match wanted.and_then(|wanted| self.find_open(&wanted, None)) {
+            match wanted.and_then(|wanted| self.find_open(&wanted, None, None)) {
                 Some(open) if index == 0 => self.activate(open),
                 Some(_) => {}
                 None => drop(self.open_tab(id, address, Place::End, index == 0)),
@@ -287,6 +291,7 @@ impl<E: Engine> Profile<E> {
         self.memory.left.push((now.0, saved));
         if self.browser_windows().next().is_none() {
             self.reopen_left_windows();
+            self.finish_accounts();
             // An app may keep the profile open.
             self.memory.last_time = Some(Session {
                 windows: self.describe_windows(),

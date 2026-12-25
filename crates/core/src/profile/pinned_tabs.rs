@@ -91,11 +91,13 @@ impl<E: Engine> Profile<E> {
 
     /// The next one whose window is there to stay.
     fn take_pinned_tab(&mut self) -> Option<TabId> {
-        let position = self.pinned_tabs.waiting.iter().position(|tab| {
-            let window = self.window_of(*tab).and_then(|window| self.window(window));
+        let position = self.pinned_tabs.waiting.iter().position(|&id| {
+            let window = self.window_of(id).and_then(|window| self.window(window));
             let is_open = window.is_some_and(|window| window.shown && window.closing.is_none());
-            let tab = self.tab(*tab);
-            is_open && tab.is_some_and(|tab| tab.shown.pinned && !tab.is_in_engine)
+            let tab = self.tab(id);
+            let is_waiting = |tab: &OpenTab| tab.shown.pinned && !tab.is_in_engine;
+            // Only the user can take the place of another account.
+            is_open && tab.is_some_and(is_waiting) && !self.is_paused(id)
         })?;
         Some(self.pinned_tabs.waiting.remove(position))
     }

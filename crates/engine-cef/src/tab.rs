@@ -9,12 +9,13 @@ use std::rc::Rc;
 use cef::LinuxWindowProperties;
 use cef::{
     Browser, BrowserSettings, BrowserView, BrowserViewDelegate, CefString, ChromeToolbarType,
-    Client, ImplBrowser, ImplBrowserViewDelegate, ImplFrame, ImplPanel, ImplPanelDelegate,
-    ImplViewDelegate, ImplWindowDelegate, Rect, RuntimeStyle, Size, View, Window, WindowDelegate,
-    WrapBrowserViewDelegate, WrapWindowDelegate, browser_view_create, rc::Rc as _,
-    window_create_top_level, wrap_browser_view_delegate, wrap_window_delegate,
+    Client, ImplBrowser, ImplBrowserView, ImplBrowserViewDelegate, ImplFrame, ImplPanel,
+    ImplPanelDelegate, ImplViewDelegate, ImplWindowDelegate, Rect, RequestContext, RuntimeStyle,
+    Size, View, Window, WindowDelegate, WrapBrowserViewDelegate, WrapWindowDelegate,
+    browser_view_create, rc::Rc as _, window_create_top_level, wrap_browser_view_delegate,
+    wrap_window_delegate,
 };
-use meow_core::{TabId, WindowId};
+use meow_core::{ProfileEvent, Storage, TabEvent, TabId, WindowId};
 use tracing::error;
 
 use crate::{
@@ -40,12 +41,15 @@ pub(crate) enum End {
     Close,
     /// It only has to leave its page.
     LeavePage,
+    /// Its browser closes, but the user keeps it.
+    Unload,
 }
 
 /// A tab in the engine. The window is missing while it is created.
 pub(crate) struct Tab {
     pub(crate) id: TabId,
     pub(crate) owner: Rc<BrowserWindow>,
+    pub(crate) storage: Storage,
     pub(crate) view: BrowserView,
     pub(crate) window: Option<Window>,
     pub(crate) title: String,
@@ -86,6 +90,17 @@ pub(crate) fn create_view(
     address: &str,
     style: RuntimeStyle,
 ) -> Option<BrowserView> {
+    create_view_in(&mut profile.context(), profile, role, address, style)
+}
+
+/// `context` is the storage that the page uses.
+fn create_view_in(
+    context: &mut RequestContext,
+    profile: &Profile,
+    role: Role,
+    address: &str,
+    style: RuntimeStyle,
+) -> Option<BrowserView> {
     // Complete Chrome browsers have to stay transparent, see `canvas`.
     let backdrop = profile.backdrop.get();
     let backdrop = backdrop.filter(|_| style == RuntimeStyle::ALLOY);
@@ -100,7 +115,7 @@ pub(crate) fn create_view(
         Some(&CefString::from(address)),
         Some(&settings),
         None,
-        Some(&mut profile.context()),
+        Some(context),
         Some(&mut TabView::new(style)),
     );
     if view.is_none() {
@@ -113,18 +128,38 @@ pub(crate) const EMPTY_PAGE: &str = "about:blank";
 
 impl State {
     /// Creates the hidden window of a new tab.
-    pub(crate) fn open_tab(&self, id: TabId, owner: WindowId, address: &str) {
+    pub(crate) fn open_tab(&self, id: TabId, owner: WindowId, address: &str, storage: Storage) {
         let Some(owner) = self.window(owner) else {
             return;
         };
-        let can_show = owner.profile.can_show(address);
+        let profile = &owner.profile;
+        let can_show = profile.can_show(storage, address);
         let address = if can_show { address } else { EMPTY_PAGE };
         let before = owner.pages();
-        let view = create_view(&owner.profile, Role::Tab(id), address, RuntimeStyle::CHROME);
+        let (role, style) = (Role::Tab(id), RuntimeStyle::CHROME);
+        let view = match storage {
+            Storage::Profile => create_view(profile, role, address, style),
+            Storage::Accounts => {
+                let create =
+                    |context: &mut _| create_view_in(context, profile, role, address, style);
+                let Some(view) = profile.accounts.with_context(create) else {
+                    // The profile knows the user by another account.
+                    self.emit_for_tab(id, TabEvent::Unloaded);
+                    return self.emit_for_profile(profile.id, ProfileEvent::AccountsLost);
+                };
+                view
+            }
+        };
         if let Some(view) = view {
-            open_window(self, id, Rc::clone(&owner), view);
+            open_window(self, id, Rc::clone(&owner), storage, view);
             self.expect_background(id, &owner, &before);
         }
+    }
+
+    pub(crate) fn storage_of(&self, tab: TabId) -> Storage {
+        let tabs = self.tabs.borrow();
+        let tab = tabs.iter().find(|known| known.id == tab);
+        tab.map_or(Storage::Profile, |tab| tab.storage)
     }
 
     pub(crate) fn with_browser(&self, tab: TabId, action: impl FnOnce(&Browser)) {
@@ -141,8 +176,9 @@ impl State {
 
     pub(crate) fn navigate(&self, tab: TabId, address: &str) {
         self.dismiss_messages(tab);
-        let window = self.window_of(tab);
-        if window.is_some_and(|window| !window.profile.can_show(address)) {
+        let profile = self.window_of(tab).map(|window| Rc::clone(&window.profile));
+        let storage = self.storage_of(tab);
+        if profile.is_some_and(|profile| !profile.can_show(storage, address)) {
             return;
         }
         let browser = self.tab_browser(tab);
@@ -152,10 +188,17 @@ impl State {
     }
 }
 
-fn open_window(state: &State, id: TabId, owner: Rc<BrowserWindow>, view: BrowserView) {
+fn open_window(
+    state: &State,
+    id: TabId,
+    owner: Rc<BrowserWindow>,
+    storage: Storage,
+    view: BrowserView,
+) {
     state.tabs.borrow_mut().push(Tab {
         id,
         owner,
+        storage,
         view,
         window: None,
         title: String::new(),
@@ -223,7 +266,8 @@ wrap_browser_view_delegate! {
             let opened = state::with(|state| {
                 let expected = state.take_expected_tab()?;
                 let owner = Rc::clone(&expected.owner);
-                open_window(&state, expected.tab.id, owner, popup.clone());
+                let storage = owner.profile.storage_of(&popup.browser()?);
+                open_window(&state, expected.tab.id, owner, storage, popup.clone());
                 state.report_opened(expected);
                 Some(())
             });

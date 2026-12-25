@@ -3,8 +3,8 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Appearance, BlockedPopup, Connection, OtherWindow, PageAddress, PageQuestion, TabMedia,
-    WebsiteName, Zoom,
+    Appearance, BlockedPopup, Connection, OtherWindow, PageAddress, PageQuestion, TabAccount,
+    TabMedia, WebsiteName, Zoom,
 };
 
 /// Identifies a tab for as long as the browser runs.
@@ -28,6 +28,8 @@ pub struct Tab {
     pub url: String,
     /// Whose page is at the address, or none if it belongs to no website.
     pub website: Option<WebsiteName>,
+    /// None as long as the website has a single account.
+    pub account: Option<TabAccount>,
     /// None as long as nobody knows, for example while the page loads.
     pub connection: Option<Connection>,
     /// The site icon as a `data:` or `meow:` address, so showing it never uses the network.

@@ -164,7 +164,15 @@ impl State {
         place: PagePlace,
     ) {
         if let Some(window) = self.window_of_role(role) {
-            let event = WindowEvent::PageRequested { address, place };
+            let source = match role {
+                Role::Tab(tab) => Some(tab),
+                _ => None,
+            };
+            let event = WindowEvent::PageRequested {
+                address,
+                place,
+                source,
+            };
             self.emit_for_window(window.id, event);
         } else {
             self.request_page_of_chrome(browser, address, place);

@@ -2,7 +2,7 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{PageAddress, Password, WebsiteName};
+use crate::{AccountName, PageAddress, Password, WebsiteName};
 
 /// Identifies a question for as long as the browser runs. An answer to another one has no effect.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -46,6 +46,9 @@ pub enum QuestionTopic {
     Message { text: PageText, reply: MessageReply },
     /// Keep the user, who would lose what they changed there.
     Leave,
+    /// Meow itself asks before `to` takes the place of `from`, because the user started something in a tab
+    /// that would load again.
+    SwitchAccount { from: AccountName, to: AccountName },
     /// The name and the password of the user, before anything else appears.
     SignIn {
         /// Whether the server between Meow and the internet asks, not a website.

@@ -24,7 +24,7 @@ use crate::{
     manage::{self, Change},
     passwords,
     profile::Profile,
-    sleep,
+    second_storage, sleep,
     state::{Job, State, post, post_delayed},
     tab,
     window::BrowserWindow,
@@ -47,6 +47,8 @@ pub(crate) enum Purpose {
     },
     ForgetVisits(Vec<ForgottenPage>),
     ImportPasswords(PathBuf),
+    AllowExtensions,
+    OpenSecondWindow,
 }
 
 /// A call that is being made, or waits for an earlier one about the same.
@@ -76,6 +78,8 @@ impl Purpose {
             Self::ClearData { .. } => browsing_data::PAGE,
             Self::ForgetVisits(_) => browsing_data::HISTORY_PAGE,
             Self::ImportPasswords(_) => passwords::PAGE,
+            Self::AllowExtensions => second_storage::EXTENSIONS_PAGE,
+            Self::OpenSecondWindow => second_storage::WINDOWS_PAGE,
         }
     }
 
@@ -83,9 +87,11 @@ impl Purpose {
         match self {
             Self::ClearData { .. } => browsing_data::TIMEOUT_MILLISECONDS,
             Self::ImportPasswords(_) => passwords::TIMEOUT_MILLISECONDS,
-            Self::ChangeExtension(..) | Self::Sleep(_) | Self::ForgetVisits(_) => {
-                TIMEOUT_MILLISECONDS
-            }
+            Self::ChangeExtension(..)
+            | Self::Sleep(_)
+            | Self::ForgetVisits(_)
+            | Self::AllowExtensions
+            | Self::OpenSecondWindow => TIMEOUT_MILLISECONDS,
         }
     }
 
@@ -113,7 +119,9 @@ impl Purpose {
             (Self::Sleep(_), Self::Sleep(_))
             | (Self::ClearData { .. }, Self::ClearData { .. })
             | (Self::ForgetVisits(_), Self::ForgetVisits(_))
-            | (Self::ImportPasswords(_), Self::ImportPasswords(_)) => true,
+            | (Self::ImportPasswords(_), Self::ImportPasswords(_))
+            | (Self::AllowExtensions, Self::AllowExtensions)
+            | (Self::OpenSecondWindow, Self::OpenSecondWindow) => true,
             _ => false,
         }
     }
@@ -214,6 +222,8 @@ impl State {
             Purpose::ClearData { span, data, .. } => browsing_data::clear_script(*span, *data),
             Purpose::ForgetVisits(pages) => browsing_data::forget_script(pages),
             Purpose::ImportPasswords(_) => passwords::SCRIPT.to_owned(),
+            Purpose::AllowExtensions => second_storage::ALLOW_EXTENSIONS.to_owned(),
+            Purpose::OpenSecondWindow => second_storage::OPEN_WINDOW.to_owned(),
         };
         let registration = host.add_dev_tools_message_observer(Some(&mut Answer::new(number)));
         let mut calls = self.calls.borrow_mut();
@@ -266,6 +276,8 @@ impl State {
             }
             Purpose::ForgetVisits(_) => browsing_data::report_forgotten(&finished.profile, outcome),
             Purpose::ImportPasswords(_) => self.report_passwords(finished.profile.id, outcome),
+            Purpose::AllowExtensions => self.report_allowed(&finished.profile, outcome),
+            Purpose::OpenSecondWindow => self.report_second_window(&finished.profile, outcome),
         }
         self.start_next_call(&finished.profile, &finished.purpose);
     }

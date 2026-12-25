@@ -9,7 +9,7 @@ use cef::{
     ImplKeyboardHandler, KeyEvent, KeyboardHandler, WindowOpenDisposition, WrapCommandHandler,
     WrapKeyboardHandler, rc::Rc, wrap_command_handler, wrap_keyboard_handler,
 };
-use meow_core::{FindStep, KeyPress, KeyUse, PagePlace, TabEvent, WindowEvent};
+use meow_core::{FindStep, KeyPress, KeyUse, PagePlace, Storage, TabEvent, WindowEvent};
 
 use crate::{
     client::Role,
@@ -173,7 +173,12 @@ fn find_step(command: i32) -> Option<FindStep> {
 fn is_missing(role: Role, command: i32) -> bool {
     let is_private = || {
         let window = state::with(|state| state.window_of_role(role)).flatten();
-        window.is_some_and(|window| window.profile.folders.is_none())
+        let tab = match role {
+            Role::Tab(tab) => state::with(|state| state.storage_of(tab)),
+            _ => None,
+        };
+        let is_second = tab == Some(Storage::Accounts);
+        window.is_some_and(|window| window.profile.folders.is_none() || is_second)
     };
     ABOUT_STORED_DATA.contains(&command) && is_private()
 }

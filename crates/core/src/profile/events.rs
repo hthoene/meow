@@ -15,7 +15,7 @@ impl<E: Engine> Profile<E> {
         match event {
             ProfileEvent::Ready => self.begin(),
             ProfileEvent::PageRequested { address, place } => {
-                self.open_requested(None, address, place);
+                self.open_requested(None, address, place, None);
             }
             ProfileEvent::ExtensionsChanged(extensions) => self.change_extensions(extensions),
             ProfileEvent::ExtensionChangeFailed(id) => self.report_failed_extension(id),
@@ -27,10 +27,16 @@ impl<E: Engine> Profile<E> {
                 self.continue_installation();
                 self.receive_history();
                 self.receive_import();
+                self.receive_accounts();
             }
             ProfileEvent::Reminded(Reminder::SaveTabs) => self.save_tabs(),
             ProfileEvent::Reminded(Reminder::LoadPinnedTabs) => self.load_pinned_tabs(),
             ProfileEvent::Reminded(Reminder::LoadsTooLong(tab)) => self.stop_waiting_for(tab),
+            ProfileEvent::Reminded(Reminder::SaveAccounts) => self.save_accounts(),
+            ProfileEvent::Reminded(Reminder::AccountStep(step)) => self.expire_account_step(step),
+            ProfileEvent::AccountsRead(data) => self.accounts_read(data),
+            ProfileEvent::AccountsReplaced { succeeded } => self.accounts_replaced(succeeded),
+            ProfileEvent::AccountsLost => self.lose_accounts(),
             ProfileEvent::Download(report) => self.change_download(report),
             ProfileEvent::DownloadFolder(folder) => self.change_download_folder(folder),
             ProfileEvent::DataCleared { is_complete } => self.finish_clearing(is_complete),
@@ -54,8 +60,12 @@ impl<E: Engine> Profile<E> {
         match event {
             // The application decodes them, because some do not concern this profile alone.
             WindowEvent::InterfaceMessage(_) => {}
-            WindowEvent::PageRequested { address, place } => {
-                self.open_requested(Some(window), address, place);
+            WindowEvent::PageRequested {
+                address,
+                place,
+                source,
+            } => {
+                self.open_requested(Some(window), address, place, source);
             }
             WindowEvent::PanelMessage { address, json } => {
                 let place = ModulePlace::Panel(window);
@@ -106,7 +116,11 @@ impl<E: Engine> Profile<E> {
         match event {
             TabEvent::Opened(new) => self.add_opened(tab, &new),
             TabEvent::Closed => self.close(tab),
-            TabEvent::UseKnown { is_used } => self.learn_use(tab, is_used),
+            TabEvent::Unloaded => self.page_unloaded(tab),
+            TabEvent::UseKnown { is_used } => {
+                self.learn_use(tab, is_used);
+                self.learn_use_for_accounts(tab, is_used);
+            }
             TabEvent::Kept => self.keep_open(tab),
             TabEvent::FellAsleep => self.fall_asleep(tab),
             TabEvent::Changed(change) => self.change_tab(tab, change),
@@ -148,6 +162,7 @@ impl<E: Engine> Profile<E> {
         asked_in: Option<WindowId>,
         address: String,
         place: PagePlace,
+        source: Option<TabId>,
     ) {
         let foreground = match place {
             PagePlace::Tab { foreground } => foreground,
@@ -168,7 +183,8 @@ impl<E: Engine> Profile<E> {
         } else {
             let active = self.window(window).and_then(|window| window.tabs.active());
             let place = active.map_or(Place::End, Place::After);
-            self.open_tab(window, &address, place, foreground);
+            let account = self.account_for(source, &address);
+            self.open_tab_with(account, window, &address, place, foreground);
         }
     }
 }

@@ -16,7 +16,7 @@ use crate::{
     Application, Arguments, EngineEvent, Environment, EventHandler, Folders, KeyPress, Launch,
     Platform, Preparation, ProfileEvent, ProfileId, TabEvent, TabId, WindowEvent, WindowId,
     WindowState, add_ons::testing::TestRunner, apps::TestEntries, default_browser::TestBrowser,
-    file_opener::NoFiles, modules::NoClipboard, programs::TestPrograms,
+    file_opener::NoFiles, modules::NoClipboard, programs::TestPrograms, secrets::TestSecrets,
 };
 
 thread_local! {
@@ -110,6 +110,7 @@ impl Fixture {
             add_ons: &TestRunner,
             clipboard: Arc::new(NoClipboard),
             clock: || Timestamp(NOW.get()),
+            secrets: &TestSecrets,
             file_opener: &NoFiles,
             programs: &TestPrograms,
             default_browser: &TestBrowser,

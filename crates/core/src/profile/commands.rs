@@ -58,6 +58,7 @@ impl<E: Engine> Profile<E> {
                 self.question_command(window, &command);
             }
             UiCommand::Website { command } => self.website_command(window, command),
+            UiCommand::Accounts { command } => self.account_command(window, command),
             UiCommand::OpenSettings { place } => self.open_settings(window, place),
             UiCommand::OpenMenu { menu, anchor } => {
                 let topic = match menu {
@@ -68,6 +69,7 @@ impl<E: Engine> Profile<E> {
                     }
                     Menu::Zoom => Some(MenuTopic::Zoom),
                     Menu::Website => Some(MenuTopic::Website),
+                    Menu::Accounts => Some(MenuTopic::Accounts),
                     Menu::Popups => Some(MenuTopic::Popups),
                     Menu::InstallApp => Some(MenuTopic::InstallApp),
                     _ => None,

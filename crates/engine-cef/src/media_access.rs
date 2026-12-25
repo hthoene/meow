@@ -91,9 +91,15 @@ impl State {
     /// Answers with what the user decided before. Returns the rest, if there is something to ask.
     fn settle(&self, tab: TabId, prompt: &MediaPrompt) -> Option<Vec<Permission>> {
         let profile = self.window_of(tab).map(|window| window.profile.clone())?;
+        let storage = self.storage_of(tab);
+        let decided = |permission| {
+            profile.with_context_of(storage, |context| {
+                site_permissions::decided(context, &prompt.page, permission)
+            })
+        };
         let mut undecided = Vec::new();
         for permission in &prompt.permissions {
-            match site_permissions::decided(&profile.context(), &prompt.page, *permission) {
+            match decided(*permission) {
                 Some(Decision::Allowed) => {}
                 Some(Decision::Blocked) => {
                     prompt.callback.cancel();

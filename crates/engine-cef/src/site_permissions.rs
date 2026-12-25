@@ -4,7 +4,7 @@ use cef::{
     CefString, ContentSettingTypes as Setting, ContentSettingValues, ImplPreferenceManager,
     ImplRequestContext, RequestContext,
 };
-use meow_core::{Decision, Permission, PermissionSite, ProfileId, SitePermission};
+use meow_core::{Decision, Permission, PermissionSite, ProfileId, SitePermission, Storage};
 
 use crate::{privacy, state::State};
 
@@ -197,6 +197,30 @@ fn forget(context: &RequestContext, site: &PermissionSite, setting: Setting) {
     context.set_website_setting(Some(&origin), Some(&page), setting, None);
 }
 
+fn permissions_in(context: &RequestContext, page: &str) -> Vec<SitePermission> {
+    let page = CefString::from(page);
+    let mut permissions = Vec::<SitePermission>::new();
+    for (permission, setting, _) in settings(context) {
+        if setting == PRECISE_LOCATION
+            || permissions
+                .iter()
+                .any(|known| known.permission == permission)
+        {
+            continue;
+        }
+        let value = context.content_setting(Some(&page), Some(&page), setting);
+        if value != context.content_setting(None, None, setting)
+            && let Some(decision) = decision(value)
+        {
+            permissions.push(SitePermission {
+                permission,
+                decision,
+            });
+        }
+    }
+    permissions
+}
+
 impl State {
     pub(crate) fn forget_permissions(
         &self,
@@ -205,12 +229,13 @@ impl State {
         permissions: &[Permission],
     ) {
         if let Some(profile) = self.profile(profile) {
-            let context = profile.context();
-            for (permission, setting, _) in settings(&context) {
-                if permissions.contains(&permission) {
-                    forget(&context, site, setting);
+            profile.for_each_storage(|context| {
+                for (permission, setting, _) in settings(context) {
+                    if permissions.contains(&permission) {
+                        forget(context, site, setting);
+                    }
                 }
-            }
+            });
         }
     }
 
@@ -234,42 +259,27 @@ impl State {
         let Some(profile) = self.profile(profile) else {
             return;
         };
-        let context = profile.context();
         let (origin, page) = (&*site.origin, &*site.page);
         let (origin, page) = (CefString::from(origin), CefString::from(page));
-        for (known, setting, _) in settings(&context) {
-            if known == permission && setting != PRECISE_LOCATION {
-                context.set_content_setting(Some(&origin), Some(&page), setting, value);
+        profile.for_each_storage(|context| {
+            for (known, setting, _) in settings(context) {
+                if known == permission && setting != PRECISE_LOCATION {
+                    context.set_content_setting(Some(&origin), Some(&page), setting, value);
+                }
             }
-        }
+        });
     }
 
-    pub(crate) fn permissions(&self, profile: ProfileId, page: &str) -> Vec<SitePermission> {
-        let Some(profile) = self.profile(profile) else {
-            return Vec::new();
-        };
-        let context = profile.context();
-        let page = CefString::from(page);
-        let mut permissions = Vec::<SitePermission>::new();
-        for (permission, setting, _) in settings(&context) {
-            if setting == PRECISE_LOCATION
-                || permissions
-                    .iter()
-                    .any(|known| known.permission == permission)
-            {
-                continue;
-            }
-            let value = context.content_setting(Some(&page), Some(&page), setting);
-            if value != context.content_setting(None, None, setting)
-                && let Some(decision) = decision(value)
-            {
-                permissions.push(SitePermission {
-                    permission,
-                    decision,
-                });
-            }
-        }
-        permissions
+    pub(crate) fn permissions(
+        &self,
+        profile: ProfileId,
+        storage: Storage,
+        page: &str,
+    ) -> Vec<SitePermission> {
+        let profile = self.profile(profile);
+        profile.map_or_default(|profile| {
+            profile.with_context_of(storage, |context| permissions_in(context, page))
+        })
     }
 
     pub(crate) fn decided_permissions(

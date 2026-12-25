@@ -52,11 +52,15 @@ impl Fixture {
     }
 
     pub(super) fn visit(&mut self, address: &str) {
+        self.visit_in(1, address);
+    }
+
+    pub(super) fn visit_in(&mut self, tab: u32, address: &str) {
         let step = NavigationStep::Committed {
             address: address.to_owned(),
             transition: meow_module_api::tabs::Transition::Link,
         };
-        self.tab(1, TabEvent::Navigation(step));
+        self.tab(tab, TabEvent::Navigation(step));
     }
 
     pub(super) fn request(&mut self, id: u64, origin: &str) {

@@ -13,7 +13,8 @@ use meow_core::{
 use super::{State, with};
 use crate::{
     background_page::Subject, dialogs::SignIn, early_typing::EarlyTyping, extensions,
-    find_bar::FindBar, hidden_page, popup, release::Released, suggestions, window::BrowserWindow,
+    find_bar::FindBar, hidden_page, popup, release::Released, second_storage::News, suggestions,
+    window::BrowserWindow,
 };
 
 #[derive(Clone)]
@@ -47,6 +48,8 @@ pub(crate) enum Job {
     ExpectDownload(ProfileId, DownloadId),
     /// JSON of the script in a page that never appears.
     ReceiveReport(ProfileId, Subject, Arc<str>),
+    ReceiveNews(ProfileId, Arc<News>),
+    Disconnected(ProfileId),
     ReplaceCrashed(TabId),
     AskToSignIn(TabId, SignIn),
     WatchSound,
@@ -122,10 +125,7 @@ impl State {
                     extensions::find(&profile);
                 }
             }
-            Job::ReportExtensions(id, extensions) => {
-                let event = ProfileEvent::ExtensionsChanged(extensions.clone());
-                self.emit_for_profile(*id, event);
-            }
+            Job::ReportExtensions(id, extensions) => self.report_extensions(*id, extensions),
             Job::TakeOverNewTab(browser) => self.take_over_new_tab(*browser),
             Job::FinishCall(number, outcome) => self.finish_call(*number, outcome),
             Job::ExpireCall(number) => self.expire_call(*number),
@@ -143,6 +143,8 @@ impl State {
             Job::ReceiveReport(profile, subject, report) => {
                 self.receive_report(*profile, *subject, report);
             }
+            Job::ReceiveNews(profile, news) => self.receive_news(*profile, news),
+            Job::Disconnected(profile) => self.finish_disconnecting(*profile),
             Job::ReplaceCrashed(tab) => self.replace_crashed(*tab),
             Job::AskToSignIn(tab, sign_in) => self.ask_to_sign_in(*tab, sign_in),
             Job::WatchSound => self.watch_sound(),

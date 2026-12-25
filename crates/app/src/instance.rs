@@ -111,6 +111,7 @@ mod tests {
                 add_ons: &crate::add_ons::AddOns,
                 clipboard: Arc::new(meow_platform::Clipboard::default()),
                 clock: meow_core::system_time,
+                secrets: &crate::secrets::SystemSecrets,
                 file_opener: &crate::files::Files,
                 programs: &crate::programs::SystemPrograms,
                 default_browser: &crate::default_browser::SystemBrowser,

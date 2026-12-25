@@ -4,6 +4,7 @@
 //! them, and a test fails when the two differ. Run it with
 //! `MEOW_UPDATE_PROTOCOL=1` to write the file. Both directions carry one JSON object per message.
 
+mod account;
 mod add_on;
 mod app;
 mod appearance;
@@ -40,6 +41,7 @@ mod warning;
 mod website;
 mod zoom;
 
+pub use account::{Account, AccountCommand, AccountId, AccountMenu, AccountName, TabAccount};
 pub use add_on::{
     AddOn, AddOnAccess, AddOnInstallation, AddOnOffer, AddOnPermission, AddOnProblem, AddOnState,
     ReplacedAddOn, VersionOrder,

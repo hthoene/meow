@@ -36,6 +36,7 @@ pub enum ShownMenu {
     /// The card with the question of a page.
     Question,
     Website,
+    Accounts,
     Popups,
     InstallApp,
 }

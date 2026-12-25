@@ -7,7 +7,7 @@ use meow_module_api::tabs::Timestamp;
 use meow_ui_protocol::{ClosedTabId, TabId, TabMedia};
 
 use super::Profile;
-use crate::{engine::Engine, tabs::OpenTab};
+use crate::{Storage, engine::Engine, tabs::OpenTab};
 
 /// More questions at once would slow down the page that the user looks at.
 const QUESTIONS_AT_ONCE: usize = 4;
@@ -59,8 +59,12 @@ impl<E: Engine> Profile<E> {
         self.consider(tabs, Aim::Close);
     }
 
-    /// Ends the page of a tab unless it is in use.
+    /// Ends the page of a tab unless it is in use. Those in the second storage stay awake, because Chromium
+    /// hides them from the page that could do it.
     pub(crate) fn sleep(&mut self, tab: TabId) {
+        if self.storage_of(tab) == Storage::Accounts {
+            return;
+        }
         let is_known = |known: &Candidate| known.tab == tab && known.aim == Aim::Sleep;
         if !self.tidying.candidates.iter().any(is_known) {
             self.consider(&[tab], Aim::Sleep);
@@ -199,8 +203,7 @@ impl<E: Engine> Profile<E> {
         self.continue_tidying();
     }
 
-    /// The page of a tab is gone. It loads again when the tab is shown.
-    pub(super) fn fall_asleep(&mut self, tab: TabId) {
+    fn lose_page(&mut self, tab: TabId) {
         self.update_tab(tab, |tab| {
             tab.asleep = true;
             tab.loading = false;
@@ -211,6 +214,28 @@ impl<E: Engine> Profile<E> {
             };
         });
         self.follow_visit(tab, None);
+    }
+
+    /// The engine does not know the tab any more, so nothing is left of its page.
+    pub(super) fn forget_page_of(&mut self, id: TabId) {
+        if let Some(tab) = self.tab_mut(id) {
+            tab.is_in_engine = false;
+            tab.search.is_open = false;
+        }
+        self.lose_page(id);
+        self.update_tab(id, |tab| {
+            tab.can_go_back = false;
+            tab.can_go_forward = false;
+            tab.connection = None;
+            tab.unresponsive = false;
+            tab.blocked_popups.clear();
+        });
+        self.stop_waiting_for(id);
+    }
+
+    /// The page of a tab is gone. It loads again when the tab is shown.
+    pub(super) fn fall_asleep(&mut self, tab: TabId) {
+        self.lose_page(tab);
         // The user was faster.
         let window = self.window_of(tab).and_then(|window| self.window(window));
         if window.is_some_and(|window| window.tabs.active() == Some(tab)) {

@@ -59,11 +59,15 @@ impl State {
     ) {
         let known = self.profile_of_browser(browser);
         // Only private windows of Chrome use something else than a profile, for example if an extension
-        // opens one. For the core it makes no difference which profile asks for something private.
-        let place = if known.is_some() {
-            place
-        } else {
+        // opens one. For the core it makes no difference which profile asks for something private. The second
+        // storage of a profile is private for Chrome as well, and then the visible tab tells what is meant.
+        let is_private = known
+            .as_ref()
+            .is_none_or(|profile| profile.accounts.is_used_by(browser) && !self.shows_account());
+        let place = if is_private {
             PagePlace::PrivateWindow
+        } else {
+            place
         };
         let any = || self.profiles.borrow().first().cloned();
         if let Some(profile) = known.or_else(any) {
