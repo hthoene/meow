@@ -53,6 +53,7 @@ jobs:
       matrix:
         include:
           - { name: sett-none-plain-en, script: sett.py }
+          - { name: front, script: front.py }
           - { name: sett-acct-plain-de, script: sett.py }
           - { name: sett-acct-nord-de, script: sett.py }
     runs-on: windows-2025

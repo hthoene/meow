@@ -350,10 +350,7 @@ wrap_window_delegate! {
             }
         }
 
-        fn on_window_activation_changed(&self, _window: Option<&mut Window>, active: i32) {
-            if active != 0 {
-                post(Job::ReportShown(self.id));
-            }
+        fn on_window_activation_changed(&self, _window: Option<&mut Window>, _active: i32) {
             self.post_for_window(Job::ReportWindow);
         }
 

@@ -110,14 +110,14 @@ impl State {
     }
 
     /// Chromium knows every tab as a window of its own and can bring a hidden one to the front.
-    pub(crate) fn report_shown(&self, id: TabId) {
-        let is_active = |owner: &BrowserWindow| owner.active.get() == Some(id);
-        // The system may report the activation of a tab that is hidden again.
-        let is_visible = |window: Window| window.is_visible() != 0;
-        if self.window_of(id).is_some_and(|owner| !is_active(&owner))
-            && self.tab_window(id).is_some_and(is_visible)
-        {
-            self.emit_for_tab(id, TabEvent::Shown);
+    pub(super) fn report_shown_tab(&self, owner: &BrowserWindow) {
+        let is_shown = |id: &TabId| {
+            let window = self.tab_window(*id);
+            window.is_some_and(|window| window.is_visible() != 0)
+        };
+        let mut others = self.tabs_of(owner.id).into_iter();
+        if let Some(shown) = others.find(|id| owner.active.get() != Some(*id) && is_shown(id)) {
+            self.emit_for_tab(shown, TabEvent::Shown);
         }
     }
 
