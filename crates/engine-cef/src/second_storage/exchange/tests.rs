@@ -77,6 +77,17 @@ fn only_kept_websites_keep_something() {
     assert_eq!(checks(&places, &[domain("a.example")]).len(), 1);
 }
 
+/// A connection that is signed in would bring them back.
+#[test]
+fn passwords_go_before_the_connections() {
+    let steps = Exchange::replace(Vec::new(), Vec::new(), true).steps;
+    let place = |wanted: fn(&Step) -> bool| steps.iter().position(wanted).unwrap();
+    let passwords = place(|step| matches!(step, Step::ForgetPasswords));
+    let connections = place(|step| matches!(step, Step::Disconnect));
+    let cookies = place(|step| matches!(step, Step::ListCookies(CookieUse::Clear)));
+    assert!(passwords < connections && connections < cookies);
+}
+
 #[test]
 fn data_returns_as_it_was_read() {
     let mut reading = reading(&[cookie("a.example", "1", 0.0)]);

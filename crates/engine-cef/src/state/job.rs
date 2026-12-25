@@ -49,7 +49,7 @@ pub(crate) enum Job {
     /// JSON of the script in a page that never appears.
     ReceiveReport(ProfileId, Subject, Arc<str>),
     ReceiveNews(ProfileId, Arc<News>),
-    Disconnected(ProfileId),
+    ContinueExchange(ProfileId),
     ReplaceCrashed(TabId),
     AskToSignIn(TabId, SignIn),
     WatchSound,
@@ -144,7 +144,7 @@ impl State {
                 self.receive_report(*profile, *subject, report);
             }
             Job::ReceiveNews(profile, news) => self.receive_news(*profile, news),
-            Job::Disconnected(profile) => self.finish_disconnecting(*profile),
+            Job::ContinueExchange(profile) => self.continue_exchange(*profile),
             Job::ReplaceCrashed(tab) => self.replace_crashed(*tab),
             Job::AskToSignIn(tab, sign_in) => self.ask_to_sign_in(*tab, sign_in),
             Job::WatchSound => self.watch_sound(),

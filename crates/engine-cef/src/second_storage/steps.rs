@@ -2,10 +2,7 @@
 
 use std::rc::Rc;
 
-use cef::{
-    CompletionCallback, ImplCompletionCallback, ImplRequestContext, WrapCompletionCallback,
-    rc::Rc as _, wrap_completion_callback,
-};
+use cef::ImplRequestContext;
 use meow_core::{Extent, ProfileEvent, ProfileId, Storage};
 use serde_json::{Value, json};
 use tracing::error;
@@ -16,12 +13,13 @@ use super::{
         Answer, CookieUse, Exchange, Page, Script, Step, Subject, Task, checks, removals, visits,
     },
     is_empty_page,
+    network::ask_network,
     places::Place,
 };
 use crate::{
     hidden_page::Purpose,
     profile::Profile,
-    state::{Job, State, close_browser, post},
+    state::{State, close_browser},
     tab,
 };
 
@@ -39,18 +37,6 @@ type Attempt = Result<(), Failed>;
 fn call(script: &str, argument: &str) -> String {
     let function = script.trim_end().trim_end_matches(';');
     format!("({function})({argument})")
-}
-
-wrap_completion_callback! {
-    struct Disconnected {
-        profile: ProfileId,
-    }
-
-    impl CompletionCallback {
-        fn on_complete(&self) {
-            post(Job::Disconnected(self.profile));
-        }
-    }
 }
 
 impl State {
@@ -102,11 +88,18 @@ impl State {
                     close_browser(browser, true);
                 }
             }
+            Step::ForgetPasswords => {
+                accounts.wait_for(Answer::Network);
+                let is_asked = ask_network(profile, |context, callback| {
+                    context.clear_http_auth_credentials(callback);
+                });
+                is_asked.ok_or(Failed)?;
+            }
             Step::Disconnect => {
-                accounts.wait_for(Answer::Connections);
-                let mut callback = Disconnected::new(profile.id);
-                let is_asked = accounts
-                    .with_context(|context| context.close_all_connections(Some(&mut callback)));
+                accounts.wait_for(Answer::Network);
+                let is_asked = ask_network(profile, |context, callback| {
+                    context.close_all_connections(callback);
+                });
                 is_asked.ok_or(Failed)?;
             }
             Step::ListCookies(purpose) => {
@@ -209,12 +202,12 @@ impl State {
         }
     }
 
-    /// Nothing is on its way to the second storage any more.
-    pub(crate) fn finish_disconnecting(&self, profile: ProfileId) {
+    /// The network did what [`ask_network`] asked for.
+    pub(crate) fn continue_exchange(&self, profile: ProfileId) {
         let Some(profile) = self.profile(profile) else {
             return;
         };
-        let is_waiting = |answer: &Answer| matches!(answer, Answer::Connections);
+        let is_waiting = |answer: &Answer| matches!(answer, Answer::Network);
         if profile.accounts.stop_waiting(is_waiting).is_some() {
             self.take_steps(&profile);
         }
