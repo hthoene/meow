@@ -25,11 +25,7 @@ impl<E: Engine> Profile<E> {
             return;
         }
         match address::resolve(input, self.upgrades()) {
-            Some(address) => {
-                if self.enter(tab, &address) {
-                    self.expect_typed(tab);
-                }
-            }
+            Some(address) => self.enter_typed(tab, &address, None),
             None => self.search_for(tab, input),
         }
     }

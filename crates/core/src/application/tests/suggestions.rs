@@ -222,8 +222,9 @@ fn the_search_engine_also_applies_to_the_context_menu() {
 }
 
 #[test]
-fn a_website_whose_address_was_typed_is_completed_and_opens_in_the_same_tab() {
+fn a_website_whose_address_was_typed_is_completed_and_opens_in_a_used_tab() {
     let mut fixture = Fixture::new();
+    visit(&mut fixture, 1, "https://a.example/", "A");
     fixture.press("Mod+T");
     let lamps = "https://lamps.example/";
     fixture.send(&json!({"type": "navigate", "id": 2, "input": "lamps.example"}));
@@ -255,4 +256,56 @@ fn a_website_whose_address_was_typed_is_completed_and_opens_in_the_same_tab() {
     find_with(&mut fixture, 1, 1, "l", true);
     fixture.wait_for_history();
     assert_eq!(list(&fixture)["completed"], Value::Null);
+}
+
+#[test]
+fn a_completed_website_that_is_open_is_shown_like_a_typed_one() {
+    let mut fixture = Fixture::new();
+    let open = |tab: u32, url: &str| json!({"type": "openCompleted", "tab": tab, "url": url});
+    let lamps = "https://www.lamps.example/";
+    visit(&mut fixture, 1, lamps, "Lamps");
+    fixture.press("Mod+T");
+    fixture.take();
+    send(&mut fixture, 1, &open(2, lamps));
+    let calls = fixture.calls();
+    assert!(
+        calls.ends_with(&["show 1".to_owned(), "close 2".to_owned()]),
+        "{calls:?}"
+    );
+    fixture.tab(2, TabEvent::Closed);
+
+    // The website sent the tab from the typed name to a page of its own.
+    fixture.send(&json!({"type": "navigate", "id": 1, "input": "oil.example"}));
+    let started = NavigationStep::Started {
+        address: "https://oil.example/".to_owned(),
+        is_redirect: false,
+    };
+    let english = "https://www.oil.example/en/".to_owned();
+    let committed = NavigationStep::Committed {
+        address: english.clone(),
+        transition: Transition::Other,
+    };
+    fixture.tab(
+        1,
+        TabEvent::Navigation(NavigationStep::Finished { status: None }),
+    );
+    fixture.tab(1, TabEvent::Navigation(started));
+    fixture.tab(1, TabEvent::Navigation(committed));
+    fixture.tab(1, TabEvent::Changed(TabChange::Address(english)));
+    fixture.press("Mod+T");
+    fixture.take();
+    send(&mut fixture, 1, &open(3, "https://www.oil.example/"));
+    let calls = fixture.calls();
+    assert!(
+        calls.ends_with(&["show 1".to_owned(), "close 3".to_owned()]),
+        "{calls:?}"
+    );
+    fixture.tab(3, TabEvent::Closed);
+
+    // A tab with a page goes where the user wants.
+    fixture.open(1, "https://b.example/");
+    fixture.take();
+    send(&mut fixture, 1, &open(4, "https://www.oil.example/"));
+    let expected = "navigate 4 https://www.oil.example/".to_owned();
+    assert!(fixture.calls().contains(&expected));
 }

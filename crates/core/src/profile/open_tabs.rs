@@ -107,29 +107,35 @@ impl<E: Engine> Profile<E> {
         }
     }
 
-    /// Shows an address that the user entered. Returns false if another tab shows it already.
-    pub(super) fn enter(&mut self, tab: TabId, address: &str) -> bool {
-        let wanted = self.wanted(address).filter(|_| self.is_unused(tab));
-        let account = self.account_for(Some(tab), address);
-        let open = wanted.and_then(|wanted| self.find_open(&wanted, account, Some(tab)));
+    /// Shows an address that the user entered, in the open tab if another one shows it already.
+    pub(super) fn enter(&mut self, tab: TabId, address: &str) {
+        self.enter_known_as(tab, address, None);
+    }
+
+    /// Shows an address that the user typed, which counts for its website from then on. A tab that `other`
+    /// leads to shows it as well.
+    pub(super) fn enter_typed(&mut self, tab: TabId, address: &str, other: Option<&str>) {
+        if self.enter_known_as(tab, address, other)
+            && let Some(tab) = self.tab_mut(tab)
+        {
+            tab.route.expect_typed();
+        }
+    }
+
+    /// Returns false if another tab shows it already.
+    fn enter_known_as(&mut self, tab: TabId, address: &str, other: Option<&str>) -> bool {
+        let mut names = [Some(address), other].into_iter().flatten();
+        let open = names.find_map(|name| {
+            let wanted = self.wanted(name).filter(|_| self.is_unused(tab))?;
+            let account = self.account_for(Some(tab), name);
+            self.find_open(&wanted, account, Some(tab))
+        });
         if let Some(open) = open {
             self.switch_to(tab, open);
         } else {
             self.navigate(tab, address);
         }
         open.is_none()
-    }
-
-    /// Opens an address that the user typed, which counts for its website from then on.
-    pub(super) fn navigate_to_typed(&mut self, tab: TabId, address: &str) {
-        self.navigate(tab, address);
-        self.expect_typed(tab);
-    }
-
-    pub(super) fn expect_typed(&mut self, tab: TabId) {
-        if let Some(tab) = self.tab_mut(tab) {
-            tab.route.expect_typed();
-        }
     }
 
     /// Shows another tab instead of `tab`, which goes if the user has not used it.
