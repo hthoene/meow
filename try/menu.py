@@ -95,7 +95,7 @@ if part == 'focus':
     def _():
         visit(4); g = page_of(a); b = q.js("(r=>[r.x+20,r.y+8])(document.getElementById('f').getBoundingClientRect())"); press(int(g['x'] + b[0]), int(g['y'] + b[1])); time.sleep(.3); q.js(ASK % 500); seen.clear(); t = typed(); got = q.js("document.getElementById('f').value")
         check('page field: card', card() and covers(card()) == 1); check('page field: nothing took the focus', set(seen) <= {g['h']}, (seen, g['h'])); check('page field: no letter lost', got == t, got)
-        c = find('question'); b = c.js("(r=>[r.x+r.width/2,r.y+r.height/2])(document.getElementById('allow').getBoundingClientRect())"); w = card(); snap(a, 'card'); press(int(w['x'] + b[0]), int(w['y'] + b[1])); check('a click on Allow in the quiet card works', wait(lambda: not card(), 4))
+        c = find('question'); b = c.js("(r=>[r.x+r.width/2,r.y+r.height/2])(document.getElementById('allow').getBoundingClientRect())"); w = card(); snap(a, 'card'); press(int(w['x'] + b[0]), int(w['y'] + b[1])); check('a click on Allow in the quiet card works', wait(lambda: not card(), 4)); time.sleep(2); key('esc'); time.sleep(1)
     @step('find bar')
     def _():
         visit(5); aside(a); time.sleep(.4); key('ctrl', 'f'); time.sleep(1); shot('find-bar'); say([t['url'] for t in targets()], u32.GetForegroundWindow() == page_of(a)['h']); q.js(ASK % 500); seen.clear(); t = typed(); got = find('find-bar').js("document.querySelector('input').value"); check('find bar: card', bool(card())); check('find bar: no letter lost', got == t, (got, len(seen))); visit(6); aside(a); key('ctrl', 'f'); time.sleep(.8)

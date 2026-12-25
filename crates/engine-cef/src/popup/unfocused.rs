@@ -5,26 +5,41 @@
 #[cfg_attr(target_os = "macos", path = "unfocused/macos.rs")]
 mod system;
 
-use cef::{ImplWindow, Window};
+use cef::{ImplView, ImplWindow, View, Window};
+use meow_core::WindowId;
 
 pub(super) use self::system::IS_CERTAIN;
 use crate::{
     canvas,
-    state::{Job, post_delayed},
+    state::{Job, State, post_delayed},
+    window::BrowserWindow,
 };
 
 /// The system decides about the focus when the window appears. Afterwards, a click has to give it the focus.
-pub(super) fn show(window: &Window) {
-    system::refuse_focus(window, true);
-    canvas::show_above_page(window);
+pub(super) fn show(owner: &BrowserWindow, popup: &Window) {
+    system::refuse_focus(popup, true);
+    canvas::show_above_page(popup);
     post_delayed(
-        Job::AcceptFocus(window.clone()),
+        Job::AcceptFocus(owner.id, popup.clone()),
         system::DECISION_MILLISECONDS,
     );
 }
 
-pub(crate) fn accept_focus(window: &Window) {
-    if window.is_closed() == 0 {
-        system::refuse_focus(window, false);
+/// Another popup may have taken the place of this one.
+pub(super) fn accept_focus(owner: &BrowserWindow, popup: &Window) {
+    let current = owner.popup.window.borrow().clone();
+    let is_same = |current: &Window| current.is_same(Some(&mut View::from(popup))) != 0;
+    if popup.is_closed() == 0 && current.as_ref().is_some_and(is_same) {
+        system::refuse_focus(popup, false);
+        // From now on, it only gets the focus if the user wants that.
+        owner.popup.front.take();
+    }
+}
+
+impl State {
+    pub(crate) fn accept_focus(&self, owner: WindowId, popup: &Window) {
+        if let Some(owner) = self.window(owner) {
+            accept_focus(&owner, popup);
+        }
     }
 }
