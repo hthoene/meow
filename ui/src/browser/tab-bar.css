@@ -135,6 +135,7 @@
 .meow-tab-title {
   flex: 1;
   min-inline-size: 0;
+  margin-inline-end: var(--close-room, 0);
   overflow: hidden;
   white-space: nowrap;
   mask-image: linear-gradient(to left, transparent, var(--s2g-text) var(--s2g-space-4));
@@ -142,18 +143,18 @@
   &:dir(rtl) {
     mask-image: linear-gradient(to right, transparent, var(--s2g-text) var(--s2g-space-4));
   }
+}
 
-  /* Leaves room for the close button while it is visible. */
-  .meow-tab:not(.meow-group-head, [data-signs]):is(
-      [data-pinned],
-      :hover,
-      :has(:focus-visible),
-      :has(> [aria-selected='true'])
-    )
-    & {
-    @container tab (inline-size >= 5.5rem) {
-      margin-inline-end: var(--s2g-space-6);
-    }
+/* The title leaves room for the close button while it is visible. */
+.meow-tab:not(.meow-group-head):is(
+    [data-pinned],
+    :hover,
+    :has(:focus-visible),
+    :has(> [aria-selected='true'])
+  )
+  > [role='tab'] {
+  @container tab (inline-size >= 5.5rem) {
+    --close-room: var(--s2g-space-6);
   }
 }
 
