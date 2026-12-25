@@ -34,6 +34,11 @@ pub(super) fn check(start: &Start<'_>, address: &str) -> Result<(), Error> {
             &json!({ "type": "move", "id": 1, "window": null }),
         )?;
         wait_for_windows(start, 2)?;
+        // A menu closes when the new window takes the focus.
+        wait("the focus in the new window", || {
+            let page = target(start, &page)?;
+            (evaluate(start.devtools, &page, "document.hasFocus()")? == true).then_some(())
+        })?;
         // That tab appeared last, so Chromium would put the menu right above it.
         open_tab_menu(start, &other)?;
         expect_above(start, &other, TAB_MENU)?;

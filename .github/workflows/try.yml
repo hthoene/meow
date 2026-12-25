@@ -46,7 +46,6 @@ jobs:
           retention-days: 2
   smoke:
     needs: plan
-    if: needs.plan.outputs.run == ''
     runs-on: windows-2025
     timeout-minutes: 45
     steps:

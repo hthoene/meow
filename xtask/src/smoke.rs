@@ -42,10 +42,11 @@ const PAUSE: Duration = Duration::from_millis(100);
 type Part = fn(&Start<'_>, &str) -> Result<(), Error>;
 
 /// New parts are added here.
-const PARTS: [(&str, Part); 3] = [
+const PARTS: [(&str, Part); 4] = [
     ("above-page-1", above_page::check),
     ("above-page-2", above_page::check),
     ("above-page-3", above_page::check),
+    ("above-page-4", above_page::check),
 ];
 
 /// `args` go to Meow.

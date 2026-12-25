@@ -16,7 +16,7 @@ class H(http.server.BaseHTTPRequestHandler):
             else: s.wfile.write(b)
         except OSError: pass
     def log_message(*a): pass
-threading.Thread(target=http.server.ThreadingHTTPServer(('127.0.0.1', 8765), H).serve_forever, daemon=True).start(); U = 'http://127.0.0.1:8765'
+threading.Thread(target=http.server.ThreadingHTTPServer(('0.0.0.0', 8765), H).serve_forever, daemon=True).start(); U = 'http://127.0.0.1:8765'
 d = os.path.join(os.environ['RUNNER_TEMP'], f'data-{time.time():.0f}'); f = d + '/profiles/profile-1/Meow'; os.makedirs(f); open(f + '/settings.json', 'w').write(json.dumps({'appearance': {'mode': mode, 'language': 'en'}, 'search': {'suggests': False}})); os.environ['MEOW_DATA'] = d
 def mains(): return [w for w in windows() if w['cls'].startswith('Chrome_WidgetWin') and not w['owner'] and w['w'] > 300]
 def root(h):
@@ -54,11 +54,11 @@ def aside(m): g = page_of(m); press(g['x'] + 30, g['y'] + g['hh'] - 40)
 def snap(m, name): r = wt.RECT(); u32.GetWindowRect(m, ctypes.byref(r)); time.sleep(.3); ImageGrab.grab((r.left, r.top, r.right, r.bottom)).save(f'{SHOTS}/{tag}-{name}.png')
 def begin():
     """Window A with two tabs, window B with the tab that was dragged out of A and is visible there"""
-    start(exe, U + '/ferries', U + '/lights', U + '/walks'); time.sleep(1.5); a = main_window()['h']; u32.SetWindowPos(a, 0, 30, 30, 1080, 760, 0x14); time.sleep(.6); return a
+    start(exe, 'http://127.0.0.1:8765/ferries', 'http://127.0.0.2:8765/lights', 'http://127.0.0.3:8765/walks'); time.sleep(1.5); a = main_window()['h']; u32.SetWindowPos(a, 0, 30, 30, 1080, 760, 0x14); time.sleep(.6); return a
 def drag_out(a):
     x, y = spot(a, '.meow-tab', 0); u32.SetCursorPos(x, y); time.sleep(.2); u32.mouse_event(2, 0, 0, 0, 0)
     for i in range(1, 31): u32.SetCursorPos(int(x + 300 * i / 30), int(y + 450 * i / 30)); time.sleep(.02)
-    time.sleep(.5); u32.mouse_event(4, 0, 0, 0, 0); wait(lambda: len(mains()) == 2, 8); time.sleep(1); b = next(w['h'] for w in mains() if w['h'] != a); u32.SetWindowPos(b, 0, 1150, 250, 740, 700, 0x14); time.sleep(.5); return b
+    time.sleep(.5); u32.mouse_event(4, 0, 0, 0, 0); wait(lambda: len(mains()) == 2, 8) or shot('no-window'); time.sleep(1); b = next(w['h'] for w in mains() if w['h'] != a); u32.SetWindowPos(b, 0, 1150, 250, 740, 700, 0x14); time.sleep(.5); return b
 def round_(m, name):
     for kind in KINDS:
         w = look(m, kind, name)
@@ -81,7 +81,7 @@ if part == 'kinds':
     @step('question')
     def _():
         x, y = spot(a, '#address-form'); press(x, y); time.sleep(.3); type_text('127.0.0.1:8765/where'); key('enter'); time.sleep(.6); aside(a); w = wait(lambda: popups(a), 8, .03); time.sleep(.8); w = popups(a)
-        check('question card above the page', w and covers(w[0]) == 1, (w and covers(w[0]), names(a))); check('question card without the focus', w and u32.GetForegroundWindow() == page_of(a)['h'], u32.GetForegroundWindow()); snap(a, 'question')
+        check('question card above the page', w and covers(w[0]) == 1, (w and covers(w[0]), names(a))); check('question card without the focus', w and u32.GetForegroundWindow() == page_of(a)['h'], (dict(card=w and w[0]['h'], page=page_of(a)['h'], window=a, front=u32.GetForegroundWindow()), find('question').js('document.hasFocus()'))); snap(a, 'question')
         aside(a); time.sleep(.5); w = popups(a); check('question card stays above after a click on the page', w and covers(w[0]) == 1, names(a))
 else:
     a = begin(); b = drag_out(a); R = random.Random(7); end = time.time() + 100
