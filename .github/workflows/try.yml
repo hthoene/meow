@@ -51,8 +51,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: new-typing-dark, argument: new typing dark }
-          - { name: old-typing-dark, argument: old typing dark }
+          - { name: plain, argument: new plain dark }
+          - { name: moved, argument: new moved dark }
+          - { name: quiet, argument: new quiet dark }
     runs-on: windows-2025
     timeout-minutes: 15
     steps:

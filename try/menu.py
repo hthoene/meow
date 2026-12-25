@@ -64,7 +64,44 @@ def round_(m, name):
         w = look(m, kind, name)
         if w and kind in ('tab menu', 'main menu') and name != 'nothing moved': snap(m, (name + '-' + kind).replace(' ', '-'))
         aside(m); check(f'{name}: {kind} closes with a click beside it', gone(m), names(m)); time.sleep(.2)
-if part == 'typing':
+if part in ('plain', 'moved', 'quiet', 'page', 'alert'):
+    a = begin(); b = drag_out(a) if part == 'moved' else None
+    log_ = []; run_ = [True]
+    NAMES = lambda h: 'window' if h == a else next((('card' if w['w'] < 560 else 'page') for w in windows(visible=False) if w['h'] == h), hex(h or 0))
+    def watch():
+        last = None
+        while run_[0]:
+            now = (u32.GetForegroundWindow(), tuple(w['h'] for w in popups(a)))
+            if now != last: log_.append((round(time.time() - T0, 3), NAMES(now[0]), len(now[1]))); last = now
+            time.sleep(.002)
+    def hush():
+        """The style that keeps a window from taking the focus, set from outside before it appears"""
+        while run_[0]:
+            for w in windows(visible=False):
+                if w['cls'].startswith('Chrome_WidgetWin') and w['h'] != a and w['owner']:
+                    st = u32.GetWindowLongW(w['h'], -20)
+                    if not st & 0x08000000 and not u32.IsWindowVisible(w['h']): u32.SetWindowLongW(w['h'], -20, st | 0x08000000); log_.append((round(time.time() - T0, 3), 'hushed', w['w']))
+            time.sleep(.005)
+    threading.Thread(target=watch, daemon=True).start()
+    if part == 'quiet': threading.Thread(target=hush, daemon=True).start()
+    p = ui_of(a); LOOK = "JSON.stringify({sign:!document.getElementById('question').hidden,unfocused:document.documentElement.hasAttribute('data-unfocused'),focus:document.hasFocus(),field:document.activeElement?.id,value:document.getElementById('address').value,shown:document.getElementById('address-form').innerText})"
+    for n in range(4):
+        @step(f'{part} {n}')
+        def _():
+            log_.clear(); say('--- begin', n, p.js(LOOK))
+            x, y = spot(a, '#address-form'); press(x, y); time.sleep(.5); say('pressed', p.js(LOOK)); type_text(f'127.0.0.{n + 4}:8765/where'); say('typed', p.js(LOOK)); key('enter'); time.sleep(.2); say('entered', p.js(LOOK)); press(x, y); time.sleep(.2); text = ''
+            for i, c in enumerate('boats in the harbor today and tomorrow'):
+                type_text(c); text += c; time.sleep(.07)
+                if i % 6 == 0: say('typing', i, p.js(LOOK))
+            say('timeline', log_); say('pages', [t['url'] for t in pages()])
+            for t in pages():
+                if '/where' in t['url']: say('state', t['url'], Page(t).js("navigator.permissions.query({name:'geolocation'}).then(r=>r.state+' '+document.visibilityState+' '+performance.now())"))
+            w = popups(a); got = p.js("document.getElementById('address').value")
+            check(f'{part} {n}: card', bool(w), names(a)); check(f'{part} {n}: focus stays', u32.GetForegroundWindow() == a, NAMES(u32.GetForegroundWindow())); check(f'{part} {n}: no letter lost', got == text, got)
+            shot(f'{part}-{n}')
+            press(x, y); time.sleep(.3); key('esc'); key('esc'); time.sleep(.5); say('after esc', p.js(LOOK), names(a))
+    run_[0] = False
+elif part == 'typing':
     a = begin(); b = drag_out(a)
     for n in range(4):
         @step(f'typing {n}')
