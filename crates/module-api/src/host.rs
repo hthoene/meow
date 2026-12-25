@@ -22,7 +22,7 @@ use crate::{
     navigation::{NavigationGuard, Visit, Warning},
     network::{Http, Network, Request, RequestAction, RequestFilter, Response, ResponseAction},
     notifications::Notifications,
-    pages::{Document, DocumentHook, Injection, Pages},
+    pages::{Document, DocumentHook, DocumentViewer, Injection, Pages, View},
     permission::Permission,
     settings::Settings,
     storage::Storage,
@@ -231,5 +231,11 @@ impl NavigationGuard for Guarded<dyn NavigationGuard> {
 impl DocumentHook for Guarded<dyn DocumentHook> {
     fn on_document(&self, document: &Document<'_>) -> Injection {
         self.call(|hook| hook.on_document(document))
+    }
+}
+
+impl DocumentViewer for Guarded<dyn DocumentViewer> {
+    fn view(&self, document: &Document<'_>) -> Option<View> {
+        self.call(|viewer| viewer.view(document))
     }
 }

@@ -232,6 +232,7 @@ impl State {
         self.open_browsers.set(self.open_browsers.get() + 1);
         match role {
             Role::Chrome => {
+                crate::try_accounts::note(browser, self.profile_of_browser(browser).is_some());
                 if let Some(profile) = self.profile_of_browser(browser) {
                     hooks.follow(&profile.hooks);
                     profile.chrome_windows.borrow_mut().push(browser.clone());
@@ -279,6 +280,7 @@ impl State {
         }
         match role {
             Role::Chrome => {
+                crate::try_accounts::closed(browser);
                 for profile in self.profiles.borrow().iter() {
                     profile.chrome_windows.borrow_mut().retain(other);
                 }

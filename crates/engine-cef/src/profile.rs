@@ -197,6 +197,7 @@ impl State {
             for browser in self.kept_browsers(id) {
                 close_browser(&browser, true);
             }
+            crate::try_accounts::end();
             for browser in profile.chrome_windows.take() {
                 close_browser(&browser, true);
             }

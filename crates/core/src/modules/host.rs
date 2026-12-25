@@ -20,7 +20,10 @@ use meow_module_api::{
     host::{Host, HostInfo},
     navigation::NavigationGuard,
     network::{FetchId, FetchRequest, Http, Network, RequestFilter, Rule},
-    pages::{DocumentHook, PageScript, Pages, ScriptRun, ScriptRunId, ScriptWorld, StyleId},
+    pages::{
+        DocumentHook, DocumentViewer, PageScript, Pages, ScriptRun, ScriptRunId, ScriptWorld,
+        StyleId,
+    },
     settings::{SettingValue, Settings},
     storage::{Scan, Storage, StorageChange},
     system::{Clipboard, Timers},
@@ -62,12 +65,13 @@ pub(crate) struct Shared {
 
 impl Shared {
     pub(crate) fn new(clipboard: Arc<dyn Clipboard + Send + Sync>) -> Self {
+        let theme = Arc::<ActiveTheme>::default();
         Self {
-            hooks: Arc::default(),
+            hooks: Arc::new(WebHooks::new(theme.clone())),
             mailbox: Arc::default(),
             tabs: Arc::default(),
             downloads: Arc::default(),
-            theme: Arc::default(),
+            theme,
             surfaces: Arc::default(),
             clipboard,
             last_id: Arc::default(),
@@ -269,6 +273,14 @@ impl Pages for ModuleHost {
 
     fn set_document_hook(&self, hook: Option<Arc<dyn DocumentHook>>) -> Result<()> {
         self.change_hooks(|hooks| hooks.set_document_hook(hook))
+    }
+
+    /// Its script reads the files of the user, which no permission of an add-on covers.
+    fn set_document_viewer(&self, viewer: Option<Arc<dyn DocumentViewer>>) -> Result<()> {
+        if self.is_add_on {
+            return Err(Error::unsupported("a document viewer of an add-on"));
+        }
+        self.change_hooks(|hooks| hooks.set_document_viewer(viewer))
     }
 
     fn run_script(&self, tab: TabId, run: ScriptRun) -> Result<ScriptRunId> {

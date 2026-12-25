@@ -1,0 +1,1 @@
+<!doctype html>widget<script>addEventListener('message',async e=>{if(e.data.t==='login'){localStorage.w=e.data.u;await fetch('/wlogin?u='+e.data.u);e.source.postMessage('ok','*')}else e.source.postMessage({ls:localStorage.w??null,http:await(await fetch('/me',{cache:'no-store'})).json()},'*')})</script>

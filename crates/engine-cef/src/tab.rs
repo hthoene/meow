@@ -23,6 +23,7 @@ use crate::{
     client::{MeowClient, Role},
     crash::Crash,
     dialogs::Dialog,
+    document_view::Access,
     find_bar::FindBar,
     hang::Pulse,
     page_icons::PageIcons,
@@ -65,6 +66,8 @@ pub(crate) struct Tab {
     pub(crate) crash: Option<Crash>,
     /// An error took the place of the page, but it is not known yet who describes it.
     pub(crate) has_new_error: bool,
+    /// The way to the module that shows the document, and that also searches it.
+    pub(crate) shown_by: Option<Access>,
     pub(crate) end: Option<End>,
 }
 
@@ -92,12 +95,14 @@ pub(crate) fn create_view(
         chrome_zoom_bubble: cef::State::DISABLED,
         ..BrowserSettings::default()
     };
+    let mut context =
+        crate::try_accounts::context_for(address).unwrap_or_else(|| profile.context());
     let view = browser_view_create(
         Some(&mut MeowClient::new(role, profile.hooks.clone())),
         Some(&CefString::from(address)),
         Some(&settings),
         None,
-        Some(&mut profile.context()),
+        Some(&mut context),
         Some(&mut TabView::new(style)),
     );
     if view.is_none() {
@@ -168,6 +173,7 @@ fn open_window(state: &State, id: TabId, owner: Rc<BrowserWindow>, view: Browser
         find_bar: None,
         crash: None,
         has_new_error: false,
+        shown_by: None,
         end: None,
     });
     window_create_top_level(Some(&mut TabWindow::new(id)));

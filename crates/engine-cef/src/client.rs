@@ -21,6 +21,7 @@ use crate::{
     deliveries,
     dialogs::Dialogs,
     display::Display,
+    document_view,
     downloads::DownloadEvents,
     find_bar::{Focus, Matches},
     first_paint,
@@ -180,6 +181,12 @@ wrap_client! {
                 state.receive_from_error_page(tab, message.as_deref())
             });
             if is_error == Some(true) {
+                return 1;
+            }
+            if let Some(report) = document_view::received(message.as_deref()) {
+                if let (Role::Tab(tab), Some(browser)) = (self.role, browser.as_deref()) {
+                    state::with(|state| state.receive_from_view(tab, browser, &report));
+                }
                 return 1;
             }
             if let Some(number) = first_paint::answered(message.as_deref()) {

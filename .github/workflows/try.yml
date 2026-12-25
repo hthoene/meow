@@ -44,11 +44,6 @@ jobs:
           path: target/bundle/x86_64-pc-windows-msvc/debug
           compression-level: 1
           retention-days: 2
-      - id: smoke
-        continue-on-error: true
-        run: xtask smoke
-      - if: steps.smoke.outcome == 'failure'
-        run: exit 1
   try:
     needs: [plan, windows]
     if: always() && needs.plan.result == 'success' && needs.windows.result != 'cancelled'
@@ -56,9 +51,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: write, script: t.py, argument: write }
-          - { name: close, script: t.py, argument: close }
-          - { name: protected, script: t.py, argument: protected }
+          - { name: flash-hide, script: flash.py }
+          - { name: flash-message, script: flash.py }
+          - { name: flash-none, script: flash.py }
+          - { name: swap, script: swap.py }
+          - { name: kill, script: kill.py }
+          - { name: sites, script: sites.py }
     runs-on: windows-2025
     timeout-minutes: 15
     steps:
@@ -75,12 +73,11 @@ jobs:
       - shell: pwsh
         env:
           PYTHONUTF8: 1
-          PART: ${{ matrix.part }}
           SHOTS: ${{ github.workspace }}\shots
         run: |
           Set-DisplayResolution -Width 1920 -Height 1080 -Force
           pip install -q websocket-client psutil pillow
-          python try/${{ matrix.script }} "$env:GITHUB_WORKSPACE\bundle\meow.exe" ${{ matrix.argument }}
+          python -u try/${{ matrix.script }} "$env:GITHUB_WORKSPACE\bundle\meow.exe" ${{ matrix.name }} 9400
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

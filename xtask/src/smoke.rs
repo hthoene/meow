@@ -41,7 +41,21 @@ const PAUSE: Duration = Duration::from_millis(100);
 type Part = fn(&Start<'_>, &str) -> Result<(), Error>;
 
 /// New parts are added here.
-const PARTS: [(&str, Part); 1] = [("pdf", pdf::check)];
+const PARTS: [(&str, Part); 13] = [
+    ("extensions", extensions::check),
+    ("private", private_windows::check),
+    ("protected", protected::check),
+    ("tabs", tabs::check),
+    ("transfer", transfer::check),
+    ("inspected", inspected::check),
+    ("pdf", pdf::check),
+    ("downloads", downloads::check),
+    ("sleep", sleep::check),
+    ("canvas", canvas::check),
+    ("above-page", above_page::check),
+    ("add-on", add_on::check),
+    ("installed", installed::check),
+];
 
 /// `args` go to Meow.
 pub(crate) fn check(root: &Path, args: &[&str]) -> Result<(), Error> {

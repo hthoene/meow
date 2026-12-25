@@ -40,6 +40,7 @@ mod databases;
 mod deliveries;
 mod dialogs;
 mod display;
+mod document_view;
 mod documents;
 mod downloads;
 mod drag_image;
@@ -94,10 +95,12 @@ mod tab_pages;
 #[cfg(not(target_os = "macos"))]
 mod title_bar;
 mod tools;
+mod try_accounts;
 #[cfg(target_os = "linux")]
 mod unfilled;
 mod web_requests;
 mod window;
+mod xml_text;
 mod zoom;
 
 pub use engine::CefEngine;

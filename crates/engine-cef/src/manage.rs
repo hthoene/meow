@@ -14,6 +14,25 @@ use crate::{
 /// The smallest file of the page that may do this.
 pub(crate) const PAGE: &str = "chrome://extensions/strings.m.js";
 
+/// Ends once the background worker runs, so that no later change meets it while it starts. Chromium would
+/// never stop a worker whose extension is switched off in that moment, and keep its process for minutes.
+/// A worker that fails never reports that it runs.
+const ENABLE: &str = "(async () => {
+    const { management, developerPrivate } = chrome;
+    const isStarted = new Promise((resolve) => {
+        developerPrivate.onItemStateChanged.addListener(({ item_id, event_type }) => {
+            if (item_id === '$ID' && event_type === 'SERVICE_WORKER_STARTED') resolve();
+        });
+    });
+    await management.setEnabled('$ID', true);
+    const { views } = await developerPrivate.getExtensionInfo('$ID');
+    const isStarting = ({ type, renderProcessId }) =>
+        type === 'EXTENSION_SERVICE_WORKER_BACKGROUND' && renderProcessId < 0;
+    if (views.some(isStarting)) {
+        await Promise.race([isStarted, new Promise((resolve) => setTimeout(resolve, 10000))]);
+    }
+})()";
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Change {
     Enable,
@@ -38,7 +57,7 @@ fn is_identifier(text: &str) -> bool {
 pub(crate) fn script(extension: &ExtensionId, change: Change) -> String {
     let id = &extension.0;
     match change {
-        Change::Enable => format!("chrome.management.setEnabled('{id}', true)"),
+        Change::Enable => ENABLE.replace("$ID", id),
         Change::Disable => format!("chrome.management.setEnabled('{id}', false)"),
         Change::Remove { .. } => format!("chrome.management.uninstall('{id}')"),
     }

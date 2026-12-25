@@ -35,6 +35,7 @@ pub(super) fn describe_host(environment: &Environment, settings: &Settings) -> H
         feature::REQUEST_FILTER,
         feature::NETWORK_RULES,
         feature::DOCUMENT_HOOK,
+        feature::DOCUMENT_VIEWER,
         feature::STORAGE_DIRECTORY,
     ];
     HostInfo::new(ApiVersion::CURRENT, environment.version, platform)

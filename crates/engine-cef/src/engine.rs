@@ -16,7 +16,6 @@ use meow_module_api::{
 
 use crate::{
     popup, privacy,
-    profile::Profile,
     quiet::Purpose,
     redirect,
     state::{Job, State, post, remind},
@@ -36,12 +35,6 @@ pub struct CefEngine {
 impl CefEngine {
     pub(crate) fn new(state: Rc<State>) -> Self {
         Self { state }
-    }
-
-    fn with_profile(&self, profile: ProfileId, action: impl FnOnce(&Profile)) {
-        if let Some(profile) = self.state.profile(profile) {
-            action(&profile);
-        }
     }
 
     pub(crate) fn with_window(&self, window: WindowId, action: impl FnOnce(&BrowserWindow)) {
@@ -77,7 +70,9 @@ impl Engine for CefEngine {
     }
 
     fn set_backdrop(&self, profile: ProfileId, backdrop: Backdrop) {
-        self.with_profile(profile, |known| self.state.set_backdrop(known, backdrop));
+        if let Some(profile) = self.state.profile(profile) {
+            self.state.set_backdrop(&profile, backdrop);
+        }
     }
 
     fn set_website_privacy(&self, profile: ProfileId, privacy: &WebsitePrivacy) {
@@ -329,6 +324,10 @@ impl Engine for CefEngine {
 
     fn decided_permissions(&self, profile: ProfileId) -> Vec<(PermissionSite, SitePermission)> {
         self.state.decided_permissions(profile)
+    }
+
+    fn change_view(&self, tab: TabId, look: &str) {
+        self.state.command_view(tab, "look", look);
     }
 
     fn certificate(&self, tab: TabId) -> Option<Certificate> {

@@ -90,7 +90,7 @@ thread_local! {
     static WATCHED: RefCell<HashMap<String, (V8Context, V8Value)>> = RefCell::default();
 }
 
-fn identifier(frame: &Frame) -> String {
+pub(crate) fn identifier(frame: &Frame) -> String {
     CefString::from(&frame.identifier()).to_string()
 }
 
