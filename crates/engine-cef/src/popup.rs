@@ -7,6 +7,7 @@
 
 mod appear;
 mod place;
+mod unfocused;
 mod window;
 
 use std::cell::{Cell, RefCell};
@@ -22,7 +23,7 @@ pub(crate) use self::{
     place::MIN_SIZE,
 };
 use self::{
-    appear::{resize_menu, show_drawn},
+    appear::{resize_menu, show_drawn, take_focus},
     place::{Alignment, MAX_SIZE, Place, max_menu_size},
     window::PopupWindow,
 };
@@ -77,8 +78,8 @@ pub(crate) struct Popup {
     /// When the popup closed because it lost the focus, in milliseconds since 1970.
     lost_focus_at: Cell<Option<f64>>,
     kind: Cell<Kind>,
-    /// Where the user is while a card appears that must not take the focus. Showing it always does, on
-    /// some systems only later.
+    /// Where the user is while a card appears that must not take the focus, on systems that may still give
+    /// it to the card, some of them only later.
     front: RefCell<Option<Window>>,
     is_loaded: Cell<bool>,
     /// The number of the last picture that it was asked for. It appears with that one.
@@ -179,6 +180,8 @@ pub(crate) fn show_card(
     place: meow_core::Rect,
     takes_focus: bool,
 ) {
+    let is_searching = || state::with(|state| state.is_searching(window)) == Some(true);
+    let takes_focus = takes_focus && !is_searching();
     let address = interface::menu_page(card);
     let (alignment, kind) = (Alignment::Start, Kind::Card { takes_focus });
     let popup = window.popup.window.borrow().clone();
@@ -191,7 +194,7 @@ pub(crate) fn show_card(
         follow_window(window);
         if takes_focus && window.popup.is_loaded.get() {
             window.popup.front.take();
-            popup.activate();
+            take_focus(window, &popup);
         }
     } else {
         let anchor = Anchor {
@@ -248,6 +251,13 @@ fn open(
         window.popup.view.replace(Some(view));
         window_create_top_level(Some(&mut popup));
     }
+}
+
+/// Whether the popup must leave the focus where the user is.
+pub(crate) fn is_quiet(window: WindowId) -> bool {
+    if std::env::var_os("MEOW_TRY_OLD").is_some() { return false; }
+    let window = state::with(|state| state.window(window)).flatten();
+    window.is_some_and(|window| window.popup.kind.get() == Kind::Card { takes_focus: false })
 }
 
 fn report(window: &BrowserWindow, is_open: bool) {

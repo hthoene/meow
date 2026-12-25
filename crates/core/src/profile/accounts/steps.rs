@@ -2,17 +2,14 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use meow_ui_protocol::{AccountId, QuestionTopic, TabId};
+use meow_ui_protocol::{AccountId, TabId};
 use tracing::error;
 
 use super::{
     Profile,
-    operation::{Goal, Operation, Stage, Wish},
+    operation::{Goal, Stage, Wish},
 };
-use crate::{
-    Domain, Extent, WebsiteData, WindowId, accounts::vault::Request, engine::Engine,
-    profile::questions::Asker, website::website_name,
-};
+use crate::{Domain, Extent, WebsiteData, accounts::vault::Request, engine::Engine};
 
 impl<E: Engine> Profile<E> {
     pub(super) fn begin_use(&mut self, wish: Wish) {
@@ -29,7 +26,8 @@ impl<E: Engine> Profile<E> {
         if place.is_none() || accounts.is_placed(wish.account) {
             if tab.account != place {
                 self.start_operation(Goal::Use(wish), Stage::Loading);
-                return self.ask_about_use();
+                self.show_accounts();
+                return self.leave_pages();
             }
             if wish.activates {
                 self.activate_now(wish.tab);
@@ -97,116 +95,11 @@ impl<E: Engine> Profile<E> {
         })
     }
 
-    pub(super) fn ask_about_use(&mut self) {
-        let Some(wish) = self.current_wish() else {
-            return;
-        };
-        self.show_accounts();
-        let mut tabs = self.affected(&wish);
-        tabs.retain(|tab| wish.is_from_user && !self.is_asleep(*tab));
-        self.enter_stage(Stage::Asking {
-            tabs: tabs.clone(),
-            is_used: false,
-        });
-        for tab in &tabs {
-            self.engine().ask_if_unused(*tab);
-        }
-        if tabs.is_empty() {
-            self.leave_pages();
-        }
-    }
-
-    /// The engine found out whether the user started something in a tab.
-    pub(in crate::profile) fn learn_use_for_accounts(&mut self, tab: TabId, used: bool) {
-        let Some(Operation {
-            stage: Stage::Asking { tabs, is_used },
-            ..
-        }) = &mut self.accounts.current
-        else {
-            return;
-        };
-        if !tabs.contains(&tab) {
-            return;
-        }
-        *is_used |= used;
-        tabs.retain(|known| *known != tab);
-        if !tabs.is_empty() {
-            return;
-        }
-        if *is_used {
-            self.ask_user();
-        } else {
-            self.leave_pages();
-        }
-    }
-
-    fn ask_user(&mut self) {
-        let Some(wish) = self.current_wish() else {
-            return;
-        };
-        let window = self
-            .window_of(wish.tab)
-            .and_then(|window| self.window(window));
-        let asked = window.and_then(|window| window.tabs.active());
-        let Some((asked, tab)) = asked.zip(self.tab(wish.tab)) else {
-            return self.give_up();
-        };
-        let list = &self.accounts.list;
-        let first = list
-            .website_of(wish.account)
-            .map(|website| website.first.id);
-        let from = self.former(wish.account).or(tab.account).or(first);
-        let names = from
-            .and_then(|from| list.name(from))
-            .zip(list.name(wish.account));
-        let Some((from, to)) = names else {
-            return self.give_up();
-        };
-        let website = website_name(&tab.shown.url);
-        self.enter_stage(Stage::Question(asked));
-        let topic = QuestionTopic::SwitchAccount { from, to };
-        self.ask(asked, website, None, topic, Asker::Account);
-    }
-
-    pub(in crate::profile) fn decide_switch(&mut self, is_wanted: bool) {
-        let stage = self.accounts.current.as_ref().map(|it| &it.stage);
-        if !matches!(stage, Some(Stage::Question(_))) {
-            return;
-        }
-        if is_wanted {
-            self.leave_pages();
-        } else {
-            self.give_up();
-        }
-    }
-
-    /// Another tab of this window becomes the visible one.
-    pub(in crate::profile) fn leave_other_switch_question(&mut self, window: WindowId, tab: TabId) {
-        let stage = self.accounts.current.as_ref().map(|it| &it.stage);
-        if let Some(Stage::Question(asked)) = stage
-            && *asked != tab
-            && self.window_of(*asked) == Some(window)
-        {
-            self.give_up();
-        }
-    }
-
-    /// The user goes on somewhere else instead of answering in this tab.
-    pub(in crate::profile) fn leave_switch_question(&mut self, tab: TabId) {
-        let stage = self.accounts.current.as_ref().map(|it| &it.stage);
-        if matches!(stage, Some(Stage::Question(asked)) if *asked == tab) {
-            self.give_up();
-        }
-    }
-
     /// Nothing has happened yet, and nothing will.
     pub(super) fn give_up(&mut self) {
         let Some(operation) = self.accounts.current.take() else {
             return;
         };
-        if let Stage::Question(tab) = operation.stage {
-            self.keep_questions(tab, |question| !matches!(question.asker, Asker::Account));
-        }
         if let Goal::Use(wish) = &operation.goal {
             self.forget_wish(wish);
         }
@@ -221,7 +114,8 @@ impl<E: Engine> Profile<E> {
         self.show_accounts();
     }
 
-    fn leave_pages(&mut self) {
+    /// Ends the pages at once, even if the user started something there.
+    pub(super) fn leave_pages(&mut self) {
         let Some(wish) = self.current_wish() else {
             return;
         };

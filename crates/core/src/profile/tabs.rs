@@ -223,7 +223,6 @@ impl<E: Engine> Profile<E> {
             return;
         };
         let (tab, at) = (shown.id(), shown.shown.last_used);
-        self.leave_other_switch_question(id, tab);
         self.close_old_card(id);
         self.tell_modules_activated(id, tab);
         if self.is_in_engine(tab) {

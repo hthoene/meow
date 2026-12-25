@@ -3,13 +3,12 @@
 //! To give an account the place of another one, Meow
 //!
 //! 1. loads what the new one stored earlier,
-//! 2. finds out whether the user started something in a tab that would load again, and asks them then,
-//! 3. closes the pages of all tabs that use what is about to change,
-//! 4. reads what the old one stored and saves it,
-//! 5. replaces it in the engine, which makes sure that nothing is left, and
-//! 6. loads the pages again.
+//! 2. closes the pages of all tabs that use what is about to change, without asking the user,
+//! 3. reads what the old one stored and saves it,
+//! 4. replaces it in the engine, which makes sure that nothing is left, and
+//! 5. loads the pages again.
 //!
-//! Whatever fails before the fifth step leaves the old account in its place. After that nobody knows what the
+//! Whatever fails before the fourth step leaves the old account in its place. After that nobody knows what the
 //! second storage contains. It then goes as a whole, and everything returns as it was saved.
 
 use std::time::Duration;
@@ -38,7 +37,7 @@ pub(super) struct Wish {
     pub(super) account: AccountId,
     /// Whether the tab only becomes the visible one with it.
     pub(super) activates: bool,
-    /// Whether the account goes again if the user decides against it.
+    /// Whether the account goes again if the user chooses another one before anything happened.
     pub(super) is_new: bool,
     /// Otherwise the tab only needs its own account back.
     pub(super) is_from_user: bool,
@@ -74,13 +73,6 @@ pub(super) enum Goal {
 pub(super) enum Stage {
     /// What the new account stored.
     Loading,
-    /// The engine finds out whether the tabs are in use.
-    Asking {
-        tabs: Vec<TabId>,
-        is_used: bool,
-    },
-    /// The user decides, in this tab.
-    Question(TabId),
     Unloading(Vec<TabId>),
     Reading,
     Storing,
@@ -122,10 +114,7 @@ impl Operation {
 
     /// Whether nothing has happened yet.
     pub(super) fn can_stop(&self) -> bool {
-        matches!(
-            self.stage,
-            Stage::Loading | Stage::Asking { .. } | Stage::Question(_)
-        )
+        matches!(self.stage, Stage::Loading)
     }
 }
 
@@ -192,16 +181,13 @@ impl<E: Engine> Profile<E> {
 
     /// Goes on with this, and notices if it takes too long. Returns the number of the step.
     pub(super) fn enter_stage(&mut self, stage: Stage) -> u32 {
-        let has_limit = !matches!(stage, Stage::Question(_));
         if let Some(operation) = &mut self.accounts.current {
             operation.stage = stage;
         }
         let step = self.accounts.last_step.wrapping_add(1).max(1);
         self.accounts.last_step = step;
-        if has_limit {
-            let reminder = Reminder::AccountStep(step);
-            self.engine().remind(self.id(), reminder, PATIENCE);
-        }
+        let reminder = Reminder::AccountStep(step);
+        self.engine().remind(self.id(), reminder, PATIENCE);
         step
     }
 
@@ -233,7 +219,7 @@ impl<E: Engine> Profile<E> {
         match (&operation.stage, answer) {
             (Stage::Loading, Answer::Loaded(Some(data))) => {
                 operation.added = data;
-                self.ask_about_use();
+                self.leave_pages();
             }
             (Stage::Storing, Answer::Saved(true)) => self.finish_storing(),
             (Stage::Forgetting, Answer::Kept(is_done)) => {

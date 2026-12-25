@@ -13,6 +13,7 @@ use meow_core::{
 use crate::{
     client::Role,
     state::{self, State},
+    tab::End,
 };
 
 /// Something that waits for an answer.
@@ -292,7 +293,13 @@ wrap_jsdialog_handler! {
                     callback.cont(0, None);
                     return;
                 }
-                let closes = state.with_tab(tab, |tab| tab.end.is_some()) == Some(true);
+                let end = state.with_tab(tab, |tab| tab.end).flatten();
+                if end == Some(End::Unload) {
+                    // The page goes in any case.
+                    callback.cont(1, None);
+                    return;
+                }
+                let closes = end.is_some();
                 let waiting = Waiting::Leave(callback.clone());
                 state.open_dialog(tab, browser, DialogKind::Leave { closes }, waiting);
             });

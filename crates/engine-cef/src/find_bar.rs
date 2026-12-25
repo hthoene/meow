@@ -12,8 +12,10 @@ use meow_core::{FindResult, FindStep, TabEvent, TabId};
 use crate::{
     client::Role,
     early_typing::EarlyTyping,
+    popup,
     state::{self, Job, State, post},
     tab::{self, pixels},
+    window::BrowserWindow,
 };
 
 const PAGE: &str = "meow://ui/find-bar.html";
@@ -99,6 +101,18 @@ impl State {
             // CEF moves the focus to a page a moment later. The field still has to take keys until then.
             post(Job::EndEarlyTyping(early));
         }
+    }
+
+    /// Whether the user types into the find bar of the visible tab.
+    pub(crate) fn is_searching(&self, window: &BrowserWindow) -> bool {
+        let bar = || {
+            let tab = window.active.get()?;
+            let bar = self.find_bar(tab)?;
+            let is_active = self.tab_window(tab)?.is_active() != 0;
+            let is_early = bar.early.as_ref().is_some_and(EarlyTyping::has_focus);
+            Some(is_active && (is_early || bar.view.has_focus() != 0))
+        };
+        bar() == Some(true)
     }
 
     pub(crate) fn place_find_bar(&self, id: TabId) {
@@ -209,13 +223,19 @@ fn bounds(page_width: i32, size: &Size, current: Option<&Rect>) -> Rect {
 }
 
 wrap_focus_handler! {
-    pub(crate) struct Focus;
+    pub(crate) struct Focus {
+        role: Role,
+    }
 
     impl FocusHandler {
         /// The page wants the focus as soon as it loads. Nobody sees it yet, and it would then miss the
-        /// focus when it appears.
+        /// focus when it appears. A card would even take it from the window where the user types.
         fn on_set_focus(&self, _browser: Option<&mut Browser>, source: FocusSource) -> i32 {
-            (source == FocusSource::NAVIGATION).into()
+            let is_unwanted = match self.role {
+                Role::Menu(window) => popup::is_quiet(window),
+                _ => true,
+            };
+            (source == FocusSource::NAVIGATION && is_unwanted).into()
         }
     }
 }

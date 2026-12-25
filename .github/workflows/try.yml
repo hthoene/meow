@@ -44,6 +44,34 @@ jobs:
           path: target/bundle/x86_64-pc-windows-msvc/debug
           compression-level: 1
           retention-days: 2
+  smoke:
+    needs: plan
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: ui/package.json
+          package-manager-cache: false
+      - uses: ./.github/actions/prepare
+        with:
+          key: smoke
+      - id: smoke
+        continue-on-error: true
+        run: xtask smoke
+      - name: Smoke test without the fix, which has to fail
+        shell: pwsh
+        env:
+          MEOW_TRY_OLD: 1
+        run: |
+          xtask smoke
+          if ($LASTEXITCODE -eq 0) { throw 'passed without the fix' }
+          exit 0
+      - if: steps.smoke.outcome == 'failure'
+        run: exit 1
   try:
     needs: [plan, windows]
     if: always() && needs.plan.result == 'success' && needs.windows.result != 'cancelled'
@@ -51,9 +79,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: plain, argument: new plain dark }
-          - { name: moved, argument: new moved dark }
-          - { name: quiet, argument: new quiet dark }
+          - { name: new-focus-dark, argument: new focus dark }
+          - { name: old-focus-dark, argument: old focus dark }
     runs-on: windows-2025
     timeout-minutes: 15
     steps:

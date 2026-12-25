@@ -167,9 +167,7 @@ impl<E: Engine> Profile<E> {
 
     /// The tab is gone. `had_page` says whether the second storage had to do with it until now.
     pub(in crate::profile) fn forget_account_of(&mut self, tab: TabId, had_page: bool) {
-        self.leave_switch_question(tab);
         self.forget_wishes_of(tab);
-        self.learn_use_for_accounts(tab, false);
         self.miss_page(tab);
         if had_page {
             self.want(Goal::Save);

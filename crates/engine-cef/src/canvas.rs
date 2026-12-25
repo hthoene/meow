@@ -182,7 +182,7 @@ pub(crate) fn show_window(window: &Window) {
 /// this one. A window without the focus even stays where it was before.
 pub(crate) fn show_above_page(window: &Window) {
     show_window(window);
-    if std::env::var_os("MEOW_TRY_OLD").is_none() { window.bring_to_top(); }
+    window.bring_to_top();
 }
 
 /// The same for a new window, or if only the colour of Meow has changed.

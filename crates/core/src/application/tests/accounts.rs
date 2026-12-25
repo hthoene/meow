@@ -6,10 +6,7 @@ use std::collections::BTreeMap;
 
 use serde_json::{Value, json};
 
-use super::{
-    fake_accounts::AccountCall,
-    fixture::{Fixture, wait},
-};
+use super::{fake_accounts::AccountCall, fixture::Fixture};
 use crate::{
     Domain, EventHandler, PagePlace, ProfileEvent, ProfileId, Reminder, TabEvent, TabId,
     WebsiteData, WindowEvent,
@@ -25,8 +22,6 @@ const CLUB: u32 = HOME + 2;
 struct Accounts {
     fixture: Fixture,
     storage: BTreeMap<Domain, String>,
-    /// The tabs in which the user started something.
-    used: Vec<u32>,
     /// The engine cannot read or replace anything.
     is_broken: bool,
 }
@@ -36,7 +31,6 @@ impl Accounts {
         Self {
             fixture,
             storage: BTreeMap::new(),
-            used: Vec::new(),
             is_broken: false,
         }
     }
@@ -56,12 +50,6 @@ impl Accounts {
         let mut calls = Vec::new();
         loop {
             let new = self.fixture.calls();
-            for call in &new {
-                if let Some(tab) = call.strip_prefix("ask ").and_then(|tab| tab.parse().ok()) {
-                    let is_used = self.used.contains(&tab);
-                    self.fixture.tab(tab, TabEvent::UseKnown { is_used });
-                }
-            }
             let next = self.fixture.engine.0.borrow_mut().account_calls.pop_front();
             let is_done = new.is_empty() && next.is_none();
             calls.extend(new);
@@ -157,20 +145,6 @@ impl Accounts {
         self.fixture.take().1[0]["state"]["tabs"][tab]["question"].clone()
     }
 
-    /// Reads the question for a while and then answers it.
-    fn reply(&mut self, tab: usize, answer: &str) -> Vec<String> {
-        let id = self.question(tab)["id"].clone();
-        let place = json!({"x": 0.0, "y": 0.0, "width": 9.0, "height": 9.0});
-        let show = json!({"type": "showQuestion", "id": id, "place": place, "focus": false});
-        self.fixture.send(&show);
-        self.fixture
-            .window(1, WindowEvent::PopupChanged { is_open: true });
-        wait(500);
-        let answer = json!({"type": "answerQuestion", "id": id, "answer": {"type": answer}});
-        self.fixture.send(&answer);
-        self.settle()
-    }
-
     /// Stops when the engine should replace one account with another.
     fn settle_until_replacing(&mut self) {
         loop {
@@ -178,8 +152,7 @@ impl Accounts {
             match next {
                 Some(AccountCall::Replace(..)) => return,
                 Some(call) => self.answer(call),
-                None if self.wait_for_files() => {}
-                None => self.fixture.tab(2, TabEvent::UseKnown { is_used: false }),
+                None => assert!(self.wait_for_files(), "nothing gets replaced"),
             }
         }
     }
@@ -251,22 +224,15 @@ fn the_tabs_of_the_former_account_wait_for_a_click() {
 }
 
 #[test]
-fn meow_asks_before_something_is_lost() {
+fn tabs_in_use_change_their_account_without_a_question() {
     let mut accounts = Accounts::with_work();
-    accounts.used.push(2);
-    accounts.add(2, "Club", None);
-    let topic = json!({"type": "switchAccount", "from": "Work", "to": "Club"});
-    assert_eq!(accounts.question(1)["topic"], topic);
-    assert_eq!(accounts.signed_in(), Some("work"));
-    let calls = accounts.reply(1, "decline");
-    assert!(
-        !calls.iter().any(|call| call.starts_with("unload")),
-        "{calls:?}"
-    );
-    assert_eq!(accounts.shown(), ["-", "Work"]);
-
-    accounts.add(2, "Club", None);
-    accounts.reply(1, "accept");
+    accounts.command(&json!({"type": "add", "tab": 2, "name": "Club", "first": null}));
+    let mut calls = accounts.fixture.calls();
+    assert_eq!(accounts.question(1), Value::Null);
+    calls.extend(accounts.settle());
+    // The engine would say that the tab is in use.
+    assert!(!calls.contains(&"ask 2".to_owned()), "{calls:?}");
+    assert_eq!(accounts.question(1), Value::Null);
     assert_eq!(accounts.signed_in(), None);
     assert_eq!(accounts.shown(), ["-", "Club"]);
 }
