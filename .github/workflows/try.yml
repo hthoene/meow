@@ -1,0 +1,47 @@
+name: Windows try
+on:
+  push:
+    branches: [windows-keyboard-try]
+permissions:
+  contents: read
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: 0
+  CEF_PATH: ${{ github.workspace }}/.cef
+jobs:
+  try:
+    name: try ${{ matrix.state }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - state: before
+            ref: 253cfd6fcf17035b64c90ce3ef40eefe8eca9bf9
+          - state: after
+            ref: ''
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ matrix.ref }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: try
+          path: checks
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: ui/package.json
+          package-manager-cache: false
+      - uses: ./.github/actions/prepare
+        with:
+          key: smoke
+      - run: xtask bundle
+      - shell: pwsh
+        env:
+          PYTHONUTF8: 1
+        run: |
+          pip install -q websocket-client psutil pillow
+          python checks/try/check.py (Resolve-Path target/bundle/*/*/meow.exe | Select-Object -First 1).Path
