@@ -14,13 +14,19 @@ meow-module-api.workspace = true
 meow-ui-protocol.workspace = true
 rfd.workspace = true
 sys-locale.workspace = true
+thiserror.workspace = true
+zeroize.workspace = true
 
 [target.'cfg(unix)'.dependencies]
+aes-siv.workspace = true
 libc.workspace = true
+ring.workspace = true
 
 [target.'cfg(target_os = "macos")'.dependencies]
+core-foundation.workspace = true
 objc2-app-kit.workspace = true
 objc2-foundation.workspace = true
+security-framework.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 windows.workspace = true

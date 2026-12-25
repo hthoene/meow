@@ -1,3 +1,5 @@
+#[path = "windows/data_protection.rs"]
+mod data_protection;
 #[path = "windows/default_browser.rs"]
 mod default_browser;
 #[path = "windows/entries.rs"]
@@ -31,6 +33,7 @@ use windows_sys::{
 };
 
 pub(crate) use self::{
+    data_protection::{open_secret, protect_secret},
     default_browser::{announce_programs, choose_default_browser, is_default_browser},
     entries::{create_entry, has_entry, identify_window, remove_entry},
 };

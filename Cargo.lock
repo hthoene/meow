@@ -1915,17 +1915,23 @@ dependencies = [
 name = "meow-platform"
 version = "0.1.5"
 dependencies = [
+ "aes-siv",
  "arboard",
+ "core-foundation",
  "libc",
  "meow-module-api",
  "meow-ui-protocol",
  "objc2-app-kit",
  "objc2-foundation",
  "rfd",
+ "ring",
+ "security-framework",
  "sys-locale",
  "tempfile",
+ "thiserror 2.0.21",
  "windows",
  "windows-sys 0.61.2",
+ "zeroize",
 ]
 
 [[package]]

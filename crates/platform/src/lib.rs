@@ -2,6 +2,7 @@
 
 mod clipboard;
 mod entries;
+mod secret;
 
 use std::{
     fs,
@@ -11,6 +12,9 @@ use std::{
 pub use clipboard::Clipboard;
 pub use entries::{Entry, EntryIcon, create_entry, remove_entry, restore_entry};
 use meow_ui_protocol::BrowserKind;
+pub use secret::{
+    OpenedSecret, ProtectedSecret, Protection, SecretError, open_secret, protect_secret,
+};
 
 #[cfg_attr(target_os = "windows", path = "windows.rs")]
 #[cfg_attr(target_os = "linux", path = "linux.rs")]
