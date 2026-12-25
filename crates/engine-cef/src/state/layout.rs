@@ -4,7 +4,7 @@ use cef::{
     Browser, BrowserView, CefString, ImplBrowserView, ImplDisplay, ImplView, ImplWindow, Rect,
     Size, Window,
 };
-use meow_core::{Insets, TabId, WindowId};
+use meow_core::{Insets, TabEvent, TabId, WindowId};
 
 use super::State;
 use crate::{canvas, tab::pixels, window::BrowserWindow};
@@ -107,6 +107,18 @@ impl State {
             window.set_title(Some(&CefString::from(title.as_str())));
         }
         self.report_zoom(id);
+    }
+
+    /// Chromium knows every tab as a window of its own and can bring a hidden one to the front.
+    pub(crate) fn report_shown(&self, id: TabId) {
+        let is_active = |owner: &BrowserWindow| owner.active.get() == Some(id);
+        // The system may report the activation of a tab that is hidden again.
+        let is_visible = |window: Window| window.is_visible() != 0;
+        if self.window_of(id).is_some_and(|owner| !is_active(&owner))
+            && self.tab_window(id).is_some_and(is_visible)
+        {
+            self.emit_for_tab(id, TabEvent::Shown);
+        }
     }
 
     /// Hides the page of a window whose visible tab has none.

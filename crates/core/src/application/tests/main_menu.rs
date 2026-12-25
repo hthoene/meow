@@ -31,6 +31,23 @@ fn entries_lead_where_their_shortcuts_lead() {
 }
 
 #[test]
+fn the_page_with_the_extensions_opens_only_once() {
+    let mut fixture = Fixture::new();
+    let (calls, _) = choose(&mut fixture, "extensions");
+    assert!(calls.contains(&"open chrome://extensions/ in 1".to_owned()));
+    fixture.send(&json!({"type": "activateTab", "id": 1}));
+    let (calls, _) = choose(&mut fixture, "extensions");
+    assert_eq!(calls, ["show 2"]);
+
+    fixture.send(&json!({"type": "activateTab", "id": 1}));
+    fixture.take();
+    fixture.tab(2, TabEvent::Shown);
+    let (calls, messages) = fixture.take();
+    assert_eq!(calls, ["show 2"]);
+    assert_eq!(messages[0]["type"], "tabActivated");
+}
+
+#[test]
 fn the_interface_shows_the_size_of_a_page_only_when_it_changes() {
     let mut fixture = Fixture::new();
     fixture.send(&json!({"type": "zoom", "id": 1, "step": "enlarge"}));

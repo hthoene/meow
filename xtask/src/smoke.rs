@@ -6,6 +6,7 @@ mod above_page;
 mod accounts;
 mod add_on;
 mod canvas;
+mod chrome_pages;
 mod downloads;
 mod extensions;
 mod external;
@@ -43,8 +44,8 @@ type Part = fn(&Start<'_>, &str) -> Result<(), Error>;
 
 /// New parts are added here.
 const PARTS: [(&str, Part); 2] = [
-    ("above-page-1", above_page::check),
-    ("above-page-2", above_page::check),
+    ("chrome-pages-1", chrome_pages::check),
+    ("chrome-pages-2", chrome_pages::check),
 ];
 
 /// `args` go to Meow.

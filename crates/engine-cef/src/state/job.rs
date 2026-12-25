@@ -23,6 +23,7 @@ pub(crate) enum Job {
     Layout(WindowId),
     HideBackground,
     ReportWindow(WindowId),
+    ReportShown(TabId),
     ShowPopup(WindowId, i32),
     ClosePopup(WindowId),
     /// If the suggestions were needed only so often.
@@ -107,6 +108,7 @@ impl State {
             Job::Layout(id) => for_window(id, Self::layout),
             Job::HideBackground => self.hide_background(),
             Job::ReportWindow(id) => for_window(id, Self::report_window),
+            Job::ReportShown(id) => self.report_shown(*id),
             Job::ShowPopup(id, picture) => {
                 if let Some(window) = self.window(*id) {
                     popup::show(&window, *picture);

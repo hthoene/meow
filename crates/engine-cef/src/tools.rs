@@ -13,7 +13,6 @@ pub(crate) const PRINT: i32 = 35003;
 pub(crate) const SAVE_PAGE: i32 = 35004;
 const OPEN_FILE: i32 = 40000;
 const DEV_TOOLS_CONSOLE: i32 = 40005;
-const MANAGE_EXTENSIONS: i32 = 40022;
 const DEV_TOOLS_INSPECT: i32 = 40023;
 const DEV_TOOLS_TOGGLE: i32 = 40237;
 const TASK_MANAGER: i32 = 40286;
@@ -22,7 +21,6 @@ const fn command(tool: EngineTool) -> i32 {
     match tool {
         EngineTool::Print => PRINT,
         EngineTool::FullScreen => FULLSCREEN,
-        EngineTool::Extensions => MANAGE_EXTENSIONS,
         EngineTool::ReloadCompletely => RELOAD_BYPASSING_CACHE,
         EngineTool::SavePage => SAVE_PAGE,
         EngineTool::OpenFile => OPEN_FILE,
