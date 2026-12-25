@@ -19,8 +19,8 @@ zeroize.workspace = true
 
 [target.'cfg(unix)'.dependencies]
 aes-siv.workspace = true
+getrandom.workspace = true
 libc.workspace = true
-ring.workspace = true
 
 [target.'cfg(target_os = "macos")'.dependencies]
 core-foundation.workspace = true
