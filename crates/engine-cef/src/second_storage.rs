@@ -21,6 +21,7 @@ mod window;
 use std::{
     cell::{Cell, RefCell},
     collections::{BTreeMap, BTreeSet},
+    time::{Duration, Instant},
 };
 
 use cef::{
@@ -71,6 +72,10 @@ pub(crate) fn is_empty_page(address: &str) -> bool {
     address.ends_with(EMPTY_PAGE)
 }
 
+/// How long Chrome may take to notice that Meow shows another tab. Until then, extensions open the next tab
+/// in the storage of the former one.
+const NOTICE_TIME: Duration = Duration::from_secs(2);
+
 /// What a profile knows about its second storage.
 #[derive(Default)]
 pub(crate) struct Accounts {
@@ -84,6 +89,8 @@ pub(crate) struct Accounts {
     changed: RefCell<BTreeSet<String>>,
     /// What tells whether a website changed since it was read.
     digests: RefCell<BTreeMap<Domain, u64>>,
+    /// When an extension last opened a tab from one with another account.
+    last_opened: Cell<Option<Instant>>,
 }
 
 /// The storage as long as it exists, see above.
@@ -136,6 +143,16 @@ impl Accounts {
     pub(crate) fn is_used_by(&self, browser: &Browser) -> bool {
         let context = browser.host().and_then(|host| host.request_context());
         context.is_some_and(|context| self.has(&context))
+    }
+
+    pub(crate) fn note_opened(&self) {
+        self.last_opened.set(Some(Instant::now()));
+    }
+
+    /// Whether Chrome may still believe that the user looks at a tab with another account.
+    pub(crate) fn has_just_opened(&self) -> bool {
+        let last = self.last_opened.get();
+        last.is_some_and(|last| last.elapsed() < NOTICE_TIME)
     }
 
     fn is_window(&self, browser: &Browser) -> bool {
