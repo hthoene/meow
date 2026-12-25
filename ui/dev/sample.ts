@@ -126,6 +126,7 @@ const MODULE_BUTTON: ModuleButton = {
  * `addOns=running,off,failed,unusable` shows add-ons, `offer=first`, `more`, `older` or `failed` is the chosen file.
  * `protected` gives the second profile a password, and `restart` makes Meow restart for the one of the first.
  * `zoom=125` is the size of the first page, `blocked=2` are its pop-ups.
+ * `accounts=3` gives the first website that many, see `accounts.ts`.
  * `private` shows a private window, `update=ready&updates=notify` shows an update, and `update=noKey` an obstacle.
  */
 export function createState(options: URLSearchParams): BrowserState {

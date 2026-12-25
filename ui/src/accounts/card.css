@@ -1,0 +1,54 @@
+@import url('../menus/menu.css');
+@import url('../menus/card.css');
+@import url('./form.css');
+
+:root {
+  --menu-width: 17rem;
+  --panel-width: var(--menu-width);
+}
+
+.meow-account-row {
+  --edit-size: var(--s2g-space-6);
+  --edit-place: calc(var(--s2g-space-3) + var(--s2g-icon-size) + var(--s2g-space-1));
+
+  position: relative;
+}
+
+.s2g-action-menu [role='menu'] .meow-account-row > [role] {
+  padding-inline-end: calc(var(--edit-place) + var(--edit-size));
+}
+
+.meow-account-edit {
+  position: absolute;
+  inset-block-start: calc(50% - var(--edit-size) / 2);
+  inset-inline-end: var(--edit-place);
+  display: grid;
+  place-items: center;
+  inline-size: var(--edit-size);
+  block-size: var(--edit-size);
+  padding: 0;
+  border: 0;
+  border-radius: var(--s2g-radius-sm);
+  background: transparent;
+  color: var(--s2g-accent-text);
+  cursor: pointer;
+  opacity: 0;
+
+  &:hover {
+    background: var(--s2g-surface-sunken);
+  }
+
+  &:focus-visible {
+    outline: var(--s2g-focus-width) solid var(--s2g-accent-text);
+    outline-offset: calc(-1 * var(--s2g-focus-width));
+  }
+
+  .meow-account-row:is(:hover, :has(:focus-visible)) > & {
+    opacity: 1;
+  }
+
+  /* Without a pointer that hovers, nothing else shows that it exists. */
+  @media (hover: none) {
+    opacity: 1;
+  }
+}
