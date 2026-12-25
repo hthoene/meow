@@ -57,14 +57,11 @@
   --tab-shrink: 84;
 
   anchor-scope: --tab-sound;
-
-  /* Icon, sign and close button always fit side by side. */
   min-inline-size: var(--signed-tab-min-width);
 }
 
 :root:not([data-side-tabs]) .meow-tab[data-signs][data-pinned] {
   inline-size: var(--folded-group-width);
-  min-inline-size: 0;
 }
 
 .meow-tab[data-recording][data-sound] {
@@ -94,44 +91,12 @@
   }
 }
 
-/* Beside the icon and a sign, the title needs the room of a slim close button for longer. In groups of the bar, the
-   icon is missing. */
-@container tab (inline-size < 7rem) {
-  :is(.meow-tabs > .meow-tab[data-signs], .meow-tab[data-recording][data-sound]) > * {
-    --close-size: var(--s2g-space-4);
-    --close-inset: var(--s2g-border-width);
-  }
-}
-
-@container tab (inline-size < 8.5rem) {
-  :is(.meow-tabs, [data-side-tabs] .meow-group) > .meow-tab[data-recording][data-sound] > * {
-    --close-size: var(--s2g-space-4);
-    --close-inset: var(--s2g-border-width);
-  }
-}
-
 /* Only one sign leaves room for the title. Recording matters more. */
-@container tab (inline-size < 7rem) {
-  .meow-tabs > .meow-tab[data-recording] {
-    & > .meow-tab-sound,
-    & .meow-tab-signs::after {
-      display: none;
-    }
-  }
-}
-
-@container tab (inline-size < 5.5rem) {
+@container tab (inline-size < 8.125rem) {
   .meow-tab[data-recording] {
     & > .meow-tab-sound,
     & .meow-tab-signs::after {
       display: none;
     }
-  }
-}
-
-/* Only icon and sign fit. They keep their place, which leaves the close button its own. */
-@container tab (inline-size < 5.375rem) {
-  .meow-tabs > .meow-tab[data-signs] :is(.meow-tab-title, .meow-tab-account) {
-    display: none;
   }
 }

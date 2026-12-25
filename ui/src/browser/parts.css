@@ -31,10 +31,23 @@
   --new-tab-gap: round(var(--s2g-space-1), var(--screen-pixel, 1px));
   --group-gap: round(var(--s2g-space-1), var(--screen-pixel, 1px));
   --tab-width: round(15rem, var(--screen-pixel, 1px));
-  --tab-min-width: round(2.5rem, var(--screen-pixel, 1px));
+  --pinned-tab-width: round(2.5rem, var(--screen-pixel, 1px));
+
+  /* Icon, close button and the start of the title always fit side by side. */
+  --title-start: 1.25rem;
+  --tab-min-width: round(
+    up,
+    2 * var(--s2g-border-width) + 3 * var(--s2g-space-2) + var(--s2g-icon-size) +
+      var(--title-start) + var(--s2g-space-6),
+    var(--screen-pixel, 1px)
+  );
   --group-head-width: round(2.5rem, var(--screen-pixel, 1px));
   --folded-group-width: round(3.75rem, var(--screen-pixel, 1px));
-  --signed-tab-min-width: round(4.5rem, var(--screen-pixel, 1px));
+  --signed-tab-min-width: round(
+    up,
+    var(--tab-min-width) + var(--sign-width) - var(--s2g-space-1) / 2,
+    var(--screen-pixel, 1px)
+  );
   --side-gap: round(0.125rem, var(--screen-pixel, 1px));
 
   /* What the system hides of the window at each edge. */

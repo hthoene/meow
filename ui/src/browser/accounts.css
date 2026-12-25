@@ -29,10 +29,14 @@
     max-inline-size: none;
     margin-inline-end: var(--close-room, 0);
     text-overflow: clip;
-    mask-image: linear-gradient(to left, transparent, var(--s2g-text) var(--s2g-space-4));
+    mask-image: linear-gradient(to left, transparent, var(--s2g-text) min(var(--s2g-space-4), 40%));
 
     &:dir(rtl) {
-      mask-image: linear-gradient(to right, transparent, var(--s2g-text) var(--s2g-space-4));
+      mask-image: linear-gradient(
+        to right,
+        transparent,
+        var(--s2g-text) min(var(--s2g-space-4), 40%)
+      );
     }
 
     & + .meow-tab-title {
@@ -41,10 +45,6 @@
   }
 
   :root:not([data-side-tabs]) .meow-tab[data-pinned] & {
-    display: none;
-  }
-
-  @container tab (inline-size < 3.5rem) {
     display: none;
   }
 }

@@ -33,9 +33,6 @@
 }
 
 .meow-tab {
-  --close-size: var(--s2g-space-6);
-  --close-inset: var(--s2g-space-1);
-
   position: relative;
   display: flex;
 
@@ -96,7 +93,7 @@
 
     /* The title leaves room for the close button while it is visible, and always for the pin. */
     @container tab style(--close-shown: 1) {
-      --close-room: calc(var(--close-size) + var(--close-inset) - var(--s2g-space-1));
+      --close-room: var(--s2g-space-6);
     }
   }
 
@@ -150,10 +147,14 @@
   margin-inline-end: var(--close-room, 0);
   overflow: hidden;
   white-space: nowrap;
-  mask-image: linear-gradient(to left, transparent, var(--s2g-text) var(--s2g-space-4));
+  mask-image: linear-gradient(to left, transparent, var(--s2g-text) min(var(--s2g-space-4), 40%));
 
   &:dir(rtl) {
-    mask-image: linear-gradient(to right, transparent, var(--s2g-text) var(--s2g-space-4));
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      var(--s2g-text) min(var(--s2g-space-4), 40%)
+    );
   }
 }
 
@@ -206,10 +207,10 @@
 
 .meow-tab-close {
   position: absolute;
-  inset-inline-end: var(--close-inset);
+  inset-inline-end: var(--s2g-space-1);
   display: grid;
   place-items: center;
-  inline-size: var(--close-size);
+  inline-size: var(--s2g-space-6);
   block-size: var(--s2g-space-6);
   border-radius: var(--s2g-radius-sm);
   opacity: 0;
@@ -230,51 +231,11 @@
   }
 }
 
-/* In narrow tabs, the close button is slim. It leaves room for the start of the title and never reaches the middle
-   of the tab, where people click to select it. */
-@container tab (inline-size < 5.5rem) {
-  .meow-tab > * {
-    --close-size: var(--s2g-space-4);
-    --close-inset: var(--s2g-border-width);
-  }
-}
-
-/* Too narrow for a title. The icon stands in the middle. */
-@container tab (inline-size < 4rem) {
-  .meow-tabs > .meow-tab > [role='tab'] {
-    justify-content: center;
-
-    & > :is(.meow-tab-title, .meow-tab-account) {
-      display: none;
-    }
-  }
-}
-
-@container tab (inline-size < 3.5rem) {
-  .meow-tab-title {
-    display: none;
-  }
-
-  .meow-tab > [role='tab'] {
-    justify-content: center;
-  }
-}
-
-/* The icon fades where the close button covers it. */
-@container tab (inline-size < 2.875rem) and style(--close-shown: 1) {
-  .meow-site-icon {
-    mask-image: linear-gradient(to left, transparent 25%, var(--s2g-text) 60%);
-
-    &:dir(rtl) {
-      mask-image: linear-gradient(to right, transparent 25%, var(--s2g-text) 60%);
-    }
-  }
-}
-
 /* Pinned tabs only show their icon, except in a list at the side. */
 :root:not([data-side-tabs]) .meow-tab[data-pinned] {
   flex: none;
-  inline-size: var(--tab-min-width);
+  min-inline-size: 0;
+  inline-size: var(--pinned-tab-width);
 
   & > [role='tab'] {
     justify-content: center;

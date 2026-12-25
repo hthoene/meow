@@ -191,6 +191,7 @@ export class TabBar {
     const open = this.#groupsToOpen(state);
     const isSame =
       open.size === this.#open.size && [...open].every((group) => this.#open.has(group));
+    if (isSame && !isFirst) this.#reveal(this.#activeButton());
     if (isSame) return;
     this.#open = open;
     const items = this.#itemsOf(state);

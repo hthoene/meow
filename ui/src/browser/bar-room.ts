@@ -3,7 +3,7 @@ import type { Lengths } from './open-groups.ts';
 /** The sizes in the styles that the length of the tabs depends on. */
 const SIZES = [
   '--tab-width',
-  '--tab-min-width',
+  '--pinned-tab-width',
   '--tab-height',
   '--group-head-width',
   '--folded-group-width',
@@ -58,7 +58,7 @@ export class BarRoom {
     return {
       available: this.#available(styles, 'width'),
       tab: size('--tab-width'),
-      pinned: size('--tab-min-width'),
+      pinned: size('--pinned-tab-width'),
       signedPinned: size('--folded-group-width'),
       head: size('--group-head-width'),
       folded: size('--folded-group-width'),
