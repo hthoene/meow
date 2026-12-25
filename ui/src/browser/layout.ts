@@ -81,6 +81,8 @@ export class BarLayout {
     const size = [height, left, right].join();
     if (size === this.#reported) return;
     this.#reported = size;
+    const { style } = document.documentElement;
+    style.setProperty('--page-inset', `${String(height)}px ${String(right)}px 0 ${String(left)}px`);
     this.#send({ type: 'resized', height, left, right });
   }
 }

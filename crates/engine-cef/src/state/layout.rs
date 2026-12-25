@@ -4,7 +4,7 @@ use cef::{
     Browser, BrowserView, CefString, ImplBrowserView, ImplDisplay, ImplView, ImplWindow, Rect,
     Size, Window,
 };
-use meow_core::{Insets, TabId};
+use meow_core::{Insets, TabId, WindowId};
 
 use super::State;
 use crate::{canvas, tab::pixels, window::BrowserWindow};
@@ -107,6 +107,22 @@ impl State {
             window.set_title(Some(&CefString::from(title.as_str())));
         }
         self.report_zoom(id);
+    }
+
+    /// Hides the page of a window whose visible tab has none.
+    pub(crate) fn show_nothing(&self, window: WindowId) {
+        let Some(owner) = self.window(window) else {
+            return;
+        };
+        let previous = owner.active.take();
+        if let Some(window) = owner.native() {
+            window.set_title(None);
+        }
+        if let Some(previous) = previous.and_then(|tab| self.tab_window(tab)) {
+            previous.hide();
+            // The keyboard must not go on with a page that nobody sees.
+            owner.focus_interface();
+        }
     }
 
     /// The system shows the title of the active page, for example in the task bar.

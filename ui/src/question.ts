@@ -22,16 +22,19 @@ export function iconOf(permission: Permission): string {
   return PERMISSION_ICONS[permission] ?? 'permission';
 }
 
-type DialogTopic = Extract<QuestionTopic, { type: 'message' | 'leave' | 'signIn' }>;
+export type DialogTopic = Extract<
+  QuestionTopic,
+  { type: 'message' | 'leave' | 'switchAccount' | 'signIn' }
+>;
 type WishTopic = Exclude<QuestionTopic, DialogTopic>;
 
 /** Whether something waits for the answer, and the user cannot go on there without one. */
 export function isDialog(topic: QuestionTopic): topic is DialogTopic {
-  return topic.type === 'message' || topic.type === 'leave' || topic.type === 'signIn';
+  return ['message', 'leave', 'switchAccount', 'signIn'].includes(topic.type);
 }
 
-/** What is before and behind the name of the website. */
-export function titleOf(topic: DialogTopic): readonly [string, string] {
+/** What is before and behind the name in the title. */
+function titleOf(topic: DialogTopic): readonly [string, string] {
   const { titles } = texts();
   if (topic.type === 'signIn') return topic.isProxy ? titles.signInToProxy : titles.signIn;
   return titles[topic.type];
@@ -66,10 +69,23 @@ export function fullName({ before, domain }: WebsiteName): string {
   return before + domain;
 }
 
+/** The website that asks, or the account that opens. */
+function subjectOf({ topic, website }: PageQuestion): WebsiteName {
+  if (topic.type === 'switchAccount') return { before: '', domain: topic.to };
+  return website ?? { before: '', domain: texts().thisPage };
+}
+
+/** The title of the card, in which the name stands out. */
+export function createTitle(question: PageQuestion & { topic: DialogTopic }): (Element | string)[] {
+  const [before, after] = titleOf(question.topic);
+  return [before, ...createName(subjectOf(question)), after];
+}
+
 /** The whole question as a sentence, for assistive technology. */
-export function describeQuestion({ website, around, topic }: PageQuestion): string {
+export function describeQuestion(question: PageQuestion): string {
+  const { around, topic } = question;
   const all = texts();
-  const name = website ? fullName(website) : all.thisPage;
+  const name = fullName(subjectOf(question));
   if (isDialog(topic)) {
     const place = around ? ` ${all.embeddedIn(fullName(around))}` : '';
     return titleOf(topic).join(name) + place;

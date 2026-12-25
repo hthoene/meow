@@ -2,13 +2,12 @@
 
 use std::mem::take;
 
-use meow_ui_protocol::{TabId, UiEvent};
+use meow_ui_protocol::{AccountId, TabId, UiEvent};
 
 use super::Profile;
 use crate::{
     WindowId,
     engine::{Engine, Insets},
-    route::Route,
     tabs::{OpenTab, Place},
 };
 
@@ -34,7 +33,7 @@ impl<E: Engine> Profile<E> {
         self.engine().show_window(id);
         self.data.modules.start_others();
         if let Some(active) = active {
-            self.engine().show_tab(active);
+            self.show_page(id, active);
             self.focus_address_bar_if_empty(id, active);
         } else {
             // The page that opened the window has gone before it could appear.
@@ -72,8 +71,21 @@ impl<E: Engine> Profile<E> {
         place: Place,
         foreground: bool,
     ) -> TabId {
+        self.open_tab_with(None, id, address, place, foreground)
+    }
+
+    /// The same with an account that is not the first one of the website.
+    pub(super) fn open_tab_with(
+        &mut self,
+        account: Option<AccountId>,
+        id: WindowId,
+        address: &str,
+        place: Place,
+        foreground: bool,
+    ) -> TabId {
         let tab = self.engine().next_tab_id();
-        let opened = self.describe_new_tab(tab, address).not_loaded();
+        let mut opened = self.describe_new_tab(tab, address).not_loaded();
+        opened.account = account;
         let window = self.window_mut(id);
         let has_to_wait = window.filter(|window| !window.shown && window.tabs.active().is_some());
         let is_waiting = has_to_wait.is_some();
@@ -109,7 +121,11 @@ impl<E: Engine> Profile<E> {
     }
 
     /// Adds a tab without moving it to the others of its website.
-    pub(super) fn put(&mut self, id: WindowId, tab: OpenTab, place: Place) {
+    pub(super) fn put(&mut self, id: WindowId, mut tab: OpenTab, place: Place) {
+        // A closed one can come back after its account is gone.
+        let list = &self.accounts.list;
+        tab.account.take_if(|account| !list.is_other(*account));
+        tab.shown.account = self.accounts.describe(&tab);
         let Some(window) = self.window_mut(id) else {
             return;
         };
@@ -126,6 +142,16 @@ impl<E: Engine> Profile<E> {
     }
 
     pub(super) fn activate(&mut self, tab: TabId) {
+        let window = self.window_of(tab).and_then(|window| self.window(window));
+        let shows_any = window.is_some_and(|window| window.tabs.active().is_some());
+        if shows_any && self.is_paused(tab) {
+            self.activate_paused(tab);
+        } else {
+            self.activate_now(tab);
+        }
+    }
+
+    pub(super) fn activate_now(&mut self, tab: TabId) {
         let now = self.now();
         if let Some(id) = self.window_of(tab)
             && let Some(window) = self.window_mut(id)
@@ -136,77 +162,16 @@ impl<E: Engine> Profile<E> {
         }
     }
 
-    /// Loads the page of a tab that sleeps.
-    pub(super) fn load(&mut self, tab: TabId) {
-        if self.is_asleep(tab) {
-            if self.is_in_engine(tab) {
-                self.engine().reload(tab);
-            } else {
-                self.open_in_engine(tab);
-            }
-            self.wake(tab);
-        }
-    }
-
-    fn open_in_engine(&mut self, id: TabId) {
-        let Some(window) = self.window_of(id) else {
-            return;
-        };
-        let empty_page = self.empty_page();
-        let Some(tab) = self.tab_mut(id) else {
-            return;
-        };
-        tab.is_in_engine = true;
-        let address = Some(tab.shown.url.clone()).filter(|address| !address.is_empty());
-        let address = address.as_deref().unwrap_or(empty_page);
-        self.engine().open_tab(id, window, address);
-    }
-
-    /// The page of a tab loads again.
-    pub(super) fn wake(&mut self, tab: TabId) {
-        self.update_tab(tab, |tab| tab.asleep = false);
-    }
-
-    pub(super) fn navigate(&mut self, tab: TabId, address: &str) {
-        if let Some(window) = self.window_of(tab) {
-            self.keep_window(window);
-        }
-        if self.is_in_engine(tab) {
-            self.engine().navigate(tab, address);
-        } else {
-            if let Some(sleeping) = self.tab_mut(tab) {
-                sleeping.route = Route::new(address);
-            }
-            self.update_tab(tab, |tab| address.clone_into(&mut tab.url));
-            self.follow_website(tab);
-        }
-    }
-
-    pub(super) fn reload(&mut self, tab: TabId) {
-        if self.is_asleep(tab) {
-            self.load(tab);
-        } else {
-            self.engine().reload(tab);
-        }
-    }
-
-    pub(super) fn is_asleep(&self, tab: TabId) -> bool {
-        self.tab(tab).is_some_and(|tab| tab.shown.asleep)
-    }
-
-    pub(super) fn is_in_engine(&self, tab: TabId) -> bool {
-        self.tab(tab).is_some_and(|tab| tab.is_in_engine)
-    }
-
     pub(super) fn duplicate(&mut self, tab: TabId) {
         if let Some(window) = self.window_of(tab)
             && let Some(original) = self.tab(tab)
         {
             let address = original.shown.url.clone();
+            let account = self.account_for(Some(tab), &address);
             if address.is_empty() {
                 self.open_empty_tab(window);
             } else {
-                self.open_tab(window, &address, Place::After(tab), true);
+                self.open_tab_with(account, window, &address, Place::After(tab), true);
             }
         }
     }
@@ -258,6 +223,7 @@ impl<E: Engine> Profile<E> {
             return;
         };
         let (tab, at) = (shown.id(), shown.shown.last_used);
+        self.leave_other_switch_question(id, tab);
         self.close_old_card(id);
         self.tell_modules_activated(id, tab);
         if self.is_in_engine(tab) {
@@ -270,7 +236,7 @@ impl<E: Engine> Profile<E> {
         self.update_module_buttons(id);
         self.update_page_saved(id);
         if self.window(id).is_some_and(|window| window.shown) {
-            self.engine().show_tab(tab);
+            self.show_page(id, tab);
         }
         self.remember_tabs();
     }
@@ -340,6 +306,8 @@ impl<E: Engine> Profile<E> {
             .as_ref()
             .and_then(|(_, tab)| tab.shown.group.as_ref());
         let is_single = group.is_some_and(|group| window.tabs.has_single(group));
+        let had_account = |tab: &OpenTab| tab.is_in_engine && tab.account.is_some();
+        let used_account = removed.as_ref().is_some_and(|(_, tab)| had_account(tab));
         let removed = removed.filter(|_| !is_closing);
         let closed = removed.and_then(|(index, tab)| self.remember_closed(id, index, &tab));
         self.warnings.forget(tab);
@@ -347,6 +315,7 @@ impl<E: Engine> Profile<E> {
         self.apps.offers.forget(tab);
         self.follow_visit(tab, None);
         self.stop_waiting_for(tab);
+        self.forget_account_of(tab, used_account);
         self.tell_modules_closed(id, tab, is_closing);
         self.emit(id, &UiEvent::TabClosed { id: tab });
         self.count_closed(tab, closed);

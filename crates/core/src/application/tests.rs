@@ -1,3 +1,4 @@
+mod accounts;
 mod add_ons;
 mod apps;
 mod bookmarks;
@@ -7,6 +8,7 @@ mod dialogs;
 mod downloads;
 mod error_pages;
 mod external_extensions;
+mod fake_accounts;
 mod fake_engine;
 mod find_bar;
 mod fixture;

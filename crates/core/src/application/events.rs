@@ -70,6 +70,11 @@ impl<E: Engine + 'static> EventHandler for Application<E> {
         (!profile.is_temporary()).then(|| private_link_title(&profile.language()))
     }
 
+    fn leaves_account(&self, tab: TabId, page: &str, address: &str) -> bool {
+        let mut profiles = self.profiles.iter();
+        profiles.any(|profile| profile.leaves_account(tab, page, address))
+    }
+
     fn window_for_tabs(&mut self, opener: TabId) -> Option<WindowId> {
         let mut profiles = self.profiles.iter_mut();
         profiles.find_map(|profile| profile.window_for_tabs(opener))

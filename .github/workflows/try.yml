@@ -51,12 +51,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: flash-hide, script: flash.py }
-          - { name: flash-message, script: flash.py }
-          - { name: flash-none, script: flash.py }
-          - { name: swap, script: swap.py }
-          - { name: kill, script: kill.py }
-          - { name: sites, script: sites.py }
+          - { name: real, script: real.py }
+          - { name: real2-tabs, script: real2.py }
+          - { name: real2-prot, script: real2.py }
+          - { name: hidden, script: hidden.py }
+          - { name: shots-dark, script: shots.py }
     runs-on: windows-2025
     timeout-minutes: 15
     steps:

@@ -27,6 +27,7 @@ impl<E: Engine> Profile<E> {
                 tab.shown.connection = None;
             }
         }
+        self.show_account(id);
         self.report_update(window, &before);
     }
 
@@ -62,6 +63,7 @@ impl<E: Engine> Profile<E> {
             tab.route.follow(&step);
         }
         if let NavigationStep::Committed { address, .. } = &step {
+            self.note_companion(id, address);
             self.forget_failure(id);
             self.forget_program(id);
             self.follow_visit(id, Some(address));

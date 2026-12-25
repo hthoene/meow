@@ -28,7 +28,7 @@ class H(http.server.BaseHTTPRequestHandler):
         elif u.path=='/authlogin': code=302; c=['idp='+q['u']+'; Secure; HttpOnly; SameSite=None; Path=/; Max-Age=99999']; h['Location']=q['back']+'?u='+q['u']
         elif u.path=='/cb': code=302; c=['sid='+q['u']+'; HttpOnly; Secure; Max-Age=99999; Path=/']; h['Location']='/done'
         elif u.path=='/start': code=302; h['Location']=f'https://idp.test:{SITE}/auth?back=https://{host}:{SITE}/cb'
-        else: t='text/html'; b=open(os.path.join(HERE,'widget.html' if u.path=='/widget' else 'site.html')).read()
+        else: t='text/html'; b=open(os.path.join(HERE,'widget.html' if u.path=='/widget' else 'mail.html' if u.path=='/mail' else 'site.html')).read()
         b=b.encode()
         try:
             s.send_response(code); s.send_header('Content-Type',t); s.send_header('Content-Length',str(len(b))); [s.send_header('Set-Cookie',x) for x in c]; [s.send_header(*x) for x in h.items()]; s.end_headers(); s.wfile.write(b)
@@ -93,7 +93,7 @@ def quit_():
     except Exception as e: say('ui',str(e)[:100])
     try: return PROC.wait(20)
     except subprocess.TimeoutExpired: PROC.kill(); return 'hangs'
-def log(): return '\n'.join(re.sub(r'\x1b\[[0-9;]*m','',l.rstrip())[:200] for l in open(LOG,errors='replace') if any(k in l for k in ('TRY ','FATAL','panick','CHECK',' ERROR ')) and 'dbus' not in l)[-2500:]
+def log(): return '\n'.join(re.sub(r'\x1b\[[0-9;]*m','',l.rstrip())[:200] for l in list(open(LOG,errors='replace'))+(list(open(os.path.join(D,'meow.log'),errors='replace')) if os.path.exists(os.path.join(D,'meow.log')) else []) if any(k in l for k in ('TRY ','FATAL','panick','CHECK','ERROR','WARN')) and 'dbus' not in l)[-2500:]
 def ram():
     import collections
     if WIN:

@@ -1,5 +1,6 @@
 //! One open profile: its windows, settings, modules and extensions.
 
+mod accounts;
 mod add_ons;
 mod apps;
 mod bookmarks;
@@ -21,6 +22,7 @@ mod module_pages;
 mod modules;
 mod open_tabs;
 mod page_steps;
+mod pages;
 mod pinned_tabs;
 mod popups;
 mod programs;
@@ -50,6 +52,7 @@ use meow_ui_protocol::{Appearance, FindText, Privacy, TabId, UiEvent, WebsitePri
 use tracing::error;
 
 use self::{
+    accounts::ProfileAccounts,
     add_ons::ProfileAddOns,
     apps::ProfileApps,
     bookmarks::SavedBookmarks,
@@ -159,6 +162,7 @@ pub(crate) struct Profile<E: Engine> {
     shared: Rc<Shared<E>>,
     data: ProfileData,
     navigations: Navigations,
+    accounts: ProfileAccounts,
     extensions: Vec<Extension>,
     extension_changes: ExtensionChanges,
     warnings: Warnings,
@@ -204,6 +208,7 @@ impl<E: Engine> Profile<E> {
             data,
             add_ons,
             navigations: Navigations::default(),
+            accounts: ProfileAccounts::default(),
             extensions: Vec::new(),
             extension_changes: ExtensionChanges::default(),
             warnings: Warnings::default(),
@@ -263,9 +268,10 @@ impl<E: Engine> Profile<E> {
         }
     }
 
-    /// Whether the last window has closed.
+    /// Whether the last window has closed and nothing is left to do.
     pub(crate) fn is_over(&self) -> bool {
-        self.requested.is_none() && self.windows.is_empty()
+        let has_windows = self.requested.is_some() || !self.windows.is_empty();
+        !has_windows && !self.accounts.is_finishing()
     }
 
     #[cfg(test)]

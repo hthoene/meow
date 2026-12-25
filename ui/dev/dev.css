@@ -13,8 +13,25 @@ iframe {
   inline-size: 100%;
 }
 
-#suggestions {
+#suggestions,
+#popup {
   z-index: 1;
+}
+
+#popup {
+  border-radius: 0.5rem;
+  box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 40%);
+}
+
+/* The page is gone while its account waits, and the interface has its place. */
+[data-paused] {
+  & > body > #page {
+    display: none;
+  }
+
+  & > body > #bar {
+    min-block-size: 100%;
+  }
 }
 
 .sample {

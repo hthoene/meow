@@ -3,7 +3,7 @@
 mod groups;
 
 use meow_module_api::tabs::Timestamp;
-use meow_ui_protocol::{FindInput, FindResult, GroupName, Tab, TabId, TabMedia, Zoom};
+use meow_ui_protocol::{AccountId, FindInput, FindResult, GroupName, Tab, TabId, TabMedia, Zoom};
 
 use crate::{
     engine::PageFailure,
@@ -32,6 +32,9 @@ pub(crate) struct OpenTab {
     /// Stays the same when the tab comes back after a restart, unlike its identifier.
     pub(crate) key: u64,
     pub(crate) route: Route,
+    /// The account whose place in the second storage the page uses. None if it uses the storage of the profile,
+    /// like the first account of every website.
+    pub(crate) account: Option<AccountId>,
     /// The last address in the history, and since when.
     pub(crate) visit: Option<(String, Timestamp)>,
     /// Why there is no page.
@@ -58,6 +61,7 @@ impl OpenTab {
                 title: String::new(),
                 url: address.to_owned(),
                 website: website_name(address),
+                account: None,
                 connection: None,
                 icon: None,
                 loading: false,
@@ -76,6 +80,7 @@ impl OpenTab {
             },
             key,
             route: Route::new(address),
+            account: None,
             visit: None,
             failure: None,
             program_question: None,

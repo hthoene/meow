@@ -2,7 +2,7 @@
 
 use std::cmp::Reverse;
 
-use meow_ui_protocol::{HttpsMode, TabId};
+use meow_ui_protocol::{AccountId, HttpsMode, TabId};
 
 use super::Profile;
 use crate::{
@@ -26,8 +26,14 @@ impl<E: Engine> Profile<E> {
         avoids.then(|| Wanted::new(address, self.upgrades()))?
     }
 
-    /// The tab with this address that was used last, apart from `except`.
-    pub(super) fn find_open(&self, wanted: &Wanted, except: Option<TabId>) -> Option<TabId> {
+    /// The tab with this address that was used last, apart from `except`. Another account shows something else
+    /// there.
+    pub(super) fn find_open(
+        &self,
+        wanted: &Wanted,
+        account: Option<AccountId>,
+        except: Option<TabId>,
+    ) -> Option<TabId> {
         let staying = self
             .browser_windows()
             .filter(|window| window.closing.is_none());
@@ -37,7 +43,7 @@ impl<E: Engine> Profile<E> {
             tabs.map(move |tab| (active == Some(tab.id()), tab))
         });
         let mut found: Vec<_> = tabs
-            .filter(|(_, tab)| Some(tab.id()) != except)
+            .filter(|(_, tab)| Some(tab.id()) != except && tab.account == account)
             .filter(|(_, tab)| tab.route.leads_to(wanted, &tab.shown.url))
             .collect();
         // Of equal ones, the first belongs to the window that was used last.
@@ -70,7 +76,7 @@ impl<E: Engine> Profile<E> {
             let wanted = self.wanted(&address);
             let open = wanted
                 .as_ref()
-                .and_then(|wanted| self.find_open(wanted, None));
+                .and_then(|wanted| self.find_open(wanted, None, None));
             if let Some(open) = open {
                 let is_local = wanted.is_some_and(|wanted| wanted.is_local());
                 let reloads = is_local && self.data.settings.get().tabs.reload_local;
@@ -104,7 +110,8 @@ impl<E: Engine> Profile<E> {
     /// Shows an address that the user entered.
     pub(super) fn enter(&mut self, tab: TabId, address: &str) {
         let wanted = self.wanted(address).filter(|_| self.is_unused(tab));
-        let open = wanted.and_then(|wanted| self.find_open(&wanted, Some(tab)));
+        let account = self.account_for(Some(tab), address);
+        let open = wanted.and_then(|wanted| self.find_open(&wanted, account, Some(tab)));
         if let Some(open) = open {
             self.switch_to(tab, open);
         } else {
@@ -134,14 +141,25 @@ impl<E: Engine> Profile<E> {
     /// A page opened a tab. It goes again if a link leads to a page that is already open.
     pub(super) fn add_opened(&mut self, opener: TabId, new: &NewTab) {
         let (window, own) = (new.window, self.window_of(opener));
-        let wanted = new.link.as_deref().and_then(|link| self.wanted(link));
+        let link = new.link.as_deref();
+        let used = self.tab(opener).and_then(|tab| tab.account);
+        let page = self.tab(opener).map(|tab| tab.shown.url.clone());
+        let leaves = link.is_some_and(|link| {
+            self.leaves_account(opener, page.as_deref().unwrap_or_default(), link)
+        });
+        let account = used.filter(|_| !leaves);
+        let wanted = link.and_then(|link| self.wanted(link));
         // A link to the page itself asks for a second one.
-        let open = wanted.and_then(|wanted| self.find_open(&wanted, Some(opener)));
+        let open = wanted.and_then(|wanted| self.find_open(&wanted, account, Some(opener)));
         if let Some(open) = open {
             self.engine().close_tab(new.id);
             self.show_open(open, own);
+        } else if let Some(link) = link.filter(|_| leaves) {
+            self.engine().close_tab(new.id);
+            self.open_tab(window, link, Place::After(opener), new.foreground);
         } else {
             let mut tab = self.describe_new_tab(new.id, "");
+            tab.account = account;
             tab.website = match &new.link {
                 Some(link) => website(link),
                 None => self.tab(opener).and_then(|opener| opener.website.clone()),

@@ -221,7 +221,7 @@ impl<E: Engine> Profile<E> {
             BrowserAction::CloseTab => self.close_tab(tab),
             BrowserAction::Back => engine.go_back(tab),
             BrowserAction::Forward => engine.go_forward(tab),
-            BrowserAction::Reload => engine.reload(tab),
+            BrowserAction::Reload => self.reload(tab),
             BrowserAction::FindOnPage => self.request_find(tab, FindStep::Stay),
             BrowserAction::FindNext => self.request_find(tab, FindStep::Next),
             BrowserAction::FindPrevious => self.request_find(tab, FindStep::Previous),

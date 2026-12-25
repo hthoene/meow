@@ -1,3 +1,4 @@
+import { accounts } from './accounts-en.ts';
 import { addOns } from './add-ons-en.ts';
 import { apps } from './apps-en.ts';
 import { bookmarks } from './bookmarks-en.ts';
@@ -248,6 +249,7 @@ export const en = {
   ...history,
   ...search,
   ...shortcuts,
+  ...accounts,
   ...addOns,
   ...passwords,
   ...system,

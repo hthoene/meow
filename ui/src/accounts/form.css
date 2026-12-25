@@ -1,0 +1,32 @@
+@import url('@slop2gether/theme/components/button.css');
+@import url('@slop2gether/theme/components/text-field.css');
+
+.meow-account-form {
+  display: grid;
+  gap: var(--s2g-space-3);
+  padding: var(--s2g-space-1) var(--s2g-space-3) var(--s2g-space-3);
+  overflow-wrap: anywhere;
+}
+
+.meow-account-line {
+  display: grid;
+  gap: var(--s2g-space-1);
+
+  & > span {
+    color: var(--s2g-text-secondary);
+    font-size: var(--s2g-font-size-sm);
+  }
+}
+
+.meow-account-hint {
+  color: var(--s2g-text-secondary);
+  font-size: var(--s2g-font-size-sm);
+  text-wrap: pretty;
+}
+
+.meow-account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: var(--s2g-space-2);
+}

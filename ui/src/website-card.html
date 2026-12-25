@@ -23,6 +23,11 @@
         <path d="M3.5 12h17M12 3.5c5 5 5 12 0 17-5-5-5-12 0-17" />
       </symbol>
       <symbol id="icon-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></symbol>
+      <symbol id="icon-person" viewBox="0 0 24 24">
+        <path
+          d="M12 11.5A3.75 3.75 0 1 0 12 4a3.75 3.75 0 0 0 0 7.5zM4.75 20c.6-3.6 3.4-5.5 7.25-5.5s6.65 1.9 7.25 5.5"
+        />
+      </symbol>
       <symbol id="icon-back" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6" /></symbol>
       <symbol id="icon-camera" viewBox="0 0 24 24">
         <path d="M3.5 7h11.5v10H3.5zM15 11l5.5-3v8L15 13z" />
@@ -52,7 +57,11 @@
     <main id="card" class="meow-panel" role="dialog" tabindex="-1" aria-labelledby="name" hidden>
       <div id="overview">
         <h1 id="name" class="meow-card-title" dir="ltr"></h1>
-        <button id="connection" class="meow-card-row meow-connection" type="button">
+        <button
+          id="connection"
+          class="meow-card-row meow-card-button meow-connection"
+          type="button"
+        >
           <svg id="connection-icon" aria-hidden="true"><use href="#icon-globe" /></svg>
           <span id="connection-text"></span>
           <small data-text="certificate"></small>
@@ -65,10 +74,18 @@
           hidden
         ></p>
         <hr class="s2g-divider" />
+        <div id="other-account" hidden>
+          <button id="add-account" class="meow-card-row meow-card-button" type="button">
+            <svg aria-hidden="true"><use href="#icon-person" /></svg>
+            <span data-text="useAnotherAccount"></span>
+          </button>
+          <hr class="s2g-divider" />
+        </div>
         <ul id="permissions" role="list"></ul>
       </div>
+      <div id="account" hidden></div>
       <div id="certificate" hidden>
-        <button id="back" class="meow-card-back" type="button">
+        <button id="back" class="meow-card-button meow-card-back" type="button">
           <svg aria-hidden="true"><use href="#icon-back" /></svg>
           <span data-text="certificate"></span>
         </button>

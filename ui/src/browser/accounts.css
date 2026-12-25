@@ -1,0 +1,96 @@
+/* The account that a tab uses, in front of its title. */
+.meow-tab-account {
+  flex: none;
+  max-inline-size: 45%;
+
+  /* Some letters reach below their line. */
+  overflow: clip visible;
+  color: var(--s2g-text);
+  font-size: var(--s2g-font-size-sm);
+  font-weight: var(--s2g-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  & + .meow-tab-title {
+    color: var(--s2g-text-secondary);
+  }
+
+  /* Another account has its place. */
+  .meow-tab[data-paused] & {
+    opacity: 0.5;
+  }
+
+  /* With little room, the name matters more than the title. */
+  @container tab (inline-size < 8rem) {
+    flex: 1;
+    min-inline-size: 0;
+    max-inline-size: none;
+    text-overflow: clip;
+    mask-image: linear-gradient(to left, transparent, var(--s2g-text) var(--s2g-space-4));
+
+    &:dir(rtl) {
+      mask-image: linear-gradient(to right, transparent, var(--s2g-text) var(--s2g-space-4));
+    }
+
+    & + .meow-tab-title {
+      display: none;
+    }
+  }
+
+  /* Icon and signs come first. */
+  .meow-tab[data-signs] & {
+    @container tab (inline-size < 5.5rem) {
+      display: none;
+    }
+  }
+
+  /* Leaves room for the close button, as the title does. */
+  .meow-tab:not([data-signs]):is(:hover, :has(:focus-visible), :has(> [aria-selected='true'])) & {
+    @container tab (5.5rem <= inline-size < 8rem) {
+      margin-inline-end: var(--s2g-space-6);
+    }
+  }
+
+  :root:not([data-side-tabs]) .meow-tab[data-pinned] & {
+    display: none;
+  }
+
+  @container tab (inline-size < 3.5rem) {
+    display: none;
+  }
+}
+
+/* The same at the end of the address. */
+#account-name {
+  display: block;
+  max-inline-size: min(12rem, 20vw);
+  overflow: clip visible;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  [data-paused] & {
+    opacity: 0.5;
+  }
+}
+
+/* An address without room keeps the symbol. */
+.meow-address {
+  container: address / inline-size;
+}
+
+@container address (inline-size < 12rem) {
+  #account > .meow-label {
+    display: none;
+  }
+}
+
+/* Lies where the page would be. */
+.meow-paused {
+  position: fixed;
+  inset: var(--page-inset, 0);
+  overflow: auto;
+
+  &[hidden] {
+    display: none;
+  }
+}

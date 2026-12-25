@@ -87,6 +87,7 @@ fn a_module_runs_until_it_panics_and_then_leaves_nothing_behind() {
         language: "en-US".to_owned(),
         version: "0.0.0",
         clock: crate::system_time,
+        secrets: &crate::secrets::TestSecrets,
         file_opener: &crate::file_opener::NoFiles,
         programs: &crate::programs::TestPrograms,
         default_browser: &crate::default_browser::TestBrowser,

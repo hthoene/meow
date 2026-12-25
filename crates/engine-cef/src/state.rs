@@ -12,7 +12,7 @@ use std::{
 use cef::{Browser, ImplBrowser, ImplBrowserHost, ImplWindow, quit_message_loop};
 use meow_core::{
     BrowserAction, ClickTarget, EngineEvent, EventHandler, KeyPress, KeyUse, MenuEntry,
-    ProfileEvent, ProfileId, TabEvent, TabId, WebHooks, WindowEvent, WindowId,
+    ProfileEvent, ProfileId, Storage, TabEvent, TabId, WebHooks, WindowEvent, WindowId,
 };
 
 #[cfg(target_os = "windows")]
@@ -202,6 +202,13 @@ impl State {
         handler.as_ref()?.private_link_title(tab)
     }
 
+    /// Whether a link in this tab leads out of its account, see `EventHandler::leaves_account`.
+    pub(crate) fn leaves_account(&self, tab: TabId, page: &str, address: &str) -> bool {
+        let handler = self.handler.try_borrow();
+        let handler = handler.as_ref().ok().and_then(|handler| handler.as_ref());
+        handler.is_some_and(|handler| handler.leaves_account(tab, page, address))
+    }
+
     /// The window for what the page of this tab opens, which the core opens first if necessary. None if it
     /// is busy.
     pub(crate) fn window_for_tabs(&self, opener: TabId) -> Option<WindowId> {
@@ -231,8 +238,8 @@ impl State {
     pub(crate) fn browser_created(&self, role: Role, hooks: &Hooks, browser: &Browser) {
         self.open_browsers.set(self.open_browsers.get() + 1);
         match role {
+            Role::Chrome if self.adopt_window(browser) => {}
             Role::Chrome => {
-                crate::try_accounts::note(browser, self.profile_of_browser(browser).is_some());
                 if let Some(profile) = self.profile_of_browser(browser) {
                     hooks.follow(&profile.hooks);
                     profile.chrome_windows.borrow_mut().push(browser.clone());
@@ -280,7 +287,7 @@ impl State {
         }
         match role {
             Role::Chrome => {
-                crate::try_accounts::closed(browser);
+                self.miss_window(browser);
                 for profile in self.profiles.borrow().iter() {
                     profile.chrome_windows.borrow_mut().retain(other);
                 }
@@ -318,15 +325,25 @@ impl State {
         Some(tabs.remove(index))
     }
 
-    fn forget_tab(&self, id: TabId) {
-        let tab = self.forget_kept_tab(id).or_else(|| self.remove_tab(id));
-        if let Some(window) = tab.and_then(|tab| tab.window)
+    pub(crate) fn forget_tab(&self, id: TabId) {
+        let kept = self.forget_kept_tab(id);
+        let Some(tab) = kept.or_else(|| self.remove_tab(id)) else {
+            return self.emit_for_tab(id, TabEvent::Closed);
+        };
+        if let Some(window) = tab.window
             && window.is_closed() == 0
         {
             window.close();
         }
+        let event = match tab.end {
+            Some(End::Unload) => TabEvent::Unloaded,
+            _ => TabEvent::Closed,
+        };
         // The core does not know the kept ones any more.
-        self.emit_for_tab(id, TabEvent::Closed);
+        self.emit_for_tab(id, event);
+        if tab.storage == Storage::Accounts {
+            self.miss_kept_tab(&tab.owner.profile);
+        }
     }
 
     pub(crate) fn close_tab(&self, id: TabId, force: bool) {

@@ -16,7 +16,7 @@ use cef::{
     RequestContextSettings, ResourceRequestHandler, Urlrequest, WrapRequestContextHandler,
     rc::Rc as _, request_context_create_context, wrap_request_context_handler,
 };
-use meow_core::{Backdrop, EngineFolders, NewProfile, OwnPages, ProfileEvent, ProfileId};
+use meow_core::{Backdrop, EngineFolders, NewProfile, OwnPages, ProfileEvent, ProfileId, Storage};
 use meow_module_api::network::FetchId;
 use tracing::error;
 
@@ -26,7 +26,9 @@ use crate::{
     downloads::Downloads,
     extensions,
     hooks::Hooks,
-    interface, redirect, sessions,
+    interface, redirect,
+    second_storage::Accounts,
+    sessions,
     state::{Job, State, close_browser, post},
     web_requests,
 };
@@ -55,6 +57,7 @@ pub(crate) struct Profile {
     pub(crate) extensions_changed: Cell<Option<Instant>>,
     pub(crate) downloads: RefCell<Downloads>,
     pub(crate) background_pages: RefCell<Vec<Page>>,
+    pub(crate) accounts: Accounts,
 }
 
 impl Profile {
@@ -63,9 +66,13 @@ impl Profile {
         self.context.clone()
     }
 
-    /// Chromium crashes if a private window opens its pages about what a profile stores.
-    pub(crate) fn can_show(&self, address: &str) -> bool {
-        self.folders.is_some() || !is_about_stored_data(address)
+    pub(crate) fn own_pages(&self) -> Arc<OwnPages> {
+        Arc::clone(&self.own_pages)
+    }
+
+    /// Chromium crashes if anything but the profile itself opens its pages about what that stores.
+    pub(crate) fn can_show(&self, storage: Storage, address: &str) -> bool {
+        self.folders.is_some() && storage == Storage::Profile || !is_about_stored_data(address)
     }
 }
 
@@ -137,6 +144,7 @@ impl State {
             extensions_changed: Cell::default(),
             downloads: RefCell::default(),
             background_pages: RefCell::default(),
+            accounts: Accounts::default(),
         }));
     }
 
@@ -165,11 +173,7 @@ impl State {
         let Some(profile) = self.profile(id) else {
             return;
         };
-        interface::serve(
-            &profile.context,
-            self.interface_files,
-            profile.own_pages.clone(),
-        );
+        interface::serve(&profile.context, self.interface_files, profile.own_pages());
         // Chromium would remember for days which unsafe websites the user opened all the same.
         profile.context().clear_certificate_exceptions(None);
         if profile.folders.is_some() {
@@ -194,10 +198,10 @@ impl State {
             }
             self.abandon_calls(&profile);
             background_page::close_all(&profile);
+            profile.accounts.end();
             for browser in self.kept_browsers(id) {
                 close_browser(&browser, true);
             }
-            crate::try_accounts::end();
             for browser in profile.chrome_windows.take() {
                 close_browser(&browser, true);
             }
@@ -216,9 +220,9 @@ impl State {
     pub(crate) fn profile_of_browser(&self, browser: &Browser) -> Option<Rc<Profile>> {
         let context = browser.host()?.request_context()?;
         let profiles = self.profiles.borrow().clone();
-        profiles
-            .into_iter()
-            .find(|profile| context.is_same(Some(&mut profile.context())) != 0)
+        profiles.into_iter().find(|profile| {
+            context.is_same(Some(&mut profile.context())) != 0 || profile.accounts.has(&context)
+        })
     }
 }
 

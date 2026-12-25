@@ -9,7 +9,8 @@
 //! - The popup of an extension is a third kind of window that closes when it loses the focus.
 //! - The find bar lies above the page, in the window of its tab.
 //! - Windows that never appear tell what CEF does not, see `background_page`. Another
-//!   one lets Meow switch extensions on and off, see `manage`.
+//!   one lets Meow switch extensions on and off, see `manage`. A third one keeps a second storage for
+//!   websites, see `second_storage`.
 //!
 //! All profiles run in one process. Each one is a request context with a folder of its own. That
 //! opens a second one much faster than another process would, and costs less memory.
@@ -62,6 +63,7 @@ mod icon;
 mod inspector;
 mod interface;
 mod keys;
+mod links;
 mod local_state;
 mod manage;
 mod manifest;
@@ -84,6 +86,7 @@ mod quiet;
 mod redirect;
 mod release;
 mod response_filter;
+mod second_storage;
 mod sessions;
 mod site_permissions;
 mod sleep;
@@ -95,7 +98,6 @@ mod tab_pages;
 #[cfg(not(target_os = "macos"))]
 mod title_bar;
 mod tools;
-mod try_accounts;
 #[cfg(target_os = "linux")]
 mod unfilled;
 mod web_requests;

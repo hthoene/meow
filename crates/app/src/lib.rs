@@ -7,6 +7,7 @@ mod files;
 mod instance;
 mod log;
 mod programs;
+mod secrets;
 mod updates;
 
 use std::{env, sync::Arc};
@@ -62,6 +63,7 @@ fn config() -> Config {
         add_ons: &add_ons::AddOns,
         clipboard: Arc::new(meow_platform::Clipboard::default()),
         clock: meow_core::system_time,
+        secrets: &secrets::SystemSecrets,
         file_opener: &files::Files,
         programs: &programs::SystemPrograms,
         default_browser: &default_browser::SystemBrowser,

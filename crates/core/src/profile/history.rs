@@ -38,9 +38,17 @@ pub(super) struct ProfileHistory {
 /// Several parts of Meow forget something at the same time.
 struct Clearing {
     window: WindowId,
-    waits_for_pages: bool,
-    waits_for_engine: bool,
+    waits_for: Vec<Part>,
     is_complete: bool,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Part {
+    /// The visited pages.
+    Pages,
+    Engine,
+    /// The other accounts of websites, which are signed out.
+    Accounts,
 }
 
 impl<E: Engine> Profile<E> {
@@ -211,11 +219,16 @@ impl<E: Engine> Profile<E> {
         if data.downloads {
             self.forget_downloads(UNIX_EPOCH + Duration::from_millis(since.0));
         }
-        let waits_for_pages = data.history && self.history.pages.send(Request::Clear { since });
+        let mut waits_for = vec![Part::Engine];
+        if data.cookies && self.clear_accounts(since) {
+            waits_for.push(Part::Accounts);
+        }
+        if data.history && self.history.pages.send(Request::Clear { since }) {
+            waits_for.push(Part::Pages);
+        }
         self.history.clearing.push(Clearing {
             window,
-            waits_for_pages,
-            waits_for_engine: true,
+            waits_for,
             is_complete: true,
         });
         self.engine().clear_data(window, span, data);
@@ -229,12 +242,31 @@ impl<E: Engine> Profile<E> {
 
     /// Chromium has cleared its part.
     pub(super) fn finish_clearing(&mut self, is_complete: bool) {
+        self.finish_clearing_part(Part::Engine, is_complete);
+    }
+
+    /// The other accounts of websites are signed out.
+    pub(super) fn finish_clearing_accounts(&mut self, is_complete: bool) {
+        self.finish_clearing_part(Part::Accounts, is_complete);
+    }
+
+    fn finish_clearing_part(&mut self, part: Part, is_complete: bool) {
         let mut clearing = self.history.clearing.iter_mut();
-        if let Some(waiting) = clearing.find(|clearing| clearing.waits_for_engine) {
-            waiting.waits_for_engine = false;
+        if let Some(waiting) = clearing.find(|clearing| clearing.waits_for.contains(&part)) {
+            waiting.waits_for.retain(|waited| *waited != part);
             waiting.is_complete &= is_complete;
         }
-        self.report_cleared();
+        let is_over = |clearing: &mut Clearing| clearing.waits_for.is_empty();
+        let over: Vec<_> = self.history.clearing.extract_if(.., is_over).collect();
+        for Clearing {
+            window,
+            is_complete,
+            ..
+        } in over
+        {
+            self.emit(window, &UiEvent::BrowsingDataCleared { is_complete });
+            self.emit_to_all(&UiEvent::HistoryChanged);
+        }
     }
 
     pub(super) fn receive_history(&mut self) {
@@ -265,12 +297,7 @@ impl<E: Engine> Profile<E> {
             } => self.emit(window, &UiEvent::VisitedPagesCounted { span, count }),
             Answer::Imported(counts) => self.finish_history_import(counts),
             Answer::Cleared { is_complete } => {
-                let mut clearing = self.history.clearing.iter_mut();
-                if let Some(waiting) = clearing.find(|clearing| clearing.waits_for_pages) {
-                    waiting.waits_for_pages = false;
-                    waiting.is_complete &= is_complete;
-                }
-                self.report_cleared();
+                self.finish_clearing_part(Part::Pages, is_complete);
             }
         }
     }
@@ -279,21 +306,6 @@ impl<E: Engine> Profile<E> {
         match serde_json::to_string(&UiEvent::HistoryFound { list }) {
             Ok(message) => self.engine().send_to_page(window, HISTORY_PAGE, &message),
             Err(cause) => error!(%cause, "cannot encode the history"),
-        }
-    }
-
-    fn report_cleared(&mut self) {
-        let is_over =
-            |clearing: &mut Clearing| !clearing.waits_for_pages && !clearing.waits_for_engine;
-        let over: Vec<_> = self.history.clearing.extract_if(.., is_over).collect();
-        for Clearing {
-            window,
-            is_complete,
-            ..
-        } in over
-        {
-            self.emit(window, &UiEvent::BrowsingDataCleared { is_complete });
-            self.emit_to_all(&UiEvent::HistoryChanged);
         }
     }
 

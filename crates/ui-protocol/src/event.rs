@@ -1,14 +1,14 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    AddOn, AddOnInstallation, AppOffer, Appearance, BookmarkBar, BookmarkMenu, BookmarkMenuTopic,
-    BrowserState, DecidedWebsite, DefaultBrowser, Download, DownloadSettings, DragImage,
-    ExtensionAction, ExtensionSettings, ExternalExtension, FindBar, FindResult, HistoryList,
-    ImportResult, IncomingTab, InstalledApp, Menu, ModuleButton, ModuleSettings, OtherProfile,
-    PageAddress, PageSteps, PasswordAction, PasswordProblem, Point, Privacy, ProfileChoice,
-    Profiles, SearchSettings, ShortcutGroup, ShortcutProblem, ShownMenu, SuggestionList, Tab,
-    TabId, TabMenu, TabPlace, TabSettings, TimeSpan, Updates, Warning, WarningId, WebsiteDetails,
-    WindowState,
+    Account, AccountMenu, AddOn, AddOnInstallation, AppOffer, Appearance, BookmarkBar,
+    BookmarkMenu, BookmarkMenuTopic, BrowserState, DecidedWebsite, DefaultBrowser, Download,
+    DownloadSettings, DragImage, ExtensionAction, ExtensionSettings, ExternalExtension, FindBar,
+    FindResult, HistoryList, ImportResult, IncomingTab, InstalledApp, Menu, ModuleButton,
+    ModuleSettings, OtherProfile, PageAddress, PageSteps, PasswordAction, PasswordProblem, Point,
+    Privacy, ProfileChoice, Profiles, SearchSettings, ShortcutGroup, ShortcutProblem, ShownMenu,
+    SuggestionList, Tab, TabId, TabMenu, TabPlace, TabSettings, TimeSpan, Updates, Warning,
+    WarningId, WebsiteDetails, WindowState,
 };
 
 /// What the core reports to the interface.
@@ -220,6 +220,17 @@ pub enum UiEvent {
     /// The answer to [`WebsiteCommand::Describe`](crate::WebsiteCommand::Describe).
     Website {
         details: Box<WebsiteDetails>,
+    },
+    /// The answer to [`AccountCommand::Describe`](crate::AccountCommand::Describe), for the open menu only.
+    /// It comes again after every change. None if the visible page cannot have several accounts, for
+    /// example in a private window.
+    Accounts {
+        menu: Option<Box<AccountMenu>>,
+    },
+    /// The tab could not change to this account and keeps the one it had.
+    AccountSwitchFailed {
+        tab: TabId,
+        account: Account,
     },
     /// The answer to [`WebsiteCommand::List`](crate::WebsiteCommand::List), in the order of their names.
     DecidedWebsites {
