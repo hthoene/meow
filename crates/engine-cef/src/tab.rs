@@ -9,7 +9,7 @@ use std::rc::Rc;
 use cef::LinuxWindowProperties;
 use cef::{
     Browser, BrowserSettings, BrowserView, BrowserViewDelegate, CefString, ChromeToolbarType,
-    ImplBrowser, ImplBrowserViewDelegate, ImplFrame, ImplPanel, ImplPanelDelegate,
+    Client, ImplBrowser, ImplBrowserViewDelegate, ImplFrame, ImplPanel, ImplPanelDelegate,
     ImplViewDelegate, ImplWindowDelegate, Rect, RuntimeStyle, Size, View, Window, WindowDelegate,
     WrapBrowserViewDelegate, WrapWindowDelegate, browser_view_create, rc::Rc as _,
     window_create_top_level, wrap_browser_view_delegate, wrap_window_delegate,
@@ -197,6 +197,17 @@ wrap_browser_view_delegate! {
 
         fn chrome_toolbar_type(&self, _view: Option<&mut BrowserView>) -> ChromeToolbarType {
             ChromeToolbarType::NONE
+        }
+
+        /// Without one, tabs that this one opens could not open any others.
+        fn delegate_for_popup_browser_view(
+            &self,
+            _view: Option<&mut BrowserView>,
+            _settings: Option<&BrowserSettings>,
+            _client: Option<&mut Client>,
+            is_devtools: i32,
+        ) -> Option<BrowserViewDelegate> {
+            (is_devtools == 0).then(|| TabView::new(self.style))
         }
 
         /// A page opened a new tab. Developer tools get a window of Chrome.
