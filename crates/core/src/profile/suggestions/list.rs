@@ -2,7 +2,7 @@
 
 use meow_ui_protocol::{PageAddress, Suggestion, SuggestionKind, SuggestionList, TabId};
 
-use crate::{history::KnownPage, tabs::OpenTab};
+use crate::{history::KnownPage, query::Once, tabs::OpenTab};
 
 pub(super) const MAX_ENTRIES: usize = 8;
 
@@ -44,6 +44,18 @@ impl Candidate {
             icon: None,
             tab: None,
         }
+    }
+}
+
+impl Once {
+    /// The first ones that have not been there yet.
+    pub(super) fn first(
+        &mut self,
+        limit: usize,
+        candidates: impl Iterator<Item = Candidate>,
+    ) -> Vec<Candidate> {
+        let new = candidates.filter(|candidate| self.is_new(&candidate.address));
+        new.take(limit).collect()
     }
 }
 

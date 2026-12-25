@@ -88,6 +88,7 @@ impl<E: Engine> Profile<E> {
             return;
         }
         tab.visit = Some((address.clone(), now));
+        let is_typed = matches!(arrival, Arrival::NewPage) && tab.route.is_typed();
         let title = match arrival {
             // The tab still has the title of the page before.
             Arrival::NewPage => None,
@@ -99,6 +100,7 @@ impl<E: Engine> Profile<E> {
             address,
             title,
             icon,
+            is_typed,
             at: now,
         };
         self.history.pages.send(Request::Learn(visit));
@@ -280,9 +282,8 @@ impl<E: Engine> Profile<E> {
             Answer::Suggested {
                 window,
                 number,
-                pages,
-                searches,
-            } => self.show_suggestions(window, number, pages, searches),
+                suggested,
+            } => self.show_suggestions(window, number, suggested),
             Answer::Forgotten { visits } => self.forget_visits(visits),
             Answer::Found { window, list } => self.show_visits(window, list),
             Answer::Icons { window, icons } => {

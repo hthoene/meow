@@ -31,8 +31,14 @@ fn send(fixture: &mut Fixture, window: u32, command: &Value) {
 }
 
 fn find(fixture: &mut Fixture, window: u32, tab: u32, text: &str) {
+    find_with(fixture, window, tab, text, false);
+}
+
+fn find_with(fixture: &mut Fixture, window: u32, tab: u32, text: &str, completes: bool) {
     let place = json!({"x": 0.0, "y": 0.0, "width": 9.0, "height": 9.0});
-    let find = json!({"type": "find", "tab": tab, "number": 1, "text": text, "place": place});
+    let find = json!({
+        "type": "find", "tab": tab, "number": 1, "text": text, "completes": completes, "place": place
+    });
     send(fixture, window, &find);
 }
 
@@ -213,4 +219,40 @@ fn the_search_engine_also_applies_to_the_context_menu() {
     let calls = fixture.calls();
     let open = "open https://www.ecosia.org/search?q=lamps in 1";
     assert!(calls.contains(&open.to_owned()), "{calls:?}");
+}
+
+#[test]
+fn a_website_whose_address_was_typed_is_completed_and_opens_in_the_same_tab() {
+    let mut fixture = Fixture::new();
+    fixture.press("Mod+T");
+    let lamps = "https://lamps.example/";
+    fixture.send(&json!({"type": "navigate", "id": 2, "input": "lamps.example"}));
+    visit(&mut fixture, 2, lamps, "Lamps");
+    fixture.send(&json!({"type": "activateTab", "id": 1}));
+    find_with(&mut fixture, 1, 1, "l", true);
+    fixture.wait_for_history();
+    let found = list(&fixture);
+    assert_eq!(found["completed"], "lamps.example");
+    assert_eq!(found["selected"], 0);
+    assert_eq!(entries(&found), [("page", "Lamps"), ("tab", "Lamps")]);
+    let calls = choose(&mut fixture, Some(0));
+    assert!(calls.contains(&format!("navigate 1 {lamps}")), "{calls:?}");
+
+    find(&mut fixture, 1, 1, "l");
+    fixture.wait_for_history();
+    let found = list(&fixture);
+    assert_eq!(found["completed"], Value::Null);
+    assert_eq!(found["selected"], Value::Null);
+    assert_eq!(entries(&found), [("tab", "Lamps")]);
+
+    let open = json!({"type": "openCompleted", "tab": 1, "url": lamps});
+    send(&mut fixture, 1, &open);
+    assert!(fixture.calls().contains(&format!("navigate 1 {lamps}")));
+
+    let settings =
+        json!({"engine": "google", "ownAddress": null, "suggests": false, "completes": false});
+    fixture.send(&json!({"type": "setSearchSettings", "settings": settings}));
+    find_with(&mut fixture, 1, 1, "l", true);
+    fixture.wait_for_history();
+    assert_eq!(list(&fixture)["completed"], Value::Null);
 }

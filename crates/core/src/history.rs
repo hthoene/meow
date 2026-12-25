@@ -6,9 +6,11 @@
 
 mod file;
 mod import;
+mod list;
 mod pages;
 mod ranks;
 mod searches;
+mod sites;
 mod worker;
 
 use std::{
@@ -29,11 +31,15 @@ use tracing::error;
 
 use self::pages::Pages;
 pub(crate) use self::worker::MAX_AGE_MILLISECONDS;
-use crate::{Clock, WindowId, query::Query};
+use crate::{
+    Clock, WindowId,
+    completion::{Completion, Typed},
+    query::Query,
+};
 
 /// What private windows show, which have no history.
 pub(crate) fn only_closed(search: &HistorySearch, closed: &[FormerTab]) -> HistoryList {
-    worker::find(&Pages::default(), search, closed)
+    list::find(&Pages::default(), search, closed)
 }
 
 /// The history of a profile, or nothing if that is for private windows.
@@ -57,7 +63,7 @@ pub(crate) enum Request {
         window: WindowId,
         /// Comes back with the answer.
         number: u32,
-        query: Query,
+        question: Question,
     },
     Find {
         window: WindowId,
@@ -91,6 +97,15 @@ pub(crate) enum Request {
     Import(Vec<Page>),
 }
 
+/// What the history shall suggest something for.
+pub(crate) struct Question {
+    pub(crate) query: Query,
+    /// If the address bar completes it.
+    pub(crate) typed: Option<Typed>,
+    /// The addresses of the bookmarks that begin like this.
+    pub(crate) bookmarks: Vec<String>,
+}
+
 /// Something new, which gets no answer.
 pub(crate) enum News {
     Visit {
@@ -100,6 +115,8 @@ pub(crate) enum News {
         icon: Option<String>,
         /// If the page has the results of a search.
         terms: Option<String>,
+        /// Whether the user typed the address that led there.
+        is_typed: bool,
         at: Timestamp,
     },
     /// The user searched for something in the address bar.
@@ -135,13 +152,20 @@ pub(crate) struct KnownPage {
     pub(crate) icon: Option<Arc<str>>,
 }
 
+/// What the history knows about the text in the address bar.
+#[derive(Default)]
+pub(crate) struct Suggested {
+    pub(crate) pages: Vec<KnownPage>,
+    /// What the user searched for before. Their pages with results are not among the others.
+    pub(crate) searches: Vec<String>,
+    pub(crate) completion: Option<Completion<KnownPage>>,
+}
+
 pub(crate) enum Answer {
     Suggested {
         window: WindowId,
         number: u32,
-        pages: Vec<KnownPage>,
-        /// What the user searched for before. Their pages with results are not among the others.
-        searches: Vec<String>,
+        suggested: Suggested,
     },
     Forgotten {
         /// The addresses and times of the visits.

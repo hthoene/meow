@@ -21,7 +21,7 @@ pub enum SearchEngine {
 }
 
 /// The settings for searches from the address bar and the context menu of pages.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(default, rename_all = "camelCase")]
 pub struct SearchSettings {
@@ -29,6 +29,19 @@ pub struct SearchSettings {
     pub own_address: Option<SearchAddress>,
     /// Whether the search engine gets every letter while the user types, to suggest searches.
     pub suggests: bool,
+    /// Whether the address bar adds the rest of a website's address that the user has opened before.
+    pub completes: bool,
+}
+
+impl Default for SearchSettings {
+    fn default() -> Self {
+        Self {
+            engine: SearchEngine::default(),
+            own_address: None,
+            suggests: false,
+            completes: true,
+        }
+    }
 }
 
 /// The address of a search, with `%s` in the place of the terms. `Debug` hides it to keep it out of logs.

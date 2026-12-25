@@ -16,6 +16,9 @@ export const search: typeof english = {
   searchAddressHint:
     'Mit %s an der Stelle der Suchbegriffe. Solange nichts eingetragen ist, sucht Google.',
   searchAddressError: 'Gib eine Adresse wie https://search.example/?q=%s ein.',
+  completedAddresses: 'Genutzte Websites ergänzen',
+  completedAddressesHint:
+    'Ergänzt beim Tippen den Rest der Adresse, sodass Enter die Website öffnet',
   searchSuggestions: 'Vorschläge der Suchmaschine',
   searchSuggestionsHint:
     'Schickt jeden Buchstaben, den du tippst, an die Suchmaschine. Tabs, Lesezeichen, besuchte Seiten und frühere Suchen werden auch ohne sie vorgeschlagen.',

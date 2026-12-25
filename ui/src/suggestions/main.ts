@@ -23,8 +23,8 @@ function receive(event: UiEvent): void {
       adapt(event.appearance);
       return;
     case 'suggestions':
-      if (event.list.number !== list?.number) selected = null;
       list = event.list;
+      selected = list.selected;
       show(list);
       return;
     case 'suggestionSelected':

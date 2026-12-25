@@ -45,17 +45,25 @@ impl Rank {
     fn score(&self, now: u32) -> u32 {
         score(self.last_visit, self.visit_count, now)
     }
+
+    /// The higher one comes first.
+    pub(super) fn place(&self, now: u32) -> (u32, u32) {
+        (self.score(now), self.last_visit)
+    }
 }
 
 /// Prefers what is used often and was used lately. The times are in hours since 1970.
 pub(super) fn score(last: u32, count: u32, now: u32) -> u32 {
-    let weight = match now.saturating_sub(last) / 24 {
+    weight(last, now) * count.min(MAX_COUNTED_VISITS)
+}
+
+pub(super) fn weight(last: u32, now: u32) -> u32 {
+    match now.saturating_sub(last) / 24 {
         0 => 100,
         1..=6 => 70,
         7..=29 => 40,
         _ => 20,
-    };
-    weight * count.min(MAX_COUNTED_VISITS)
+    }
 }
 
 pub(super) fn hours(milliseconds: u64) -> u32 {

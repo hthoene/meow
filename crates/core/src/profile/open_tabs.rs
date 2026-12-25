@@ -107,8 +107,8 @@ impl<E: Engine> Profile<E> {
         }
     }
 
-    /// Shows an address that the user entered.
-    pub(super) fn enter(&mut self, tab: TabId, address: &str) {
+    /// Shows an address that the user entered. Returns false if another tab shows it already.
+    pub(super) fn enter(&mut self, tab: TabId, address: &str) -> bool {
         let wanted = self.wanted(address).filter(|_| self.is_unused(tab));
         let account = self.account_for(Some(tab), address);
         let open = wanted.and_then(|wanted| self.find_open(&wanted, account, Some(tab)));
@@ -116,6 +116,19 @@ impl<E: Engine> Profile<E> {
             self.switch_to(tab, open);
         } else {
             self.navigate(tab, address);
+        }
+        open.is_none()
+    }
+
+    /// Opens an address that the user typed, which counts for its website from then on.
+    pub(super) fn navigate_to_typed(&mut self, tab: TabId, address: &str) {
+        self.navigate(tab, address);
+        self.expect_typed(tab);
+    }
+
+    pub(super) fn expect_typed(&mut self, tab: TabId) {
+        if let Some(tab) = self.tab_mut(tab) {
+            tab.route.expect_typed();
         }
     }
 

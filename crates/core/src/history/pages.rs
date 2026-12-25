@@ -11,6 +11,7 @@ use super::{
     file::{Record, icon_number, lines},
     ranks::Rank,
     searches::{self, Searches},
+    sites::Sites,
 };
 use crate::query::{bare, searched_text};
 
@@ -27,12 +28,15 @@ pub(super) struct Pages {
     pub(super) searches: Searches,
     /// The pages with results, and the [`key`](searches::key) of their search.
     results: HashMap<Arc<str>, Box<str>>,
+    pub(super) sites: Sites,
 }
 
 pub(super) struct Page {
     pub(super) address: Arc<str>,
     pub(super) title: Box<str>,
     icon: Option<u64>,
+    /// When the user last typed its address.
+    pub(super) typed: Option<u64>,
     /// Title and address in lower case, for searches.
     text: Box<str>,
 }
@@ -58,6 +62,7 @@ impl Page {
             address,
             title,
             icon,
+            typed: None,
             text,
         }
     }
@@ -79,6 +84,7 @@ impl Pages {
             }
         }
         pages.sort_visits();
+        pages.count_sites();
         (pages, line_count)
     }
 
@@ -86,6 +92,7 @@ impl Pages {
     pub(super) fn apply(&mut self, record: &Record<'_>) {
         self.add(record);
         self.sort_visits();
+        self.count_new_visits(&record.url, &record.visits);
     }
 
     pub(super) fn apply_all(&mut self, records: &[Record<'_>]) {
@@ -93,6 +100,7 @@ impl Pages {
             self.add(record);
         }
         self.sort_visits();
+        self.count_sites();
     }
 
     /// The addresses and times of all visits.
@@ -119,6 +127,9 @@ impl Pages {
             if let Some(terms) = &record.search {
                 self.searches.add(terms, &record.visits);
             }
+            if let (Some(website), Some(until)) = (&record.ignored, record.visits.first()) {
+                self.sites.ignore(website, *until);
+            }
             return;
         }
         let known = self.known.get(record.url.as_ref()).copied();
@@ -136,6 +147,7 @@ impl Pages {
                 rank.describe(&known.text);
             }
             known.icon = record.icon.or(known.icon);
+            known.typed = record.typed.or(known.typed);
             for at in &record.visits {
                 rank.visit(*at);
             }
@@ -177,6 +189,23 @@ impl Pages {
     pub(super) fn is_known_search(&self, page: &Page) -> bool {
         let search = self.results.get(&page.address);
         search.is_some_and(|search| self.searches.contains(search))
+    }
+
+    pub(super) fn has_results(&self, page: &Page) -> bool {
+        self.results.contains_key(&page.address)
+    }
+
+    pub(super) fn pages(&self) -> &[Page] {
+        &self.all
+    }
+
+    /// The positions of the pages and the times, the first one first.
+    pub(super) fn visits(&self) -> impl Iterator<Item = (usize, u64)> {
+        self.visits.iter().map(|visit| (visit.page, visit.at))
+    }
+
+    pub(super) fn position(&self, address: &str) -> Option<usize> {
+        self.known.get(address).copied()
     }
 
     pub(super) fn ranks(&self) -> &[Rank] {
@@ -271,7 +300,11 @@ impl Pages {
                     .collect()
             }
         };
-        self.take_visits(|visit| meant.contains(&visit.page))
+        let visits = self.take_visits(|visit| meant.contains(&visit.page));
+        if let Forgotten::Page(address) = suggestion {
+            self.ignore_site(address);
+        }
+        visits
     }
 
     fn take_visits(&mut self, is_meant: impl Fn(&Visit) -> bool) -> Vec<(Arc<str>, u64)> {
@@ -324,11 +357,12 @@ impl Pages {
         }
         let used: HashSet<_> = self.all.iter().filter_map(|page| page.icon).collect();
         self.icons.retain(|number, _| used.contains(number));
+        self.count_sites();
     }
 
     /// How many lines [`Pages::write`] needs.
     pub(super) fn line_count(&self) -> usize {
-        self.all.len() + self.icons.len() + self.searches.len()
+        self.all.len() + self.icons.len() + self.searches.len() + self.sites.ignored_count()
     }
 
     /// Everything as the content of a new file.
@@ -350,6 +384,8 @@ impl Pages {
                 visits,
                 icon: page.icon,
                 image: None,
+                typed: page.typed,
+                ignored: None,
                 search: self
                     .results
                     .get(&page.address)
@@ -358,6 +394,7 @@ impl Pages {
             record.write(&mut text);
         }
         self.searches.write(&mut text);
+        self.sites.write(&mut text);
         text
     }
 }

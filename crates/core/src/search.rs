@@ -161,6 +161,7 @@ mod tests {
             engine,
             own_address: own_address.map(|own| own.to_owned().try_into().unwrap()),
             suggests: true,
+            completes: true,
         }
     }
 
