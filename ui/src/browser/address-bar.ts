@@ -23,16 +23,20 @@ export class AddressBar {
   constructor(send: SendCommand) {
     this.#sign = new WebsiteSign(send);
     this.#suggestions = new Suggestions(send);
-    this.#input.addEventListener('input', () => {
+    this.#input.addEventListener('input', (event) => {
       this.#showState();
       if (this.#tab === null) return;
-      this.#drafts.set(this.#tab, this.#input.value);
-      this.#suggestions.update(this.#tab);
+      this.#suggestions.update(this.#tab, event);
+      this.#drafts.set(this.#tab, this.#suggestions.typed);
+    });
+    document.addEventListener('selectionchange', () => {
+      if (this.#tab === null || !this.#suggestions.accept()) return;
+      this.#drafts.set(this.#tab, this.#suggestions.typed);
     });
     this.#input.addEventListener('focus', () => {
       this.#entered = true;
       this.#input.select();
-      this.#suggestions.prepare();
+      this.#suggestions.prepare(this.#unfinished());
     });
     // Returning from the page, `focus` comes before the press, and pressing on a selection drops it after
     // `click`. Without one, the press sets the caret and the click can select everything again.
@@ -60,7 +64,7 @@ export class AddressBar {
       if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
       // The caret would jump to one end of the text.
       event.preventDefault();
-      this.#suggestions.move(event.key === 'ArrowDown' ? 1 : -1);
+      this.#suggestions.move(event.key === 'ArrowDown' ? 1 : -1, this.#unfinished());
     });
     this.#form.addEventListener('submit', (event) => {
       event.preventDefault();
@@ -101,9 +105,15 @@ export class AddressBar {
     this.#input.select();
   }
 
+  /** The tab, if the user has typed something for it that they have not opened. */
+  #unfinished(): TabId | null {
+    return this.#tab !== null && this.#drafts.has(this.#tab) ? this.#tab : null;
+  }
+
   /** Something opens, so the page gets the keyboard. */
   #leave(tab: TabId): void {
     this.#drafts.delete(tab);
+    this.#suggestions.keep();
     this.#input.blur();
     this.#showState();
   }

@@ -11,6 +11,8 @@ const PAGES: [kind: 'bookmark' | 'page', title: string, url: string][] = [
   ['page', 'Night train tickets', 'https://railguide.example/tickets'],
   ['page', 'Tips for rye bread', 'https://bakehouse.example/recipes/rye'],
 ];
+/** Websites that the address bar completes. */
+const SITES = ['harbour.example', 'tidetables.example', 'youtube.com'];
 const EARLIER = ['tide times norderney', 'train to vienna', 'night bus'];
 const SEARCHES = ['times', 'tides today', 'tickets'];
 const GAP = 4;
@@ -47,7 +49,7 @@ export class SuggestionStand {
       case 'find':
         this.#place = order.place;
         this.#tab = order.tab;
-        this.#find(order.number, order.text);
+        this.#find(order.number, order.text, order.completes);
         return;
       case 'drawn':
         this.#show(order.height);
@@ -58,9 +60,13 @@ export class SuggestionStand {
       case 'remove': {
         const removed = this.#entries[order.index]?.title;
         this.#earlier = this.#earlier.filter((title) => title !== removed);
-        this.#find(order.number, this.#text);
+        this.#find(order.number, this.#text, false);
         return;
       }
+      case 'openCompleted':
+        this.#hide();
+        this.#host.broadcast({ type: 'suggestionChosen' });
+        return;
       case 'hide':
         this.#hide();
         return;
@@ -71,7 +77,7 @@ export class SuggestionStand {
     }
   }
 
-  #find(number: number, text: string): void {
+  #find(number: number, text: string, completes: boolean): void {
     this.#text = text;
     const typed = text.toLowerCase();
     const matches = (title: string) =>
@@ -86,14 +92,21 @@ export class SuggestionStand {
     const pages = PAGES.filter(([, title]) => matches(title));
     const earlier = this.#earlier.filter((title) => matches(title));
     const searches = this.#state.search.suggests ? SEARCHES : [];
+    const site = SITES.find((name) => name !== typed && name.startsWith(typed));
+    const isCompleted = completes && this.#state.search.completes && site !== undefined;
+    const completed = isCompleted ? text + site.slice(text.length) : null;
+    const start = { kind: 'page' as const, title: '', url: `https://${site ?? ''}/`, icon: null };
     this.#entries = [
+      ...(isCompleted ? [start] : []),
       ...tabs.map((tab) => ({ ...tab, icon: tab.icon ? icons.indexOf(tab.icon) : null })),
       ...earlier.map((title) => ({ kind: 'earlierSearch' as const, title, url: '', icon: null })),
       ...pages.map(([kind, title, url]) => ({ kind, title, url, icon: null })),
       ...searches.map((title) => ({ kind: 'search' as const, title, url: '', icon: null })),
     ];
     const searchEngine = text.includes('.') ? null : 'Google';
-    const list = { number, text, searchEngine, entries: this.#entries, icons };
+    const selected = isCompleted ? 0 : null;
+    const entries = this.#entries;
+    const list = { number, text, completed, searchEngine, entries, selected, icons };
     this.#host.broadcast({ type: 'suggestions', list });
   }
 

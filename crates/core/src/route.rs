@@ -66,7 +66,18 @@ pub(crate) struct Route {
     is_finished: bool,
     /// The page is the answer to a form, so its address alone does not lead to it.
     is_answer: bool,
+    typing: Typing,
     stage: Stage,
+}
+
+/// Whether the user typed the address.
+#[derive(Clone, Copy, Default, PartialEq)]
+enum Typing {
+    #[default]
+    No,
+    /// The one that loads next.
+    Next,
+    Yes,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -104,7 +115,13 @@ impl Route {
             NavigationStep::Started {
                 address,
                 is_redirect: false,
-            } => self.requested = Some(address.clone()),
+            } => {
+                self.requested = Some(address.clone());
+                self.typing = match self.typing {
+                    Typing::Next => Typing::Yes,
+                    _ => Typing::No,
+                };
+            }
             NavigationStep::Committed {
                 address,
                 transition,
@@ -135,6 +152,16 @@ impl Route {
             }
             Stage::Shown => Some(Arrival::SamePage),
         }
+    }
+
+    /// The user typed the address that is about to load.
+    pub(crate) fn expect_typed(&mut self) {
+        self.typing = Typing::Next;
+    }
+
+    /// Whether the user typed the address that led to the page.
+    pub(crate) fn is_typed(&self) -> bool {
+        self.typing == Typing::Yes
     }
 
     /// Whether another page is on its way.

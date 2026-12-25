@@ -20,7 +20,7 @@ const NEW_NAME: &str = "history.jsonl.tmp";
 #[derive(Default, Serialize, Deserialize)]
 #[serde(default)]
 pub(super) struct Record<'a> {
-    /// Empty if the line is about an icon or a search.
+    /// Empty if the line is about an icon, a search or a whole website.
     #[serde(borrow, skip_serializing_if = "str::is_empty")]
     pub(super) url: Cow<'a, str>,
     /// None if it stays as it was.
@@ -39,6 +39,12 @@ pub(super) struct Record<'a> {
     /// results of such a search.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) search: Option<Cow<'a, str>>,
+    /// When the user last typed the address of the page. None if it stays as it was.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) typed: Option<u64>,
+    /// The name of a website that the user removed from the suggestions, with the time in `visits`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) ignored: Option<Cow<'a, str>>,
 }
 
 impl<'a> Record<'a> {
@@ -46,6 +52,14 @@ impl<'a> Record<'a> {
         Self {
             icon: Some(icon),
             image: Some(Cow::Borrowed(image)),
+            ..Self::default()
+        }
+    }
+
+    pub(super) fn ignored(website: &'a str, until: u64) -> Self {
+        Self {
+            ignored: Some(Cow::Borrowed(website)),
+            visits: vec![until],
             ..Self::default()
         }
     }

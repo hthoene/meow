@@ -23,6 +23,8 @@ export class SearchSection {
   readonly #own = new Option('', 'own');
   readonly #picker: ReturnType<typeof connectSelect>;
   readonly #ownAddress = this.#createOwnAddress();
+  readonly #completes = createSwitch();
+  readonly #completesRow = createRow('completedAddresses', this.#completes);
   readonly #suggests = createSwitch();
   readonly #suggestsRow = createRow('searchSuggestions', this.#suggests);
   #settings: SearchSettings | null = null;
@@ -37,19 +39,24 @@ export class SearchSection {
     byId('search-options', HTMLElement).append(
       createRow('searchEngine', this.#engine),
       this.#ownAddress.element,
+      this.#completesRow,
       this.#suggestsRow,
     );
     this.#picker = connectSelect(this.#engine);
     this.#engine.addEventListener('change', () => {
       this.#change({ engine: this.#engine.value as SearchEngine });
     });
+    this.#completes.addEventListener('change', () => {
+      this.#change({ completes: this.#completes.checked });
+    });
     this.#suggests.addEventListener('change', () => {
       this.#change({ suggests: this.#suggests.checked });
     });
   }
 
-  /** Letters typed in a private window never go to a search engine. */
+  /** Private windows know no websites to complete, and letters typed there never go to a search engine. */
   limitToPrivateWindow(): void {
+    this.#completesRow.remove();
     this.#suggestsRow.remove();
   }
 
@@ -57,6 +64,7 @@ export class SearchSection {
     this.#settings = settings;
     this.#engine.value = settings.engine;
     this.#picker.update();
+    this.#completes.checked = settings.completes;
     this.#suggests.checked = settings.suggests;
     this.#ownAddress.show(settings.ownAddress ?? '');
     const isOwn = settings.engine === 'own';

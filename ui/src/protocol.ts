@@ -1090,7 +1090,11 @@ export type SearchSettings = { engine: SearchEngine, ownAddress: SearchAddress |
 /**
  * Whether the search engine gets every letter while the user types, to suggest searches.
  */
-suggests: boolean, };
+suggests: boolean, 
+/**
+ * Whether the address bar adds the rest of a website's address that the user has opened before.
+ */
+completes: boolean, };
 
 /**
  * Finds what is no address.
@@ -1111,18 +1115,30 @@ export type SuggestionCommand = { "type": "prepare" } | { "type": "find",
  */
 tab: TabId, number: number, text: AddressInput, 
 /**
+ * Whether the address bar can add something to the text. Not after someone has deleted a part.
+ */
+completes: boolean, 
+/**
  * The address bar, below which the list appears with the same width.
  */
-place: Rect, } | { "type": "select", index: number | null, } | { "type": "choose", number: number, index: number | null, } | { "type": "remove", number: number, index: number, } | { "type": "hide" } | { "type": "describe" } | { "type": "drawn", number: number, height: number, };
+place: Rect, } | { "type": "select", index: number | null, } | { "type": "choose", number: number, index: number | null, } | { "type": "remove", number: number, index: number, } | { "type": "openCompleted", tab: TabId, url: PageAddress, } | { "type": "hide" } | { "type": "describe" } | { "type": "drawn", number: number, height: number, };
 
 /**
  * The suggestions for a text. `Debug` hides them to keep them out of logs.
  */
 export type SuggestionList = { number: number, text: AddressInput, 
 /**
+ * The text with the rest of an address. The first entry opens it.
+ */
+completed: AddressInput | null, 
+/**
  * Who searches for the text, or none if it is an address.
  */
 searchEngine: string | null, entries: Array<Suggestion>, 
+/**
+ * The highlighted entry, or none for the text.
+ */
+selected: number | null, 
 /**
  * The icons of the websites as `data:` addresses.
  */

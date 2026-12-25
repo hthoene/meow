@@ -11,6 +11,7 @@ mod backdrop;
 mod bookmarks;
 mod clock;
 mod closed_tabs;
+mod completion;
 mod default_browser;
 mod downloads;
 mod engine;

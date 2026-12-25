@@ -16,6 +16,9 @@ export const search = {
   searchAddressHint:
     'With %s where the search terms belong. Google searches as long as this is empty.',
   searchAddressError: 'Enter an address such as https://search.example/?q=%s.',
+  completedAddresses: 'Complete websites you use',
+  completedAddressesHint:
+    'Adds the rest of the address while you type, so that Enter opens the website',
   searchSuggestions: 'Suggestions from the search engine',
   searchSuggestionsHint:
     'Sends every letter you type to the search engine. Tabs, bookmarks, visited pages and earlier searches are suggested without it.',

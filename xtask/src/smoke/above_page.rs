@@ -68,8 +68,7 @@ pub(super) fn check(start: &Start<'_>, address: &str) -> Result<(), Error> {
 
         // An address bar in the middle of the page.
         let place = json!({ "x": 100, "y": 200, "width": 300, "height": 30 });
-        let find =
-            json!({ "type": "find", "tab": 1, "number": 1, "text": "127.0.0.1", "place": place });
+        let find = json!({ "type": "find", "tab": 1, "number": 1, "text": "127.0.0.1", "completes": false, "place": place });
         send_to(start, "suggestions", &find)?;
         expect_above(start, &page, SUGGESTIONS)?;
         send_to(start, "suggestions", &json!({ "type": "hide" }))?;

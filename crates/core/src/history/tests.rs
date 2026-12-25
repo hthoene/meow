@@ -2,6 +2,8 @@ use meow_ui_protocol::SearchText;
 
 use super::*;
 
+mod completion;
+
 const NOW: u64 = 1_000 * 24 * 60 * 60 * 1000;
 const WINDOW: WindowId = WindowId(1);
 
@@ -33,6 +35,7 @@ impl Fixture {
             title: Some(title.to_owned()),
             icon: Some(format!("data:{title}")),
             terms: address.split_once("?q=").map(|(_, terms)| terms.to_owned()),
+            is_typed: false,
             at: Timestamp(at),
         }));
     }
@@ -78,18 +81,28 @@ impl Fixture {
 
     /// The visited pages and the earlier searches.
     fn all_suggestions(&self, text: &str) -> (Vec<String>, Vec<String>) {
+        let Suggested {
+            pages, searches, ..
+        } = self.ask(text, &[]);
+        let pages = pages.into_iter().map(|page| page.address);
+        (pages.collect(), searches)
+    }
+
+    fn ask(&self, text: &str, bookmarks: &[&str]) -> Suggested {
         self.history.send(Request::Suggest {
             window: WINDOW,
             number: 1,
-            query: Query::new(text),
+            question: Question {
+                query: Query::new(text),
+                typed: Typed::new(text),
+                bookmarks: bookmarks
+                    .iter()
+                    .map(|address| (*address).to_owned())
+                    .collect(),
+            },
         });
         match self.history.wait() {
-            Answer::Suggested {
-                pages, searches, ..
-            } => {
-                let pages = pages.into_iter().map(|page| page.address);
-                (pages.collect(), searches)
-            }
+            Answer::Suggested { suggested, .. } => suggested,
             _ => panic!("another answer"),
         }
     }

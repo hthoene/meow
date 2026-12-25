@@ -14,16 +14,17 @@ use std::{
 use meow_files::Files;
 use meow_module_api::tabs::Timestamp;
 use meow_other_browsers::Page;
-use meow_ui_protocol::{ClosedPage, HistoryList, HistorySearch, PageAddress, PageVisit};
+use meow_ui_protocol::{HistoryList, HistorySearch};
 use tracing::warn;
 
 use super::{
-    Answer, Forgotten, FormerTab, KnownPage, News, Request,
+    Answer, Forgotten, FormerTab, KnownPage, News, Question, Request, Suggested,
     file::{self, Record, icon_number},
     import::import,
+    list::find,
     pages::Pages,
 };
-use crate::{Clock, query::Query};
+use crate::Clock;
 
 /// How long visits are collected before they are stored.
 const DELAY: Duration = Duration::from_secs(3);
@@ -107,16 +108,12 @@ impl Worker {
             Request::Suggest {
                 window,
                 number,
-                query,
-            } => {
-                let (pages, searches) = self.suggest(&query);
-                Some(Answer::Suggested {
-                    window,
-                    number,
-                    pages,
-                    searches,
-                })
-            }
+                question,
+            } => Some(Answer::Suggested {
+                window,
+                number,
+                suggested: self.suggest(&question),
+            }),
             Request::Find {
                 window,
                 search,
@@ -182,19 +179,24 @@ impl Worker {
         u32::try_from(count).unwrap_or(u32::MAX)
     }
 
-    fn suggest(&mut self, query: &Query) -> (Vec<KnownPage>, Vec<String>) {
+    fn suggest(&mut self, question: &Question) -> Suggested {
         self.load();
         let Some(pages) = &self.pages else {
-            return Default::default();
+            return Suggested::default();
         };
         let now = (self.clock)().0;
-        let found = pages.suggest(query, now);
+        let found = pages.suggest(&question.query, now);
         let found = found.into_iter().map(|page| KnownPage {
             address: page.address.to_string(),
             title: page.title.to_string(),
             icon: pages.icon_of(page).cloned(),
         });
-        (found.collect(), pages.searches.suggest(query, now))
+        let typed = question.typed.as_ref();
+        Suggested {
+            pages: found.collect(),
+            searches: pages.searches.suggest(&question.query, now),
+            completion: typed.and_then(|typed| pages.complete(typed, &question.bookmarks, now)),
+        }
     }
 
     fn forget(&mut self, suggestion: &Forgotten) -> Vec<(Arc<str>, Timestamp)> {
@@ -220,6 +222,7 @@ impl Worker {
                 title,
                 icon,
                 terms,
+                is_typed,
                 at,
             } => {
                 let icon = icon.map(|icon| self.learn_icon(&icon));
@@ -229,6 +232,7 @@ impl Worker {
                     visits: vec![at.0],
                     icon,
                     search: terms.map(Cow::Owned),
+                    typed: is_typed.then_some(at.0),
                     ..Record::default()
                 });
             }
@@ -336,61 +340,5 @@ impl Worker {
         let is_expired = pages.remove(None, 0, oldest);
         self.is_outdated = is_expired || line_count > 2 * pages.line_count() + MAX_WASTE;
         self.pages = Some(pages);
-    }
-}
-
-pub(super) fn find(pages: &Pages, search: &HistorySearch, closed: &[FormerTab]) -> HistoryList {
-    let limit = usize::try_from(search.limit).unwrap_or(usize::MAX);
-    let found = pages.find(&search.text.0, search.before, limit);
-    let mut icons = Icons::default();
-    let closed = closed.iter().map(|tab| {
-        // After a restart, only the history knows the icon.
-        let known = || {
-            let page = pages.get(&tab.address)?;
-            pages.icon_of(page).map(|icon| &**icon)
-        };
-        let icon = tab.icon.as_deref().or_else(known);
-        ClosedPage {
-            id: tab.id,
-            page: PageVisit {
-                url: PageAddress(tab.address.clone()),
-                title: tab.title.clone(),
-                icon: icon.map(|icon| icons.add(icon)),
-                at: tab.at.0,
-            },
-        }
-    });
-    let closed = closed.collect();
-    let visits = found.visits.iter().map(|(page, at)| PageVisit {
-        url: PageAddress(page.address.to_string()),
-        title: page.title.to_string(),
-        icon: pages.icon_of(page).map(|icon| icons.add(icon)),
-        at: *at,
-    });
-    HistoryList {
-        number: search.number,
-        visits: visits.collect(),
-        closed,
-        next: found.next,
-        icons: icons.list,
-    }
-}
-
-/// The icons of an answer, each one once.
-#[derive(Default)]
-struct Icons {
-    list: Vec<String>,
-    known: HashMap<Arc<str>, u32>,
-}
-
-impl Icons {
-    fn add(&mut self, icon: &str) -> u32 {
-        if let Some(known) = self.known.get(icon) {
-            return *known;
-        }
-        let position = u32::try_from(self.list.len()).unwrap_or(u32::MAX);
-        self.list.push(icon.to_owned());
-        self.known.insert(Arc::from(icon), position);
-        position
     }
 }

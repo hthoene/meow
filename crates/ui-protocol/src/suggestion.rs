@@ -35,6 +35,8 @@ pub enum SuggestionCommand {
         tab: TabId,
         number: u32,
         text: AddressInput,
+        /// Whether the address bar can add something to the text. Not after someone has deleted a part.
+        completes: bool,
         /// The address bar, below which the list appears with the same width.
         place: Rect,
     },
@@ -53,6 +55,11 @@ pub enum SuggestionCommand {
         number: u32,
         index: u32,
     },
+    /// Opens what the address bar has completed. The answer is the same.
+    OpenCompleted {
+        tab: TabId,
+        url: PageAddress,
+    },
     Hide,
     /// The page with the list is ready for the first one.
     Describe,
@@ -70,9 +77,13 @@ pub enum SuggestionCommand {
 pub struct SuggestionList {
     pub number: u32,
     pub text: AddressInput,
+    /// The text with the rest of an address. The first entry opens it.
+    pub completed: Option<AddressInput>,
     /// Who searches for the text, or none if it is an address.
     pub search_engine: Option<String>,
     pub entries: Vec<Suggestion>,
+    /// The highlighted entry, or none for the text.
+    pub selected: Option<u32>,
     /// The icons of the websites as `data:` addresses.
     pub icons: Vec<String>,
 }
