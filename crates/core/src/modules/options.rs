@@ -8,7 +8,7 @@ use std::{
 use meow_module_api::{
     Error, Manifest, Result,
     contribute::{Setting, SettingsArea},
-    settings::{SettingKind, SettingValue},
+    settings::{SettingKind, SettingValue, TimeUnit, units_between},
 };
 use meow_ui_protocol as protocol;
 use tracing::warn;
@@ -178,6 +178,19 @@ fn control(kind: SettingKind) -> Option<protocol::SettingControl> {
         },
         SettingKind::List { .. } => protocol::SettingControl::List,
         SettingKind::Color { .. } => protocol::SettingControl::Color,
+        SettingKind::TimeSpan { min, max, .. } => protocol::SettingControl::TimeSpan {
+            units: units_between(min, max)
+                .filter_map(|(unit, min, max)| {
+                    let unit = match unit {
+                        TimeUnit::Minutes => protocol::TimeUnit::Minutes,
+                        TimeUnit::Hours => protocol::TimeUnit::Hours,
+                        TimeUnit::Days => protocol::TimeUnit::Days,
+                        _ => return None,
+                    };
+                    Some(protocol::TimeUnitLimits { unit, min, max })
+                })
+                .collect(),
+        },
         _ => return None,
     })
 }

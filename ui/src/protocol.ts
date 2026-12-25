@@ -796,9 +796,19 @@ needs: string | null, control: SettingControl, value: SettingValue, default: Set
 /**
  * What the user changes a setting with.
  */
-export type SettingControl = { "type": "toggle" } | { "type": "integer", min: number, max: number, } | { "type": "text" } | { "type": "choice", options: Array<SettingOption>, } | { "type": "list" } | { "type": "color" };
+export type SettingControl = { "type": "toggle" } | { "type": "integer", min: number, max: number, } | { "type": "text" } | { "type": "choice", options: Array<SettingOption>, } | { "type": "list" } | { "type": "color" } | { "type": "timeSpan", units: Array<TimeUnitLimits>, };
 
 export type SettingOption = { value: string, title: string, };
+
+/**
+ * The numbers that a time span can have in one unit.
+ */
+export type TimeUnitLimits = { unit: TimeUnit, min: number, max: number, };
+
+/**
+ * Named like in the value.
+ */
+export type TimeUnit = "m" | "h" | "d";
 
 /**
  * The value of a setting. `Debug` hides it, because it can name websites of the user.

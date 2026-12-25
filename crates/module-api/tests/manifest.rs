@@ -5,7 +5,7 @@ use meow_module_api::{
     ApiVersion, EventKind, Incompatible, Manifest, Permission, Shortcut, StartMode, Translation,
     contribute::{Command, Contributions, MenuEntry, MenuLocation, Setting},
     host::{HostInfo, Platform},
-    settings::{SettingKind, SettingValue},
+    settings::{SettingKind, SettingValue, TimeSpan, TimeUnit},
 };
 
 const CURRENT: ApiVersion = ApiVersion::CURRENT;
@@ -141,6 +141,21 @@ fn settings_accept_only_fitting_values() {
     assert!(!number.accepts(&SettingValue::Bool(true)));
     assert!(color.accepts(&"#ABCDEF".into()));
     assert!(!color.accepts(&"red".into()));
+
+    let time = SettingKind::TimeSpan {
+        default: TimeSpan::new(1, TimeUnit::Days),
+        min: TimeSpan::new(10, TimeUnit::Minutes),
+        max: TimeSpan::new(60, TimeUnit::Days),
+    };
+    for (text, fits) in [
+        ("10m", true),
+        ("9m", false),
+        ("1h", true),
+        ("0h", false),
+        ("61d", false),
+    ] {
+        assert_eq!(time.accepts(&text.into()), fits, "{text}");
+    }
 }
 
 #[test]

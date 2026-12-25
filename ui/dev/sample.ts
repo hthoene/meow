@@ -9,7 +9,6 @@ import type {
   ExternalExtension,
   Layout,
   ModuleButton,
-  ModuleSetting,
   ModuleSettings,
   ProfileEntry,
   Profiles,
@@ -19,6 +18,7 @@ import type {
   Updates,
 } from '../src/protocol.ts';
 import { createApp } from './apps.ts';
+import { createModules } from './modules.ts';
 import { addPageStates, quietPage, zoomOf } from './page-state.ts';
 import { createQuestion } from './questions.ts';
 import { aboutPage, createPopups } from './websites.ts';
@@ -274,37 +274,6 @@ function createProfiles(options: URLSearchParams): Profiles {
 }
 
 /** One module with every kind of control. */
-function createModules(): ModuleSettings[] {
-  const setting = (
-    key: string,
-    title: string,
-    control: ModuleSetting['control'],
-    value: ModuleSetting['value'],
-    section = '',
-  ): ModuleSetting => {
-    const description = `What “${title}” changes`;
-    return { key, title, description, section, needs: null, control, value, default: value };
-  };
-  const options = ['Small', 'Medium', 'Large'].map((title) => ({ value: title, title }));
-  return [
-    {
-      id: 'sample',
-      name: 'Sample module',
-      description: 'Shows every kind of setting.',
-      area: 'own',
-      settings: [
-        setting('enabled', 'Enabled', { type: 'toggle' }, true),
-        setting('size', 'Size', { type: 'choice', options }, 'Medium'),
-        setting('color', 'Colour', { type: 'color' }, '#4a90d9'),
-        setting('name', 'Name', { type: 'text' }, 'Meow'),
-        setting('hours', 'Hours', { type: 'integer', min: 1, max: 720 }, 24, 'Details'),
-        setting('websites', 'Websites', { type: 'list' }, [], 'Details'),
-      ],
-      buttons: [{ command: 'press', title: 'Sample button', shown: true, default: true }],
-    },
-  ];
-}
-
 function createExtensions(): ExtensionAction[] {
   return [
     { id: 'vault', title: 'Vault', icon: letterIcon('V', 160), badge: '', enabled: true },

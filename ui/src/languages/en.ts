@@ -7,6 +7,7 @@ import { errorPages } from './error-pages-en.ts';
 import { history } from './history-en.ts';
 import { imports } from './import-en.ts';
 import { mainMenu } from './main-menu-en.ts';
+import { modules } from './modules-en.ts';
 import { passwords } from './passwords-en.ts';
 import { questions } from './questions-en.ts';
 import { search } from './search-en.ts';
@@ -376,13 +377,7 @@ export const en = {
   speedLimit: 'Speed limit for downloads',
   speedLimitHint: 'Leaves the rest of your connection to websites. 0 means no limit.',
 
-  buttonInToolbar: 'Button in the toolbar',
-  resetSettings: 'Reset settings',
-  undoReset: 'Undo reset',
-  oneEntryPerLine: 'One per line',
-  chooseColor: (setting: string) => `Choose colour for ${setting}`,
-  decrease: (setting: string) => `Decrease ${setting}`,
-  increase: (setting: string) => `Increase ${setting}`,
+  ...modules,
 };
 
 function count(value: number, unit: string): string {

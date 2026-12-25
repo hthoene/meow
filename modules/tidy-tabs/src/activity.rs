@@ -7,8 +7,10 @@ pub(crate) const MINUTE: u64 = 60 * 1000;
 pub(crate) const HOUR: u64 = 60 * MINUTE;
 pub(crate) const DAY: u64 = 24 * HOUR;
 
-/// Someone who reads a page does nothing else for a while.
+/// Someone who reads a page does nothing else for a while. Longer ones are breaks.
 pub(crate) const SHORTEST_BREAK: u64 = 30 * MINUTE;
+/// What counts of each time without any use if tabs close within a day. Shorter ones are not remembered.
+pub(crate) const SHORT_BREAK: u64 = 5 * MINUTE;
 /// Enough for months.
 const MAX_BREAKS: usize = 1000;
 
@@ -35,14 +37,23 @@ impl Activity {
     /// Returns whether this ends a break.
     pub(crate) fn note(&mut self, now: Timestamp) -> bool {
         let from = self.last;
-        let was_away = self.is_known() && now.0.saturating_sub(from) > SHORTEST_BREAK;
-        if was_away {
+        let length = now.0.saturating_sub(from);
+        let was_known = self.is_known();
+        if was_known && length > SHORT_BREAK {
             self.breaks.push(Break { from, to: now.0 });
-            let surplus = self.breaks.len().saturating_sub(MAX_BREAKS);
-            self.breaks.drain(..surplus);
+            self.forget_surplus();
         }
         self.last = self.last.max(now.0);
-        was_away
+        was_known && length > SHORTEST_BREAK
+    }
+
+    /// Nights and weekends matter for months, short ones only for a while.
+    fn forget_surplus(&mut self) {
+        if self.breaks.len() > MAX_BREAKS {
+            let is_short = |rest: &Break| rest.to - rest.from <= SHORTEST_BREAK;
+            let oldest = self.breaks.iter().position(is_short).unwrap_or_default();
+            self.breaks.remove(oldest);
+        }
     }
 
     /// The time since then in milliseconds. Of each break, no more than `limit` counts.
@@ -112,12 +123,33 @@ mod tests {
     }
 
     #[test]
+    fn breaks_hardly_count_with_a_short_limit() {
+        let mut activity = Activity::default();
+        for minute in [1, 2, 27, 28, 90, 91] {
+            activity.note(Timestamp(minute * MINUTE));
+        }
+        let age = activity.age(Timestamp(MINUTE), Timestamp(91 * MINUTE), SHORT_BREAK);
+        assert_eq!(age, 13 * MINUTE);
+    }
+
+    #[test]
+    fn only_short_breaks_are_forgotten_for_new_ones() {
+        let mut activity = Activity::default();
+        activity.note(Timestamp(HOUR));
+        activity.note(Timestamp(10 * HOUR));
+        for step in 1..=2 * MAX_BREAKS as u64 {
+            activity.note(Timestamp(10 * HOUR + step * 10 * MINUTE));
+        }
+        assert_eq!(activity.breaks.len(), MAX_BREAKS);
+        assert_eq!(activity.breaks[0].from, HOUR);
+    }
+
+    #[test]
     fn reading_is_no_break_and_a_wrong_clock_no_problem() {
         let mut activity = Activity::default();
         activity.note(Timestamp(HOUR));
-        activity.note(Timestamp(HOUR + SHORTEST_BREAK));
-        activity.note(Timestamp(0));
-        assert!(activity.breaks.is_empty());
+        assert!(!activity.note(Timestamp(HOUR + SHORTEST_BREAK)));
+        assert!(!activity.note(Timestamp(0)));
         let age = activity.age(Timestamp(2 * HOUR), Timestamp(HOUR), HOUR);
         assert_eq!(age, 0);
     }

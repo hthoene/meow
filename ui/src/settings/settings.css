@@ -93,6 +93,12 @@
     max-inline-size: 100%;
   }
 
+  /* As wide with every unit, so that nothing moves. */
+  & .s2g-number-field > .s2g-select {
+    flex: none;
+    inline-size: 8rem;
+  }
+
   & :is([data-part='error'], .s2g-form-field-hint):empty {
     display: none;
   }

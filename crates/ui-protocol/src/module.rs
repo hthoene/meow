@@ -91,6 +91,32 @@ pub enum SettingControl {
     List,
     /// A colour as `#rrggbb`.
     Color,
+    /// A length of time as a number with its unit, such as `30m`.
+    TimeSpan {
+        units: Vec<TimeUnitLimits>,
+    },
+}
+
+/// The numbers that a time span can have in one unit.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct TimeUnitLimits {
+    pub unit: TimeUnit,
+    pub min: u32,
+    pub max: u32,
+}
+
+/// Named like in the value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub enum TimeUnit {
+    #[serde(rename = "m")]
+    Minutes,
+    #[serde(rename = "h")]
+    Hours,
+    #[serde(rename = "d")]
+    Days,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

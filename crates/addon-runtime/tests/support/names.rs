@@ -2,7 +2,7 @@
 
 use meow_module_api::{
     ErrorKind, EventKind, LogLevel, Permission, StartMode, StopReason, contribute, downloads,
-    event, host, network, notifications, pages, tabs, theme, ui,
+    event, host, network, notifications, pages, settings, tabs, theme, ui,
 };
 
 macro_rules! list {
@@ -32,6 +32,7 @@ pub(crate) fn all() -> Vec<String> {
         notifications::NotificationStyle,
         pages::RunAt,
         pages::ScriptWorld,
+        settings::TimeUnit,
         tabs::Transition,
         tabs::WindowState,
         theme::ThemeMode,

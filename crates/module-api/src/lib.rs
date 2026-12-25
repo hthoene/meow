@@ -55,6 +55,7 @@ pub mod tabs;
 #[cfg(feature = "testing")]
 pub mod testing;
 pub mod theme;
+mod time_span;
 mod translation;
 pub mod ui;
 mod version;
