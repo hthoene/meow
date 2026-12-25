@@ -197,6 +197,7 @@ impl Exchange {
         let mut steps = Vec::new();
         if !is_open {
             steps.extend([Step::AllowExtensions, Step::OpenWindow]);
+            steps.extend(preparations());
         }
         // Chromium can also have a storage that nothing of Meow uses any more.
         steps.extend([
@@ -219,6 +220,22 @@ impl Exchange {
             self.steps.push_front(step);
         }
     }
+}
+
+/// The new window has to confirm these. Otherwise it could open a page before it tells about that.
+fn preparations() -> impl Iterator<Item = Step> {
+    let commands = [
+        ("Page.enable", json!({})),
+        ("Network.enable", json!({})),
+        ("Network.setBypassServiceWorker", json!({ "bypass": true })),
+    ];
+    commands
+        .into_iter()
+        .map(|(method, parameters)| Step::Command {
+            method,
+            parameters,
+            is_important: true,
+        })
 }
 
 /// The steps that bring back what a website stored.

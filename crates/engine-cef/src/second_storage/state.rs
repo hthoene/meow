@@ -4,7 +4,6 @@ use std::rc::Rc;
 
 use cef::{Browser, CefString, Frame, ImplBrowser, ImplFrame};
 use meow_core::{ProfileEvent, ProfileId, Storage, TabId};
-use serde_json::json;
 use tracing::error;
 
 use super::{News, SecondStorage, places::Place, window};
@@ -36,13 +35,6 @@ impl State {
         profile.accounts.with_context(|context| {
             interface::serve(context, self.interface_files, profile.own_pages());
         });
-        for method in ["Page.enable", "Network.enable"] {
-            profile.accounts.ask(method, &json!({}));
-        }
-        let bypass = json!({ "bypass": true });
-        profile
-            .accounts
-            .ask("Network.setBypassServiceWorker", &bypass);
         true
     }
 
