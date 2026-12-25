@@ -92,6 +92,7 @@ wrap_load_handler! {
                     state.report_connection(tab);
                 });
             }
+            state::with(|state| state.ask_new_document(tab, frame));
         }
 
         fn on_load_end(

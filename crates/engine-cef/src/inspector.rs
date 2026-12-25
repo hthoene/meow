@@ -338,7 +338,7 @@ wrap_dev_tools_message_observer! {
                 });
                 match result.flatten() {
                     Some(Outcome::Script(result)) => state.report_script(self.tab, result),
-                    Some(Outcome::Media(number, is_used)) => state.receive_answer(number, is_used),
+                    Some(Outcome::Media(number, is_used)) => state.receive_media(number, is_used),
                     None => {}
                 }
             });

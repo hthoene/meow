@@ -1,18 +1,23 @@
 //! What Meow does to a page on its own. It never disturbs the user, and it leaves pages alone that are
 //! still in use.
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-use cef::{Browser, CefString, CefStringList, ImplBrowser};
+use cef::{
+    Browser, CefString, CefStringList, Frame, FrameHandler, ImplBrowser, ImplFrame,
+    ImplFrameHandler, WrapFrameHandler, rc::Rc, wrap_frame_handler,
+};
 use meow_core::{TabEvent, TabId};
 
 use crate::{
     page_use,
-    state::{Job, State, close_browser, post_delayed},
+    state::{self, Job, State, close_browser, post_delayed},
 };
 
 /// Pages in the background need a moment to answer.
 const ANSWER_MILLISECONDS: i64 = 3000;
+/// A tab that goes from page to page counts as one in use after this.
+const PATIENCE: Duration = Duration::from_secs(10);
 /// How long a page may take until it asks the user to stay.
 const QUIET: Duration = Duration::from_secs(10);
 
@@ -30,7 +35,19 @@ pub(crate) struct Question {
     number: i32,
     tab: TabId,
     purpose: Purpose,
-    missing_answers: usize,
+    /// The frames that did not answer yet.
+    frames: Vec<String>,
+    looks_for_media: bool,
+    is_used: bool,
+    /// When the tab was asked for the first time.
+    since: Instant,
+}
+
+impl Question {
+    /// The first answer that the page is in use is enough.
+    fn is_answered(&self) -> bool {
+        self.is_used || self.frames.is_empty() && !self.looks_for_media
+    }
 }
 
 /// A tab whose page Meow changes on its own.
@@ -43,10 +60,15 @@ pub(crate) struct QuietTab {
 impl State {
     /// Asks all frames of the page. No answer in time counts as use.
     pub(crate) fn ask_if_unused(&self, tab: TabId, purpose: Purpose) {
+        self.ask_page(tab, purpose, Instant::now());
+    }
+
+    fn ask_page(&self, tab: TabId, purpose: Purpose, since: Instant) {
         let browser = self.tab_browser(tab);
         let is_unused =
             |browser: &Browser| purpose != Purpose::Tell || !self.is_downloading(browser);
-        let Some(browser) = browser.filter(is_unused) else {
+        let is_in_time = since.elapsed() < PATIENCE;
+        let Some(browser) = browser.filter(|browser| is_in_time && is_unused(browser)) else {
             self.finish_question(tab, purpose, true);
             return;
         };
@@ -55,6 +77,7 @@ impl State {
         let names = names.into_iter();
         let frames: Vec<_> = names
             .filter_map(|name| browser.frame_by_identifier(Some(&CefString::from(name.as_str()))))
+            .filter(|frame| frame.is_valid() != 0)
             .collect();
         let number = self.next_number();
         let is_leaving = purpose == Purpose::Tell;
@@ -62,7 +85,10 @@ impl State {
             number,
             tab,
             purpose,
-            missing_answers: frames.len() + usize::from(is_leaving),
+            frames: frames.iter().map(page_use::identifier).collect(),
+            looks_for_media: is_leaving,
+            is_used: false,
+            since,
         });
         for frame in &frames {
             page_use::ask(frame, number, is_leaving);
@@ -79,24 +105,83 @@ impl State {
         number
     }
 
-    /// The question is over with the first answer that the page is in use, or with the last one.
-    pub(crate) fn receive_answer(&self, number: i32, is_used: bool) {
-        let question = {
+    /// A document has replaced another one, whose answer may never arrive.
+    pub(crate) fn ask_new_document(&self, tab: TabId, frame: &Frame) {
+        if frame.is_main() != 0 {
+            let is_about = |question: &mut Question| question.tab == tab;
             let mut questions = self.questions.borrow_mut();
-            let position = questions
-                .iter()
-                .position(|question| question.number == number);
-            let Some(position) = position else { return };
-            let Some(question) = questions.get_mut(position) else {
-                return;
-            };
-            question.missing_answers = question.missing_answers.saturating_sub(1);
-            if !is_used && question.missing_answers > 0 {
-                return;
+            let open: Vec<_> = questions.extract_if(.., is_about).collect();
+            drop(questions);
+            for Question { purpose, since, .. } in open {
+                self.ask_page(tab, purpose, since);
             }
-            questions.remove(position)
-        };
-        self.finish_question(question.tab, question.purpose, is_used);
+            return;
+        }
+        let mut asked = Vec::new();
+        for question in self.questions.borrow_mut().iter_mut() {
+            if question.tab == tab {
+                let identifier = page_use::identifier(frame);
+                if !question.frames.contains(&identifier) {
+                    question.frames.push(identifier);
+                }
+                asked.push((question.number, question.purpose));
+            }
+        }
+        for (number, purpose) in asked {
+            page_use::ask(frame, number, purpose == Purpose::Tell);
+        }
+    }
+
+    pub(crate) fn receive_answer(&self, number: i32, frame: &Frame, is_used: bool) {
+        self.change_questions(
+            |question| question.number == number,
+            |question| {
+                let frame = page_use::identifier(frame);
+                question.frames.retain(|known| *known != frame);
+                question.is_used |= is_used;
+            },
+        );
+    }
+
+    pub(crate) fn receive_media(&self, number: i32, plays: bool) {
+        self.change_questions(
+            |question| question.number == number,
+            |question| {
+                question.looks_for_media = false;
+                question.is_used |= plays;
+            },
+        );
+    }
+
+    pub(crate) fn drop_question(&self, number: i32) {
+        self.change_questions(
+            |question| question.number == number,
+            |question| question.is_used |= !question.is_answered(),
+        );
+    }
+
+    fn change_questions(
+        &self,
+        is_meant: impl Fn(&Question) -> bool,
+        change: impl Fn(&mut Question),
+    ) {
+        let mut questions = self.questions.borrow_mut();
+        for question in questions.iter_mut().filter(|question| is_meant(question)) {
+            // CEF does not tell about every frame that goes.
+            let browser = self.tab_browser(question.tab);
+            question.frames.retain(|frame| {
+                let frame = CefString::from(frame.as_str());
+                let browser = browser.as_ref();
+                browser.is_some_and(|browser| browser.frame_by_identifier(Some(&frame)).is_some())
+            });
+            change(question);
+        }
+        let answered = questions.extract_if(.., |question| question.is_answered());
+        let answered: Vec<_> = answered.collect();
+        drop(questions);
+        for question in answered {
+            self.finish_question(question.tab, question.purpose, question.is_used);
+        }
     }
 
     fn finish_question(&self, tab: TabId, purpose: Purpose, is_used: bool) {
@@ -159,5 +244,27 @@ impl State {
         let mut quiet = self.quiet_tabs.borrow_mut();
         let position = quiet.iter().position(|quiet| quiet.tab == tab)?;
         Some(quiet.remove(position))
+    }
+}
+
+wrap_frame_handler! {
+    pub(crate) struct Frames {
+        tab: TabId,
+    }
+
+    impl FrameHandler {
+        /// Nobody can use it any more.
+        fn on_frame_detached(&self, _browser: Option<&mut Browser>, frame: Option<&mut Frame>) {
+            let Some(frame) = frame else { return };
+            state::with(|state| {
+                state.change_questions(
+                    |question| question.tab == self.tab,
+                    |question| {
+                        let frame = page_use::identifier(frame);
+                        question.frames.retain(|known| *known != frame);
+                    },
+                );
+            });
+        }
     }
 }
