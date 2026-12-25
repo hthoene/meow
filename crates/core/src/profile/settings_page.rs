@@ -24,7 +24,7 @@ impl<E: Engine> Profile<E> {
         self.open_own_page(id, SETTINGS_PAGE, category);
     }
 
-    /// Shows a page of the interface in the tab where it is open, or in a new one. Without a `place` in
+    /// Shows a page of the browser itself in the tab where it is open, or in a new one. Without a `place` in
     /// the page, it stays where it is.
     pub(super) fn open_own_page(&mut self, id: WindowId, page: &str, place: &str) {
         let Some(window) = self.window(id) else {

@@ -209,6 +209,7 @@ impl State {
         if state.focused {
             self.begin_watch();
         }
+        self.report_shown_tab(window);
     }
 }
 

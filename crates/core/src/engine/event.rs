@@ -206,6 +206,8 @@ pub enum TabEvent {
     /// The page opened a tab that already exists in the engine.
     Opened(NewTab),
     Closed,
+    /// Chromium itself brought the tab to the front, for example for an extension.
+    Shown,
     /// The page has ended after [`AccountStorage::unload_tab`](crate::AccountStorage::unload_tab), or could not
     /// open because the second storage is gone.
     Unloaded,
@@ -342,6 +344,7 @@ impl fmt::Debug for TabEvent {
         formatter.write_str(match self {
             Self::Opened(_) => "Opened",
             Self::Closed => "Closed",
+            Self::Shown => "Shown",
             Self::Unloaded => "Unloaded",
             Self::UseKnown { .. } => "UseKnown",
             Self::Kept => "Kept",
