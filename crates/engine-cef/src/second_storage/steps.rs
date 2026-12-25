@@ -83,6 +83,7 @@ impl State {
 
     fn take_step(&self, profile: &Rc<Profile>, step: Step) -> Attempt {
         let accounts = &profile.accounts;
+        error!(step = ?std::mem::discriminant(&step), "TRACE step");
         match step {
             Step::AllowExtensions => {
                 accounts.wait_for(Answer::Extensions);
@@ -174,6 +175,7 @@ impl State {
         if !succeeded {
             error!("the data of an account could not be moved");
         }
+        error!(succeeded, "TRACE exchange done");
         let event = match exchange.task {
             Task::Read(reading) => {
                 if succeeded {

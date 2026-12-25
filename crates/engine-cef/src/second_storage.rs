@@ -219,6 +219,9 @@ impl AccountStorage for CefEngine {
 
     fn read_accounts(&self, profile: ProfileId, websites: Vec<Domain>, extent: Extent) {
         if let Some(profile) = self.state.profile(profile) {
+            if extent == Extent::Unsaved {
+                profile.accounts.digests.borrow_mut().clear();
+            }
             let exchange = Exchange::read(websites, extent);
             self.state.begin_exchange(&profile, exchange);
         }

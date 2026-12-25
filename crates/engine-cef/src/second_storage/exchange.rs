@@ -174,7 +174,9 @@ impl Exchange {
 
     pub(super) fn read(domains: Vec<Domain>, extent: Extent) -> Self {
         let steps = match extent {
-            Extent::Changes => vec![Step::ListCookies(CookieUse::Read), Step::Compare],
+            Extent::Changes | Extent::Unsaved => {
+                vec![Step::ListCookies(CookieUse::Read), Step::Compare]
+            }
             Extent::Everything => vec![
                 Step::CloseTabs,
                 Step::Disconnect,

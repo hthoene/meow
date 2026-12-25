@@ -42,6 +42,8 @@ pub trait AccountStorage {
 pub enum Extent {
     /// Pages may be open, and only websites count that changed since they were read last.
     Changes,
+    /// The same, but nothing counts as read before, because it could not be stored.
+    Unsaved,
     /// Everything, and nothing that is still on its way can arrive afterwards. No page of these websites may
     /// be open.
     Everything,

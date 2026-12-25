@@ -5,7 +5,7 @@ def work():
     a=start(U+'/#a'); a.js("login('u1')"); dev(); u=UI(); A=u.tabs()['#a']['id']; u.send(type='activateTab',id=A); u.acc('add',tab=A,name='Work',first='Home'); u.settled('#a','Work'); a=page('#a'); a.js("login('u2')"); return u,A,a
 def tabs_():
     u,A,a=work(); ext=[t['url'].split('/')[2] for t in targets() if t['url'].startswith('chrome-extension')][0]; a.js("ext('signin')")
-    box=dict(x=600,y=20,width=30,height=30); u.send(type='activateExtension',id=ext,anchor=dict(button=box,pressedAt=None)); p=tab('popup.html',8); r=p.js('report()'); check('popup of an extension knows the tab with an account',r and r.get('url','').endswith('#a') and r['token']=='u2' and r['stored'],r); shot('popup'); close([p.id])
+    box=dict(x=600,y=20,width=30,height=30); u.send(type='activateExtension',id=ext,anchor=dict(button=box,pressedAt=None)); p=tab('popup.html',8); wait(lambda: p.js('typeof report')=='function',8); r=p.js('report()'); print('popup said',str(r)[:200]); check('popup of an extension knows the tab with an account',r and r.get('url','').endswith('#a') and r['token']=='u2' and r['stored'],r); shot('popup'); close([p.id])
     b=go('chrome://bookmarks','chrome://bookmarks'); u=UI(); time.sleep(.5); say('bookmarks sees',b.js("chrome.tabs.query({}).then(t=>t.map(x=>[x.url.slice(0,40),x.windowId,x.incognito]))")); u.send(type='activateTab',id=A); time.sleep(.5)
     u.send(type='transfer',command=dict(type='move',id=A,window=None)); time.sleep(1.5); a=page('#a'); check('moves to another window with its account',tagged(a.js('who()'))=={'u2'}); n=[S(t) for t in targets() if t['url']=='meow://ui/index.html']; check('two windows',len(n)==2); shot('moved')
     u.send(type='transfer',command=dict(type='merge',window=None)); time.sleep(1.5); 

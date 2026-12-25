@@ -26,7 +26,10 @@ impl AccountStorage for FakeEngine {
         self.log(format!("unload {}", tab.0));
         self.call(AccountCall::Unload(tab));
     }
-    fn read_accounts(&self, _profile: ProfileId, websites: Vec<Domain>, _extent: Extent) {
+    fn read_accounts(&self, _profile: ProfileId, websites: Vec<Domain>, extent: Extent) {
+        if extent == Extent::Unsaved {
+            self.log("read what is not saved".to_owned());
+        }
         self.call(AccountCall::Read(websites));
     }
     fn replace_accounts(&self, _profile: ProfileId, kept: Vec<Domain>, added: Vec<WebsiteData>) {

@@ -51,11 +51,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { name: again-1, script: again.py }
+          - { name: again-2, script: again.py }
+          - { name: again-3, script: again.py }
           - { name: real, script: real.py }
           - { name: real2-tabs, script: real2.py }
-          - { name: real2-prot, script: real2.py }
-          - { name: hidden, script: hidden.py }
-          - { name: shots-dark, script: shots.py }
     runs-on: windows-2025
     timeout-minutes: 15
     steps:

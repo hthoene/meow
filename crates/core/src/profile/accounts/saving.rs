@@ -20,6 +20,8 @@ pub(super) struct Saving {
     is_expected: bool,
     /// How much it was the last time.
     size: usize,
+    /// Whether something was read that did not reach the disk.
+    pub(super) has_failed: bool,
 }
 
 impl<E: Engine> Profile<E> {
@@ -51,8 +53,12 @@ impl<E: Engine> Profile<E> {
             return;
         }
         self.start_operation(Goal::Save, Stage::Reading);
-        self.engine()
-            .read_accounts(self.id(), domains, Extent::Changes);
+        let extent = if std::mem::take(&mut self.accounts.saving.has_failed) {
+            Extent::Unsaved
+        } else {
+            Extent::Changes
+        };
+        self.engine().read_accounts(self.id(), domains, extent);
     }
 
     /// This is about to be saved.

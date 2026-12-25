@@ -192,6 +192,7 @@ impl<E: Engine> Profile<E> {
 
     /// Goes on with this, and notices if it takes too long. Returns the number of the step.
     pub(super) fn enter_stage(&mut self, stage: Stage) -> u32 {
+        error!(stage = ?std::mem::discriminant(&stage), "TRACE stage");
         let has_limit = !matches!(stage, Stage::Question(_));
         if let Some(operation) = &mut self.accounts.current {
             operation.stage = stage;
@@ -226,6 +227,7 @@ impl<E: Engine> Profile<E> {
     }
 
     fn use_account_answer(&mut self, step: u32, answer: Answer) {
+        error!(step, last = self.accounts.last_step, "TRACE vault");
         let current = self.accounts.current.as_mut();
         let Some(operation) = current.filter(|_| step == self.accounts.last_step) else {
             return;
@@ -296,6 +298,7 @@ impl<E: Engine> Profile<E> {
         let Some(operation) = self.accounts.current.take() else {
             return;
         };
+        self.accounts.saving.has_failed = true;
         let wish = operation.wish().cloned();
         match (&operation.stage, &operation.goal) {
             // The tabs that did not go still work.

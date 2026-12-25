@@ -116,6 +116,11 @@ impl State {
             return;
         };
         match news {
+            News::Answer { id, succeeded, .. } => error!(id, succeeded, "TRACE answer"),
+            News::Opened(_) => error!("TRACE opened"),
+            News::DatabaseChanged(_) => {}
+        }
+        match news {
             News::Answer {
                 id,
                 succeeded,

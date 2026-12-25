@@ -182,6 +182,17 @@ impl Accounts {
         }
     }
 
+    fn restart(self) -> Self {
+        let folder = self.fixture.folder.clone();
+        drop(self);
+        let mut fixture = Fixture::start(folder, &[]);
+        fixture.ready(ProfileId::FIRST);
+        fixture.draw(1);
+        let mut accounts = Self::new(fixture);
+        accounts.settle();
+        accounts
+    }
+
     fn remind(&mut self, reminder: Reminder) {
         self.fixture
             .profile(ProfileId::FIRST, ProfileEvent::Reminded(reminder));
@@ -269,11 +280,14 @@ fn meow_asks_before_something_is_lost() {
 fn the_old_account_stays_if_something_fails() {
     let mut accounts = Accounts::with_work();
     accounts.is_broken = true;
-    accounts.command(&json!({"type": "add", "tab": 2, "name": "Club", "first": null}));
-    accounts.settle();
+    accounts.add(2, "Club", None);
     assert_eq!(accounts.signed_in(), Some("work"));
     assert_eq!(accounts.shown(), ["-", "Work"]);
     accounts.is_broken = false;
+    accounts.remind(Reminder::SaveAccounts);
+    assert_eq!(accounts.settle(), ["read what is not saved"]);
+    accounts.remind(Reminder::SaveAccounts);
+    assert!(accounts.settle().is_empty());
     accounts.switch(2, CLUB);
     accounts.sign_in("club");
 
@@ -294,14 +308,7 @@ fn accounts_return_after_a_restart() {
     accounts.settle();
     // What happens afterwards is lost with the power.
     accounts.sign_in("later");
-    let folder = accounts.fixture.folder.clone();
-    drop(accounts);
-
-    let mut fixture = Fixture::start(folder, &[]);
-    fixture.ready(ProfileId::FIRST);
-    fixture.draw(1);
-    let mut accounts = Accounts::new(fixture);
-    accounts.settle();
+    let mut accounts = accounts.restart();
     assert_eq!(accounts.shown(), ["Work"]);
     assert_eq!(accounts.signed_in(), Some("work"));
 }
@@ -318,14 +325,7 @@ fn the_profile_closes_after_the_accounts_are_saved() {
     );
     let calls = accounts.settle();
     assert!(calls.contains(&"close profile 1".to_owned()), "{calls:?}");
-    let folder = accounts.fixture.folder.clone();
-    drop(accounts);
-
-    let mut fixture = Fixture::start(folder, &[]);
-    fixture.ready(ProfileId::FIRST);
-    fixture.draw(1);
-    let mut accounts = Accounts::new(fixture);
-    accounts.settle();
+    let accounts = accounts.restart();
     assert_eq!(accounts.signed_in(), Some("last"));
 }
 
