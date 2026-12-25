@@ -18,7 +18,7 @@ impl Default for UpdateSettings {
             mode: UpdateMode::default(),
             channel: UpdateChannel::default(),
             check_interval_hours: 4,
-            max_kilobytes_per_second: 1000,
+            max_kilobytes_per_second: 0,
         }
     }
 }
