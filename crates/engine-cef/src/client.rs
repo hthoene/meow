@@ -3,11 +3,11 @@
 use cef::{
     Browser, BrowserSettings, CefString, Client, CommandHandler, ContextMenuHandler, DialogHandler,
     DictionaryValue, DisplayHandler, DownloadHandler, DragHandler, DraggableRegion, FindHandler,
-    FocusHandler, Frame, ImplBrowser, ImplClient, ImplDragHandler, ImplLifeSpanHandler, ImplWindow,
-    JsdialogHandler, KeyboardHandler, LifeSpanHandler, LoadHandler, PermissionHandler,
-    PopupFeatures, ProcessId, ProcessMessage, RequestHandler, WindowInfo, WindowOpenDisposition,
-    WrapClient, WrapDragHandler, WrapLifeSpanHandler, rc::Rc, wrap_client, wrap_drag_handler,
-    wrap_life_span_handler,
+    FocusHandler, Frame, FrameHandler, ImplBrowser, ImplClient, ImplDragHandler,
+    ImplLifeSpanHandler, ImplWindow, JsdialogHandler, KeyboardHandler, LifeSpanHandler,
+    LoadHandler, PermissionHandler, PopupFeatures, ProcessId, ProcessMessage, RequestHandler,
+    WindowInfo, WindowOpenDisposition, WrapClient, WrapDragHandler, WrapLifeSpanHandler, rc::Rc,
+    wrap_client, wrap_drag_handler, wrap_life_span_handler,
 };
 use meow_core::{PagePlace, ProfileId, TabId, WindowId};
 
@@ -34,6 +34,7 @@ use crate::{
     passwords::ChosenFile,
     permissions::Permissions,
     popup, programs,
+    quiet::Frames,
     state::{self, Job, Link, post},
     zoom,
 };
@@ -101,6 +102,13 @@ wrap_client! {
         fn context_menu_handler(&self) -> Option<ContextMenuHandler> {
             match self.role {
                 Role::Tab(tab) => Some(ContextMenu::new(tab)),
+                _ => None,
+            }
+        }
+
+        fn frame_handler(&self) -> Option<FrameHandler> {
+            match self.role {
+                Role::Tab(tab) => Some(Frames::new(tab)),
                 _ => None,
             }
         }
@@ -204,7 +212,9 @@ wrap_client! {
                 return 1;
             }
             if let Some((question, is_used)) = page_use::received(message.as_deref()) {
-                state::with(|state| state.receive_answer(question, is_used));
+                if let Some(frame) = frame {
+                    state::with(|state| state.receive_answer(question, frame, is_used));
+                }
                 return 1;
             }
             let sender = browser.as_ref().map(|browser| browser.identifier());

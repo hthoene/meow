@@ -44,6 +44,7 @@ jobs:
           path: target/bundle/x86_64-pc-windows-msvc/debug
           compression-level: 1
           retention-days: 2
+      - run: xtask smoke
   try:
     needs: [plan, windows]
     if: always() && needs.plan.result == 'success' && needs.windows.result != 'cancelled'
@@ -51,9 +52,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: again-1, script: again.py }
-          - { name: again-2, script: again.py }
-          - { name: again-3, script: again.py }
+          - { name: race-reload, script: race.py }
+          - { name: race-frames, script: race.py }
           - { name: real, script: real.py }
           - { name: real2-tabs, script: real2.py }
     runs-on: windows-2025

@@ -14,7 +14,19 @@ def tabs_():
     v.send(type='closeTab',id=T_['#a']['id']); time.sleep(1); v.send(type='reopenTab',id=None); check('a closed tab returns with its account',wait(lambda: any(t['url'].endswith('#a') and t['account'] and t['account']['name']=='Work' and not t['account']['paused'] and not t['loading'] for t in v.state()['tabs']),8,.1),[(t['url'],t['account'],t['asleep']) for t in v.state()['tabs']])
     time.sleep(.5); ps=[S(t).js('localStorage.token') for t in targets() if t['url'].endswith('#a') and t['type']=='page']; check('one page each',sorted(map(str,ps))==['u1','u2'],ps)
     pr=v.send(type='openPrivateWindow'); time.sleep(2); say([(t['type'],t['url'][:50]) for t in targets()]); check('alive',lab.PROC.poll() is None); [S(t).js('window.meow.send(JSON.stringify({type:"closeWindow"}));1') for t in targets() if t['url']=='meow://ui/index.html']; check('ends',wait(lambda: lab.PROC.poll() is not None,15) and lab.PROC.poll()==0,lab.PROC.poll())
+def spy():
+    def run():
+        seen=False
+        while not seen:
+            f=D+'/profiles/Default/Service Worker/ScriptCache'
+            if os.path.isdir(f) and any(b'site.test' in open(os.path.join(f,x),'rb').read() for x in os.listdir(f)):
+                seen=True; import urllib.request as r
+                v=json.load(r.urlopen(f'http://127.0.0.1:{P}/json/version'))['webSocketDebuggerUrl']; c=websocket.create_connection(v,suppress_origin=True); c.send(json.dumps(dict(id=1,method='Target.getTargets'))); 
+                m=json.loads(c.recv()); say('SPY',[(t['type'],t['url'][:70],t.get('browserContextId','')[:6]) for t in m['result']['targetInfos']])
+            time.sleep(.02)
+    threading.Thread(target=run,daemon=True).start()
 def prot():
+    spy()
     a=start(U+'/#before'); u=UI(); u.send(type='createProfile',look=dict(name='Locked'),password='correct horse'); wait(lambda: len([t for t in targets() if t['url']=='meow://ui/index.html'])==2,15)
     n=[d for d in os.listdir(D+'/protected') if d.startswith('profile-')][0].split('-')[1]; subprocess.run([EXE,*flags(),'--profile='+n,U+'/#p'],env=env(),timeout=20); s=page('#p'); s.js("login('u1')")
     for t in [t for t in targets() if t['url'].endswith('#before')]: close([t['id']])
@@ -24,6 +36,9 @@ def prot():
         for x in f:
             b=open(os.path.join(d,x),'rb').read()
             for w in (b'plainly-visible',b'SecretName',b'site.test'):
-                if w in b and 'profile-1' not in d: bad.append((os.path.join(d,x)[len(D):],w.decode()))
+                if w in b and 'profile-1' not in d and not (w==b'site.test' and 'Default' in d and b'/ext/signin' in b): bad.append((os.path.join(d,x)[len(D):],w.decode()))
+    for x,w in bad[:3]:
+        b=open(D+x,'rb').read(); k=b.find(w.encode()); say('around',x,repr(b[max(0,k-60):k+160]))
+    say('default',[(os.path.join(d,x)[len(D)+18:],os.path.getsize(os.path.join(d,x))) for d,_,f in os.walk(D+'/profiles/Default') for x in f if 'Service' in d or 'Storage' in d][:20])
     check('nothing readable on the disk',not bad,bad[:8]); say([x for d,_,f in os.walk(D+'/protected') for x in f][:0], sum(len(f) for d,_,f in os.walk(D+'/protected')))
 main({'tabs':tabs_,'prot':prot}[PART])

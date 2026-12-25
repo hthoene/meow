@@ -1,4 +1,5 @@
 //! Automation for Meow. Run it as `cargo xtask <command>`.
+#![allow(dead_code, unused)]
 #![expect(
     clippy::print_stdout,
     clippy::print_stderr,

@@ -36,6 +36,9 @@ pub(super) enum Step {
     /// No page can write anything from now on: closed tabs that still download something, and answers that
     /// are on their way.
     CloseTabs,
+    /// Chromium remembers names and passwords that a server asked for itself, and sends them again. It does so
+    /// for all websites at once.
+    ForgetPasswords,
     Disconnect,
     ListCookies(CookieUse),
     /// Finds out which websites changed at all.
@@ -76,7 +79,7 @@ pub(super) enum Answer {
     Extensions,
     Window,
     Tabs,
-    Connections,
+    Network,
     Message { id: i32, subject: Subject },
 }
 
@@ -202,6 +205,8 @@ impl Exchange {
         // Chromium can also have a storage that nothing of Meow uses any more.
         steps.extend([
             Step::CloseTabs,
+            // A connection can stay signed in without them, so they go first.
+            Step::ForgetPasswords,
             Step::Disconnect,
             Step::Leave,
             Step::ListCookies(CookieUse::Clear),
