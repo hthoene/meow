@@ -2,8 +2,9 @@ import { createIcon, setAttribute, setLabel, setText } from '../dom.ts';
 import type { SendCommand } from '../host.ts';
 import { texts } from '../language.ts';
 import type { Texts } from '../languages/en.ts';
-import type { Anchor, Tab, TabId } from '../protocol.ts';
+import type { Anchor, Tab, TabAccount, TabId } from '../protocol.ts';
 import { SiteIcon } from '../site-icon.ts';
+import { describeAccount } from './account-sign.ts';
 import { describeSigns, TabSigns } from './tab-signs.ts';
 
 /** What a tab is called, also while its page has no title. */
@@ -29,6 +30,7 @@ export class TabView {
   readonly id: TabId;
   readonly element = document.createElement('div');
   readonly button = document.createElement('button');
+  readonly #account = document.createElement('span');
   readonly #title = document.createElement('span');
   readonly #icon = new SiteIcon();
   readonly #close = document.createElement('button');
@@ -40,6 +42,7 @@ export class TabView {
     this.id = id;
     this.element.className = 'meow-tab';
     this.element.role = 'presentation';
+    this.#account.className = 'meow-tab-account meow-label';
     this.#title.className = 'meow-tab-title meow-label';
     this.button.type = 'button';
     this.button.tabIndex = -1;
@@ -82,15 +85,24 @@ export class TabView {
     this.#shown = { tab, active, language };
     const title = tabTitle(tab);
     setText(this.#title, title);
-    const signs = describeSigns([tab]);
-    setAttribute(this.button, 'title', signs ? `${title}\n${signs}` : title);
-    setAttribute(this.button, 'aria-description', signs);
+    const details = [describeAccount(tab.account), describeSigns([tab])].filter(Boolean).join('\n');
+    setAttribute(this.button, 'title', details ? `${title}\n${details}` : title);
+    setAttribute(this.button, 'aria-description', details);
     setAttribute(this.button, 'aria-selected', String(active));
     setAttribute(this.button, 'aria-busy', String(tab.loading));
     this.#showPin(tab.pinned);
+    this.#showAccount(tab.account);
     setLabel(this.#close, language.closeTab(title));
     this.#icon.render(tab.icon, symbolOf(tab.url));
     this.#signs.render([tab]);
+  }
+
+  /** Only tabs of a website with several accounts name theirs, in front of the title. */
+  #showAccount(account: TabAccount | null): void {
+    this.element.toggleAttribute('data-paused', account?.paused ?? false);
+    setText(this.#account, account?.name ?? '');
+    if (!account) this.#account.remove();
+    else if (!this.#account.isConnected) this.#title.before(this.#account);
   }
 
   /** Pinned tabs have a pin instead of the close button. */

@@ -12,9 +12,11 @@ import type {
   UiCommand,
   UiEvent,
 } from '../src/protocol.ts';
+import { Accounts } from './accounts.ts';
 import { Groups } from './groups.ts';
 import { answerHistory, settingsUrl } from './history.ts';
 import { changePage, pageAt } from './page-state.ts';
+import { Popups } from './popups.ts';
 import { usePassword } from './passwords.ts';
 import { resize } from './frames.ts';
 import { answerApps } from './apps.ts';
@@ -43,6 +45,8 @@ const groups = new Groups(state, { broadcast, activate });
 const shortcuts = new Shortcuts(broadcast);
 state.shortcuts = shortcuts.groups;
 const websites = new Websites(broadcast);
+const accounts = new Accounts(state, options, { broadcast, update });
+const popups = new Popups(broadcast);
 const warning = createWarning(options);
 const suggestions = new SuggestionStand(state, { broadcast, activate });
 
@@ -79,6 +83,8 @@ function updateTitle(): void {
 }
 
 function broadcast(event: UiEvent): void {
+  popups.hear(event);
+  accounts.cover();
   for (const channel of channels.values()) post(channel, event);
 }
 
@@ -152,6 +158,8 @@ function runForAll(command: UiCommand): void {
   shortcuts.run(command);
   state.shortcuts = shortcuts.groups;
   websites.run(command, state);
+  accounts.run(command);
+  popups.run(command);
   answerSystem(command, options, broadcast);
   answerApps(command, options, broadcast);
   if (command.type === 'pinTab') pin(command.id, command.pinned);
@@ -372,6 +380,7 @@ function pin(id: number, pinned: boolean): void {
 function activate(id: number): void {
   const at = groups.activate(id);
   broadcast({ type: 'tabActivated', id, at });
+  accounts.resume(id);
   showPage();
 }
 

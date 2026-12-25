@@ -1,3 +1,4 @@
+import { accounts } from './accounts-de.ts';
 import { addOns } from './add-ons-de.ts';
 import { apps } from './apps-de.ts';
 import { bookmarks } from './bookmarks-de.ts';
@@ -252,6 +253,7 @@ export const de: Texts = {
   ...history,
   ...search,
   ...shortcuts,
+  ...accounts,
   ...addOns,
   ...passwords,
   ...system,

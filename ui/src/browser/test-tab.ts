@@ -20,6 +20,7 @@ export function createTab(
     lastUsed: 0,
     question: null,
     website: null,
+    account: null,
     connection: null,
     blockedPopups: [],
     zoom: { percent: 100, changed: false, canEnlarge: true, canShrink: true },

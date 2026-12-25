@@ -107,6 +107,11 @@
       <symbol id="icon-permission" viewBox="0 0 24 24">
         <path d="M8 19.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM10.5 13.5l8-8M15.5 8.5l2.5 2.5" />
       </symbol>
+      <symbol id="icon-person" viewBox="0 0 24 24">
+        <path
+          d="M12 11.5A3.75 3.75 0 1 0 12 4a3.75 3.75 0 0 0 0 7.5zM4.75 20c.6-3.6 3.4-5.5 7.25-5.5s6.65 1.9 7.25 5.5"
+        />
+      </symbol>
       <symbol id="icon-pin" viewBox="0 0 24 24">
         <path d="M8.5 4h7l-1 6.5 3 3.5h-11l3-3.5zM12 14v6" />
       </symbol>
@@ -235,6 +240,12 @@
           >
             <svg aria-hidden="true"><use href="#icon-install" /></svg>
           </button>
+          <button id="account" class="meow-address-sign" type="button" aria-haspopup="menu" hidden>
+            <span class="meow-site-icon">
+              <svg aria-hidden="true"><use href="#icon-person" /></svg>
+            </span>
+            <span class="meow-label"><small id="account-name"></small></span>
+          </button>
         </form>
 
         <div id="tool-end" class="meow-tool-end">
@@ -246,6 +257,14 @@
               </button>
               <button id="end-page" class="meow-text-button meow-plain-button" type="button">
                 <span class="meow-label"><small data-text="endPage"></small></span>
+              </button>
+            </div>
+          </div>
+          <div class="meow-notice" role="status">
+            <div id="switch-failed" class="meow-notice-content" hidden>
+              <span class="meow-label"><small id="switch-failed-text"></small></span>
+              <button id="switch-again" class="meow-text-button" type="button">
+                <span class="meow-label"><small data-text="tryAgain"></small></span>
               </button>
             </div>
           </div>
@@ -334,6 +353,14 @@
         ></div>
       </div>
     </header>
+    <main id="paused" class="meow-paused" aria-labelledby="paused-title" hidden>
+      <div class="meow-quiet-message">
+        <svg aria-hidden="true"><use href="#icon-person" /></svg>
+        <h1 id="paused-title" class="s2g-typography" data-variant="heading"></h1>
+        <p id="paused-reason" class="s2g-typography"></p>
+        <button id="paused-switch" class="s2g-button" data-variant="primary" type="button"></button>
+      </div>
+    </main>
     <div id="drop-mark" class="meow-drop-mark" hidden></div>
     <span id="tab-status" class="meow-spoken" role="status"></span>
     <span id="question-status" class="meow-spoken" role="status"></span>
