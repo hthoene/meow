@@ -3,6 +3,7 @@ import type { ModuleSetting, SettingControl, SettingValue } from '../protocol.ts
 import { ColorField } from './color-field.ts';
 import { NumberField } from './number-field.ts';
 import { createBox, createSwitch } from './row.ts';
+import { TimeSpanField } from './time-span-field.ts';
 
 /** The row of a setting that a module declares. */
 export interface SettingRow {
@@ -65,6 +66,8 @@ function createControl(
       return createChoice(control, id, report);
     case 'list':
       return createList(report);
+    case 'timeSpan':
+      return createTimeSpan(control, setting.title, id, report);
   }
 }
 
@@ -164,6 +167,22 @@ function createNumberField(
     element: field.element,
     show: (value) => {
       field.show(Number(value));
+    },
+  };
+}
+
+function createTimeSpan(
+  { units }: Extract<SettingControl, { type: 'timeSpan' }>,
+  title: string,
+  id: string,
+  report: Report,
+): Control {
+  const field = new TimeSpanField({ id, title, units, onChange: report });
+  return {
+    target: field.input,
+    element: field.element,
+    show: (value) => {
+      field.show(String(value));
     },
   };
 }

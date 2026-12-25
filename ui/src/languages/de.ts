@@ -7,6 +7,7 @@ import { errorPages } from './error-pages-de.ts';
 import { history } from './history-de.ts';
 import { imports } from './import-de.ts';
 import { mainMenu } from './main-menu-de.ts';
+import { modules } from './modules-de.ts';
 import { passwords } from './passwords-de.ts';
 import { questions } from './questions-de.ts';
 import { search } from './search-de.ts';
@@ -383,13 +384,7 @@ export const de: Texts = {
   speedLimit: 'Tempolimit für Downloads',
   speedLimitHint: 'Lässt den Rest deiner Verbindung für Websites frei. 0 heißt kein Limit.',
 
-  buttonInToolbar: 'Knopf in der Symbolleiste',
-  resetSettings: 'Einstellungen zurücksetzen',
-  undoReset: 'Zurücksetzen rückgängig machen',
-  oneEntryPerLine: 'Eine Angabe pro Zeile',
-  chooseColor: (setting) => `Farbe für ${setting} wählen`,
-  decrease: (setting) => `${setting} verringern`,
-  increase: (setting) => `${setting} erhöhen`,
+  ...modules,
 };
 
 function count(value: number, unit: string): string {

@@ -52,16 +52,20 @@ const TEXTS: &[(&str, &str)] = &[
         "Tabs bleiben offen, wenn sie sichtbar oder angeheftet sind, Ton abspielen, Kamera, Mikrofon oder Bildschirm nutzen, etwas herunterladen oder Eingaben enthalten.",
     ),
     (
-        "Close after days without use",
-        "Schließen nach Tagen ohne Nutzung",
+        "Time until unused tabs close",
+        "Zeit, bis sich unbenutzte Tabs schließen",
+    ),
+    (
+        "Below one day, only the time in which you use Meow counts, so your tabs are still there after a break.",
+        "Unter einem Tag zählt nur die Zeit, in der du Meow benutzt. Nach einer Pause sind deine Tabs also noch da.",
     ),
     (
         "Longest break that counts, in hours",
         "Längste Pause, die zählt, in Stunden",
     ),
     (
-        "A longer break without Meow counts no more than this, so tabs from Friday evening are still there on Monday morning.",
-        "Eine längere Pause ohne Meow zählt nicht mehr als das. Tabs vom Freitagabend sind deshalb am Montagmorgen noch da.",
+        "From one day on, a longer break without Meow counts no more than this, so tabs from Friday evening are still there on Monday morning.",
+        "Ab einem Tag zählt eine längere Pause ohne Meow nicht mehr als das. Tabs vom Freitagabend sind deshalb am Montagmorgen noch da.",
     ),
     (
         "Offer “Undo” for minutes",

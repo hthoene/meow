@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::error::Result;
+pub use crate::time_span::{TimeSpan, TimeUnit, units_between};
 
 /// Value of a setting.
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
@@ -15,7 +16,7 @@ pub enum SettingValue {
     Integer(i64),
     /// A number.
     Number(f64),
-    /// Text, a colour such as `#1e90ff`, or the value of a choice.
+    /// Text, a colour such as `#1e90ff`, a time span such as `30m`, or the value of a choice.
     Text(String),
     /// Several texts.
     List(Vec<String>),
@@ -46,6 +47,17 @@ impl SettingValue {
             Self::Text(value) => Some(value),
             _ => None,
         }
+    }
+
+    /// The value if it is a time span.
+    pub fn as_time_span(&self) -> Option<TimeSpan> {
+        self.as_text()?.parse().ok()
+    }
+}
+
+impl From<TimeSpan> for SettingValue {
+    fn from(value: TimeSpan) -> Self {
+        Self::Text(value.to_string())
     }
 }
 
@@ -137,6 +149,15 @@ pub enum SettingKind {
         /// Default value.
         default: String,
     },
+    /// A length of time, for which the user also chooses the unit. The value is a text such as `30m`.
+    TimeSpan {
+        /// Default value.
+        default: TimeSpan,
+        /// Shortest time. Smaller units than the one here are not offered.
+        min: TimeSpan,
+        /// Longest time. Larger units than the one here are not offered.
+        max: TimeSpan,
+    },
 }
 
 impl SettingKind {
@@ -148,6 +169,7 @@ impl SettingKind {
             Self::Text { default } | Self::Choice { default, .. } | Self::Color { default } => {
                 SettingValue::Text(default.clone())
             }
+            Self::TimeSpan { default, .. } => (*default).into(),
             Self::List { default } => SettingValue::List(default.clone()),
         }
     }
@@ -165,6 +187,11 @@ impl SettingKind {
                 options.iter().any(|option| option.value == *value)
             }
             (Self::Color { .. }, SettingValue::Text(value)) => is_color(value),
+            (Self::TimeSpan { min, max, .. }, value) => value.as_time_span().is_some_and(|span| {
+                units_between(*min, *max).any(|(unit, least, most)| {
+                    unit == span.unit() && (least..=most).contains(&span.count())
+                })
+            }),
             _ => false,
         }
     }

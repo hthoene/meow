@@ -3,7 +3,7 @@
 use meow_module_api::{
     ApiVersion, EventKind, Manifest, Permission,
     contribute::{Contributions, Setting, SettingsArea},
-    settings::SettingKind,
+    settings::{SettingKind, TimeSpan, TimeUnit},
 };
 
 use crate::german::german;
@@ -13,7 +13,7 @@ pub(crate) const SLEEP_HOURS: &str = "sleep-hours";
 pub(crate) const SLEEP_PINNED: &str = "sleep-pinned";
 pub(crate) const KEEP_TOGETHER: &str = "keep-together";
 pub(crate) const CLOSE: &str = "close";
-pub(crate) const CLOSE_DAYS: &str = "close-days";
+pub(crate) const CLOSE_AFTER: &str = "close-after";
 pub(crate) const BREAK_HOURS: &str = "break-hours";
 pub(crate) const NOTICE_MINUTES: &str = "notice-minutes";
 
@@ -58,11 +58,23 @@ fn settings() -> Vec<Setting> {
         toggle(CLOSE, "Close unused tabs").description(
             "Tabs stay open if they are visible or pinned, play sound, use the camera, microphone or screen, download something or contain input.",
         ),
-        number(CLOSE_DAYS, "Close after days without use", 1, 1, 60).needs(CLOSE.to_owned()),
+        Setting::new(
+            CLOSE_AFTER,
+            "Time until unused tabs close",
+            SettingKind::TimeSpan {
+                default: TimeSpan::new(1, TimeUnit::Days),
+                min: TimeSpan::new(10, TimeUnit::Minutes),
+                max: TimeSpan::new(60, TimeUnit::Days),
+            },
+        )
+        .needs(CLOSE.to_owned())
+        .description(
+            "Below one day, only the time in which you use Meow counts, so your tabs are still there after a break.",
+        ),
         number(BREAK_HOURS, "Longest break that counts, in hours", 16, 1, 72)
             .needs(CLOSE.to_owned())
             .description(
-                "A longer break without Meow counts no more than this, so tabs from Friday evening are still there on Monday morning.",
+                "From one day on, a longer break without Meow counts no more than this, so tabs from Friday evening are still there on Monday morning.",
             ),
         number(NOTICE_MINUTES, "Offer “Undo” for minutes", 2, 0, 60)
             .needs(CLOSE.to_owned())

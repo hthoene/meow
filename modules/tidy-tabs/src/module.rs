@@ -60,6 +60,7 @@ impl Module for TidyTabs {
             Event::SettingChanged(_) => {
                 // Someone who changes several settings is not done after the first one.
                 self.next_check = None;
+                self.next_closing = 0;
                 Ok(())
             }
             _ => Ok(()),
@@ -87,8 +88,9 @@ impl TidyTabs {
         }
         let next = *self.next_check.get_or_insert(now.0 + FIRST_CHECK);
         if now.0 >= next {
-            self.next_check = Some(now.0 + CHECK_INTERVAL);
-            self.tidy(context, now)?;
+            let options = Options::read(context);
+            self.next_check = Some(now.0 + options.closing_step().min(CHECK_INTERVAL));
+            self.tidy(context, &options, now)?;
         }
         if now.0 >= self.next_save {
             self.next_save = now.0 + SAVE_INTERVAL;
@@ -108,12 +110,11 @@ impl TidyTabs {
         Ok(())
     }
 
-    fn tidy(&mut self, context: &Context, now: Timestamp) -> Result<()> {
+    fn tidy(&mut self, context: &Context, options: &Options, now: Timestamp) -> Result<()> {
         self.times.pairs.forget_old(now);
-        let options = Options::read(context);
         let mut tabs = context.tabs()?.list(None)?;
         let situation = Situation {
-            options: &options,
+            options,
             activity: &self.times.activity,
             pairs: &self.times.pairs,
             now,
@@ -121,7 +122,7 @@ impl TidyTabs {
         if now.0 >= self.next_closing {
             let old = situation.to_close(&tabs);
             if !old.is_empty() {
-                self.next_closing = now.0 + RETRY_INTERVAL;
+                self.next_closing = now.0 + options.closing_step().min(RETRY_INTERVAL);
                 context.tabs()?.close_unused(&old, options.notice_minutes)?;
                 tabs.retain(|tab| !old.contains(&tab.id));
             }
@@ -158,5 +159,57 @@ fn note_awake(awake: &mut HashMap<TabId, u64>, tabs: &mut [TabInfo], now: Timest
         let since = known.remove(&tab.id).unwrap_or(now.0);
         awake.insert(tab.id, since);
         tab.last_active = tab.last_active.max(Timestamp(since));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use meow_module_api::{
+        Grants, Permission,
+        settings::{TimeSpan, TimeUnit},
+        testing::TestHost,
+    };
+
+    use super::*;
+    use crate::{
+        activity::DAY,
+        manifest::{CLOSE, CLOSE_AFTER, SLEEP, manifest},
+    };
+
+    #[test]
+    fn half_an_hour_of_use_closes_a_tab_but_a_break_does_not() {
+        let host = Arc::new(TestHost::new());
+        host.set_setting(SLEEP, false);
+        host.set_setting(CLOSE, true);
+        host.set_setting(CLOSE_AFTER, TimeSpan::new(30, TimeUnit::Minutes));
+        let tab = host.add_tab("https://a.example/");
+        host.update_tab(tab, |tab| {
+            tab.active = false;
+            tab.last_active = Timestamp(DAY);
+        });
+        let context = Context::new(
+            Arc::new(manifest()),
+            Grants::new([Permission::Tabs]),
+            host.clone(),
+        );
+        let mut module = TidyTabs::default();
+        let mut use_at = |minute: u64| {
+            let event = Event::UserActive(Timestamp(DAY + minute * MINUTE));
+            module.on_event(&context, &event).unwrap();
+            host.calls()
+                .iter()
+                .any(|call| call.starts_with("tabs.close_unused"))
+        };
+
+        // Ten minutes, a night, and ten more minutes.
+        assert!(!(0..=10).any(&mut use_at));
+        assert!(!(900..=910).any(&mut use_at));
+        let closed = (911..950).find(|minute| use_at(*minute));
+        assert!(
+            closed.is_some_and(|minute| (915..=925).contains(&minute)),
+            "{closed:?}"
+        );
     }
 }

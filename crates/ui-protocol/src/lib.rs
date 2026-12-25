@@ -73,7 +73,7 @@ pub use main_menu::{MainMenuEntry, ShownMenu};
 pub use menu::Menu;
 pub use module::{
     ModuleButton, ModuleButtonChoice, ModuleSetting, ModuleSettings, SettingControl, SettingOption,
-    SettingValue, SettingsArea,
+    SettingValue, SettingsArea, TimeUnit, TimeUnitLimits,
 };
 pub use other_browser::{
     BrowserKind, ImportCommand, ImportProblem, ImportResult, Imported, OtherProfile,

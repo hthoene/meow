@@ -52,6 +52,19 @@ export class NumberField {
     this.#more.setAttribute('aria-label', texts().increase(title));
   }
 
+  /** Changes the limits. A number outside of them moves to the closest one, without a report. */
+  limit(min: number, max: number): void {
+    this.#options.min = min;
+    this.#options.max = max;
+    this.input.min = String(min);
+    this.input.max = String(max);
+    this.show(Math.min(Math.max(this.#shown, min), max));
+  }
+
+  get value(): number {
+    return this.#shown;
+  }
+
   /** Shows a value without reporting it, unless someone is typing one. */
   show(value: number): void {
     if (document.activeElement !== this.input) this.#display(value);

@@ -28,9 +28,10 @@ use crate::{
     ShortcutOwner, ShortcutProblem, ShortcutTopic, ShownMenu, Site, SitePermission, StartTabs,
     Suggestion, SuggestionCommand, SuggestionKind, SuggestionList, Tab, TabAccount, TabId,
     TabMedia, TabMenu, TabMenuContent, TabMenuTopic, TabPlace, TabPlacement, TabSettings,
-    TabTransfer, Threat, TimeSpan, TransferCommand, UiCommand, UiEvent, UpdateChannel, UpdateMode,
-    UpdateObstacle, UpdateSettings, UpdateStatus, Updates, VersionOrder, Warning, WarningId,
-    WebsiteCommand, WebsiteDetails, WebsiteName, WindowId, WindowState, Zoom, ZoomStep,
+    TabTransfer, Threat, TimeSpan, TimeUnit, TimeUnitLimits, TransferCommand, UiCommand, UiEvent,
+    UpdateChannel, UpdateMode, UpdateObstacle, UpdateSettings, UpdateStatus, Updates, VersionOrder,
+    Warning, WarningId, WebsiteCommand, WebsiteDetails, WebsiteName, WindowId, WindowState, Zoom,
+    ZoomStep,
 };
 
 const HEADER: &str = "// Generated from crates/ui-protocol. Do not edit.\n";
@@ -49,6 +50,8 @@ fn module_declarations(config: &Config) -> String {
         declare::<ModuleSetting>(config),
         declare::<SettingControl>(config),
         declare::<SettingOption>(config),
+        declare::<TimeUnitLimits>(config),
+        declare::<TimeUnit>(config),
         declare::<SettingValue>(config),
     ]
     .concat()
