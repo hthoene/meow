@@ -6,7 +6,6 @@
 use std::io;
 
 use aes_siv::{KeyInit, siv::Aes128Siv};
-use ring::rand::{SecureRandom, SystemRandom};
 use zeroize::Zeroizing;
 
 use super::{OpenedSecret, ProtectedSecret, Protection, SecretError, kind};
@@ -22,8 +21,7 @@ pub(crate) struct Key(Box<Zeroizing<[u8; KEY_BYTES]>>);
 impl Key {
     fn random() -> Result<Self, SecretError> {
         let mut key = Self(Box::default());
-        let filled = SystemRandom::new().fill(&mut **key.0);
-        filled.map_err(|_| SecretError::NoRandom)?;
+        getrandom::fill(&mut **key.0).map_err(|_| SecretError::NoRandom)?;
         Ok(key)
     }
 
