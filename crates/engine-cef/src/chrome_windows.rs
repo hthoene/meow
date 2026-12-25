@@ -10,6 +10,7 @@ use meow_core::{PagePlace, ProfileEvent};
 use crate::{
     client::Role,
     commands, extensions,
+    second_storage::Accounts,
     state::{self, Job, State, close_browser, post_delayed},
 };
 
@@ -61,18 +62,24 @@ impl State {
         // Only private windows of Chrome use something else than a profile, for example if an extension
         // opens one. For the core it makes no difference which profile asks for something private. The second
         // storage of a profile is private for Chrome as well, and then the visible tab tells what is meant.
-        let is_private = known
-            .as_ref()
-            .is_none_or(|profile| profile.accounts.is_used_by(browser) && !self.shows_account());
+        let second = known.as_ref().map(|profile| &profile.accounts);
+        let second = second.filter(|accounts| accounts.is_used_by(browser));
+        let shows_account =
+            || self.shows_account() || second.is_some_and(Accounts::has_just_opened);
+        let is_private = known.is_none() || second.is_some() && !shows_account();
         let place = if is_private {
             PagePlace::PrivateWindow
         } else {
             place
         };
         let any = || self.profiles.borrow().first().cloned();
-        if let Some(profile) = known.or_else(any) {
+        if let Some(profile) = known.clone().or_else(any) {
             let event = ProfileEvent::PageRequested { address, place };
             self.emit_for_profile(profile.id, event);
+        }
+        // Opening the tab takes a while, too.
+        if let Some(accounts) = second.filter(|_| !is_private) {
+            accounts.note_opened();
         }
     }
 

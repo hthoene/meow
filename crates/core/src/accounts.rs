@@ -6,8 +6,13 @@
 
 pub(crate) mod vault;
 
-use std::{collections::BTreeSet, mem::replace};
+use std::{
+    collections::BTreeSet,
+    io::{self, ErrorKind},
+    mem::{replace, take},
+};
 
+use meow_files::Files;
 use meow_module_api::tabs::Timestamp;
 use meow_ui_protocol::{Account, AccountId, AccountName};
 use serde::{Deserialize, Serialize};
@@ -22,6 +27,8 @@ pub(crate) struct AccountList {
     websites: Vec<WebsiteAccounts>,
     /// No number is ever used twice, so that nothing old can appear in a new account.
     last_id: u32,
+    /// Accounts that only have a file, because the list that knew them is damaged. Someone could still repair it.
+    lost: BTreeSet<AccountId>,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -68,15 +75,32 @@ impl WebsiteAccounts {
 }
 
 impl AccountList {
-    pub(crate) fn open(file: &StoredFile) -> Self {
-        let read = file.read().unwrap_or_else(|cause| {
+    /// Reads the list, which need not exist. `stored` is the folder of the [`vault`]. None means that both must
+    /// stay as they are, because they may be fine although nobody can read them now.
+    pub(crate) fn open(file: &StoredFile, stored: &Files) -> Option<Self> {
+        let read = file.read().or_else(|cause| {
             error!(kind = ?cause.kind(), "cannot read the accounts");
-            if let Err(cause) = file.set_aside() {
-                error!(kind = ?cause.kind(), "cannot keep the damaged list of accounts");
+            match cause.kind() {
+                ErrorKind::InvalidData | ErrorKind::UnexpectedEof => {
+                    file.set_aside().map(|()| None)
+                }
+                _ => Err(cause),
             }
-            None
         });
-        read.unwrap_or_default()
+        let list = read.and_then(|list| list.map_or_else(|| Self::without_names(stored), Ok));
+        let list = list.inspect_err(|cause| {
+            error!(kind = ?cause.kind(), "websites have only one account for now");
+        });
+        list.ok()
+    }
+
+    fn without_names(stored: &Files) -> io::Result<Self> {
+        let lost = vault::stored_accounts(stored)?;
+        Ok(Self {
+            last_id: lost.last().map_or(0, |last| last.0),
+            lost,
+            ..Self::default()
+        })
     }
 
     pub(crate) fn is_empty(&self) -> bool {
@@ -105,6 +129,20 @@ impl AccountList {
         others.map(|other| other.account.id)
     }
 
+    /// The accounts whose files have to stay.
+    pub(crate) fn stored(&self) -> impl Iterator<Item = AccountId> {
+        self.others().chain(self.lost.iter().copied())
+    }
+
+    pub(crate) fn has_lost(&self) -> bool {
+        !self.lost.is_empty()
+    }
+
+    /// Returns the accounts that nobody can use any more, and does not keep them from now on.
+    pub(crate) fn give_up_lost(&mut self) -> BTreeSet<AccountId> {
+        take(&mut self.lost)
+    }
+
     /// Whether the account belongs into the second storage.
     pub(crate) fn is_other(&self, id: AccountId) -> bool {
         self.other(id).is_some()
@@ -121,8 +159,10 @@ impl AccountList {
         others.find(|other| other.account.id == id)
     }
 
-    fn next_id(&mut self) -> AccountId {
-        self.last_id += 1;
+    fn next_id(&mut self, now: Timestamp) -> AccountId {
+        // Unique even if the list is lost.
+        let seconds = u32::try_from(now.0 / 1000).unwrap_or_default();
+        self.last_id = (self.last_id + 1).max(seconds);
         AccountId(self.last_id)
     }
 
@@ -133,6 +173,7 @@ impl AccountList {
         domain: &Domain,
         name: AccountName,
         first: Option<AccountName>,
+        now: Timestamp,
     ) -> Option<AccountId> {
         let is_missing = |name: &AccountName| name.as_str().is_empty();
         if is_missing(&name) {
@@ -141,7 +182,7 @@ impl AccountList {
         if self.website(domain).is_none() {
             let account = Account {
                 name: first.filter(|name| !is_missing(name))?,
-                id: self.next_id(),
+                id: self.next_id(now),
             };
             self.websites.push(WebsiteAccounts {
                 domain: domain.clone(),
@@ -150,7 +191,7 @@ impl AccountList {
                 second: None,
             });
         }
-        let id = self.next_id();
+        let id = self.next_id(now);
         let mut websites = self.websites.iter_mut();
         let website = websites.find(|website| website.domain == *domain)?;
         website.others.push(OtherAccount {
@@ -249,10 +290,12 @@ mod tests {
     fn a_website_has_accounts_as_long_as_there_is_a_second_one() {
         let domain = Domain::of_host("a.example");
         let mut list = AccountList::default();
-        assert_eq!(list.add(&domain, name("Work"), None), None);
-        assert_eq!(list.add(&domain, name(" "), Some(name("Home"))), None);
-        let work = list.add(&domain, name("Work"), Some(name("Home"))).unwrap();
-        let club = list.add(&domain, name("Club"), None).unwrap();
+        assert_eq!(list.add(&domain, name("Work"), None, NOW), None);
+        assert_eq!(list.add(&domain, name(" "), Some(name("Home")), NOW), None);
+        let work = list
+            .add(&domain, name("Work"), Some(name("Home")), NOW)
+            .unwrap();
+        let club = list.add(&domain, name("Club"), None, NOW).unwrap();
         let website = list.website(&domain).unwrap();
         let names: Vec<_> = website.all().iter().map(|it| it.name.clone()).collect();
         assert_eq!(names, [name("Home"), name("Work"), name("Club")]);
@@ -266,7 +309,7 @@ mod tests {
         assert_eq!(list.website(&domain).unwrap().second, None);
         list.remove(club);
         assert!(list.is_empty());
-        let next = list.add(&domain, name("Work"), Some(name("Home")));
+        let next = list.add(&domain, name("Work"), Some(name("Home")), NOW);
         assert!(next.is_some_and(|next| next > club));
     }
 
@@ -274,7 +317,9 @@ mod tests {
     fn the_file_keeps_everything() {
         let domain = Domain::of_host("a.example");
         let mut list = AccountList::default();
-        let work = list.add(&domain, name("Work"), Some(name("Home"))).unwrap();
+        let work = list
+            .add(&domain, name("Work"), Some(name("Home")), NOW)
+            .unwrap();
         list.place(work, NOW);
         list.add_companion(work, Domain::of_host("login.example"));
         assert!(list.set_incomplete(work, true));

@@ -1,5 +1,7 @@
 //! Several accounts on one website. The second storage is a list here that says who is signed in where.
 
+mod files;
+
 use std::collections::BTreeMap;
 
 use serde_json::{Value, json};
@@ -15,9 +17,9 @@ use crate::{
 
 const SITE: &str = "https://a.example/";
 /// The first account of [`SITE`], and those that follow.
-const HOME: u32 = 1;
-const WORK: u32 = 2;
-const CLUB: u32 = 3;
+const HOME: u32 = 1_000_000;
+const WORK: u32 = HOME + 1;
+const CLUB: u32 = HOME + 2;
 
 /// Windows with accounts and what the engine keeps for them.
 struct Accounts {
@@ -183,14 +185,7 @@ impl Accounts {
     }
 
     fn restart(self) -> Self {
-        let folder = self.fixture.folder.clone();
-        drop(self);
-        let mut fixture = Fixture::start(folder, &[]);
-        fixture.ready(ProfileId::FIRST);
-        fixture.draw(1);
-        let mut accounts = Self::new(fixture);
-        accounts.settle();
-        accounts
+        self.restart_after(|_| {})
     }
 
     fn remind(&mut self, reminder: Reminder) {
@@ -327,24 +322,6 @@ fn the_profile_closes_after_the_accounts_are_saved() {
     assert!(calls.contains(&"close profile 1".to_owned()), "{calls:?}");
     let accounts = accounts.restart();
     assert_eq!(accounts.signed_in(), Some("last"));
-}
-
-#[test]
-fn a_removed_account_leaves_nothing_behind() {
-    let mut accounts = Accounts::with_work();
-    accounts.remind(Reminder::SaveAccounts);
-    accounts.settle();
-    let data = |accounts: &Accounts| {
-        let folder = accounts.fixture.folder.path();
-        let folder = folder.join("profiles/profile-1/Meow/accounts");
-        std::fs::read_dir(folder).map_or(0, Iterator::count)
-    };
-    assert_eq!(data(&accounts), 2, "the key and one account");
-    accounts.command(&json!({"type": "remove", "account": WORK}));
-    let calls = accounts.settle();
-    assert!(calls.contains(&format!("open {SITE} in 1")), "{calls:?}");
-    assert_eq!((data(&accounts), accounts.signed_in()), (0, None));
-    assert_eq!(accounts.shown(), ["-", "-"]);
 }
 
 #[test]

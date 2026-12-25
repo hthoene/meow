@@ -35,6 +35,8 @@ use crate::{
 #[derive(Default)]
 pub(super) struct ProfileAccounts {
     pub(super) list: AccountList,
+    /// Whether the list is there but nobody can read it now.
+    is_unreadable: bool,
     /// None as long as there is nothing to store.
     writer: Option<Writer<AccountList>>,
     vault: Option<Vault>,
@@ -107,16 +109,20 @@ impl ProfileAccounts {
 
 impl<E: Engine> Profile<E> {
     /// Has to happen before the first window opens.
-    pub(super) fn restore_accounts(&mut self, list: AccountList) {
-        self.accounts.list = list;
-        if !self.accounts.list.is_empty() {
+    pub(super) fn restore_accounts(&mut self, list: Option<AccountList>) {
+        self.accounts.is_unreadable = list.is_none();
+        self.accounts.list = list.unwrap_or_default();
+        // The last account may be gone, but not its file if Meow ended too early.
+        if self.can_have_accounts() && self.data.folder.account_data().exists("") {
             self.keep_only_known_accounts();
         }
     }
 
     /// Whether websites can have several accounts here.
     fn can_have_accounts(&self) -> bool {
-        !self.is_temporary() && self.engine().can_separate_accounts()
+        !self.is_temporary()
+            && !self.accounts.is_unreadable
+            && self.engine().can_separate_accounts()
     }
 
     fn vault(&mut self) -> &Vault {
@@ -131,7 +137,7 @@ impl<E: Engine> Profile<E> {
 
     /// Nothing of an account that is gone may stay, and no new one may find it.
     fn keep_only_known_accounts(&mut self) {
-        let known = self.accounts.list.others().collect();
+        let known = self.accounts.list.stored().collect();
         self.vault().send(0, Request::Keep(known));
     }
 

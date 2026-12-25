@@ -5,6 +5,7 @@
 //! All of this happens on a thread of its own, which only runs for profiles with several accounts.
 
 use std::{
+    collections::BTreeSet,
     io::{self, ErrorKind},
     sync::mpsc::{Receiver, Sender, channel},
     thread::{self, JoinHandle},
@@ -258,6 +259,16 @@ impl Worker {
         }
         Ok(())
     }
+}
+
+/// The accounts that have a file in this folder, which need not exist.
+pub(super) fn stored_accounts(folder: &Files) -> io::Result<BTreeSet<AccountId>> {
+    let entries = match folder.entries("") {
+        Err(cause) if cause.kind() == ErrorKind::NotFound => return Ok(BTreeSet::new()),
+        entries => entries?,
+    };
+    let numbers = entries.iter().filter_map(|entry| entry.name.parse().ok());
+    Ok(numbers.map(AccountId).collect())
 }
 
 fn file_name(account: AccountId) -> String {
