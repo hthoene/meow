@@ -4,7 +4,6 @@ pub enum EngineTool {
     Print,
     /// Shows the page on the whole screen.
     FullScreen,
-    Extensions,
     /// Loads the page again, also what the cache has.
     ReloadCompletely,
     /// Saves the page as a file.

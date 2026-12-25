@@ -116,6 +116,7 @@ impl<E: Engine> Profile<E> {
         match event {
             TabEvent::Opened(new) => self.add_opened(tab, &new),
             TabEvent::Closed => self.close(tab),
+            TabEvent::Shown => self.activate(tab),
             TabEvent::Unloaded => self.page_unloaded(tab),
             TabEvent::UseKnown { is_used } => self.learn_use(tab, is_used),
             TabEvent::Kept => self.keep_open(tab),

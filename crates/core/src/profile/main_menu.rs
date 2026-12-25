@@ -8,6 +8,9 @@ use crate::{
     engine::{Engine, EngineTool, FindStep},
 };
 
+/// Chromium's own command would open a window of Chrome first, or show an open tab without Meow.
+const EXTENSIONS_PAGE: &str = "chrome://extensions/";
+
 impl<E: Engine> Profile<E> {
     pub(super) fn choose_from_main_menu(&mut self, id: WindowId, entry: MainMenuEntry) {
         self.close_menu(id);
@@ -18,7 +21,7 @@ impl<E: Engine> Profile<E> {
             MainMenuEntry::Bookmarks => self.request_bookmark_menu(id, BookmarkMenuTopic::All),
             MainMenuEntry::History => self.open_history_page(id),
             MainMenuEntry::Downloads => self.open_download_menu(id, Menu::Downloads),
-            MainMenuEntry::Extensions => self.open_tool(id, EngineTool::Extensions),
+            MainMenuEntry::Extensions => self.open_own_page(id, EXTENSIONS_PAGE, ""),
             MainMenuEntry::FullScreen => self.open_tool(id, EngineTool::FullScreen),
             MainMenuEntry::FindOnPage => self.find_on_page(id),
             MainMenuEntry::Print => self.open_tool(id, EngineTool::Print),
