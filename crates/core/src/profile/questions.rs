@@ -44,7 +44,7 @@ impl OpenQuestion {
     /// What holds up the whole page comes first.
     fn rank(&self) -> u8 {
         match self.shown.topic {
-            QuestionTopic::Leave => 0,
+            QuestionTopic::Leave | QuestionTopic::SwitchAccount { .. } => 0,
             QuestionTopic::Message { .. } => 1,
             QuestionTopic::SignIn { .. } => 2,
             QuestionTopic::Permissions { .. } | QuestionTopic::Program { .. } => 3,

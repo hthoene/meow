@@ -58,6 +58,7 @@ export function createTab(title: string, url: string, icon: string | null = null
     lastUsed: id,
     question: null,
     ...aboutPage(url),
+    account: null,
     blockedPopups: [],
     installable: false,
     zoom: zoomOf(100),

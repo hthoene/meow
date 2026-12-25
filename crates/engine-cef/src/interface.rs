@@ -107,6 +107,7 @@ pub(crate) fn menu_page(menu: Menu) -> &'static str {
         Menu::Zoom => "meow://ui/zoom-card.html",
         Menu::Question => "meow://ui/question-card.html",
         Menu::Website => "meow://ui/website-card.html",
+        Menu::Accounts => "meow://ui/account-card.html",
         Menu::Popups => "meow://ui/popup-card.html",
         Menu::Profiles => "meow://ui/profile-menu.html",
         Menu::Downloads => "meow://ui/downloads-menu.html",

@@ -17,6 +17,7 @@ pub(crate) enum MenuTopic {
     Bookmarks(BookmarkMenuTopic),
     Question(QuestionCard),
     Website,
+    Accounts,
     Popups,
     InstallApp,
 }

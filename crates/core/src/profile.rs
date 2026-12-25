@@ -1,5 +1,6 @@
 //! One open profile: its windows, settings, modules and extensions.
 
+mod accounts;
 mod add_ons;
 mod apps;
 mod bookmarks;

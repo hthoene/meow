@@ -58,6 +58,7 @@ impl OpenTab {
                 title: String::new(),
                 url: address.to_owned(),
                 website: website_name(address),
+                account: None,
                 connection: None,
                 icon: None,
                 loading: false,

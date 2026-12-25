@@ -1,10 +1,15 @@
 import { byId, setText } from '../dom.ts';
 import { texts } from '../language.ts';
-import type { PageQuestion, QuestionAnswer, QuestionTopic, Tab } from '../protocol.ts';
-import { createName, fullName, isDialog, titleOf } from '../question.ts';
+import type { PageQuestion, QuestionAnswer, Tab } from '../protocol.ts';
+import { createTitle, fullName, isDialog, type DialogTopic } from '../question.ts';
 import { SiteIcon } from '../site-icon.ts';
 
-type DialogTopic = Extract<QuestionTopic, { type: 'message' | 'leave' | 'signIn' }>;
+/** Whether agreeing costs something, so that the main button keeps everything as it is. */
+function losesInput(
+  topic: DialogTopic,
+): topic is Extract<DialogTopic, { type: 'leave' | 'switchAccount' }> {
+  return topic.type === 'leave' || topic.type === 'switchAccount';
+}
 
 /** What a page or a server waits for. Unlike the other questions, the keyboard can answer it at once. */
 export class Dialog {
@@ -12,6 +17,7 @@ export class Dialog {
   readonly #title = byId('dialog-title', HTMLElement);
   readonly #around = byId('dialog-around', HTMLElement);
   readonly #text = byId('dialog-text', HTMLElement);
+  readonly #hint = byId('dialog-hint', HTMLElement);
   readonly #reply = byId('reply', HTMLInputElement);
   readonly #name = byId('name', HTMLInputElement);
   readonly #password = byId('password', HTMLInputElement);
@@ -26,7 +32,7 @@ export class Dialog {
       if (this.#topic) answer(this.#mainAnswer(this.#topic));
     });
     this.#other.addEventListener('click', () => {
-      answer({ type: this.#topic?.type === 'leave' ? 'accept' : 'decline' });
+      answer({ type: this.#topic && losesInput(this.#topic) ? 'accept' : 'decline' });
     });
     this.#form.addEventListener('keydown', (event) => {
       if (event.isComposing || event.repeat) return;
@@ -44,12 +50,9 @@ export class Dialog {
     const { topic, website, around } = question;
     if (!isDialog(topic)) return false;
     this.#topic = topic;
-    const all = texts();
-    const [before, after] = titleOf(topic);
-    const name = website ?? { before: '', domain: all.thisPage };
-    this.#title.replaceChildren(before, ...createName(name), after);
+    this.#title.replaceChildren(...createTitle({ ...question, topic }));
     this.#around.hidden = around === null;
-    setText(this.#around, around ? all.embeddedIn(fullName(around)) : '');
+    setText(this.#around, around ? texts().embeddedIn(fullName(around)) : '');
     const isPage =
       website !== null && !!tab?.website && fullName(website) === fullName(tab.website);
     this.#icon.render(isPage ? tab.icon : null, 'globe');
@@ -67,13 +70,28 @@ export class Dialog {
     const text = isMessage ? topic.text : '';
     this.#text.hidden = text === '';
     setText(this.#text, text);
-    byId('dialog-hint', HTMLElement).hidden = topic.type !== 'leave';
+    this.#hint.hidden = !losesInput(topic);
+    setText(
+      this.#hint,
+      topic.type === 'switchAccount' ? all.switchHint(topic.from) : all.leaveHint,
+    );
     this.#reply.hidden = !isMessage || topic.reply.type !== 'text';
     byId('name-field', HTMLElement).hidden = !isSignIn;
     byId('password-field', HTMLElement).hidden = !isSignIn;
     this.#other.hidden = isMessage && topic.reply.type === 'nothing';
-    setText(this.#other, topic.type === 'leave' ? all.leave : all.cancel);
-    const main = { message: all.confirm, leave: all.stay, signIn: all.signIn };
+    const other = {
+      message: all.cancel,
+      leave: all.leave,
+      switchAccount: all.switch,
+      signIn: all.cancel,
+    };
+    setText(this.#other, other[topic.type]);
+    const main = {
+      message: all.confirm,
+      leave: all.stay,
+      switchAccount: all.stay,
+      signIn: all.signIn,
+    };
     setText(byId('dialog-main', HTMLElement), main[topic.type]);
   }
 
@@ -92,7 +110,7 @@ export class Dialog {
   #mainAnswer(topic: DialogTopic): QuestionAnswer {
     if (topic.type === 'signIn')
       return { type: 'signIn', name: this.#name.value, password: this.#password.value };
-    if (topic.type === 'leave') return { type: 'decline' };
+    if (losesInput(topic)) return { type: 'decline' };
     return topic.reply.type === 'text'
       ? { type: 'text', text: this.#reply.value }
       : { type: 'accept' };
