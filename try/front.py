@@ -14,7 +14,7 @@ def f():
         s=u.state(); return r,[('*' if x['id']==s['activeTab'] else '')+x['url'][:40] for x in s['tabs']]
     say('start',*vis())
     for i in range(2):
-        u.send(type='chooseMainMenuEntry',entry='extensions'); time.sleep(1); say('ext',*vis()); u.send(type='openSettings'); time.sleep(1); say('settings',*vis())
+        u.send(type='chooseMainMenuEntry',entry='extensions'); time.sleep(1.2); say('ext',*vis()); shot(f'round{i}-extensions'); u.send(type='openSettings'); time.sleep(1.2); say('settings',*vis()); shot(f'round{i}-settings')
     def press():
         if WIN:
             import ctypes; k=ctypes.windll.user32.keybd_event
