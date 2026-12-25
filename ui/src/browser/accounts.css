@@ -1,7 +1,9 @@
 /* The account that a tab uses, in front of its title. */
 .meow-tab-account {
   flex: none;
-  max-inline-size: 45%;
+
+  /* The title keeps a readable start beside the close button. */
+  max-inline-size: min(45%, 100% - 5.25rem - var(--sign-room, 0rem));
 
   /* Some letters reach below their line. */
   overflow: clip visible;
@@ -21,7 +23,7 @@
   }
 
   /* With little room, the name matters more than the title. */
-  @container tab (inline-size < 8rem) {
+  @container style(--name-alone: 1) {
     flex: 1;
     min-inline-size: 0;
     max-inline-size: none;
@@ -44,6 +46,32 @@
 
   @container tab (inline-size < 3.5rem) {
     display: none;
+  }
+}
+
+.meow-tab[data-signs] {
+  --sign-room: 1.5rem;
+}
+
+.meow-tab[data-recording][data-sound] {
+  --sign-room: 3rem;
+}
+
+@container tab (inline-size < 8.5rem) {
+  .meow-tab > [role='tab'] {
+    --name-alone: 1;
+  }
+}
+
+@container tab (inline-size < 10rem) {
+  .meow-tab[data-signs] > [role='tab'] {
+    --name-alone: 1;
+  }
+}
+
+@container tab (inline-size < 11.5rem) {
+  .meow-tab[data-recording][data-sound] > [role='tab'] {
+    --name-alone: 1;
   }
 }
 

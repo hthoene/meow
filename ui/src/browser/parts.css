@@ -34,6 +34,7 @@
   --tab-min-width: round(2.5rem, var(--screen-pixel, 1px));
   --group-head-width: round(2.5rem, var(--screen-pixel, 1px));
   --folded-group-width: round(3.75rem, var(--screen-pixel, 1px));
+  --signed-tab-min-width: round(4.5rem, var(--screen-pixel, 1px));
   --side-gap: round(0.125rem, var(--screen-pixel, 1px));
 
   /* What the system hides of the window at each edge. */
