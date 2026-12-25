@@ -4,12 +4,12 @@ use meow_ui_protocol::{PageAddress, SuggestionKind, TabId, UiEvent};
 
 use super::{ADDRESS_BAR, list::Candidate};
 use crate::{
-    WindowId,
+    WindowId, address,
     completion::Typed,
     engine::Engine,
     history::{KnownPage, Question},
     profile::{Profile, history::is_worth_keeping},
-    query::{Query, bare},
+    query::{Query, after_www, bare},
 };
 
 impl<E: Engine> Profile<E> {
@@ -56,7 +56,9 @@ impl<E: Engine> Profile<E> {
         self.end_suggestions(window);
         self.send_to(window, ADDRESS_BAR, &UiEvent::SuggestionChosen);
         if is_worth_keeping(&url.0) {
-            self.navigate_to_typed(tab, &url.0);
+            // The website may have sent an open tab from there to a page of its own.
+            let typed_out = address::resolve(after_www(&url.0), self.upgrades());
+            self.enter_typed(tab, &url.0, typed_out.as_deref());
         }
     }
 }
