@@ -3,11 +3,17 @@
 
 use serde_json::{Value, json};
 
-use super::{Start, page::evaluate, profiles::send, supervise, targets, wait, wait_for_end};
+use super::{
+    Start,
+    page::evaluate,
+    profiles::{INTERFACE, send, target},
+    supervise, targets, wait, wait_for_end,
+};
 use crate::error::Error;
 
 const EXTENSIONS: &str = "chrome://extensions/";
 const SETTINGS: &str = "meow://settings/";
+const ADDRESS: &str = "document.getElementById('address').value";
 const IS_VISIBLE: &str = "document.visibilityState === 'visible'";
 
 pub(super) fn check(start: &Start<'_>, address: &str) -> Result<(), Error> {
@@ -26,7 +32,7 @@ pub(super) fn check(start: &Start<'_>, address: &str) -> Result<(), Error> {
     })
 }
 
-/// Waits until this one of the two pages is the only visible one, and open only once.
+/// Waits until this one of the two pages is the only visible one and open only once, and Meow knows that.
 fn expect_in_front(start: &Start<'_>, address: &str) -> Result<(), Error> {
     wait(&format!("only {address} in front"), || {
         let targets = targets(start.devtools);
@@ -39,6 +45,8 @@ fn expect_in_front(start: &Start<'_>, address: &str) -> Result<(), Error> {
                 return None;
             }
         }
-        (own == 1).then_some(())
+        let shown = evaluate(start.devtools, &target(start, INTERFACE)?, ADDRESS)?;
+        let is_known = shown.as_str()?.trim_end_matches('/') == address.trim_end_matches('/');
+        (own == 1 && is_known).then_some(())
     })
 }
