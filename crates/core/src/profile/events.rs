@@ -117,10 +117,7 @@ impl<E: Engine> Profile<E> {
             TabEvent::Opened(new) => self.add_opened(tab, &new),
             TabEvent::Closed => self.close(tab),
             TabEvent::Unloaded => self.page_unloaded(tab),
-            TabEvent::UseKnown { is_used } => {
-                self.learn_use(tab, is_used);
-                self.learn_use_for_accounts(tab, is_used);
-            }
+            TabEvent::UseKnown { is_used } => self.learn_use(tab, is_used),
             TabEvent::Kept => self.keep_open(tab),
             TabEvent::FellAsleep => self.fall_asleep(tab),
             TabEvent::Changed(change) => self.change_tab(tab, change),

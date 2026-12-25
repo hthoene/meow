@@ -370,7 +370,7 @@ canRemember: boolean, } | { "type": "program",
 /**
  * The name of the program, or none if the system knows no program for the address.
  */
-program: string | null, address: PageAddress, } | { "type": "message", text: PageText, reply: MessageReply, } | { "type": "leave" } | { "type": "switchAccount", from: AccountName, to: AccountName, } | { "type": "signIn", 
+program: string | null, address: PageAddress, } | { "type": "message", text: PageText, reply: MessageReply, } | { "type": "leave" } | { "type": "signIn", 
 /**
  * Whether the server between Meow and the internet asks, not a website.
  */

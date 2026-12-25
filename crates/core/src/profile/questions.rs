@@ -33,8 +33,6 @@ pub(crate) struct OpenQuestion {
 pub(super) enum Asker {
     Permission(PermissionRequest),
     Program,
-    /// Meow itself, about the accounts of a website.
-    Account,
     Dialog {
         id: DialogId,
         /// Whether the tab closes if the user agrees.
@@ -46,7 +44,7 @@ impl OpenQuestion {
     /// What holds up the whole page comes first.
     fn rank(&self) -> u8 {
         match self.shown.topic {
-            QuestionTopic::Leave | QuestionTopic::SwitchAccount { .. } => 0,
+            QuestionTopic::Leave => 0,
             QuestionTopic::Message { .. } => 1,
             QuestionTopic::SignIn { .. } => 2,
             QuestionTopic::Permissions { .. } | QuestionTopic::Program { .. } => 3,
@@ -127,8 +125,6 @@ impl<E: Engine> Profile<E> {
     pub(super) fn follow_visit(&mut self, tab: TabId, page: Option<&str>) {
         self.keep_questions(tab, |question| match (&question.asker, page) {
             (Asker::Permission(request), Some(page)) => is_same_origin(&request.site.page, page),
-            // It is about more than this page.
-            (Asker::Account, _) => true,
             _ => false,
         });
         let ended = self.questions.visits.follow(tab, page);
@@ -247,7 +243,6 @@ impl<E: Engine> Profile<E> {
                 self.open_program(question.shown.topic);
             }
             Asker::Program => {}
-            Asker::Account => self.decide_switch(*answer == QuestionAnswer::Accept),
             Asker::Dialog { id, closes } => self.answer_dialog(tab, id, closes, answer),
         }
     }

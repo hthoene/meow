@@ -22,15 +22,12 @@ export function iconOf(permission: Permission): string {
   return PERMISSION_ICONS[permission] ?? 'permission';
 }
 
-export type DialogTopic = Extract<
-  QuestionTopic,
-  { type: 'message' | 'leave' | 'switchAccount' | 'signIn' }
->;
+export type DialogTopic = Extract<QuestionTopic, { type: 'message' | 'leave' | 'signIn' }>;
 type WishTopic = Exclude<QuestionTopic, DialogTopic>;
 
 /** Whether something waits for the answer, and the user cannot go on there without one. */
 export function isDialog(topic: QuestionTopic): topic is DialogTopic {
-  return ['message', 'leave', 'switchAccount', 'signIn'].includes(topic.type);
+  return ['message', 'leave', 'signIn'].includes(topic.type);
 }
 
 /** What is before and behind the name in the title. */
@@ -69,9 +66,8 @@ export function fullName({ before, domain }: WebsiteName): string {
   return before + domain;
 }
 
-/** The website that asks, or the account that opens. */
-function subjectOf({ topic, website }: PageQuestion): WebsiteName {
-  if (topic.type === 'switchAccount') return { before: '', domain: topic.to };
+/** The website that asks. */
+function subjectOf({ website }: PageQuestion): WebsiteName {
   return website ?? { before: '', domain: texts().thisPage };
 }
 
