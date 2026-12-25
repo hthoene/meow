@@ -114,7 +114,8 @@ wrap_client! {
         }
 
         fn focus_handler(&self) -> Option<FocusHandler> {
-            matches!(self.role, Role::FindBar(_) | Role::Floating(..)).then(Focus::new)
+            matches!(self.role, Role::FindBar(_) | Role::Floating(..) | Role::Menu(_))
+                .then(|| Focus::new(self.role))
         }
 
         fn find_handler(&self) -> Option<FindHandler> {

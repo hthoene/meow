@@ -1,5 +1,6 @@
 //! Checks that what lies above a page really covers it: the menu of a tab, the suggestions of the address bar
-//! and the image of a dragged tab. The last two never get the focus, which would bring them to the front.
+//! and the image of a dragged tab. The last two never get the focus, which would bring them to the front. The
+//! card with a question of the page must not take it either.
 
 use serde_json::{Value, json};
 
@@ -15,6 +16,19 @@ use crate::error::Error;
 const TAB_MENU: &str = "meow://ui/tab-menu.html";
 const SUGGESTIONS: &str = "meow://ui/suggestions.html";
 const DRAG_IMAGE: &str = "meow://ui/drag-image.html";
+/// Puts the keyboard into the address bar, and counts how often the interface loses it from then on.
+const TYPE_ADDRESS: &str = "\
+(() => {
+  document.getElementById('address').focus();
+  if (!document.hasFocus()) return false;
+  window.lostFocus = 0;
+  window.addEventListener('blur', () => { window.lostFocus += 1; });
+  return true;
+})()";
+const ASK: &str = "navigator.geolocation.getCurrentPosition(() => {}); true";
+const IS_CARD_OPEN: &str = "document.getElementById('question').hasAttribute('data-open')";
+const IS_TYPING: &str = "\
+document.hasFocus() && window.lostFocus === 0 && document.activeElement.id === 'address'";
 /// Where the window is on the screen.
 const PLACE: &str = "[screenX, screenY, innerWidth, innerHeight]";
 
@@ -67,11 +81,39 @@ pub(super) fn check(start: &Start<'_>, address: &str) -> Result<(), Error> {
         expect_above(start, &page, DRAG_IMAGE)?;
         send_to(start, "transfer", &json!({ "type": "cancel" }))?;
 
+        // The other systems have no window manager here, so the focused window would cover the page, and
+        // Chromium asks nothing for a page that nobody sees.
+        if cfg!(windows) {
+            ask_while_typing(start, &page)?;
+        }
+
         for page in [EMPTY, &page] {
             close(start.devtools, "url", page)?;
         }
         wait_for_end(meow)
     })
+}
+
+fn ask_while_typing(start: &Start<'_>, page: &str) -> Result<(), Error> {
+    let interface = |script| evaluate(start.devtools, &target(start, INTERFACE)?, script);
+    let expect = |name, script| {
+        wait(name, || {
+            interface(script).filter(|answer| *answer == true).map(drop)
+        })
+    };
+    send(start, &json!({ "type": "focusInterface" }))?;
+    expect("the focus in the address bar", TYPE_ADDRESS)?;
+    wait("a page that asks for the location", || {
+        evaluate(start.devtools, &target(start, page)?, ASK)
+    })?;
+    expect("the card with the question", IS_CARD_OPEN)?;
+    if interface(IS_TYPING) == Some(Value::Bool(true)) {
+        Ok(())
+    } else {
+        Err(Error::Smoke(
+            "the focus in the address bar beside the card".to_owned(),
+        ))
+    }
 }
 
 /// Clicks the tab of this page with the right button, whose menu opens in the middle of the page.
