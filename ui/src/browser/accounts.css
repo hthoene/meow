@@ -25,6 +25,7 @@
     flex: 1;
     min-inline-size: 0;
     max-inline-size: none;
+    margin-inline-end: var(--close-room, 0);
     text-overflow: clip;
     mask-image: linear-gradient(to left, transparent, var(--s2g-text) var(--s2g-space-4));
 
@@ -34,20 +35,6 @@
 
     & + .meow-tab-title {
       display: none;
-    }
-  }
-
-  /* Icon and signs come first. */
-  .meow-tab[data-signs] & {
-    @container tab (inline-size < 5.5rem) {
-      display: none;
-    }
-  }
-
-  /* Leaves room for the close button, as the title does. */
-  .meow-tab:not([data-signs]):is(:hover, :has(:focus-visible), :has(> [aria-selected='true'])) & {
-    @container tab (5.5rem <= inline-size < 8rem) {
-      margin-inline-end: var(--s2g-space-6);
     }
   }
 

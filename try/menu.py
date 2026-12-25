@@ -1,0 +1,98 @@
+"""menu.py exe old|new kinds|fuzz dark|pitchBlack: is every menu above the page, with a tab that moved to another window"""
+import sys, threading, http.server, random; from win import *
+exe, state, part, mode = sys.argv[1:5]; tag = f'{state}-{part}-{mode}'
+if state == 'old': os.environ['MEOW_TRY_OLD'] = '1'
+u32.WindowFromPoint.restype = ctypes.c_void_p; u32.WindowFromPoint.argtypes = [wt.POINT]; u32.GetAncestor.restype = ctypes.c_void_p; u32.GetAncestor.argtypes = [ctypes.c_void_p, ctypes.c_uint]
+TEXT = '<p>Boats leave every twenty minutes from the north pier.</p>' * 14
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(s):
+        b = f'<!doctype html><title>Harbor {s.path[1:]}</title><body style="background:#cfe3d4;color:#123;font:20px sans-serif;margin:40px"><h1>Harbor {s.path[1:]}</h1>{TEXT}'
+        if s.path == '/where': b += '<script>setTimeout(()=>navigator.geolocation.getCurrentPosition(()=>0),1500)</script>'
+        b = b.encode(); s.send_response(200); s.send_header('Content-Type', 'text/html'); s.end_headers()
+        try:
+            if s.path == '/slow':
+                s.wfile.write(b); s.wfile.flush()
+                for i in range(20): time.sleep(.2); s.wfile.write(b'<p>More boats</p>'); s.wfile.flush()
+            else: s.wfile.write(b)
+        except OSError: pass
+    def log_message(*a): pass
+threading.Thread(target=http.server.ThreadingHTTPServer(('127.0.0.1', 8765), H).serve_forever, daemon=True).start(); U = 'http://127.0.0.1:8765'
+d = os.path.join(os.environ['RUNNER_TEMP'], f'data-{time.time():.0f}'); f = d + '/profiles/profile-1/Meow'; os.makedirs(f); open(f + '/settings.json', 'w').write(json.dumps({'appearance': {'mode': mode, 'language': 'en'}, 'search': {'suggests': False}})); os.environ['MEOW_DATA'] = d
+def mains(): return [w for w in windows() if w['cls'].startswith('Chrome_WidgetWin') and not w['owner'] and w['w'] > 300]
+def root(h):
+    while u32.GetWindow(h, 4): h = u32.GetWindow(h, 4)
+    return h
+def mine(m): return [w for w in windows() if w['cls'].startswith('Chrome_WidgetWin') and w['h'] != m and root(w['h']) == m]
+def popups(m): return [w for w in mine(m) if w['w'] < 560 and w['hh'] > 30 and not u32.GetWindowLongW(w['h'], -20) & 0x08000000]
+def page_of(m): return max(mine(m), key=lambda w: w['w'] * w['hh'])
+def origin(m): p = wt.POINT(0, 0); u32.ClientToScreen(m, ctypes.byref(p)); return p.x, p.y
+def ui_of(m):
+    x, y = origin(m); q = [Page(t) for t in targets() if 'meow://ui/index' in t['url']]
+    return min(q, key=lambda p: sum(abs(a - b) for a, b in zip(p.js('[screenX,screenY]'), (x, y))))
+def covers(w):
+    x, y, a, b = w['x'], w['y'], w['w'], w['hh']; pts = [(x + a * i // 12, y + b * j // 12) for i in range(1, 12) for j in range(1, 12)]
+    return sum(u32.GetAncestor(u32.WindowFromPoint(wt.POINT(*q)), 2) == w['h'] for q in pts) / len(pts)
+def spot(m, sel, n=0, where=.35):
+    b = ui_of(m).js("(e=>{let r=e.getBoundingClientRect();return [r.x+r.width*%s,r.y+r.height/2]})([...document.querySelectorAll(%s)].at(%d))" % (where, json.dumps(sel), n)); x, y = origin(m); return int(x + b[0]), int(y + b[1])
+def press(x, y, right=False):
+    u32.SetCursorPos(x, y); time.sleep(.05); u32.mouse_event(8 if right else 2, 0, 0, 0, 0); time.sleep(.03); u32.mouse_event(16 if right else 4, 0, 0, 0, 0)
+def names(m): return ' > '.join(('MENU' if w['w'] < 560 and w['hh'] > 30 else 'page') if w['h'] != m and root(w['h']) == m else 'window' if w['h'] == m else 'other window' if not w['owner'] else 'other page' for w in windows() if w['cls'].startswith('Chrome_WidgetWin') and w['w'] > 60)
+KINDS = {'tab menu': lambda m: press(*spot(m, '.meow-tab', -1), True), 'background tab menu': lambda m: press(*spot(m, '.meow-tab', 0), True), 'back menu': lambda m: press(*spot(m, '#back', 0, .5), True),
+         'main menu': lambda m: press(*spot(m, '#main-menu', 0, .5)), 'website card': lambda m: press(*spot(m, '#website', 0, .5)), 'bookmark card': lambda m: press(*spot(m, '#bookmarks', 0, .5)), 'profile menu': lambda m: press(*spot(m, '#profile', 0, .5))}
+tally = {}
+def look(m, kind, name, quiet=False):
+    """Opens it, looks whether all of it is on top, also a second later"""
+    KINDS[kind](m); w = wait(lambda: popups(m), 4, .03); t = tally.setdefault((name, kind), [0, 0])
+    if not w: say('  no', kind, name, names(m)); return None
+    time.sleep(.35); w = popups(m)
+    if not w: say('  gone', kind, name); return None
+    a = covers(w[0]); time.sleep(.5); w2 = popups(m); b = covers(w2[0]) if w2 else -1; ok = a == 1 and b == 1; t[0] += 1; t[1] += not ok
+    if not ok or not quiet: say('  ', 'above ' if ok else 'BEHIND', kind, name, f'{a:.2f} {b:.2f}', 'focus', u32.GetForegroundWindow() == w[0]['h'], names(m))
+    return w[0]
+def gone(m): return bool(wait(lambda: not popups(m), 3, .05))
+def aside(m): g = page_of(m); press(g['x'] + 30, g['y'] + g['hh'] - 40)
+def snap(m, name): r = wt.RECT(); u32.GetWindowRect(m, ctypes.byref(r)); time.sleep(.3); ImageGrab.grab((r.left, r.top, r.right, r.bottom)).save(f'{SHOTS}/{tag}-{name}.png')
+def begin():
+    """Window A with two tabs, window B with the tab that was dragged out of A and is visible there"""
+    start(exe, U + '/ferries', U + '/lights', U + '/walks'); time.sleep(1.5); a = main_window()['h']; u32.SetWindowPos(a, 0, 30, 30, 1080, 760, 0x14); time.sleep(.6); return a
+def drag_out(a):
+    x, y = spot(a, '.meow-tab', 0); u32.SetCursorPos(x, y); time.sleep(.2); u32.mouse_event(2, 0, 0, 0, 0)
+    for i in range(1, 31): u32.SetCursorPos(int(x + 300 * i / 30), int(y + 450 * i / 30)); time.sleep(.02)
+    time.sleep(.5); u32.mouse_event(4, 0, 0, 0, 0); wait(lambda: len(mains()) == 2, 8); time.sleep(1); b = next(w['h'] for w in mains() if w['h'] != a); u32.SetWindowPos(b, 0, 1150, 250, 740, 700, 0x14); time.sleep(.5); return b
+def round_(m, name):
+    for kind in KINDS:
+        w = look(m, kind, name)
+        if w and kind in ('tab menu', 'main menu') and name != 'nothing moved': snap(m, (name + '-' + kind).replace(' ', '-'))
+        aside(m); check(f'{name}: {kind} closes with a click beside it', gone(m), names(m)); time.sleep(.2)
+if part == 'kinds':
+    a = begin()
+    @step('nothing moved')
+    def _(): round_(a, 'nothing moved')
+    @step('moved')
+    def _():
+        global b; b = drag_out(a); say('B is there', names(a)); round_(a, 'tab moved out'); round_(b, 'window with the moved tab')
+    @step('second click')
+    def _():
+        for kind in ('main menu', 'website card'):
+            KINDS[kind](a); wait(lambda: popups(a), 4); time.sleep(.6); KINDS[kind](a); time.sleep(.8); check(f'second click closes: {kind}', not popups(a), names(a))
+    @step('loading page')
+    def _():
+        x, y = spot(a, '#address-form'); press(x, y); time.sleep(.3); type_text('127.0.0.1:8765/slow'); key('enter'); time.sleep(.4); look(a, 'tab menu', 'page is loading'); aside(a); gone(a); time.sleep(3)
+    @step('question')
+    def _():
+        x, y = spot(a, '#address-form'); press(x, y); time.sleep(.3); type_text('127.0.0.1:8765/where'); key('enter'); time.sleep(.6); aside(a); w = wait(lambda: popups(a), 8, .03); time.sleep(.8); w = popups(a)
+        check('question card above the page', w and covers(w[0]) == 1, (w and covers(w[0]), names(a))); check('question card without the focus', w and u32.GetForegroundWindow() == page_of(a)['h'], u32.GetForegroundWindow()); snap(a, 'question')
+        aside(a); time.sleep(.5); w = popups(a); check('question card stays above after a click on the page', w and covers(w[0]) == 1, names(a))
+else:
+    a = begin(); b = drag_out(a); R = random.Random(7); end = time.time() + 100
+    def tab(m, n): press(*spot(m, '.meow-tab', n))
+    steps = {'switch tabs in A': lambda: (tab(a, 0), time.sleep(.2), tab(a, 1)), 'click the page of A': lambda: aside(a), 'click the page of B': lambda: aside(b), 'new tab in B and back': lambda: (press(*spot(b, '#new-tab', 0, .5)), time.sleep(.6), tab(b, 0), time.sleep(.2), press(*spot(b, '.meow-tab-close', -1, .5))), 'nothing': lambda: 0}
+    while time.time() < end:
+        s = R.choice(list(steps)); m = R.choice((a, a, b)); kind = R.choice(['tab menu', 'tab menu', 'main menu', 'website card'])
+        try: steps[s](); time.sleep(R.choice((.05, .3, .8))); look(m, kind, 'A' if m == a else 'B', quiet=True); aside(m); gone(m) or check('closes', False, (s, kind, names(m)))
+        except Exception as e: say('  skipped', s, kind, type(e).__name__, str(e)[:120])
+[x.kill() for x in procs()]
+n = sum(t[0] for t in tally.values()); k = sum(t[1] for t in tally.values())
+for q, t in tally.items(): say('TALLY', tag, *q, f'behind {t[1]} of {t[0]}')
+say('SUM', tag, f'behind {k} of {n}'); bad = [r for r in results if not r[1]]; say('failed:', [r[0] for r in bad] or 'nothing')
+raise SystemExit(state == 'new' and (bool(bad) or k > 0 or n < 5))

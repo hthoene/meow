@@ -1,1 +1,0 @@
-const db=(v)=>new Promise((y,n)=>{const o=indexedDB.open('vault',1);o.onupgradeneeded=()=>o.result.createObjectStore('s');o.onerror=()=>n(o.error);o.onsuccess=()=>{const t=o.result.transaction('s',v===undefined?'readonly':'readwrite').objectStore('s');const r=v===undefined?t.get('token'):t.put(v,'token');r.onsuccess=()=>{y(r.result??null);o.result.close()}}});

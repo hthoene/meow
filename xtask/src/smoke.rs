@@ -42,37 +42,10 @@ const PAUSE: Duration = Duration::from_millis(100);
 type Part = fn(&Start<'_>, &str) -> Result<(), Error>;
 
 /// New parts are added here.
-const PARTS: [(&str, Part); 30] = [
-    ("accounts-1", accounts::check),
-    ("accounts-2", accounts::check),
-    ("accounts-3", accounts::check),
-    ("accounts-4", accounts::check),
-    ("accounts-5", accounts::check),
-    ("accounts-6", accounts::check),
-    ("accounts-7", accounts::check),
-    ("accounts-8", accounts::check),
-    ("accounts-9", accounts::check),
-    ("accounts-10", accounts::check),
-    ("accounts-11", accounts::check),
-    ("accounts-12", accounts::check),
-    ("accounts-13", accounts::check),
-    ("accounts-14", accounts::check),
-    ("accounts-15", accounts::check),
-    ("accounts-16", accounts::check),
-    ("accounts-17", accounts::check),
-    ("accounts-18", accounts::check),
-    ("accounts-19", accounts::check),
-    ("accounts-20", accounts::check),
-    ("accounts-21", accounts::check),
-    ("accounts-22", accounts::check),
-    ("accounts-23", accounts::check),
-    ("accounts-24", accounts::check),
-    ("accounts-25", accounts::check),
-    ("accounts-26", accounts::check),
-    ("accounts-27", accounts::check),
-    ("accounts-28", accounts::check),
-    ("accounts-29", accounts::check),
-    ("accounts-30", accounts::check),
+const PARTS: [(&str, Part); 3] = [
+    ("above-page-1", above_page::check),
+    ("above-page-2", above_page::check),
+    ("above-page-3", above_page::check),
 ];
 
 /// `args` go to Meow.

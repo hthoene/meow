@@ -177,6 +177,14 @@ pub(crate) fn show_window(window: &Window) {
     window.show();
 }
 
+/// The same for a window that lies above the page. Chromium then puts it right above the window that appeared
+/// last with the same parent. That can be a tab which is in another window of Meow by now, behind the page of
+/// this one. A window without the focus even stays where it was before.
+pub(crate) fn show_above_page(window: &Window) {
+    show_window(window);
+    if std::env::var_os("MEOW_TRY_OLD").is_none() { window.bring_to_top(); }
+}
+
 /// The same for a new window, or if only the colour of Meow has changed.
 pub(crate) fn recolor_window(owner: &BrowserWindow, window: &Window) {
     color_window(owner, window);

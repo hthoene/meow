@@ -77,7 +77,8 @@ impl<E: Engine> Profile<E> {
         let Some((_, domain)) = website.filter(|(visible, _)| *visible == tab) else {
             return;
         };
-        let account = self.change_accounts(|list| list.add(&domain, name, first));
+        let now = self.now();
+        let account = self.change_accounts(|list| list.add(&domain, name, first, now));
         if let Some(account) = account {
             self.keep_only_known_accounts();
             self.use_account(tab, account, true);

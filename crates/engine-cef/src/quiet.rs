@@ -156,7 +156,7 @@ impl State {
     pub(crate) fn drop_question(&self, number: i32) {
         self.change_questions(
             |question| question.number == number,
-            |question| question.is_used = true,
+            |question| question.is_used |= !question.is_answered(),
         );
     }
 
@@ -167,6 +167,13 @@ impl State {
     ) {
         let mut questions = self.questions.borrow_mut();
         for question in questions.iter_mut().filter(|question| is_meant(question)) {
+            // CEF does not tell about every frame that goes.
+            let browser = self.tab_browser(question.tab);
+            question.frames.retain(|frame| {
+                let frame = CefString::from(frame.as_str());
+                let browser = browser.as_ref();
+                browser.is_some_and(|browser| browser.frame_by_identifier(Some(&frame)).is_some())
+            });
             change(question);
         }
         let answered = questions.extract_if(.., |question| question.is_answered());

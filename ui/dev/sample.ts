@@ -224,7 +224,7 @@ function createUpdates(options: URLSearchParams): Updates {
       mode: (options.get('updates') ?? 'automatic') as Updates['settings']['mode'],
       channel: 'stable',
       checkIntervalHours: 4,
-      maxKilobytesPerSecond: 1000,
+      maxKilobytesPerSecond: 0,
     },
     closesPrivateWindow: false,
     status: createUpdateStatus(options.get('update') ?? 'unknown'),

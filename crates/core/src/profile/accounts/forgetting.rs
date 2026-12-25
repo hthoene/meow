@@ -7,7 +7,10 @@ use super::{
     Profile,
     operation::{Goal, Stage},
 };
-use crate::{accounts::vault::Request, engine::Engine};
+use crate::{
+    accounts::{AccountList, vault::Request},
+    engine::Engine,
+};
 
 impl<E: Engine> Profile<E> {
     /// The website uses the first account in all tabs of this one.
@@ -35,8 +38,10 @@ impl<E: Engine> Profile<E> {
     /// Signs the user out of all other accounts that they used since then. Returns whether there are any. It
     /// ends with `finish_clearing_accounts`.
     pub(in crate::profile) fn clear_accounts(&mut self, since: Timestamp) -> bool {
-        let list = &self.accounts.list;
-        let mut accounts = list.used_since(since);
+        let mut accounts = self.accounts.list.used_since(since);
+        if since == Timestamp(0) && self.accounts.list.has_lost() {
+            accounts.extend(self.change_accounts(AccountList::give_up_lost));
+        }
         // Those are in use now.
         accounts.extend(self.accounts.owners.values());
         accounts.sort_unstable();
@@ -61,7 +66,7 @@ impl<E: Engine> Profile<E> {
     pub(super) fn begin_forgetting(&mut self, goal: Goal) {
         self.start_operation(goal, Stage::Forgetting);
         let forgotten = self.forgotten();
-        let kept = self.accounts.list.others();
+        let kept = self.accounts.list.stored();
         let kept = kept
             .filter(|account| !forgotten.contains(account))
             .collect();

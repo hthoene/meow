@@ -52,7 +52,7 @@ impl Default for Settings {
             mode: Mode::default(),
             channel: "stable".to_owned(),
             check_interval: Duration::from_hours(4),
-            max_bytes_per_second: Some(1024 * 1024),
+            max_bytes_per_second: None,
         }
     }
 }

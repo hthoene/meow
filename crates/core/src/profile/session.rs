@@ -30,7 +30,13 @@ use crate::{
 const LEAVING_MILLISECONDS: u64 = 10_000;
 
 /// Includes the permissions of visits that did not end.
-type LastTime = (Session, ClosedTabs, Vec<VisitAnswer>, Apps, AccountList);
+type LastTime = (
+    Session,
+    ClosedTabs,
+    Vec<VisitAnswer>,
+    Apps,
+    Option<AccountList>,
+);
 
 /// What is left of the last run, which is read while the engine starts.
 pub(super) enum Saved {
@@ -42,7 +48,7 @@ impl Saved {
     pub(super) fn load(folder: &ProfileFolder) -> Self {
         let (session, closed) = (folder.session(), folder.closed_tabs());
         let (visits, apps) = (folder.visits(), folder.apps());
-        let accounts = folder.accounts();
+        let (accounts, account_data) = (folder.accounts(), folder.account_data());
         Self::Loading(thread::spawn(move || {
             let visits = Visits::read(&visits);
             (
@@ -50,7 +56,7 @@ impl Saved {
                 ClosedTabs::open(closed),
                 visits,
                 Apps::open(apps),
-                AccountList::open(&accounts),
+                AccountList::open(&accounts, &account_data),
             )
         }))
     }
