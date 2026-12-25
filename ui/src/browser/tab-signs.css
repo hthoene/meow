@@ -53,61 +53,65 @@
 }
 
 .meow-tab[data-signs] {
+  /* They shrink less. Their title keeps about as much room as that of their neighbours. */
+  --tab-shrink: 84;
+
   anchor-scope: --tab-sound;
 
-  /* Icon and sign always fit. */
-  min-inline-size: var(--folded-group-width);
+  /* Icon, sign and close button always fit side by side. */
+  min-inline-size: var(--signed-tab-min-width);
 }
 
 :root:not([data-side-tabs]) .meow-tab[data-signs][data-pinned] {
   inline-size: var(--folded-group-width);
+  min-inline-size: 0;
 }
 
-/* Too little of a title to read is not drawn. */
-.meow-tab[data-signs]:not(.meow-group-head) :is(.meow-tab-title, .meow-tab-account) {
-  mask-repeat: no-repeat;
-  mask-size: clamp(0%, (100% - 1.25rem) * 1000, 100%) 100%;
+.meow-tab[data-recording][data-sound] {
+  --tab-shrink: 68;
 }
 
 /* With enough room, the signs stand behind the title and in front of the close button. */
 @container tab (inline-size >= 8rem) {
-  .meow-tab[data-signs]:not(.meow-group-head, [data-recording][data-sound]) .meow-tab-signs {
-    order: 1;
-    margin-inline-end: calc(var(--s2g-space-6) - var(--s2g-space-1));
+  .meow-tab[data-signs]:not(.meow-group-head, [data-recording][data-sound]) > [role='tab'] {
+    --close-room: 0px;
 
-    & ~ .meow-tab-title {
-      margin-inline-end: 0;
+    & > .meow-tab-signs {
+      order: 1;
+      margin-inline-end: calc(var(--s2g-space-6) - var(--s2g-space-1));
     }
   }
 }
 
 @container tab (inline-size >= 9.5rem) {
-  .meow-tab[data-recording][data-sound]:not(.meow-group-head) .meow-tab-signs {
-    order: 1;
-    margin-inline-end: calc(var(--s2g-space-6) - var(--s2g-space-1));
+  .meow-tab[data-recording][data-sound]:not(.meow-group-head) > [role='tab'] {
+    --close-room: 0px;
 
-    & ~ .meow-tab-title {
-      margin-inline-end: 0;
+    & > .meow-tab-signs {
+      order: 1;
+      margin-inline-end: calc(var(--s2g-space-6) - var(--s2g-space-1));
     }
   }
 }
 
-/* Both signs leave no room for the title behind the name of an account. */
-@container tab (inline-size < 9.5rem) {
-  .meow-tab[data-recording][data-sound]:not(.meow-group-head) .meow-tab-account {
-    flex: 1;
-    min-inline-size: 0;
-    max-inline-size: none;
-    margin-inline-end: var(--close-room, 0);
-
-    & + .meow-tab-title {
-      display: none;
-    }
+/* Beside the icon and a sign, the title needs the room of a slim close button for longer. In groups of the bar, the
+   icon is missing. */
+@container tab (inline-size < 7rem) {
+  :is(.meow-tabs > .meow-tab[data-signs], .meow-tab[data-recording][data-sound]) > * {
+    --close-size: var(--s2g-space-4);
+    --close-inset: var(--s2g-border-width);
   }
 }
 
-/* The close button leaves room for one sign beside the icon. Recording matters more. */
-@container tab (inline-size < 6.5rem) {
+@container tab (inline-size < 8.5rem) {
+  :is(.meow-tabs, [data-side-tabs] .meow-group) > .meow-tab[data-recording][data-sound] > * {
+    --close-size: var(--s2g-space-4);
+    --close-inset: var(--s2g-border-width);
+  }
+}
+
+/* Only one sign leaves room for the title. Recording matters more. */
+@container tab (inline-size < 7rem) {
   .meow-tabs > .meow-tab[data-recording] {
     & > .meow-tab-sound,
     & .meow-tab-signs::after {
@@ -125,16 +129,9 @@
   }
 }
 
-/* Only icon and sign fit. */
-@container tab (inline-size < 5.125rem) {
-  .meow-tabs > .meow-tab[data-signs] {
-    & > [role='tab'] {
-      justify-content: center;
-      padding: 0;
-    }
-
-    & :is(.meow-tab-title, .meow-tab-account) {
-      display: none;
-    }
+/* Only icon and sign fit. They keep their place, which leaves the close button its own. */
+@container tab (inline-size < 5.375rem) {
+  .meow-tabs > .meow-tab[data-signs] :is(.meow-tab-title, .meow-tab-account) {
+    display: none;
   }
 }

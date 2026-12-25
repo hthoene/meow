@@ -33,11 +33,14 @@
 }
 
 .meow-tab {
+  --close-size: var(--s2g-space-6);
+  --close-inset: var(--s2g-space-1);
+
   position: relative;
   display: flex;
 
   /* Groups shrink a little less. Below 1 in total, the row would not shrink enough. */
-  flex: 1 100 var(--tab-width);
+  flex: 1 var(--tab-shrink, 100) var(--tab-width);
   align-items: center;
   box-sizing: border-box;
   min-inline-size: var(--tab-min-width);
@@ -90,6 +93,15 @@
     border-radius: inherit;
     font-size: var(--s2g-font-size-body);
     text-align: start;
+
+    /* The title leaves room for the close button while it is visible, and always for the pin. */
+    @container tab style(--close-shown: 1) {
+      --close-room: calc(var(--close-size) + var(--close-inset) - var(--s2g-space-1));
+    }
+  }
+
+  &[data-pinned] > [role='tab'] {
+    --close-room: var(--s2g-space-6);
   }
 
   &:has(> .meow-tab-close:hover) > [role='tab'] {
@@ -145,16 +157,14 @@
   }
 }
 
-/* The title leaves room for the close button while it is visible. */
-.meow-tab:not(.meow-group-head):is(
-    [data-pinned],
-    :hover,
-    :has(:focus-visible),
-    :has(> [aria-selected='true'])
-  )
-  > [role='tab'] {
-  @container tab (inline-size >= 5.5rem) {
-    --close-room: var(--s2g-space-6);
+/* The close button waits for the pointer or the keyboard. Touch has neither, so the active tab keeps it. */
+.meow-tab:not(.meow-group-head):is(:hover, :has(:focus-visible)) {
+  --close-shown: 1;
+}
+
+@media (hover: none) {
+  .meow-tab:not(.meow-group-head):has(> [aria-selected='true']) {
+    --close-shown: 1;
   }
 }
 
@@ -196,13 +206,14 @@
 
 .meow-tab-close {
   position: absolute;
-  inset-inline-end: var(--s2g-space-1);
+  inset-inline-end: var(--close-inset);
   display: grid;
   place-items: center;
-  inline-size: var(--s2g-space-6);
+  inline-size: var(--close-size);
   block-size: var(--s2g-space-6);
   border-radius: var(--s2g-radius-sm);
   opacity: 0;
+  pointer-events: none;
 
   & > svg {
     inline-size: 0.875rem;
@@ -213,13 +224,29 @@
     background: var(--s2g-surface-sunken);
   }
 
-  .meow-tab:is(:hover, :has(:focus-visible), :has(> [aria-selected='true'])) > & {
+  @container tab style(--close-shown: 1) {
     opacity: 1;
+    pointer-events: auto;
   }
+}
 
-  /* Narrow tabs show their icon. The close button stays on the active one only. */
-  @container tab (inline-size < 5.5rem) {
-    display: none;
+/* In narrow tabs, the close button is slim. It leaves room for the start of the title and never reaches the middle
+   of the tab, where people click to select it. */
+@container tab (inline-size < 5.5rem) {
+  .meow-tab > * {
+    --close-size: var(--s2g-space-4);
+    --close-inset: var(--s2g-border-width);
+  }
+}
+
+/* Too narrow for a title. The icon stands in the middle. */
+@container tab (inline-size < 4rem) {
+  .meow-tabs > .meow-tab > [role='tab'] {
+    justify-content: center;
+
+    & > :is(.meow-tab-title, .meow-tab-account) {
+      display: none;
+    }
   }
 }
 
@@ -230,6 +257,17 @@
 
   .meow-tab > [role='tab'] {
     justify-content: center;
+  }
+}
+
+/* The icon fades where the close button covers it. */
+@container tab (inline-size < 2.875rem) and style(--close-shown: 1) {
+  .meow-site-icon {
+    mask-image: linear-gradient(to left, transparent 25%, var(--s2g-text) 60%);
+
+    &:dir(rtl) {
+      mask-image: linear-gradient(to right, transparent 25%, var(--s2g-text) 60%);
+    }
   }
 }
 
