@@ -26,6 +26,7 @@ mod name;
 mod password;
 mod protected;
 mod read_ahead;
+mod sealed;
 
 pub use block::{HEADER_BYTES, HeaderStart, header_start, physical_size, visible_size};
 pub use content::{Content, RawFile};
@@ -35,3 +36,4 @@ pub use hidden::HiddenFolder;
 pub use key::{FileId, FileKey, HandedOver, ProfileKey, SecretKey};
 pub use password::PasswordError;
 pub use protected::ProtectedFolder;
+pub use sealed::Sealer;
