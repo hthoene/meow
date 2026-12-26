@@ -60,7 +60,7 @@
     border-color: var(--s2g-danger);
   }
 
-  &:has(> .s2g-text-field:focus-visible) {
+  &:has(> .s2g-text-field:focus) {
     outline: var(--s2g-focus-width) solid var(--s2g-accent-text);
     outline-offset: var(--s2g-focus-offset);
 

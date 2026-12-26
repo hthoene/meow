@@ -7,18 +7,64 @@
   min-inline-size: 0;
 
   & > .s2g-setting-row-text {
-    display: grid;
-    gap: var(--s2g-space-1);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--s2g-space-1) var(--s2g-space-2);
     flex: 1 1 0;
     min-inline-size: 0;
     overflow-wrap: anywhere;
 
     & > label {
-      justify-self: start;
+      min-inline-size: 0;
       font-weight: var(--s2g-weight-semibold);
     }
 
+    & > .s2g-setting-row-status {
+      min-inline-size: 0;
+      color: var(--s2g-text-secondary);
+      font-size: var(--s2g-font-size-sm);
+      font-variant-numeric: tabular-nums;
+
+      /* A line of its own, which an empty status keeps free. */
+      @container (inline-size < 30em) {
+        order: 1;
+        flex: 1 1 100%;
+        min-block-size: 1lh;
+      }
+
+      /* Sits in the line of text. The area around it keeps the full height for a finger. */
+      & .s2g-button {
+        position: relative;
+        min-block-size: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--s2g-text);
+        font-size: inherit;
+        line-height: inherit;
+        vertical-align: top;
+        text-decoration: underline;
+        text-decoration-thickness: var(--s2g-border-width);
+        text-underline-offset: 0.2em;
+
+        &:enabled:not([aria-disabled='true']):hover {
+          background: transparent;
+          text-decoration-thickness: var(--s2g-focus-width);
+        }
+
+        &:not([aria-busy='true'])::before {
+          content: '';
+          position: absolute;
+          inset-block: calc((1lh - var(--s2g-control-height)) / 2);
+          inset-inline: calc(-1 * var(--s2g-space-2));
+        }
+      }
+    }
+
     & > .s2g-form-field-hint {
+      flex: 1 1 100%;
+      min-inline-size: 0;
       color: var(--s2g-text-secondary);
       font-size: var(--s2g-font-size-sm);
     }
@@ -33,9 +79,34 @@
     min-inline-size: 0;
     max-inline-size: var(--s2g-setting-control-max-width, 45%);
 
+    /* One width with and without a unit or buttons keeps the fields of several rows aligned. */
+    & > .s2g-number-field {
+      inline-size: var(--s2g-setting-number-width, calc(10rem + 2 * var(--s2g-control-height)));
+    }
+
     @container (inline-size < 20em) {
       max-inline-size: 100%;
       inline-size: 100%;
+    }
+  }
+
+  /* Below both columns, so that the label and the control stay in place. */
+  & > .s2g-form-field-error {
+    flex: 1 1 100%;
+    min-inline-size: 0;
+    min-block-size: 1lh;
+    color: var(--s2g-danger);
+    font-size: var(--s2g-font-size-sm);
+    font-weight: var(--s2g-weight-medium);
+    overflow-wrap: anywhere;
+  }
+
+  & > ul.s2g-form-field-error {
+    margin: 0;
+    padding-inline-start: var(--s2g-space-4);
+
+    & > li + li {
+      margin-block-start: var(--s2g-space-1);
     }
   }
 }
