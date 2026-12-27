@@ -35,6 +35,16 @@
       margin: 0;
       opacity: 0;
       cursor: inherit;
+
+      &:focus-visible {
+        opacity: 1;
+        appearance: none;
+        border: 0;
+        border-radius: inherit;
+        background: none;
+        outline: var(--s2g-focus-width) solid var(--s2g-accent-text);
+        outline-offset: var(--s2g-focus-offset);
+      }
     }
 
     & > svg {
@@ -76,11 +86,6 @@
       @media (forced-colors: active) {
         text-decoration: underline;
       }
-    }
-
-    &:has(> input:focus-visible) {
-      outline: var(--s2g-focus-width) solid var(--s2g-accent-text);
-      outline-offset: var(--s2g-focus-offset);
     }
   }
 
