@@ -39,4 +39,5 @@ pub enum ShownMenu {
     Accounts,
     Popups,
     InstallApp,
+    TabList,
 }

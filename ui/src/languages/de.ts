@@ -27,6 +27,7 @@ export const de: Texts = {
   tabsTidied: (count: number) =>
     count === 1 ? '1 unbenutzter Tab geschlossen' : `${String(count)} unbenutzte Tabs geschlossen`,
   undo: 'Rückgängig',
+  hiddenTabs: (count: number) => `Alle Tabs, ${String(count)} verdeckt`,
   tabMoved: (title: string, position: number, count: number) =>
     `${title} ist jetzt Tab ${String(position)} von ${String(count)}`,
   close: 'Schließen',

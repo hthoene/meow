@@ -82,7 +82,10 @@ export class Menu {
   #moveFocus(event: KeyboardEvent): void {
     // What stands beside an entry is not one of its own.
     const entries = [...this.#element.querySelectorAll<HTMLElement>('button:not([data-beside])')];
-    const current = entries.findIndex((entry) => entry === document.activeElement);
+    const focused = entries.findIndex((entry) => entry === document.activeElement);
+    // Without a focused entry, the keys start from the one that is marked.
+    const current =
+      focused >= 0 ? focused : entries.findIndex(({ ariaCurrent }) => ariaCurrent === 'true');
     const names = entries.map((entry) => entry.textContent);
     const isPlain = !event.ctrlKey && !event.altKey && !event.metaKey;
     const next = isPlain ? entryAfter(this.#keyInColumn(event.key), current, names) : null;

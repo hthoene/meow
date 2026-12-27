@@ -116,6 +116,7 @@ pub(crate) fn menu_page(menu: Menu) -> &'static str {
         Menu::InstallApp => "meow://ui/install-card.html",
         Menu::Update => "meow://ui/update-card.html",
         Menu::Tabs => "meow://ui/tab-menu.html",
+        Menu::TabList => "meow://ui/tab-list.html",
         Menu::Bookmarks => "meow://ui/bookmarks-menu.html",
         Menu::BookmarkFolder => "meow://ui/bookmarks-menu.html#folder",
         Menu::BookmarkActions => "meow://ui/bookmark-actions.html",

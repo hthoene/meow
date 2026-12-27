@@ -1,0 +1,10 @@
+@import url('./steps-menu.css');
+
+.meow-menu .meow-step[aria-current] {
+  font-weight: var(--s2g-weight-medium);
+
+  &:not(:hover, :focus-visible) {
+    background: var(--s2g-surface-sunken);
+    box-shadow: inset 0 0 0 var(--s2g-border-width) var(--s2g-border-strong);
+  }
+}

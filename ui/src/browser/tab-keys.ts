@@ -27,9 +27,11 @@ export function focusTarget(
 
 /** Keeps exactly one tab reachable with the Tab key: the focused one, otherwise the visible one. */
 export class TabStop {
+  readonly #list: HTMLElement;
   #button: HTMLButtonElement | undefined;
 
   constructor(list: HTMLElement, active: () => HTMLButtonElement | undefined) {
+    this.#list = list;
     list.addEventListener('focusin', ({ target }) => {
       this.set(target);
     });
@@ -44,5 +46,21 @@ export class TabStop {
     const button = target instanceof HTMLButtonElement ? target : undefined;
     if (button) button.tabIndex = 0;
     this.#button = button;
+  }
+
+  /** The place of the focused tab or head among all that are shown, or -1. */
+  focusedIndex(): number {
+    const focused = document.activeElement?.closest('.meow-tab');
+    return focused ? this.#shownParts().indexOf(focused) : -1;
+  }
+
+  /** Moves the focus to the neighbour when the focused tab was closed. */
+  focusNear(index: number): void {
+    const tabs = this.#shownParts();
+    (tabs[index] ?? tabs.at(-1))?.querySelector('button')?.focus();
+  }
+
+  #shownParts(): Element[] {
+    return [...this.#list.querySelectorAll('.meow-tab')];
   }
 }
