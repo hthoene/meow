@@ -186,7 +186,7 @@ export type MainMenuEntry = "newWindow" | "privateWindow" | "bookmarks" | "histo
 /**
  * A menu whose button stands out while it is open.
  */
-export type ShownMenu = { "type": "main" } | { "type": "back" } | { "type": "forward" } | { "type": "zoom" } | { "type": "bookmarks", topic: BookmarkMenuTopic, } | { "type": "question" } | { "type": "website" } | { "type": "accounts" } | { "type": "popups" } | { "type": "installApp" };
+export type ShownMenu = { "type": "main" } | { "type": "back" } | { "type": "forward" } | { "type": "zoom" } | { "type": "bookmarks", topic: BookmarkMenuTopic, } | { "type": "question" } | { "type": "website" } | { "type": "accounts" } | { "type": "popups" } | { "type": "installApp" } | { "type": "tabList" };
 
 /**
  * The pages that a tab showed before or after the visible one, the nearest first.
@@ -704,7 +704,7 @@ pressedAt: number | null, };
 /**
  * A menu that opens as a page of its own, above the website.
  */
-export type Menu = "main" | "back" | "forward" | "zoom" | "question" | "website" | "accounts" | "popups" | "installApp" | "profiles" | "update" | "tabs" | "downloads" | "closeWithDownloads" | "restartWithDownloads" | "bookmarks" | "bookmarkFolder" | "bookmarkActions";
+export type Menu = "main" | "back" | "forward" | "zoom" | "question" | "website" | "accounts" | "popups" | "installApp" | "profiles" | "update" | "tabs" | "tabList" | "downloads" | "closeWithDownloads" | "restartWithDownloads" | "bookmarks" | "bookmarkFolder" | "bookmarkActions";
 
 /**
  * How Meow looks, including its language. Each mode keeps its own colours. This is also the stored form, so new fields

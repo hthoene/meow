@@ -115,6 +115,7 @@
       <symbol id="icon-pin" viewBox="0 0 24 24">
         <path d="M8.5 4h7l-1 6.5 3 3.5h-11l3-3.5zM12 14v6" />
       </symbol>
+      <symbol id="icon-down" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5" /></symbol>
       <symbol id="icon-minimize" viewBox="0 0 10 10"><path d="M0 5.5h10" /></symbol>
       <symbol id="icon-maximize" viewBox="0 0 10 10"><path d="M.5.5h9v9h-9z" /></symbol>
       <symbol id="icon-restore" viewBox="0 0 10 10">
@@ -135,6 +136,16 @@
         >
           <svg aria-hidden="true"><use href="#icon-plus" /></svg>
           <span class="meow-new-tab-label meow-label" data-text="newTab"></span>
+        </button>
+        <button
+          id="tab-list"
+          class="meow-tool meow-tab-list"
+          type="button"
+          aria-haspopup="menu"
+          hidden
+        >
+          <span class="meow-label"><small id="hidden-tabs"></small></span>
+          <svg aria-hidden="true"><use href="#icon-down" /></svg>
         </button>
         <div id="window-controls" class="meow-window-controls" role="group" data-label="window">
           <button id="minimize" type="button" data-label="minimize">

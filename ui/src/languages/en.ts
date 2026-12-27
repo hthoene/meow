@@ -30,6 +30,7 @@ export const en = {
   tabsTidied: (count: number) =>
     count === 1 ? '1 unused tab closed' : `${String(count)} unused tabs closed`,
   undo: 'Undo',
+  hiddenTabs: (count: number) => `All tabs, ${String(count)} hidden`,
   tabMoved: (title: string, position: number, count: number) =>
     `${title} is now tab ${String(position)} of ${String(count)}`,
   close: 'Close',

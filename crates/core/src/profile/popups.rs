@@ -69,6 +69,7 @@ impl<E: Engine> Profile<E> {
             Some(MenuTopic::Accounts) if is_open => Some(ShownMenu::Accounts),
             Some(MenuTopic::Popups) if is_open => Some(ShownMenu::Popups),
             Some(MenuTopic::InstallApp) if is_open => Some(ShownMenu::InstallApp),
+            Some(MenuTopic::TabList) if is_open => Some(ShownMenu::TabList),
             Some(MenuTopic::Bookmarks(topic)) if is_open => {
                 Some(ShownMenu::Bookmarks { topic: *topic })
             }

@@ -4,6 +4,7 @@ import type { Menu, Rect, UiCommand, UiEvent } from '../src/protocol.ts';
 const PAGES: Partial<Record<Menu, { page: string; atEnd: boolean }>> = {
   website: { page: 'website-card.html', atEnd: false },
   question: { page: 'question-card.html', atEnd: false },
+  tabList: { page: 'tab-list.html', atEnd: true },
   accounts: { page: 'account-card.html', atEnd: true },
 };
 /** Distance to the edge of the window, in pixels. */
@@ -29,6 +30,7 @@ export class Popups {
     if (command.type === 'openMenu') this.#open(command.menu, command.anchor.button);
     if (command.type === 'showQuestion') this.#open('question', command.place);
     if (command.type === 'answerQuestion') this.#close();
+    if (command.type === 'activateTab') this.#close();
     if (command.type !== 'accounts') return;
     if (command.command.type === 'use' || command.command.type === 'add') this.#close();
   }

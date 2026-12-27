@@ -1,0 +1,68 @@
+@property --fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0;
+}
+
+/* Tabs fade out at an edge with more of them behind it. Without any, there is nothing to scroll and no fade. */
+:root:not([data-side-tabs]) .meow-tabs {
+  --fade: var(--s2g-space-6);
+
+  scroll-padding-inline: var(--fade);
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    var(--s2g-text) var(--fade-start) calc(100% - var(--fade-end)),
+    transparent
+  );
+  animation:
+    fade-start linear both,
+    fade-end linear both;
+  animation-timeline: scroll(self inline);
+  animation-range:
+    0 var(--fade),
+    calc(100% - var(--fade)) 100%;
+}
+
+@keyframes fade-start {
+  to {
+    --fade-start: var(--fade);
+  }
+}
+
+@keyframes fade-end {
+  from {
+    --fade-end: var(--fade);
+  }
+}
+
+.meow-tab-list {
+  display: flex;
+  align-items: center;
+  inline-size: auto;
+
+  /* The empty edge of the arrow counts for the distances. */
+  padding-inline: var(--s2g-space-2) var(--s2g-space-1);
+
+  /* Keeps the tabs still while the number gets shorter and longer. */
+  margin-inline-end: calc(var(--spare-digits, 0) * 1ch);
+  font-size: var(--s2g-font-size-sm);
+  font-variant-numeric: tabular-nums;
+
+  &[hidden] {
+    display: none;
+  }
+
+  /* Digits can be a bit narrower than the unit for them. */
+  & small {
+    display: inline-block;
+    inline-size: calc(var(--digits, 0) * 1ch);
+    text-align: center;
+  }
+}

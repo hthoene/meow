@@ -72,6 +72,7 @@ impl<E: Engine> Profile<E> {
                     Menu::Accounts => Some(MenuTopic::Accounts),
                     Menu::Popups => Some(MenuTopic::Popups),
                     Menu::InstallApp => Some(MenuTopic::InstallApp),
+                    Menu::TabList => Some(MenuTopic::TabList),
                     _ => None,
                 };
                 self.open_menu(window, menu, topic, anchor);

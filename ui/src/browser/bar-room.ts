@@ -34,12 +34,20 @@ export class BarRoom {
       this.#lengths = this.#measure();
       changed(isFirst);
     });
-    for (const part of [row, ...row.children]) if (part !== list) observer.observe(part);
+    for (const part of [row, ...row.children]) if (this.#isFixed(part)) observer.observe(part);
   }
 
   /** Null until the bar is visible. */
   get lengths(): Lengths | null {
     return this.#lengths;
+  }
+
+  /**
+   * The button for hidden tabs depends on the tabs itself. It only appears when groups have no room to open
+   * even without it.
+   */
+  #isFixed(part: Element): boolean {
+    return part !== this.#list && part.id !== 'tab-list';
   }
 
   #measure(): Lengths {
@@ -79,7 +87,7 @@ export class BarRoom {
     for (const part of this.#row.children) {
       const length = part.getBoundingClientRect()[side];
       const isBeside = getComputedStyle(part).position !== 'absolute' && length > 0;
-      if (part !== this.#list && isBeside) room -= length + gap;
+      if (this.#isFixed(part) && isBeside) room -= length + gap;
     }
     return room;
   }

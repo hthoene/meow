@@ -20,6 +20,7 @@ pub(crate) enum MenuTopic {
     Accounts,
     Popups,
     InstallApp,
+    TabList,
 }
 
 /// Where the pages are that a menu lists, seen from the visible one.

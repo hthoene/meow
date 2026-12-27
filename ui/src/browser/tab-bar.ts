@@ -22,6 +22,7 @@ import {
   type Item,
   type Leaver,
 } from './tab-order.ts';
+import { TabOverflow } from './tab-overflow.ts';
 import { pointOf, TabView, tabTitle } from './tab-view.ts';
 
 /** So many tabs or groups on each side of the visible one are enough to fill a window. */
@@ -44,6 +45,7 @@ export class TabBar {
   readonly #dropMark: DropMark;
   readonly #hold: BarHold;
   readonly #room: BarRoom;
+  readonly #overflow: TabOverflow;
   #open: ReadonlySet<GroupName> = new Set();
   /** So many tabs were there when the bar last chose the open groups. */
   #count = 0;
@@ -68,6 +70,7 @@ export class TabBar {
     this.#hold = new BarHold(row, this.#list, () => {
       if (this.#latest) this.#settle(this.#latest);
     });
+    this.#overflow = new TabOverflow(this.#list, send);
     this.#room = new BarRoom(row, this.#list, (isFirst) => {
       this.#fit(isFirst);
     });
@@ -130,6 +133,7 @@ export class TabBar {
     const { tabs: placement } = state.appearance.layout;
     this.#drag.setVertical(placement !== 'top');
     if (event.type === 'tabActivated') this.#hold.noteSwitch();
+    if (this.#overflow.isOpenedBy(event)) this.#hold.end();
     const open = this.#groupsToOpen(state);
     const opens = [...open].some((group) => !this.#open.has(group));
     const folds = [...this.#open].some((group) => !open.has(group));
@@ -149,6 +153,8 @@ export class TabBar {
       this.#renderTabs(state, items);
       this.#drag.redraw();
     }
+    // The list of all tabs leads to one that is beyond the edge, even if it is the visible one.
+    if (event.type === 'tabActivated') this.#revealUnlessBusy();
     if (event.type === 'tabMoved') this.#announce(state, event.id);
     if (event.type === 'tabIncoming') this.#dropMark.update(event.tab, placement !== 'top');
   }
@@ -187,7 +193,9 @@ export class TabBar {
   /** The bar has become longer or shorter. */
   #fit(isFirst: boolean): void {
     const state = this.#latest;
-    if (!state || this.#hold.active) return;
+    if (!state) return;
+    this.#overflow.fit(this.#hold.active);
+    if (this.#hold.active) return;
     const open = this.#groupsToOpen(state);
     const isSame =
       open.size === this.#open.size && [...open].every((group) => this.#open.has(group));
@@ -258,7 +266,7 @@ export class TabBar {
   }
 
   #renderTabs(state: BrowserState, items: Item[]): void {
-    const focusedIndex = this.#focusedIndex();
+    const focusedIndex = this.#tabStop.focusedIndex();
     this.#removeGone(state, items);
     items.forEach((item, index) => {
       if (!isGroup(item)) {
@@ -278,9 +286,11 @@ export class TabBar {
     this.#placement = placement;
     this.#active = state.activeTab;
     const button = this.#activeButton();
-    if (switched && !this.#drag.active && !this.#hold.active) this.#reveal(button);
-    if (focusedIndex >= 0 && this.#focusedIndex() < 0) this.#focusNear(focusedIndex);
-    if (this.#focusedIndex() < 0) this.#tabStop.set(button);
+    const isShorter = this.#overflow.render(items, this.#tabsOf(state).length, this.#hold.active);
+    if (switched || isShorter) this.#revealUnlessBusy();
+    if (focusedIndex >= 0 && this.#tabStop.focusedIndex() < 0)
+      this.#tabStop.focusNear(focusedIndex);
+    if (this.#tabStop.focusedIndex() < 0) this.#tabStop.set(button);
   }
 
   #renderTab(tab: Tab, parent: HTMLElement, index: number, active: TabId | null): void {
@@ -299,6 +309,11 @@ export class TabBar {
 
   #reveal(button: HTMLButtonElement | undefined): void {
     button?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
+  /** The bar stays still while the pointer is busy in it. */
+  #revealUnlessBusy(): void {
+    if (!this.#drag.active && !this.#hold.active) this.#reveal(this.#activeButton());
   }
 
   #announce({ tabs }: BrowserState, id: TabId): void {
@@ -344,21 +359,6 @@ export class TabBar {
     if (name !== undefined)
       return this.#latest?.tabs.find(({ group }) => group === name)?.id ?? null;
     return [...this.#views.values()].find((view) => view.element === element)?.id ?? null;
-  }
-
-  #shownParts(): Element[] {
-    return [...this.#list.querySelectorAll('.meow-tab')];
-  }
-
-  #focusedIndex(): number {
-    const focused = document.activeElement?.closest('.meow-tab');
-    return focused ? this.#shownParts().indexOf(focused) : -1;
-  }
-
-  /** Moves the focus to the neighbour when the focused tab was closed. */
-  #focusNear(index: number): void {
-    const tabs = this.#shownParts();
-    (tabs[index] ?? tabs.at(-1))?.querySelector('button')?.focus();
   }
 
   #addTab(tab: Tab): TabView {

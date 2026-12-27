@@ -30,6 +30,8 @@ pub enum Menu {
     Update,
     /// The menus of the tab bar, about what [`OpenTabMenu`](crate::UiCommand::OpenTabMenu) says.
     Tabs,
+    /// All tabs of the window, for those that the tab bar has no room for.
+    TabList,
     Downloads,
     /// The downloads with the question whether to cancel them, because the last window closes.
     CloseWithDownloads,
