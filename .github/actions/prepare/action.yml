@@ -40,7 +40,7 @@ runs:
     - shell: bash
       run: |
         cargo fetch --locked --target "$(rustc --print host-tuple)"
-        find "${CARGO_HOME:-$HOME/.cargo}/registry/src" -type d -path '*/ring-*' -exec touch -d 2020-01-01 {} +
+        find "${CARGO_HOME:-$HOME/.cargo}/registry/src" -type d -path '*/ring-*' -exec touch -t 202001010000 {} +
     - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       id: cef
       with:

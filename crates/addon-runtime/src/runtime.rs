@@ -23,6 +23,8 @@ const TICK: Duration = Duration::from_millis(100);
 
 /// Ends the name of a folder that is about to be deleted.
 const REMOVED: &str = "removed";
+/// How often deleting such a folder is tried while files still arrive in it.
+const REMOVE_ATTEMPTS: usize = 5;
 
 /// What a single add-on may use.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -196,10 +198,21 @@ fn remove_in_use(folder: &Path) -> io::Result<()> {
     let moved = folder.with_extension(REMOVED);
     // Windows refuses this while a file is open in the folder.
     if is_moved || fs::rename(folder, &moved).is_err() {
-        fs::remove_dir_all(folder)
+        remove_with_late_files(folder)
     } else {
-        fs::remove_dir_all(moved)
+        remove_with_late_files(&moved)
     }
+}
+
+/// Deletes a folder, even if a file still arrives whose creation began before the folder was renamed.
+fn remove_with_late_files(folder: &Path) -> io::Result<()> {
+    for _ in 1..REMOVE_ATTEMPTS {
+        match fs::remove_dir_all(folder) {
+            Err(cause) if cause.kind() == io::ErrorKind::DirectoryNotEmpty => {}
+            result => return result,
+        }
+    }
+    fs::remove_dir_all(folder)
 }
 
 /// Advances the engine's time while add-ons work. Without work there is no thread.
