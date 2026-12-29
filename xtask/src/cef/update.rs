@@ -3,12 +3,15 @@
 
 use std::path::Path;
 
+use serde::de::DeserializeOwned;
+
 use super::{
-    CONFIG, DOWNLOADS,
-    index::{Index, Number, Release},
+    CONFIG,
+    index::{self, Index, Number},
+    releases::{self, Release, Releases},
     setting,
 };
-use crate::{error::Error, files, runner};
+use crate::{error::Error, files};
 
 #[derive(Debug, thiserror::Error)]
 pub(crate) enum CefError {
@@ -26,22 +29,24 @@ pub(crate) enum CefError {
 /// Lists what is newer than the build in `cef.toml` and fails if there is anything.
 pub(crate) fn check(root: &Path) -> Result<(), Error> {
     let config = files::read(&root.join(CONFIG))?;
-    let index = load_index(root)?;
-    let news = News::find(&config, &index)?;
+    let index = load(root, index::ADDRESS)?;
+    let releases = load(root, releases::ADDRESS)?;
+    let news = News::find(&config, &index, &releases)?;
     news.print();
-    if news.update.is_none() && news.extended_branch.is_none() {
+    if news.official.is_none() && news.update.is_none() && news.extended_branch.is_none() {
         Ok(())
     } else {
         Err(CefError::Outdated.into())
     }
 }
 
-/// Writes the newest build of the branch into `cef.toml`. Without a newer one it writes nothing.
+/// Writes the newest own build of the branch into `cef.toml`. Without a newer one it writes nothing.
 pub(crate) fn update(root: &Path) -> Result<(), Error> {
     let path = root.join(CONFIG);
     let config = files::read(&path)?;
-    let index = load_index(root)?;
-    let news = News::find(&config, &index)?;
+    let index = load(root, index::ADDRESS)?;
+    let releases = load(root, releases::ADDRESS)?;
+    let news = News::find(&config, &index, &releases)?;
     news.print();
     if let Some(release) = &news.update {
         files::write(&path, &take_over(&config, release)?)?;
@@ -50,52 +55,56 @@ pub(crate) fn update(root: &Path) -> Result<(), Error> {
     Ok(())
 }
 
-fn load_index(root: &Path) -> Result<Index, Error> {
-    let address = format!("{DOWNLOADS}/index.json");
-    let options = ["--fail", "--silent", "--show-error", "--retry", "5"];
-    let text = runner::run(root, "curl", &[&options[..], &[&address]].concat())?;
+fn load<T: DeserializeOwned>(root: &Path, address: &str) -> Result<T, Error> {
+    let text = super::download(root, &[address])?;
     serde_json::from_str(&text).map_err(|source| Error::Json {
-        origin: address,
+        origin: address.to_owned(),
         source,
     })
 }
 
 struct News<'a> {
     current: &'a str,
+    /// Only tells that an own build has to follow.
+    official: Option<&'a str>,
     update: Option<Release<'a>>,
-    extended_branch: Option<Release<'a>>,
+    extended_branch: Option<&'a str>,
 }
 
 impl<'a> News<'a> {
-    fn find(config: &'a str, index: &'a Index) -> Result<Self, Error> {
+    fn find(config: &'a str, index: &'a Index, releases: &'a Releases) -> Result<Self, Error> {
         let current = setting(config, "version")?;
         let number = Number::parse(current).ok_or_else(|| CefError::Version(current.to_owned()))?;
         Ok(Self {
             current,
-            update: index.update(number),
+            official: index.update(number),
+            update: releases.update(number),
             extended_branch: index.extended_branch(number),
         })
     }
 
     fn print(&self) {
         println!("current          {}", self.current);
+        match self.official {
+            Some(version) => println!("official build   {version}"),
+            None => println!("no newer official build of this branch"),
+        }
         match &self.update {
             Some(release) if release.missing.is_empty() => {
-                println!("newer build      {}", release.version);
+                println!("own build        {}", release.version);
             }
             Some(release) => println!(
-                "newer build      {}, not there yet for {}",
+                "own build        {}, not there yet for {}",
                 release.version,
                 release.missing.join(", ")
             ),
-            None => println!("no newer build of this branch"),
+            None => println!("no newer own build of this branch"),
         }
-        if let Some(release) = &self.extended_branch {
+        if let Some(version) = self.extended_branch {
             println!(
-                "extended branch  {}\n  \
-                 needs the crates cef and cef-dll-sys for this branch, crate_version in {CONFIG} \
-                 and possibly changes in crates/engine-cef",
-                release.version
+                "extended branch  {version}\n  \
+                 needs an own build, the crates cef and cef-dll-sys for this branch, crate_version in \
+                 {CONFIG} and possibly changes in crates/engine-cef"
             );
         }
     }
@@ -135,7 +144,10 @@ fn replace(config: &str, name: &str, value: &str) -> Result<String, Error> {
 
 #[cfg(test)]
 mod tests {
-    use super::{super::index::tests::recorded, *};
+    use super::{
+        super::{index::tests::recorded as recorded_index, releases::tests::recorded},
+        *,
+    };
 
     const OLD: &str = "\
 # The version = \"1\" in a comment stays.
@@ -152,8 +164,8 @@ macosarm64 = \"f\"
 
     #[test]
     fn only_the_version_and_the_checksums_change() {
-        let index = recorded();
-        let release = News::find(OLD, &index).unwrap().update.unwrap();
+        let (index, releases) = (recorded_index(), recorded());
+        let release = News::find(OLD, &index, &releases).unwrap().update.unwrap();
         let new = take_over(OLD, &release).unwrap();
         let changed: Vec<_> = OLD
             .lines()
@@ -166,13 +178,18 @@ macosarm64 = \"f\"
         for (platform, checksum) in &release.checksums {
             assert_eq!(setting(&new, platform).unwrap(), *checksum);
         }
-        assert!(News::find(&new, &index).unwrap().update.is_none());
+        assert!(
+            News::find(&new, &index, &releases)
+                .unwrap()
+                .update
+                .is_none()
+        );
     }
 
     #[test]
     fn an_incomplete_build_is_not_taken_over() {
-        let index = recorded();
-        let mut release = News::find(OLD, &index).unwrap().update.unwrap();
+        let (index, releases) = (recorded_index(), recorded());
+        let mut release = News::find(OLD, &index, &releases).unwrap().update.unwrap();
         release.missing.push("macosarm64");
         let error = take_over(OLD, &release).unwrap_err();
         assert!(error.to_string().contains("macosarm64"));

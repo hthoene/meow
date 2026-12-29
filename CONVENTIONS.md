@@ -20,15 +20,22 @@ The checks need [rustup](https://rustup.rs), Node.js 22.18 or later,
 `cargo fmt --all` and `npm --prefix ui run format` format everything.
 
 The environment variable `CEF_PATH` names a folder for builds of CEF, best shared by all clones.
-`cargo xtask cef` loads the build from `cef.toml` into it. `cargo xtask cef check` looks for newer
-builds and ends with exit code 2 if there are any. `cargo xtask cef update` writes the newest stable
-build of the same branch into `cef.toml`, once all platforms have it. `cargo xtask cef imports` then
-writes down which functions of the system it calls. Look at every new one: if it opens, reads, writes,
-maps, lists, moves or removes files, `engine-cef/src/redirect` has to replace it, because the files of
-profiles with a password are encrypted. Test the update with `cargo xtask smoke` before you commit it. Meow uses the Extended branches of Chromium only (156, 160
-and so on), because they get security fixes for the longest. A new one is reported, but not taken
-over: it needs the matching versions of the crates `cef` and `cef-dll-sys`, `crate_version` in
-`cef.toml` and possibly changes in `engine-cef`.
+`cargo xtask cef` loads the build from `cef.toml` into it.
+
+The official builds of CEF cannot play H.264 and AAC, so Meow has
+[its own ones](https://github.com/hthoene/meow-cef). They differ in the flags of the build only and
+follow every official one by themselves, which takes about a day. `cargo xtask cef check` looks for newer
+builds of both kinds and ends with exit code 2 if there are any. `cargo xtask cef update` writes the
+newest own build of the same branch into `cef.toml`, once it has all platforms. `cargo xtask cef imports`
+then writes down which functions of the system it calls. Look at every new one: if it opens, reads,
+writes, maps, lists, moves or removes files, `engine-cef/src/redirect` has to replace it, because the
+files of profiles with a password are encrypted. Test the update with `cargo xtask smoke` before you
+commit it.
+
+Meow uses the Extended branches of Chromium only (156, 160 and so on), because they get security fixes
+for the longest. A new one is reported, but not taken over: it needs an own build, the matching versions
+of the crates `cef` and `cef-dll-sys`, `crate_version` in `cef.toml` and possibly changes in
+`engine-cef`.
 
 A new check goes into `xtask/src/steps.rs`, so that it runs locally and in CI alike. A check may be
 made faster, but not weaker.

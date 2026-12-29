@@ -41,7 +41,7 @@ commands:
   rules         only the structure rules of CONVENTIONS.md
   cef [target]  loads the build of CEF from cef.toml into the folder CEF_PATH
   cef check     only lists newer builds of CEF, with exit code 2 if there are any
-  cef update    writes the newest build of the same branch into cef.toml
+  cef update    writes the newest own build of the same branch into cef.toml
   cef imports   writes down which functions of the system CEF calls, see CONVENTIONS.md
   bundle [release] [target]
                 builds a folder with Meow that is ready to start
