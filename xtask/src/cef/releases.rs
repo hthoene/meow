@@ -41,30 +41,64 @@ pub(super) struct Release<'a> {
 }
 
 impl Releases {
-    /// The newest build of the same branch, if it is newer than the current one.
+    /// The newest build of the same branch that is newer than the current one and has all platforms
+    /// that Meow is released for.
     pub(super) fn update(&self, current: Number) -> Option<Release<'_>> {
-        let (_, published) = self
-            .0
+        let ready = self
+            .newer(current)
+            .filter(|(_, release)| release.is_ready());
+        ready
+            .max_by_key(|(number, _)| *number)
+            .map(|(_, release)| release)
+    }
+
+    /// The newest build of the same branch, if it is newer than the current one and not ready yet.
+    pub(super) fn unfinished(&self, current: Number) -> Option<Release<'_>> {
+        let (_, newest) = self.newer(current).max_by_key(|(number, _)| *number)?;
+        (!newest.is_ready()).then_some(newest)
+    }
+
+    /// What there is of this version.
+    pub(super) fn find(&self, version: &str) -> Option<Release<'_>> {
+        let mut published = self.0.iter();
+        published
+            .find(|published| published.tag_name == version)
+            .map(Published::release)
+    }
+
+    fn newer(&self, current: Number) -> impl Iterator<Item = (Number, Release<'_>)> {
+        self.0
             .iter()
             .filter_map(|published| Some((Number::parse(&published.tag_name)?, published)))
-            .filter(|(number, _)| number.branch() == current.branch() && *number > current)
-            .max_by_key(|(number, _)| *number)?;
-        let mut release = Release {
-            version: &published.tag_name,
-            checksums: Vec::new(),
-            missing: Vec::new(),
-        };
-        for target in &TARGETS {
-            match published.checksum(&target.archive_name(&published.tag_name)) {
-                Some(checksum) => release.checksums.push((target.download, checksum)),
-                None => release.missing.push(target.download),
-            }
-        }
-        Some(release)
+            .filter(move |(number, _)| number.branch() == current.branch() && *number > current)
+            .map(|(number, published)| (number, published.release()))
+    }
+}
+
+impl Release<'_> {
+    fn is_ready(&self) -> bool {
+        TARGETS
+            .iter()
+            .all(|target| !target.is_released || !self.missing.contains(&target.download))
     }
 }
 
 impl Published {
+    fn release(&self) -> Release<'_> {
+        let mut release = Release {
+            version: &self.tag_name,
+            checksums: Vec::new(),
+            missing: Vec::new(),
+        };
+        for target in &TARGETS {
+            match self.checksum(&target.archive_name(&self.tag_name)) {
+                Some(checksum) => release.checksums.push((target.download, checksum)),
+                None => release.missing.push(target.download),
+            }
+        }
+        release
+    }
+
     fn checksum(&self, archive: &str) -> Option<&str> {
         let file = self.assets.iter().find(|file| file.name == archive)?;
         file.digest.as_deref()?.strip_prefix(ALGORITHM)
@@ -120,18 +154,44 @@ pub(super) mod tests {
         assert_eq!(update(&releases, NEWEST), None);
     }
 
+    /// Removes the archive of a platform from the newest build.
+    pub(in crate::cef) fn remove(releases: &mut Releases, platform: &str) {
+        let archive = format!("cef_binary_{NEWEST}_{platform}_minimal.tar.xz");
+        let newest = releases.0.iter_mut().find(|one| one.tag_name == NEWEST);
+        newest.unwrap().assets.retain(|file| file.name != archive);
+    }
+
     #[test]
     fn a_platform_without_a_complete_archive_is_missing() {
         let mut releases = recorded();
+        remove(&mut releases, "macosarm64");
         for file in &mut releases.0[2].assets {
-            if file.name.contains("windows64") {
+            if file.name.contains("windowsarm64") {
                 file.digest = None;
             }
         }
-        releases.0[2]
-            .assets
-            .retain(|file| !file.name.contains("macosarm64"));
         let release = update(&releases, "156.0.34").unwrap();
-        assert_eq!(release.missing, ["windows64", "macosarm64"]);
+        assert_eq!(release.version, NEWEST);
+        assert_eq!(release.missing, ["windowsarm64", "macosarm64"]);
+    }
+
+    #[test]
+    fn a_build_without_a_released_platform_is_not_offered() {
+        for platform in ["linux64", "windows64"] {
+            let mut releases = recorded();
+            remove(&mut releases, platform);
+            let current = Number::parse("156.0.34").unwrap();
+            assert!(
+                update(&releases, "156.0.34")
+                    .unwrap()
+                    .version
+                    .ends_with("+meow.1")
+            );
+            let unfinished = releases.unfinished(current).unwrap();
+            assert_eq!(
+                (unfinished.version, unfinished.missing),
+                (NEWEST, vec![platform])
+            );
+        }
     }
 }

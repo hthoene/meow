@@ -33,6 +33,8 @@ pub(crate) struct Target {
     download: &'static str,
     /// The name the crate gives the folder.
     folder: &'static str,
+    /// Meow is released for it, so no build is taken over without it. The others may follow later.
+    is_released: bool,
 }
 
 const TARGETS: [Target; 6] = [
@@ -40,31 +42,37 @@ const TARGETS: [Target; 6] = [
         triple: "x86_64-unknown-linux-gnu",
         download: "linux64",
         folder: "cef_linux_x86_64",
+        is_released: true,
     },
     Target {
         triple: "aarch64-unknown-linux-gnu",
         download: "linuxarm64",
         folder: "cef_linux_aarch64",
+        is_released: false,
     },
     Target {
         triple: "x86_64-pc-windows-msvc",
         download: "windows64",
         folder: "cef_windows_x86_64",
+        is_released: true,
     },
     Target {
         triple: "aarch64-pc-windows-msvc",
         download: "windowsarm64",
         folder: "cef_windows_aarch64",
+        is_released: false,
     },
     Target {
         triple: "x86_64-apple-darwin",
         download: "macosx64",
         folder: "cef_macos_x86_64",
+        is_released: false,
     },
     Target {
         triple: "aarch64-apple-darwin",
         download: "macosarm64",
         folder: "cef_macos_aarch64",
+        is_released: false,
     },
 ];
 
@@ -123,6 +131,14 @@ pub(crate) fn load(root: &Path, target: &Target) -> Result<PathBuf, Error> {
     if fs::read_to_string(folder.join(MARKER)).is_ok_and(|found| found == version) {
         return Ok(folder);
     }
+    let checksum = setting(&config, target.download)?;
+    if checksum.is_empty() {
+        return Err(CefError::NotPublished {
+            version: version.to_owned(),
+            platform: target.download,
+        }
+        .into());
+    }
     let temporary = parent.join(format!("loading-{}", process::id()));
     files::create_folder(&temporary)?;
     let result = install(
@@ -132,7 +148,7 @@ pub(crate) fn load(root: &Path, target: &Target) -> Result<PathBuf, Error> {
             version,
             crate_version,
             target,
-            checksum: setting(&config, target.download)?,
+            checksum,
         },
     );
     files::remove_folder(&temporary)?;
@@ -242,11 +258,20 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_target_has_a_checksum() {
+    fn every_released_target_has_a_checksum() {
         let config = include_str!("../../cef.toml");
         for target in &TARGETS {
-            assert_eq!(setting(config, target.download).unwrap().len(), 64);
+            let checksum = setting(config, target.download).unwrap();
+            let is_missing = checksum.is_empty() && !target.is_released;
+            assert!(
+                is_missing || checksum.parse::<Digest>().is_ok(),
+                "{}",
+                target.download
+            );
         }
+        let names = config.lines().filter_map(|line| line.split_once(" = "));
+        let names = names.filter(|(name, _)| !name.starts_with('#'));
+        assert_eq!(names.count(), TARGETS.len() + 2);
         assert!(setting(config, "missing").is_err());
     }
 }

@@ -26,11 +26,14 @@ The official builds of CEF cannot play H.264 and AAC, so Meow has
 [its own ones](https://github.com/hthoene/meow-cef). They differ in the flags of the build only and
 follow every official one by themselves, which takes about a day. `cargo xtask cef check` looks for newer
 builds of both kinds and ends with exit code 2 if there are any. `cargo xtask cef update` writes the
-newest own build of the same branch into `cef.toml`, once it has all platforms. `cargo xtask cef imports`
-then writes down which functions of the system it calls. Look at every new one: if it opens, reads,
-writes, maps, lists, moves or removes files, `engine-cef/src/redirect` has to replace it, because the
-files of profiles with a password are encrypted. Test the update with `cargo xtask smoke` before you
-commit it.
+newest own build of the same branch into `cef.toml`, once it is there for the platforms that Meow is
+released for, Windows and Linux on x64. The others take longer. Until they are there, they have no
+checksum and `cargo xtask cef` fails for them. `check` then reports them, and `update` adds them.
+
+`cargo xtask cef imports` writes down which functions of the system a new build calls. Look at every new
+one: if it opens, reads, writes, maps, lists, moves or removes files, `engine-cef/src/redirect` has to
+replace it, because the files of profiles with a password are encrypted. Test the update with
+`cargo xtask smoke` before you commit it.
 
 Meow uses the Extended branches of Chromium only (156, 160 and so on), because they get security fixes
 for the longest. A new one is reported, but not taken over: it needs an own build, the matching versions

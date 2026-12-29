@@ -22,6 +22,14 @@ pub(crate) enum CefError {
         version: String,
         missing: Vec<&'static str>,
     },
+    #[error(
+        "{CONFIG} has no checksum for {platform}, because {version} was not published for it yet. \
+         `cargo xtask cef update` adds it once it is there"
+    )]
+    NotPublished {
+        version: String,
+        platform: &'static str,
+    },
     #[error("cannot read the version {0} in {CONFIG}")]
     Version(String),
 }
@@ -33,14 +41,15 @@ pub(crate) fn check(root: &Path) -> Result<(), Error> {
     let releases = load(root, releases::ADDRESS)?;
     let news = News::find(&config, &index, &releases)?;
     news.print();
-    if news.official.is_none() && news.update.is_none() && news.extended_branch.is_none() {
+    if news.is_empty() {
         Ok(())
     } else {
         Err(CefError::Outdated.into())
     }
 }
 
-/// Writes the newest own build of the branch into `cef.toml`. Without a newer one it writes nothing.
+/// Writes the newest own build of the branch into `cef.toml`. Without a newer one it adds the platforms
+/// that the current one lacked until now.
 pub(crate) fn update(root: &Path) -> Result<(), Error> {
     let path = root.join(CONFIG);
     let config = files::read(&path)?;
@@ -48,10 +57,21 @@ pub(crate) fn update(root: &Path) -> Result<(), Error> {
     let releases = load(root, releases::ADDRESS)?;
     let news = News::find(&config, &index, &releases)?;
     news.print();
-    if let Some(release) = &news.update {
-        files::write(&path, &take_over(&config, release)?)?;
-        println!("updated {CONFIG}");
-    }
+    let new = if let Some(release) = &news.update {
+        take_over(&config, release)?
+    } else if !news.late.is_empty() {
+        add(&config, &news.late)?
+    } else if let Some(release) = news.unfinished {
+        return Err(CefError::Incomplete {
+            version: release.version.to_owned(),
+            missing: release.missing,
+        }
+        .into());
+    } else {
+        return Ok(());
+    };
+    files::write(&path, &new)?;
+    println!("updated {CONFIG}");
     Ok(())
 }
 
@@ -68,6 +88,10 @@ struct News<'a> {
     /// Only tells that an own build has to follow.
     official: Option<&'a str>,
     update: Option<Release<'a>>,
+    /// A newer own build that still lacks a platform that Meow is released for.
+    unfinished: Option<Release<'a>>,
+    /// The checksums of the current build that `cef.toml` does not have yet.
+    late: Vec<(&'static str, &'a str)>,
     extended_branch: Option<&'a str>,
 }
 
@@ -75,12 +99,25 @@ impl<'a> News<'a> {
     fn find(config: &'a str, index: &'a Index, releases: &'a Releases) -> Result<Self, Error> {
         let current = setting(config, "version")?;
         let number = Number::parse(current).ok_or_else(|| CefError::Version(current.to_owned()))?;
+        let published = releases.find(current);
+        let mut late = published.map_or_else(Vec::new, |release| release.checksums);
+        late.retain(|(platform, _)| setting(config, platform).is_ok_and(str::is_empty));
         Ok(Self {
             current,
+            late,
+            unfinished: releases.unfinished(number),
             official: index.update(number),
             update: releases.update(number),
             extended_branch: index.extended_branch(number),
         })
+    }
+
+    fn is_empty(&self) -> bool {
+        self.official.is_none()
+            && self.update.is_none()
+            && self.unfinished.is_none()
+            && self.late.is_empty()
+            && self.extended_branch.is_none()
     }
 
     fn print(&self) {
@@ -89,16 +126,20 @@ impl<'a> News<'a> {
             Some(version) => println!("official build   {version}"),
             None => println!("no newer official build of this branch"),
         }
-        match &self.update {
-            Some(release) if release.missing.is_empty() => {
-                println!("own build        {}", release.version);
+        for release in self.update.iter().chain(&self.unfinished) {
+            print!("own build        {}", release.version);
+            if release.missing.is_empty() {
+                println!();
+            } else {
+                println!(", not there yet for {}", release.missing.join(", "));
             }
-            Some(release) => println!(
-                "own build        {}, not there yet for {}",
-                release.version,
-                release.missing.join(", ")
-            ),
-            None => println!("no newer own build of this branch"),
+        }
+        if self.update.is_none() && self.unfinished.is_none() {
+            println!("no newer own build of this branch");
+        }
+        if !self.late.is_empty() {
+            let platforms: Vec<_> = self.late.iter().map(|(platform, _)| *platform).collect();
+            println!("now there for    {}", platforms.join(", "));
         }
         if let Some(version) = self.extended_branch {
             println!(
@@ -110,17 +151,19 @@ impl<'a> News<'a> {
     }
 }
 
-/// The content of `cef.toml` with another build. Comments and all other settings stay.
+/// The content of `cef.toml` with another build. Comments and all other settings stay. Platforms that it
+/// lacks lose their checksum, which belongs to the old build.
 fn take_over(config: &str, release: &Release<'_>) -> Result<String, Error> {
-    if !release.missing.is_empty() {
-        return Err(CefError::Incomplete {
-            version: release.version.to_owned(),
-            missing: release.missing.clone(),
-        }
-        .into());
-    }
     let mut config = replace(config, "version", release.version)?;
-    for (platform, checksum) in &release.checksums {
+    for platform in &release.missing {
+        config = replace(&config, platform, "")?;
+    }
+    add(&config, &release.checksums)
+}
+
+fn add(config: &str, checksums: &[(&str, &str)]) -> Result<String, Error> {
+    let mut config = config.to_owned();
+    for (platform, checksum) in checksums {
         config = replace(&config, platform, checksum)?;
     }
     Ok(config)
@@ -145,7 +188,10 @@ fn replace(config: &str, name: &str, value: &str) -> Result<String, Error> {
 #[cfg(test)]
 mod tests {
     use super::{
-        super::{index::tests::recorded as recorded_index, releases::tests::recorded},
+        super::{
+            index::tests::recorded as recorded_index,
+            releases::tests::{recorded, remove},
+        },
         *,
     };
 
@@ -187,11 +233,23 @@ macosarm64 = \"f\"
     }
 
     #[test]
-    fn an_incomplete_build_is_not_taken_over() {
-        let (index, releases) = (recorded_index(), recorded());
-        let mut release = News::find(OLD, &index, &releases).unwrap().update.unwrap();
-        release.missing.push("macosarm64");
-        let error = take_over(OLD, &release).unwrap_err();
-        assert!(error.to_string().contains("macosarm64"));
+    fn late_platforms_are_added_without_changing_the_others() {
+        let (index, complete) = (recorded_index(), recorded());
+        let mut releases = recorded();
+        remove(&mut releases, "macosarm64");
+        let release = News::find(OLD, &index, &releases).unwrap().update.unwrap();
+        let config = take_over(OLD, &release).unwrap();
+        assert_eq!(setting(&config, "macosarm64").unwrap(), "");
+        assert!(News::find(&config, &index, &releases).unwrap().is_empty());
+
+        let config = replace(&config, "linux64", "known").unwrap();
+        let news = News::find(&config, &index, &complete).unwrap();
+        assert!(news.update.is_none() && !news.is_empty());
+        let platforms: Vec<_> = news.late.iter().map(|(platform, _)| *platform).collect();
+        assert_eq!(platforms, ["macosarm64"]);
+        let new = add(&config, &news.late).unwrap();
+        assert_eq!(setting(&new, "macosarm64").unwrap().len(), 64);
+        assert_eq!(setting(&new, "linux64").unwrap(), "known");
+        assert!(News::find(&new, &index, &complete).unwrap().is_empty());
     }
 }
