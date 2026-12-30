@@ -999,6 +999,8 @@ pthread_attr_getstack
 pthread_attr_getstacksize
 pthread_attr_init
 pthread_attr_setdetachstate
+pthread_attr_setschedpolicy
+pthread_attr_setscope
 pthread_attr_setstacksize
 pthread_cond_broadcast
 pthread_cond_destroy
