@@ -6,6 +6,7 @@
 
 pub(crate) mod imports;
 mod index;
+mod releases;
 mod update;
 
 use std::{
@@ -14,15 +15,14 @@ use std::{
     process,
 };
 
+use meow_updater::Digest;
 use serde_json::json;
-use sha1_smol::Sha1;
 
 pub(crate) use update::{CefError, check, update};
 
 use crate::{error::Error, files, runner};
 
 const CONFIG: &str = "cef.toml";
-const DOWNLOADS: &str = "https://cef-builds.spotifycdn.com";
 /// Names the build in the folder, because the file of the crate has to name another one.
 const MARKER: &str = "meow-cef-version";
 
@@ -33,6 +33,8 @@ pub(crate) struct Target {
     download: &'static str,
     /// The name the crate gives the folder.
     folder: &'static str,
+    /// Meow is released for it, so no build is taken over without it. The others may follow later.
+    is_released: bool,
 }
 
 const TARGETS: [Target; 6] = [
@@ -40,31 +42,37 @@ const TARGETS: [Target; 6] = [
         triple: "x86_64-unknown-linux-gnu",
         download: "linux64",
         folder: "cef_linux_x86_64",
+        is_released: true,
     },
     Target {
         triple: "aarch64-unknown-linux-gnu",
         download: "linuxarm64",
         folder: "cef_linux_aarch64",
+        is_released: false,
     },
     Target {
         triple: "x86_64-pc-windows-msvc",
         download: "windows64",
         folder: "cef_windows_x86_64",
+        is_released: true,
     },
     Target {
         triple: "aarch64-pc-windows-msvc",
         download: "windowsarm64",
         folder: "cef_windows_aarch64",
+        is_released: false,
     },
     Target {
         triple: "x86_64-apple-darwin",
         download: "macosx64",
         folder: "cef_macos_x86_64",
+        is_released: false,
     },
     Target {
         triple: "aarch64-apple-darwin",
         download: "macosarm64",
         folder: "cef_macos_aarch64",
+        is_released: false,
     },
 ];
 
@@ -98,9 +106,13 @@ impl Target {
         format!("{system}-{architecture}")
     }
 
-    /// The name of the archive with a build, without its extension.
-    fn archive_name(&self, version: &str) -> String {
+    /// The folder in the archive with a build.
+    fn folder_name(&self, version: &str) -> String {
         format!("cef_binary_{version}_{}_minimal", self.download)
+    }
+
+    fn archive_name(&self, version: &str) -> String {
+        format!("{}.tar.xz", self.folder_name(version))
     }
 
     pub(crate) fn is_windows(&self) -> bool {
@@ -119,6 +131,14 @@ pub(crate) fn load(root: &Path, target: &Target) -> Result<PathBuf, Error> {
     if fs::read_to_string(folder.join(MARKER)).is_ok_and(|found| found == version) {
         return Ok(folder);
     }
+    let checksum = setting(&config, target.download)?;
+    if checksum.is_empty() {
+        return Err(CefError::NotPublished {
+            version: version.to_owned(),
+            platform: target.download,
+        }
+        .into());
+    }
     let temporary = parent.join(format!("loading-{}", process::id()));
     files::create_folder(&temporary)?;
     let result = install(
@@ -128,7 +148,7 @@ pub(crate) fn load(root: &Path, target: &Target) -> Result<PathBuf, Error> {
             version,
             crate_version,
             target,
-            checksum: setting(&config, target.download)?,
+            checksum,
         },
     );
     files::remove_folder(&temporary)?;
@@ -162,25 +182,23 @@ struct Build<'a> {
 fn install(temporary: &Path, folder: &Path, build: &Build<'_>) -> Result<(), Error> {
     let name = build.target.archive_name(build.version);
     let archive = temporary.join("cef.tar.xz");
-    let address = format!("{DOWNLOADS}/{}.tar.xz", name.replace('+', "%2B"));
+    let address = format!("{}/{}/{name}", releases::DOWNLOADS, build.version).replace('+', "%2B");
     let archive_name = archive.to_string_lossy();
-    let options = ["--fail", "--silent", "--show-error", "--retry", "5"];
-    let output = ["--output", &archive_name, &address];
-    runner::run(temporary, "curl", &[&options[..], &output].concat())?;
+    download(temporary, &["--output", &archive_name, &address])?;
     let content = fs::read(&archive).map_err(Error::file(&archive))?;
-    if Sha1::from(&content).digest().to_string() != build.checksum {
+    if Digest::of(&content).to_string() != build.checksum {
         return Err(Error::Checksum(name));
     }
     runner::run(temporary, "tar", &["-xf", "cef.tar.xz"])?;
 
-    let unpacked = temporary.join(&name);
+    let unpacked = temporary.join(build.target.folder_name(build.version));
     let ready = temporary.join("ready");
     arrange(&unpacked, &ready)?;
     // The crate refuses builds that are newer than itself.
     let description = json!({
         "type": "minimal",
         "name": format!("cef_binary_{}", build.crate_version),
-        "sha1": build.checksum,
+        "sha1": build.checksum, // The crate only wants it to be there.
     });
     files::write(&ready.join("archive.json"), description.to_string())?;
     files::write(&ready.join(MARKER), build.version)?;
@@ -188,6 +206,19 @@ fn install(temporary: &Path, folder: &Path, build: &Build<'_>) -> Result<(), Err
         files::rename(folder, &temporary.join("old"))?;
     }
     files::rename(&ready, folder)
+}
+
+/// Returns what curl prints.
+fn download(folder: &Path, args: &[&str]) -> Result<String, Error> {
+    let options = [
+        "--fail",
+        "--silent",
+        "--show-error",
+        "--location",
+        "--retry",
+        "5",
+    ];
+    runner::run(folder, "curl", &[&options[..], args].concat())
 }
 
 /// Puts the files where the crate expects them.
@@ -227,11 +258,20 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_target_has_a_checksum() {
+    fn every_released_target_has_a_checksum() {
         let config = include_str!("../../cef.toml");
         for target in &TARGETS {
-            assert_eq!(setting(config, target.download).unwrap().len(), 40);
+            let checksum = setting(config, target.download).unwrap();
+            let is_missing = checksum.is_empty() && !target.is_released;
+            assert!(
+                is_missing || checksum.parse::<Digest>().is_ok(),
+                "{}",
+                target.download
+            );
         }
+        let names = config.lines().filter_map(|line| line.split_once(" = "));
+        let names = names.filter(|(name, _)| !name.starts_with('#'));
+        assert_eq!(names.count(), TARGETS.len() + 2);
         assert!(setting(config, "missing").is_err());
     }
 }

@@ -21,6 +21,7 @@ mod screen;
 mod sleep;
 mod tabs;
 mod transfer;
+mod videos;
 
 use std::{
     env,
@@ -43,7 +44,7 @@ const PAUSE: Duration = Duration::from_millis(100);
 type Part = fn(&Start<'_>, &str) -> Result<(), Error>;
 
 /// New parts are added here.
-const PARTS: [(&str, Part); 15] = [
+const PARTS: [(&str, Part); 16] = [
     ("extensions", extensions::check),
     ("private", private_windows::check),
     ("protected", protected::check),
@@ -51,6 +52,7 @@ const PARTS: [(&str, Part); 15] = [
     ("transfer", transfer::check),
     ("inspected", inspected::check),
     ("pdf", pdf::check),
+    ("videos", videos::check),
     ("downloads", downloads::check),
     ("sleep", sleep::check),
     ("accounts", accounts::check),

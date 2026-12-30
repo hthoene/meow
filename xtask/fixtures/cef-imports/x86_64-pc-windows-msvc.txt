@@ -571,7 +571,6 @@ kernel32.dll InitOnceComplete
 kernel32.dll InitOnceExecuteOnce
 kernel32.dll InitializeConditionVariable
 kernel32.dll InitializeCriticalSection
-kernel32.dll InitializeCriticalSectionAndSpinCount
 kernel32.dll InitializeCriticalSectionEx
 kernel32.dll InitializeProcThreadAttributeList
 kernel32.dll InitializeSListHead
@@ -757,14 +756,17 @@ mfplat.dll MFCreateAttributes
 mfplat.dll MFCreateDXGIDeviceManager
 mfplat.dll MFCreateDXGISurfaceBuffer
 mfplat.dll MFCreateEventQueue
+mfplat.dll MFCreateMediaBufferWrapper
 mfplat.dll MFCreateMediaEvent
 mfplat.dll MFCreateMediaType
 mfplat.dll MFCreateMemoryBuffer
 mfplat.dll MFCreatePresentationDescriptor
 mfplat.dll MFCreateSample
 mfplat.dll MFCreateStreamDescriptor
+mfplat.dll MFCreateWaveFormatExFromMFMediaType
 mfplat.dll MFFrameRateToAverageTimePerFrame
 mfplat.dll MFGetSystemTime
+mfplat.dll MFInitMediaTypeFromWaveFormatEx
 mfplat.dll MFLockDXGIDeviceManager
 mfplat.dll MFSerializeAttributesToStream
 mfplat.dll MFShutdown

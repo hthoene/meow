@@ -12,28 +12,25 @@ use object::{
     },
 };
 
-use super::Target;
+use super::{TARGETS, Target};
 use crate::{error::Error, files};
-
-/// The targets that Meow is released for.
-const TARGETS: [&str; 2] = ["x86_64-unknown-linux-gnu", "x86_64-pc-windows-msvc"];
 
 /// Those that call the system for Chromium, as they are named in a build of CEF.
 const PROGRAMS: [&str; 4] = ["bootstrap.exe", "chrome_elf.dll", "libcef.dll", "libcef.so"];
 
 /// Writes down all functions as known. The changes belong into the review of an update.
 pub(crate) fn record(root: &Path) -> Result<(), Error> {
-    for triple in TARGETS {
-        let folder = super::load(root, Target::find(triple)?)?;
+    for target in TARGETS.iter().filter(|target| target.is_released) {
+        let folder = super::load(root, target)?;
         let names: Vec<_> = find(&folder)?.into_iter().collect();
-        files::write(&list(root, triple), names.join("\n") + "\n")?;
+        files::write(&list(root, target.triple), names.join("\n") + "\n")?;
     }
     Ok(())
 }
 
 /// Fails if CEF calls something that nobody has looked at.
 pub(crate) fn check(root: &Path, target: &Target) -> Result<(), Error> {
-    if !TARGETS.contains(&target.triple) {
+    if !target.is_released {
         return Ok(());
     }
     let known = files::read(&list(root, target.triple))?;
