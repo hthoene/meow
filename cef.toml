@@ -6,8 +6,8 @@ crate_version = "156.0.30"
 
 # SHA-256 of each archive, or nothing while it is not published. `cargo xtask cef update` adds it later.
 linux64 = "afa8190bd05170bdb82813701170e2760f07b30b78eed1c76bb3c65e9a9fa89f"
-linuxarm64 = ""
+linuxarm64 = "3fb5df7af3e80afd296917aadcb4b9542531a10a4cd57a01f803c196706c2edb"
 windows64 = "2525a1f994210e8b8e3f55d0193b132efa5c15a1ec554a276ef739c112b84090"
-windowsarm64 = ""
-macosx64 = ""
+windowsarm64 = "2dc0d2e29738edae58acf14d4c7d4a068f5dbec635073a8a0fe3f72fa62f16bd"
+macosx64 = "4523188b91f7e1acac7290105f0266ab16e55efef6011cb65edd26c699a5f043"
 macosarm64 = "b989ac6d4be512ef1c13bb8eb9bc3c016542a56649823706e7dde9428eb7bcdc"
